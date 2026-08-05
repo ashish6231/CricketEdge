@@ -2,8 +2,8 @@ const { getAllTossMatches, getTossSnapshot } = require('./services/scraper');
 (async () => {
   const matches = await getAllTossMatches();
   const targetMatches = matches.filter(m => 
-    m.matchName === 'Colombo Kaps v Galle Marvels' || 
-    m.matchName === 'Sri Lanka W v Pakistan W'
+    m.matchName === 'Colombo Kaps v Kandy Royals' || 
+    m.matchName === 'Jaffna Kings v Galle Marvels'
   );
   
   for (const m of targetMatches) {
@@ -32,6 +32,6 @@ const { getAllTossMatches, getTossSnapshot } = require('./services/scraper');
     }
     
     // Print Market Analysis & Bookie P&L
-    console.log("Market Analysis:", JSON.stringify(snap.marketAnalysis?.totalNetVolume, null, 2));
+    console.log("Market Analysis:", JSON.stringify(snap.marketAnalysis, null, 2));
   }
 })();
