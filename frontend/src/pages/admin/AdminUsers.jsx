@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
-import { LoaderCircle, Search, ChevronLeft, ChevronRight, Shield, User, Crown, Ban, CheckCircle, PauseCircle, MoreVertical, X, ArrowDownCircle } from 'lucide-react'
-import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserRole, adminUpdateUserPlan } from '../../api'
+import { LoaderCircle, Search, ChevronLeft, ChevronRight, Shield, User, Crown, Ban, CheckCircle, PauseCircle, MoreVertical, X, Gift } from 'lucide-react'
+import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserPlan, adminGrantTrial, adminGrantTrialAll } from '../../api'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
@@ -15,8 +15,9 @@ const STATUS_CFG = {
   suspended: { label: 'Suspended', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
 }
 const PLAN_CFG = {
-  pro:  { label: '⭐ Pro',  color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
-  free: { label: 'Free',   color: '#8e8e93', bg: 'rgba(142,142,147,0.10)' },
+  pro:   { label: '⭐ Pro',   color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+  trial: { label: 'Trial',    color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
+  free:  { label: 'Free',     color: '#8e8e93', bg: 'rgba(142,142,147,0.10)' },
 }
 
 const Chip = ({ cfg }) => (
@@ -48,6 +49,7 @@ export default function AdminUsers({ isSuperAdmin }) {
   const [expanded, setExpanded]   = useState(null)
   const [error, setError]         = useState('')
   const [proMonths, setProMonths] = useState({})
+  const [bulkGranting, setBulkGranting] = useState(false)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -64,6 +66,27 @@ export default function AdminUsers({ isSuperAdmin }) {
     try { await fn(...args); load(); setExpanded(null) }
     catch (e) { setError(e.detail || 'Action failed') }
     finally { setActing(null) }
+  }
+
+  const grantTrial = async (userId, force = true) => {
+    if (force && !window.confirm('Grant 3-day trial to this user?')) return
+    await act(userId, adminGrantTrial, userId, force)
+  }
+
+  const grantTrialAll = async () => {
+    if (!window.confirm('Grant 3-day trial to all eligible free users who never had trial?')) return
+    setBulkGranting(true)
+    setError('')
+    try {
+      const res = await adminGrantTrialAll()
+      setError('')
+      alert(res.message || 'Bulk trial grant complete')
+      load()
+    } catch (e) {
+      setError(e.detail || 'Bulk grant failed')
+    } finally {
+      setBulkGranting(false)
+    }
   }
 
   const filterSelect = "px-3 py-2 rounded-xl text-xs font-semibold outline-none text-text-secondary"
@@ -92,6 +115,12 @@ export default function AdminUsers({ isSuperAdmin }) {
           <option value="banned">Banned</option>
           <option value="suspended">Suspended</option>
         </select>
+        <button onClick={grantTrialAll} disabled={bulkGranting}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white disabled:opacity-50"
+          style={{ background: 'linear-gradient(135deg,#059669,#10b981)' }}>
+          {bulkGranting ? <LoaderCircle size={13} className="animate-spin" /> : <Gift size={13} />}
+          Grant Trial to All
+        </button>
       </div>
 
       {error && <div className="text-xs text-red-400 px-3 py-2 rounded-xl" style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.2)' }}>{error}</div>}
@@ -113,7 +142,7 @@ export default function AdminUsers({ isSuperAdmin }) {
           {users.map(u => {
             const roleCfg   = ROLE_CFG[u.role] || ROLE_CFG.user
             const statusCfg = STATUS_CFG[u.status || 'active']
-            const planCfg   = PLAN_CFG[u.subPlanSlug || 'free']
+            const planCfg   = PLAN_CFG[u.subPlanSlug] || PLAN_CFG.free
             const isOpen    = expanded === u.id
             const isActing  = acting === u.id
 
@@ -152,7 +181,7 @@ export default function AdminUsers({ isSuperAdmin }) {
                 {/* ── Joined date strip ── */}
                 <div className="px-4 pb-3 flex items-center gap-4 text-[11px] text-[#555]">
                   <span>Joined {fmtDate(u.createdAt)}</span>
-                  {u.subExpiresAt && <span>· Pro until {fmtDate(u.subExpiresAt)}</span>}
+                  {u.subExpiresAt && <span>· {u.subPlanSlug === 'trial' ? 'Trial until' : 'Pro until'} {fmtDate(u.subExpiresAt)}</span>}
                 </div>
 
                 {/* ── Floating Popover Menu ── */}
@@ -185,6 +214,10 @@ export default function AdminUsers({ isSuperAdmin }) {
                       {/* Plan actions */}
                       {u.role === 'user' && (<>
                         <div className="h-px bg-[#2c2c2e] my-1"></div>
+                        {u.subPlanSlug === 'free' && (
+                          <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<Gift size={14} />} label="Grant 3-Day Trial"
+                            onClick={() => grantTrial(u.id, true)} />
+                        )}
                         {u.subPlanSlug !== 'pro' ? (
                           <div className="px-2 py-1">
                             <div className="flex items-center justify-between gap-2 mb-1.5 px-1">
@@ -203,22 +236,6 @@ export default function AdminUsers({ isSuperAdmin }) {
                             onClick={() => act(u.id, adminUpdateUserPlan, u.id, 'free', 'Admin revoke')} />
                         )}
                       </>)}
-
-                      {/* Role actions */}
-                      {isSuperAdmin && u.role === 'user' && (
-                        <>
-                          <div className="h-px bg-[#2c2c2e] my-1"></div>
-                          <ActionMenuItem disabled={isActing} loading={isActing} color="#3b82f6" icon={<Shield size={14} />} label="Make Admin"
-                            onClick={() => act(u.id, adminUpdateUserRole, u.id, 'admin')} />
-                        </>
-                      )}
-                      {isSuperAdmin && u.role === 'admin' && (
-                        <>
-                          <div className="h-px bg-[#2c2c2e] my-1"></div>
-                          <ActionMenuItem disabled={isActing} loading={isActing} color="#8e8e93" icon={<ArrowDownCircle size={14} />} label="Demote to User"
-                            onClick={() => act(u.id, adminUpdateUserRole, u.id, 'user')} />
-                        </>
-                      )}
 
                     </div>
                   </>
