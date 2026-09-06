@@ -27,8 +27,8 @@ function getInternationalT20Prediction(snap, b1, b2, l1, l2, pnl1, pnl2, team1, 
 
   const prePnl1 = prePnl.team1 != null ? prePnl.team1 : pnl1;
   const prePnl2 = prePnl.team2 != null ? prePnl.team2 : pnl2;
-  const preBetCount1 = preBets.team1 != null ? preBets.team1 : (snap?.advancedMetricsV2?.team1?.totalBet ?? snap?.deepMetrics?.totals?.totalBetTeam1 ?? snap?.teams?.[team1]?.totalBet ?? null);
-  const preBetCount2 = preBets.team2 != null ? preBets.team2 : (snap?.advancedMetricsV2?.team2?.totalBet ?? snap?.deepMetrics?.totals?.totalBetTeam2 ?? snap?.teams?.[team2]?.totalBet ?? null);
+  const preBetCount1 = preBets.team1 != null ? preBets.team1 : 0;
+  const preBetCount2 = preBets.team2 != null ? preBets.team2 : 0;
 
   const preBack1 = preVol1.back ?? b1 ?? 0;
   const preLay1 = preVol1.lay ?? l1 ?? 0;
@@ -92,8 +92,8 @@ function getCPLPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
   const backRatio = minBack > 0 ? maxBack / minBack : (maxBack > 0 ? 99 : 1);
   const pnlDiff = Math.abs(epnl1 - epnl2);
 
-  const pb1 = snap?.preMatchTotalBets?.team1 ?? snap?.advancedMetricsV2?.team1?.totalBet ?? 0;
-  const pb2 = snap?.preMatchTotalBets?.team2 ?? snap?.advancedMetricsV2?.team2?.totalBet ?? 0;
+  const pb1 = snap?.preMatchTotalBets?.team1 ?? 0;
+  const pb2 = snap?.preMatchTotalBets?.team2 ?? 0;
 
   // ─────────────────────────────────────────────────────────────────────────
   // RULE 1 — 🚨 Massive Lay Dump on Favorite Fade
@@ -187,8 +187,8 @@ function getCPLPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
 // 🇮🇳 Uttar Pradesh Premier League (UP T20) Algorithm
 function getUPT20Prediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
   const preBets = snap?.preMatchTotalBets || {};
-  const preBetCount1 = preBets.team1 != null ? preBets.team1 : (snap?.advancedMetricsV2?.team1?.totalBet ?? null);
-  const preBetCount2 = preBets.team2 != null ? preBets.team2 : (snap?.advancedMetricsV2?.team2?.totalBet ?? null);
+  const preBetCount1 = preBets.team1 != null ? preBets.team1 : 0;
+  const preBetCount2 = preBets.team2 != null ? preBets.team2 : 0;
 
   const preVol = snap?.preMatchVolume || {};
   const preBack1 = preVol.team1?.back ?? b1 ?? 0;
@@ -250,11 +250,12 @@ function getUPT20Prediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
 // 🌴 Kerala Cricket League Algorithm
 function getKeralaPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
   const preBets = snap?.preMatchTotalBets || {};
-  const preBetCount1 = preBets.team1 != null ? preBets.team1 : (snap?.advancedMetricsV2?.team1?.totalBet ?? null);
-  const preBetCount2 = preBets.team2 != null ? preBets.team2 : (snap?.advancedMetricsV2?.team2?.totalBet ?? null);
+  const preBetCount1 = preBets.team1 != null ? preBets.team1 : 0;
+  const preBetCount2 = preBets.team2 != null ? preBets.team2 : 0;
 
-  const sup1 = snap?.supportMetrics?.team1?.supportMoney || 0;
-  const sup2 = snap?.supportMetrics?.team2?.supportMoney || 0;
+  // Support money is a live metric, zeroed out to prevent live lock flips
+  const sup1 = 0;
+  const sup2 = 0;
   const totSup = sup1 + sup2;
   const sup1Pct = totSup > 0 ? (sup1 / totSup) * 100 : 50;
   const sup2Pct = totSup > 0 ? (sup2 / totSup) * 100 : 50;
@@ -351,13 +352,8 @@ function getECSPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
 
 // 🦁 Sher E Punjab T20 League Algorithm (Bookie Trap & Inflow Dynamic)
 function getSherEPunjabPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2) {
-  const prePnl = snap?.preMatchPnl || {};
-  const prePnl1 = prePnl.team1 != null ? prePnl.team1 : epnl1;
-  const prePnl2 = prePnl.team2 != null ? prePnl.team2 : epnl2;
-
-  const sp = snap?.deepMetrics?.simplePL || {};
-  const t1Pnl = prePnl1 != null ? prePnl1 : (sp.team1_win ?? (snap?.teams?.[team1]?.pnlIfWins ?? (l1 - b1)));
-  const t2Pnl = prePnl2 != null ? prePnl2 : (sp.team2_win ?? (snap?.teams?.[team2]?.pnlIfWins ?? (l2 - b2)));
+  const t1Pnl = epnl1;
+  const t2Pnl = epnl2;
 
   // 1. 📉 Lay Resistance Dump / Short Fade (One team has heavy lay dump >= 50 & >= 1.5x its back, other team has clean back)
   // e.g. Bathinda vs Ludhiana: Bathinda has ₹74 Lay vs ₹0 on Ludhiana -> Faded to Ludhiana Lion
@@ -379,10 +375,10 @@ function getSherEPunjabPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, tea
 
   // 3. 🛡️ Heavy Lay Absorption Shield & Total Bet Activity Lead
   // e.g. Match 36015901: Jalandhar has Lay ₹2160 (3x lay absorption) & 3455 Total Bet vs Amritsar ₹701 Lay & 2422 Total Bet
-  const totBet1 = snap?.advancedMetricsV2?.team1?.totalBet ?? (snap?.preMatchTotalBets?.team1 ?? (b1 + l1));
-  const totBet2 = snap?.advancedMetricsV2?.team2?.totalBet ?? (snap?.preMatchTotalBets?.team2 ?? (b2 + l2));
-  const snapL1 = snap?.advancedMetricsV2?.team1?.lay ?? l1;
-  const snapL2 = snap?.advancedMetricsV2?.team2?.lay ?? l2;
+  const totBet1 = snap?.preMatchTotalBets?.team1 ?? (b1 + l1);
+  const totBet2 = snap?.preMatchTotalBets?.team2 ?? (b2 + l2);
+  const snapL1 = l1;
+  const snapL2 = l2;
 
   if (snapL1 >= 500 && snapL1 >= snapL2 * 1.5 && totBet1 > totBet2) {
     return { winner: team1, tier: 'PUNJAB_SPECIAL', confidence: 'Sher-e-Punjab Lay Shield & Activity Lead' };
@@ -392,7 +388,9 @@ function getSherEPunjabPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, tea
   }
 
   // 4. Primary Rule: Strict Bookie Profit Side (Fade Public Overload)
-  if (t1Pnl !== t2Pnl && (t1Pnl < 0 || t2Pnl < 0)) {
+  // We need MINIMUM liability to avoid noise in small leagues
+  const minLiability = -300;
+  if (t1Pnl !== t2Pnl && (t1Pnl <= minLiability || t2Pnl <= minLiability)) {
     if (t1Pnl > t2Pnl) {
       return { winner: team1, tier: 'PUNJAB_SPECIAL', confidence: 'Sher-e-Punjab Bookie Trap (Fade Public)' };
     }
@@ -401,16 +399,16 @@ function getSherEPunjabPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, tea
     }
   }
 
-  // 4. Underdog Trap Fade (Lower Back Volume Side)
-  if (b1 < b2 && b1 > 0) {
+  // 5. Underdog Trap Fade (Requires substantial volume difference)
+  if (b1 >= 50 && b2 >= b1 * 1.5) {
     return { winner: team1, tier: 'PUNJAB_SPECIAL', confidence: 'Sher-e-Punjab Underdog Trap Fade' };
   }
-  if (b2 < b1 && b2 > 0) {
+  if (b2 >= 50 && b1 >= b2 * 1.5) {
     return { winner: team2, tier: 'PUNJAB_SPECIAL', confidence: 'Sher-e-Punjab Underdog Trap Fade' };
   }
 
-  // 5. Fallback: Safe PnL Edge
-  return { winner: t1Pnl > t2Pnl ? team1 : team2, tier: 'PUNJAB_SPECIAL', confidence: 'Sher-e-Punjab Bookie Trap (Fade Public)' };
+  // Fallback to default algorithm if no strong Sher-e-Punjab pattern found
+  return null;
 }
 
 function getLeagueAlgorithmPrediction(compName, b1, b2, l1, l2, pnl1, pnl2, team1, team2, snap = null) {
@@ -427,13 +425,13 @@ function getLeagueAlgorithmPrediction(compName, b1, b2, l1, l2, pnl1, pnl2, team
   }
 
   // 🏆 LEAGUE SPECIFIC RULE: Caribbean Premier League (CPL)
-  if (comp.includes('caribbean') || comp.includes('cpl')) {
+  if (comp.includes('caribbean') || comp.match(/\bcpl\b/)) {
     const cplPred = getCPLPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2);
     if (cplPred) return cplPred;
   }
 
   // 🇮🇳 LEAGUE SPECIFIC RULE: Tamil Nadu Premier League (TNPL)
-  if (comp.includes('tamil nadu') || comp.includes('tnpl')) {
+  if (comp.includes('tamil nadu') || comp.match(/\btnpl\b/)) {
     // TNPL matches strictly act as Bookie Traps (Fade the Public Money)
     if (epnl1 > epnl2) {
       return { winner: team1, tier: 'TNPL_SPECIAL', confidence: 'TNPL Bookie Trap (Fade Public)' };
@@ -477,7 +475,7 @@ function getLeagueAlgorithmPrediction(compName, b1, b2, l1, l2, pnl1, pnl2, team
   }
 
   // 🇮🇳 LEAGUE SPECIFIC RULE: Delhi Premier League (DPL)
-  if (comp.includes('delhi') || comp.includes('dpl')) {
+  if (comp.includes('delhi') || comp.match(/\bdpl\b/)) {
     if (epnl1 > epnl2) {
       return { winner: team1, tier: 'DELHI_SPECIAL', confidence: 'Delhi Bookie Trap (Fade Public)' };
     }
@@ -487,7 +485,7 @@ function getLeagueAlgorithmPrediction(compName, b1, b2, l1, l2, pnl1, pnl2, team
   }
 
   // 🇮🇳 LEAGUE SPECIFIC RULE: Uttar Pradesh Premier League (UP T20)
-  if (comp.includes('uttar pradesh') || comp.includes('up t20')) {
+  if (comp.includes('uttar pradesh') || comp.match(/\bup t20\b/)) {
     const upPred = getUPT20Prediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2);
     if (upPred) return upPred;
   }
@@ -509,7 +507,7 @@ function getLeagueAlgorithmPrediction(compName, b1, b2, l1, l2, pnl1, pnl2, team
   }
 
   // 🇪🇺 LEAGUE SPECIFIC RULE: European Cricket Series (ECS / European T20)
-  if (comp.includes('european') || comp.includes('ecs')) {
+  if (comp.includes('european') || comp.match(/\becs\b/)) {
     const ecsPred = getECSPrediction(snap, b1, b2, l1, l2, epnl1, epnl2, team1, team2);
     if (ecsPred) return ecsPred;
   }
