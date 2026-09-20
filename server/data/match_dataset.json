@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-09-20T06:40:36.876Z",
+  "updatedAt": "2026-09-20T10:22:19.202Z",
   "records": [
     {
       "matchId": "35901908",
@@ -721029,6 +721029,1322 @@
       "confirmedById": "system",
       "status": "verified",
       "actualWinner": "Sri Lanka W"
+    },
+    {
+      "matchId": "36086124",
+      "marketId": "1.262596118",
+      "matchName": "Bangladesh W v India W",
+      "competitionName": "Asian Games Women",
+      "team1": "Bangladesh W",
+      "team2": "India W",
+      "startTime": 1789880400000,
+      "endedAt": "2026-09-20T10:22:18.410Z",
+      "capturedAt": "2026-09-20T10:22:18.410Z",
+      "snapshot": {
+        "serverTime": "2026-09-20T10:21:28.862Z",
+        "matchId": "36086124",
+        "matchName": "Bangladesh W v India W",
+        "teamNames": [
+          "Bangladesh W",
+          "India W"
+        ],
+        "inPlayPnl": {
+          "team1": -95529.67999999996,
+          "team2": 2351.9012000000007
+        },
+        "inPlayTotalBets": {
+          "team1": 367578.95999999996,
+          "team2": 6882.671200000005
+        },
+        "inPlayVolume": {
+          "team1": {
+            "back": 2696.32,
+            "lay": 1205.99,
+            "total": 259316.67999999996
+          },
+          "team2": {
+            "back": 227046.23000000004,
+            "lay": 256620.35999999996,
+            "total": 228252.22000000003
+          }
+        },
+        "preMatchPnl": {
+          "team1": 29991.74999999998,
+          "team2": -1040.7125000000005
+        },
+        "preMatchTotalBets": {
+          "team1": 60786.97000000001,
+          "team2": 3079.2588000000023
+        },
+        "preMatchVolume": {
+          "team1": {
+            "back": 493.13,
+            "lay": 344.28,
+            "total": 46796.240000000005
+          },
+          "team2": {
+            "back": 79961.10999999999,
+            "lay": 46303.11000000001,
+            "total": 80305.38999999998
+          }
+        },
+        "threeMinPnl": {
+          "team1": -20973.730000000014,
+          "team2": 139.5467999999991
+        },
+        "threeMinTotalBets": {
+          "team1": 284785.5399999999,
+          "team2": 6677.548200000005
+        },
+        "threeMinVolume": {
+          "team1": {
+            "back": 2094.4700000000003,
+            "lay": 1052.0900000000001,
+            "total": 198232.95999999996
+          },
+          "team2": {
+            "back": 224485.08000000002,
+            "lay": 196138.48999999996,
+            "total": 225537.17
+          }
+        },
+        "matchLoadV2": {
+          "team1": 76,
+          "team2": 67
+        },
+        "advancedMetrics": {
+          "team1": {
+            "back": 6050.440000000001,
+            "lay": 4668.789999999998,
+            "totalVolume": 10719.23,
+            "backPercentage": 56.444725973787314
+          },
+          "team2": {
+            "back": 1130227.59,
+            "lay": 1062076.3100000003,
+            "totalVolume": 2192303.9000000004,
+            "backPercentage": 51.55433012731492
+          }
+        },
+        "advancedMetricsV2": {
+          "team1": {
+            "back": 951445.5499999999,
+            "lay": 338030.5400000001,
+            "totalBet": 1289476.09
+          },
+          "team2": {
+            "back": 22453.38120000002,
+            "lay": 25640.24780000002,
+            "totalBet": 48093.629000000044
+          }
+        },
+        "supportMetrics": {
+          "team1": {
+            "supportMoney": 1068126.7500000002,
+            "support": 48.48459080863123
+          },
+          "team2": {
+            "supportMoney": 1134896.3800000001,
+            "support": 51.51540919136877
+          }
+        },
+        "marketSignals": {
+          "moreBettedTeam": "Bangladesh W",
+          "bookieFavouriteOutcome": "India W",
+          "riskTeam": "Bangladesh W",
+          "trap": {
+            "level": "none",
+            "reason": "Support is not strongly one-sided."
+          },
+          "supportConfidence": 3.030818382737536,
+          "mostBettedTeam": null,
+          "prediction": {
+            "team1TrueSupport": 0,
+            "team2TrueSupport": 0,
+            "ratio": 1,
+            "bookiePnlTeam1": 0,
+            "bookiePnlTeam2": 0,
+            "prediction": "India W",
+            "pattern": "Fair Market",
+            "reason": "Ratio (1.00) is low. Money is distributed naturally. Prediction follows Higher True Support."
+          }
+        },
+        "bookmakerExposure": {
+          "team1": {
+            "netExposure": 0,
+            "backExposure": 0,
+            "layExposure": 0,
+            "teamName": "Bangladesh W"
+          },
+          "team2": {
+            "netExposure": 0,
+            "backExposure": 0,
+            "layExposure": 0,
+            "teamName": "India W"
+          }
+        },
+        "deepMetrics": {
+          "raw": {
+            "A_back_expo": 951445.5499999999,
+            "A_lay_stake": 4668.789999999998,
+            "B_back_expo": 22453.38120000002,
+            "B_lay_stake": 1062076.3100000003
+          },
+          "totals": {
+            "totalBetTeam1": 2013521.8600000003,
+            "totalBetTeam2": 27122.17120000002
+          },
+          "simplePL": {
+            "team1_win": -946776.7599999999,
+            "team2_win": 1039622.9288000002
+          },
+          "derivedPL": {
+            "team1_win": -1986399.6888000004,
+            "team2_win": 1986399.6888000004
+          }
+        },
+        "marketAnalysis": {
+          "totalVolume": {
+            "team1": {
+              "totalBackVol": 6050.440000000001,
+              "totalLayVol": 4668.789999999998,
+              "totalBet": 1068126.7500000002,
+              "profitLoss": 66769.62999999989
+            },
+            "team2": {
+              "totalBackVol": 1130227.59,
+              "totalLayVol": 1062076.3100000003,
+              "totalBet": 1134896.3800000001,
+              "profitLoss": -66769.62999999989
+            }
+          },
+          "normalTotalBet": {
+            "team1": {
+              "totalBackExpo": 951445.5499999999,
+              "totalLayVol": 4668.789999999998,
+              "totalBet": 2013521.8600000003,
+              "profitLoss": -545263.7300000002
+            },
+            "team2": {
+              "totalBackExpo": 22453.38120000002,
+              "totalLayVol": 1062076.3100000003,
+              "totalBet": 27122.17120000002,
+              "profitLoss": 4568.516600000003
+            }
+          },
+          "totalNetVolume": {
+            "team1": {
+              "totalBackNetVol": 951445.5499999999,
+              "totalLayNetVol": 338030.5400000001,
+              "totalBet": 977085.7978,
+              "profitLoss": -616601.8765999998
+            },
+            "team2": {
+              "totalBackNetVol": 22453.38120000002,
+              "totalLayNetVol": 25640.24780000002,
+              "totalBet": 360483.9212000001,
+              "profitLoss": 616601.8765999998
+            }
+          }
+        },
+        "syntheticSupport": {
+          "teamA": {
+            "tradeCount": 76,
+            "averageOdds": 226.31539473684208,
+            "averageSize": 14054.299342105267,
+            "supportProduct": 3180704.3033582936
+          },
+          "teamB": {
+            "tradeCount": 67,
+            "averageOdds": 203.86641791044778,
+            "averageSize": 16938.75194029851,
+            "supportProduct": 3453242.681942304
+          },
+          "strongerTeam": "India W",
+          "supportRatio": 1.0856849152234163
+        },
+        "netSupport": {
+          "teamA": {
+            "totalBackVolume": 6050.440000000001,
+            "oppoLayVolume": 1062076.3100000003,
+            "layExposure": 338030.5400000001,
+            "netSupportValue": 730096.2100000002
+          },
+          "teamB": {
+            "totalBackVolume": 1130227.59,
+            "oppoLayVolume": 4668.789999999998,
+            "layExposure": 25640.24780000002,
+            "netSupportValue": 1109256.1322
+          },
+          "strongerTeam": "India W",
+          "netSupportDifference": 379159.9221999999,
+          "percentageA": 39.69311334481743,
+          "percentageB": 60.30688665518258
+        },
+        "sentimentScore": {
+          "teamA": {
+            "directNetSupport": 1381.6500000000033,
+            "syntheticSupport": 1062076.3100000003,
+            "opponentLiabilityRejection": 25640.24780000002,
+            "sentimentScore": 1037817.7122000002
+          },
+          "teamB": {
+            "directNetSupport": 68151.2799999998,
+            "syntheticSupport": 4668.789999999998,
+            "opponentLiabilityRejection": 338030.5400000001,
+            "sentimentScore": -265210.4700000003
+          },
+          "strongerTeam": "Bangladesh W",
+          "scoreDifference": 1303028.1822000006,
+          "percentageA": 100,
+          "percentageB": 0
+        },
+        "trueMarketLoad": {
+          "team1": {
+            "name": "Bangladesh W",
+            "matchedVolume": 10761.909999999996,
+            "directBackVolume": 0,
+            "layLiability": 0,
+            "totalSupport": 10761.909999999996,
+            "supportPercentage": 0.48849289354231434
+          },
+          "team2": {
+            "name": "India W",
+            "matchedVolume": 2192322.3400000003,
+            "directBackVolume": 0,
+            "layLiability": 0,
+            "totalSupport": 2192322.3400000003,
+            "supportPercentage": 99.51150710645767
+          },
+          "heavierSide": "India W"
+        },
+        "teams": {
+          "Bangladesh W": {
+            "trades": [
+              {
+                "team": "Bangladesh W",
+                "price": 1000,
+                "type": "back",
+                "size": 168.47,
+                "updatedAt": 1789888796736
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 1000,
+                "type": "lay",
+                "size": 7.25999999999999,
+                "updatedAt": 1789888012324
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 700,
+                "type": "back",
+                "size": 4.26,
+                "updatedAt": 1789887826377
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 500,
+                "type": "back",
+                "size": 77.92,
+                "updatedAt": 1789887826377
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 510,
+                "type": "back",
+                "size": 70.84,
+                "updatedAt": 1789887769456
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 610,
+                "type": "back",
+                "size": 15.370000000000001,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 600,
+                "type": "back",
+                "size": 65.12,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 590,
+                "type": "back",
+                "size": 5.09,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 580,
+                "type": "back",
+                "size": 5.09,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 570,
+                "type": "back",
+                "size": 5.09,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 560,
+                "type": "back",
+                "size": 5.09,
+                "updatedAt": 1789887757151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 610,
+                "type": "lay",
+                "size": 12.89,
+                "updatedAt": 1789887733965
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 920,
+                "type": "lay",
+                "size": 3.15,
+                "updatedAt": 1789887653848
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 750,
+                "type": "back",
+                "size": 2.77,
+                "updatedAt": 1789887344571
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 650,
+                "type": "lay",
+                "size": 2.509999999999998,
+                "updatedAt": 1789887122910
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 650,
+                "type": "back",
+                "size": 17.23,
+                "updatedAt": 1789887100739
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 300,
+                "type": "lay",
+                "size": 15.119999999999948,
+                "updatedAt": 1789886832597
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 310,
+                "type": "back",
+                "size": 42.94,
+                "updatedAt": 1789886823558
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 300,
+                "type": "back",
+                "size": 390.22,
+                "updatedAt": 1789886823558
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 350,
+                "type": "back",
+                "size": 23.52,
+                "updatedAt": 1789886776215
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 940,
+                "type": "lay",
+                "size": 0.03,
+                "updatedAt": 1789886719486
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 400,
+                "type": "back",
+                "size": 11.450000000000001,
+                "updatedAt": 1789886686685
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 400,
+                "type": "lay",
+                "size": 5.74,
+                "updatedAt": 1789886681147
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 270,
+                "type": "back",
+                "size": 34.11000000000001,
+                "updatedAt": 1789886644928
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 270,
+                "type": "lay",
+                "size": 23.019999999999996,
+                "updatedAt": 1789886619798
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 280,
+                "type": "back",
+                "size": 33.000000000000014,
+                "updatedAt": 1789886610370
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 280,
+                "type": "lay",
+                "size": 64.80999999999999,
+                "updatedAt": 1789886608722
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 350,
+                "type": "lay",
+                "size": 15.45,
+                "updatedAt": 1789886521519
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 290,
+                "type": "back",
+                "size": 10.19,
+                "updatedAt": 1789886481287
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 250,
+                "type": "lay",
+                "size": 25.06999999999998,
+                "updatedAt": 1789886378770
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 250,
+                "type": "back",
+                "size": 210.96000000000004,
+                "updatedAt": 1789886373742
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 260,
+                "type": "back",
+                "size": 84.10000000000001,
+                "updatedAt": 1789886372244
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 220,
+                "type": "back",
+                "size": 91.89999999999999,
+                "updatedAt": 1789886278800
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 230,
+                "type": "back",
+                "size": 44.48,
+                "updatedAt": 1789886173318
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 260,
+                "type": "lay",
+                "size": 36.58,
+                "updatedAt": 1789885940509
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 480,
+                "type": "lay",
+                "size": 21.1,
+                "updatedAt": 1789885754446
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 230,
+                "type": "lay",
+                "size": 4.7,
+                "updatedAt": 1789885754446
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 470,
+                "type": "lay",
+                "size": 5.01,
+                "updatedAt": 1789885744453
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 380,
+                "type": "lay",
+                "size": 6.870000000000001,
+                "updatedAt": 1789885733342
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 370,
+                "type": "lay",
+                "size": 4.84,
+                "updatedAt": 1789885733342
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 220,
+                "type": "lay",
+                "size": 25.48,
+                "updatedAt": 1789885711237
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 210,
+                "type": "lay",
+                "size": 24.389999999999993,
+                "updatedAt": 1789885688659
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 200,
+                "type": "lay",
+                "size": 54.36999999999998,
+                "updatedAt": 1789885688659
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 120,
+                "type": "lay",
+                "size": 44.800000000000004,
+                "updatedAt": 1789885681637
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 200,
+                "type": "back",
+                "size": 301,
+                "updatedAt": 1789885680611
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 170,
+                "type": "back",
+                "size": 3.1499999999999995,
+                "updatedAt": 1789885680611
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 120,
+                "type": "back",
+                "size": 86.38,
+                "updatedAt": 1789885680611
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 210,
+                "type": "back",
+                "size": 163.5,
+                "updatedAt": 1789885666557
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 180,
+                "type": "back",
+                "size": 3.15,
+                "updatedAt": 1789885466444
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 150,
+                "type": "lay",
+                "size": 144.69000000000003,
+                "updatedAt": 1789885461431
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 380,
+                "type": "back",
+                "size": 5.09,
+                "updatedAt": 1789885315123
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 510,
+                "type": "lay",
+                "size": 5.41,
+                "updatedAt": 1789885108023
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 600,
+                "type": "lay",
+                "size": 2.8200000000000003,
+                "updatedAt": 1789885021323
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 680,
+                "type": "back",
+                "size": 5.55,
+                "updatedAt": 1789884956942
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 680,
+                "type": "lay",
+                "size": 5.63,
+                "updatedAt": 1789884947466
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 970,
+                "type": "back",
+                "size": 7.03,
+                "updatedAt": 1789884866938
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 500,
+                "type": "lay",
+                "size": 0.11,
+                "updatedAt": 1789884598807
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 410,
+                "type": "back",
+                "size": 10.5,
+                "updatedAt": 1789884576132
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 390,
+                "type": "lay",
+                "size": 5.09,
+                "updatedAt": 1789884563014
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 240,
+                "type": "back",
+                "size": 6.56,
+                "updatedAt": 1789884385915
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 460,
+                "type": "back",
+                "size": 26.25,
+                "updatedAt": 1789884175296
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 160,
+                "type": "back",
+                "size": 22.85,
+                "updatedAt": 1789883291654
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 190,
+                "type": "lay",
+                "size": 3.1500000000000057,
+                "updatedAt": 1789883129462
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 160,
+                "type": "lay",
+                "size": 16.21,
+                "updatedAt": 1789883087663
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 150,
+                "type": "back",
+                "size": 156.85,
+                "updatedAt": 1789883040446
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 190,
+                "type": "back",
+                "size": 105.07,
+                "updatedAt": 1789882996632
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 130,
+                "type": "back",
+                "size": 12.63,
+                "updatedAt": 1789882930210
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 100,
+                "type": "back",
+                "size": 132.83999999999997,
+                "updatedAt": 1789882849723
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 90,
+                "type": "back",
+                "size": 27.930000000000007,
+                "updatedAt": 1789882795757
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 110,
+                "type": "lay",
+                "size": 78.9,
+                "updatedAt": 1789882794645
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 80,
+                "type": "back",
+                "size": 94.3,
+                "updatedAt": 1789882687905
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 90,
+                "type": "lay",
+                "size": 58.66,
+                "updatedAt": 1789882682889
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 80,
+                "type": "lay",
+                "size": 6.760000000000005,
+                "updatedAt": 1789882664788
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 100,
+                "type": "lay",
+                "size": 51.91000000000001,
+                "updatedAt": 1789882514001
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 95,
+                "type": "lay",
+                "size": 29.239999999999995,
+                "updatedAt": 1789882506871
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 75,
+                "type": "lay",
+                "size": 5.33,
+                "updatedAt": 1789882308669
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 75,
+                "type": "back",
+                "size": 3.15,
+                "updatedAt": 1789882302151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 70,
+                "type": "back",
+                "size": 19.63,
+                "updatedAt": 1789882302151
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 95,
+                "type": "back",
+                "size": 22.200000000000003,
+                "updatedAt": 1789882114737
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 330,
+                "type": "back",
+                "size": 35.65,
+                "updatedAt": 1789881895877
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 110,
+                "type": "back",
+                "size": 30.259999999999998,
+                "updatedAt": 1789881895877
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 170,
+                "type": "lay",
+                "size": 7.54,
+                "updatedAt": 1789881894378
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 85,
+                "type": "back",
+                "size": 5.56,
+                "updatedAt": 1789881548961
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 70,
+                "type": "lay",
+                "size": 202.1,
+                "updatedAt": 1789881358775
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 65,
+                "type": "lay",
+                "size": 312.79,
+                "updatedAt": 1789881358775
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 65,
+                "type": "back",
+                "size": 42.819999999999986,
+                "updatedAt": 1789881356762
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 60,
+                "type": "lay",
+                "size": 193.86,
+                "updatedAt": 1789881286848
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 55,
+                "type": "back",
+                "size": 100.31,
+                "updatedAt": 1789881270202
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 55,
+                "type": "lay",
+                "size": 397.31,
+                "updatedAt": 1789881262104
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 50,
+                "type": "back",
+                "size": 1190.78,
+                "updatedAt": 1789881249527
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 50,
+                "type": "lay",
+                "size": 251.96000000000004,
+                "updatedAt": 1789881117121
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 46,
+                "type": "back",
+                "size": 130.25,
+                "updatedAt": 1789881115621
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 48,
+                "type": "lay",
+                "size": 43.93,
+                "updatedAt": 1789881071276
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 46,
+                "type": "lay",
+                "size": 127.24,
+                "updatedAt": 1789880907866
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 40,
+                "type": "lay",
+                "size": 327.30999999999995,
+                "updatedAt": 1789880905909
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 38,
+                "type": "lay",
+                "size": 452.16999999999996,
+                "updatedAt": 1789880837365
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 36,
+                "type": "back",
+                "size": 65.00000000000003,
+                "updatedAt": 1789880821313
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 34,
+                "type": "back",
+                "size": 483.60000000000014,
+                "updatedAt": 1789880797165
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 34,
+                "type": "lay",
+                "size": 192.15999999999988,
+                "updatedAt": 1789880771510
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 27,
+                "type": "lay",
+                "size": 383.81999999999994,
+                "updatedAt": 1789880747861
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 26,
+                "type": "lay",
+                "size": 45.33,
+                "updatedAt": 1789880724750
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 25,
+                "type": "lay",
+                "size": 3.9800000000000004,
+                "updatedAt": 1789880722735
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 32,
+                "type": "back",
+                "size": 76.83000000000008,
+                "updatedAt": 1789880690575
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 32,
+                "type": "lay",
+                "size": 495.2699999999999,
+                "updatedAt": 1789880687050
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 36,
+                "type": "lay",
+                "size": 100.65999999999997,
+                "updatedAt": 1789880665413
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 38,
+                "type": "back",
+                "size": 577.59,
+                "updatedAt": 1789880660882
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 42,
+                "type": "back",
+                "size": 96.67000000000002,
+                "updatedAt": 1789880660377
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 40,
+                "type": "back",
+                "size": 149.03000000000003,
+                "updatedAt": 1789880660377
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 27,
+                "type": "back",
+                "size": 149.5300000000001,
+                "updatedAt": 1789880545177
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 30,
+                "type": "lay",
+                "size": 130.64,
+                "updatedAt": 1789880538637
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 29,
+                "type": "lay",
+                "size": 117.50999999999999,
+                "updatedAt": 1789880538637
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 42,
+                "type": "lay",
+                "size": 6.779999999999987,
+                "updatedAt": 1789880453234
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 26,
+                "type": "back",
+                "size": 19.22,
+                "updatedAt": 1789880429594
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 44,
+                "type": "lay",
+                "size": 43.46999999999999,
+                "updatedAt": 1789880254209
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 44,
+                "type": "back",
+                "size": 70.94,
+                "updatedAt": 1789880248669
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 48,
+                "type": "back",
+                "size": 23.520000000000003,
+                "updatedAt": 1789880209985
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 29,
+                "type": "back",
+                "size": 53.53,
+                "updatedAt": 1789877875775
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 28,
+                "type": "back",
+                "size": 9.61,
+                "updatedAt": 1789877875775
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 30,
+                "type": "back",
+                "size": 18.810000000000002,
+                "updatedAt": 1789877766597
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 24,
+                "type": "lay",
+                "size": 13.2,
+                "updatedAt": 1789843493919
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 21,
+                "type": "back",
+                "size": 73.73,
+                "updatedAt": 1789841996780
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 16.5,
+                "type": "back",
+                "size": 7.2,
+                "updatedAt": 1789835636137
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 18,
+                "type": "back",
+                "size": 5.18,
+                "updatedAt": 1789835549387
+              },
+              {
+                "team": "Bangladesh W",
+                "price": 17.5,
+                "type": "lay",
+                "size": 2.66,
+                "updatedAt": 1789807569030
+              }
+            ],
+            "pnlIfWins": -545263.7299999995,
+            "totalBet": 2013521.8600000003
+          },
+          "India W": {
+            "trades": [
+              {
+                "team": "India W",
+                "price": 1.01,
+                "type": "lay",
+                "size": 144108.50999999992,
+                "updatedAt": 1789890155303
+              },
+              {
+                "team": "India W",
+                "price": 1.01,
+                "type": "back",
+                "size": 401423.3900000001,
+                "updatedAt": 1789882800665
+              },
+              {
+                "team": "India W",
+                "price": 1.02,
+                "type": "lay",
+                "size": 454991.1999999999,
+                "updatedAt": 1789882796648
+              },
+              {
+                "team": "India W",
+                "price": 1.02,
+                "type": "back",
+                "size": 387950.25000000006,
+                "updatedAt": 1789881252552
+              },
+              {
+                "team": "India W",
+                "price": 1.03,
+                "type": "lay",
+                "size": 344828.66,
+                "updatedAt": 1789881248067
+              },
+              {
+                "team": "India W",
+                "price": 1.03,
+                "type": "back",
+                "size": 301255.26000000007,
+                "updatedAt": 1789880771510
+              },
+              {
+                "team": "India W",
+                "price": 1.04,
+                "type": "lay",
+                "size": 115761.33999999998,
+                "updatedAt": 1789880771006
+              },
+              {
+                "team": "India W",
+                "price": 1.04,
+                "type": "back",
+                "size": 33967.18000000001,
+                "updatedAt": 1789880736304
+              },
+              {
+                "team": "India W",
+                "price": 1.05,
+                "type": "lay",
+                "size": 2216.5,
+                "updatedAt": 1789880734292
+              },
+              {
+                "team": "India W",
+                "price": 1.09,
+                "type": "lay",
+                "size": 71.83999999999999,
+                "updatedAt": 1789862428773
+              },
+              {
+                "team": "India W",
+                "price": 1.06,
+                "type": "lay",
+                "size": 64.08999999999999,
+                "updatedAt": 1789862428773
+              },
+              {
+                "team": "India W",
+                "price": 1.05,
+                "type": "back",
+                "size": 5460.22,
+                "updatedAt": 1789837067496
+              },
+              {
+                "team": "India W",
+                "price": 1.06,
+                "type": "back",
+                "size": 150.98000000000002,
+                "updatedAt": 1789836466400
+              },
+              {
+                "team": "India W",
+                "price": 1.07,
+                "type": "lay",
+                "size": 17.59,
+                "updatedAt": 1789807560021
+              },
+              {
+                "team": "India W",
+                "price": 1.07,
+                "type": "back",
+                "size": 4.5,
+                "updatedAt": 1789807559358
+              },
+              {
+                "team": "India W",
+                "price": 1.1,
+                "type": "lay",
+                "size": 16.580000000000002,
+                "updatedAt": 1789781348073
+              },
+              {
+                "team": "India W",
+                "price": 1.09,
+                "type": "back",
+                "size": 2.81,
+                "updatedAt": 1789747300659
+              },
+              {
+                "team": "India W",
+                "price": 1.1,
+                "type": "back",
+                "size": 5.98,
+                "updatedAt": 1789738838951
+              },
+              {
+                "team": "India W",
+                "price": 1.08,
+                "type": "back",
+                "size": 7.02,
+                "updatedAt": 1789738838951
+              }
+            ],
+            "pnlIfWins": 4568.516599999997,
+            "totalBet": 27122.17120000002
+          }
+        },
+        "Usr": "cricketloaduser56@gmail.com",
+        "competitionName": "Asian Games Women"
+      },
+      "predictedWinner": "India W",
+      "predictionTier": "WOMENS_ASIA_CUP_DOMINANCE",
+      "predictionConfidence": "High",
+      "actualWinner": "India W",
+      "lastCaptureError": null,
+      "status": "verified",
+      "confirmedAt": "2026-09-20T10:22:18.410Z",
+      "confirmedByEmail": "crex-auto",
+      "confirmedById": "system"
     }
   ]
 }
