@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-09-21T13:32:17.064Z",
+  "updatedAt": "2026-09-21T15:07:52.006Z",
   "records": [
     {
       "matchId": "35901908",
@@ -16,7 +16,7 @@
       "actualWinner": "Guyana Amazon Warriors",
       "predictedWinner": "Guyana Amazon Warriors",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dominant Inflow Blowout",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-15T03:01:48.906Z",
@@ -1315,7 +1315,7 @@
       "actualWinner": "St. Lucia Kings",
       "predictedWinner": "St. Lucia Kings",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dual Flow Advantage",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-15T05:04:27.200Z",
@@ -2579,7 +2579,7 @@
       "actualWinner": "Jamaica Kingsmen",
       "predictedWinner": "Jamaica Kingsmen",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dominant Inflow Blowout",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-16T06:13:20.081Z",
@@ -3885,7 +3885,7 @@
       "actualWinner": "Barbados Tridents",
       "predictedWinner": "Barbados Tridents",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dominant Inflow Blowout",
+      "predictionConfidence": "CPL Lay Resistance Dump Short",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-17T05:00:01.998Z",
@@ -4416,7 +4416,7 @@
       "actualWinner": "Jamaica Kingsmen",
       "predictedWinner": "Jamaica Kingsmen",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap Fortress",
+      "predictionConfidence": "CPL Shielded Public Overload Trap Fade",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-19T05:50:01.707Z",
@@ -5770,7 +5770,7 @@
       "actualWinner": "Guyana Amazon Warriors",
       "predictedWinner": "Guyana Amazon Warriors",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dual Flow Advantage",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-20T04:17:44.793Z",
@@ -7048,7 +7048,7 @@
       "actualWinner": "Antigua & Barbuda Falcons",
       "predictedWinner": "Antigua & Barbuda Falco",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookmaker Lay Shield",
+      "predictionConfidence": "CPL Lay Shield & Volume Dominance",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-21T05:14:06.491Z",
@@ -8340,7 +8340,7 @@
       "actualWinner": "St. Lucia Kings",
       "predictedWinner": "St. Lucia Kings",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Dominant Inflow Blowout",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-22T15:38:49.345Z",
@@ -10575,7 +10575,7 @@
       "actualWinner": "Antigua & Barbuda Falcons",
       "predictedWinner": "Antigua & Barbuda Falc",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap (Fade Public)",
+      "predictionConfidence": "CPL Bookmaker Trap (Fade Public Favorite)",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-26T16:15:05.210Z",
@@ -11120,7 +11120,7 @@
       "actualWinner": "St. Lucia Kings",
       "predictedWinner": "St. Lucia Kings",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap (Fade Public)",
+      "predictionConfidence": "CPL Bookmaker Trap (Fade Public Favorite)",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-28T03:26:42.895Z",
@@ -12796,7 +12796,7 @@
       "actualWinner": "Jamaica Kingsmen",
       "predictedWinner": "Jamaica Kingsmen",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap Fortress",
+      "predictionConfidence": "CPL Bookmaker Trap (Fade Public Favorite)",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-28T04:24:49.484Z",
@@ -14610,7 +14610,7 @@
       "actualWinner": "Trinbago Knight Riders",
       "predictedWinner": "Trinbago Knight Riders",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap (Fade Public)",
+      "predictionConfidence": "CPL Bookmaker Trap (Fade Public Favorite)",
       "lastCaptureError": null,
       "snapshot": {
         "serverTime": "2026-08-29T05:25:02.779Z",
@@ -88438,7 +88438,7 @@
       },
       "predictedWinner": "Jamaica Kingsmen",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Public Trap & Lay Dump Fade",
+      "predictionConfidence": "CPL Favorite Short Resistance Fade",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
@@ -118252,7 +118252,7 @@
       },
       "predictedWinner": "Antigua & Barbuda Falcs",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap Fortress",
+      "predictionConfidence": "CPL Dual Flow Blowout Inflow",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
@@ -154600,7 +154600,7 @@
       },
       "predictedWinner": "Guyana Amazon Warriors",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Bookie Trap Fortress",
+      "predictionConfidence": "CPL Back Volume Leader",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
@@ -211635,7 +211635,7 @@
       },
       "predictedWinner": "St Kitts & Nevis Pats",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Back Volume Leader",
+      "predictionConfidence": "CPL Favorite Short Resistance Fade",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
@@ -544240,7 +544240,7 @@
       },
       "predictedWinner": "Guyana Amazon Warriors",
       "predictionTier": "CPL_SPECIAL",
-      "predictionConfidence": "CPL Safe PnL Fallback",
+      "predictionConfidence": "CPL Zero-Volume Bookie Edge",
       "actualWinner": "Guyana Amazon Warriors",
       "lastCaptureError": null,
       "status": "verified",
@@ -613316,9 +613316,9 @@
       "predictedWinner": "Guyana Amazon Warriors",
       "predictionTier": "CPL_SPECIAL",
       "predictionConfidence": "CPL Back Volume Leader",
-      "actualWinner": null,
+      "actualWinner": "Guyana Amazon Warriors",
       "lastCaptureError": null,
-      "status": "pending",
+      "status": "verified",
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null
@@ -703303,15 +703303,15 @@
         "Usr": "cricketloaduser56@gmail.com",
         "competitionName": "ILT20 Development Tournament"
       },
-      "predictedWinner": "Sharjah Warriorz Dev",
-      "predictionTier": 3,
-      "predictionConfidence": "68% Money Leader (50% Share)",
+      "predictedWinner": "Gulf Giants Dev",
+      "predictionTier": "ILT20_SPECIAL",
+      "predictionConfidence": "95% ILT20 Bookie Edge",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null,
-      "status": "pending",
-      "actualWinner": null
+      "status": "verified",
+      "actualWinner": "Gulf Giants Dev"
     },
     {
       "matchId": "36084485",
@@ -714490,14 +714490,14 @@
         "competitionName": "ILT20 Development Tournament"
       },
       "predictedWinner": "Dubai Capitals Dev",
-      "predictionTier": 3,
-      "predictionConfidence": "68% Money Leader (55% Share)",
+      "predictionTier": "ILT20_SPECIAL",
+      "predictionConfidence": "95% ILT20 Bookie Edge",
       "lastCaptureError": null,
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null,
-      "status": "pending",
-      "actualWinner": null
+      "status": "verified",
+      "actualWinner": "Dubai Capitals Dev"
     },
     {
       "matchId": "36090684",
@@ -742559,11 +742559,11 @@
         "competitionName": "ILT20 Development Tournament"
       },
       "predictedWinner": "Abu Dhabi Knight Riders",
-      "predictionTier": 3,
-      "predictionConfidence": "68% Money Leader (50% Share)",
-      "actualWinner": null,
+      "predictionTier": "ILT20_SPECIAL",
+      "predictionConfidence": "95% ILT20 Bookie Edge",
+      "actualWinner": "Abu Dhabi Knight Riders",
       "lastCaptureError": null,
-      "status": "pending",
+      "status": "verified",
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null
@@ -755200,12 +755200,12 @@
         "Usr": "cricketloaduser56@gmail.com",
         "competitionName": "ILT20 Development Tournament"
       },
-      "predictedWinner": "Sharjah Warriorz Dev",
-      "predictionTier": 1,
-      "predictionConfidence": "99% Sure (Maximum Money + Back + Lay Alignment)",
-      "actualWinner": null,
+      "predictedWinner": "Mi Emirates Dev",
+      "predictionTier": "ILT20_SPECIAL",
+      "predictionConfidence": "95% ILT20 Bookie Edge",
+      "actualWinner": "Mi Emirates Dev",
       "lastCaptureError": null,
-      "status": "pending",
+      "status": "verified",
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null
@@ -762973,9 +762973,9 @@
       "predictedWinner": "Antigua & Barbuda Falcs",
       "predictionTier": "CPL_SPECIAL",
       "predictionConfidence": "CPL Lay Shield & Volume Dominance",
-      "actualWinner": null,
+      "actualWinner": "Antigua & Barbuda Falcs",
       "lastCaptureError": null,
-      "status": "pending",
+      "status": "verified",
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null
@@ -768222,6 +768222,412 @@
       "confirmedAt": null,
       "confirmedByEmail": null,
       "confirmedById": null
+    },
+    {
+      "matchId": "36075949",
+      "marketId": "1.262684942",
+      "matchName": "Keonjhar Miners v Bhubaneswar Tigers",
+      "competitionName": "Odisha Pro T20",
+      "team1": "Keonjhar Miners",
+      "team2": "Bhubaneswar Tigers",
+      "startTime": 1789981200000,
+      "endedAt": "2026-09-21T15:07:51.920Z",
+      "capturedAt": "2026-09-21T15:07:51.920Z",
+      "snapshot": {
+        "serverTime": "2026-09-21T14:06:17.452Z",
+        "matchId": "36075949",
+        "matchName": "Keonjhar Miners v Bhubaneswar Tigers",
+        "teamNames": [
+          "Keonjhar Miners",
+          "Bhubaneswar Tigers"
+        ],
+        "inPlayPnl": {
+          "team1": -245.72439999999995,
+          "team2": 229.0398
+        },
+        "inPlayTotalBets": {
+          "team1": 633.8643999999999,
+          "team2": 331.91179999999997
+        },
+        "inPlayVolume": {
+          "team1": {
+            "back": 286.82,
+            "lay": 0,
+            "total": 633.19
+          },
+          "team2": {
+            "back": 388.13999999999993,
+            "lay": 346.37,
+            "total": 388.13999999999993
+          }
+        },
+        "preMatchPnl": {
+          "team1": -252.90439999999995,
+          "team2": 234.06580000000008
+        },
+        "preMatchTotalBets": {
+          "team1": 633.8643999999999,
+          "team2": 326.88579999999996
+        },
+        "preMatchVolume": {
+          "team1": {
+            "back": 286.82,
+            "lay": 0,
+            "total": 633.19
+          },
+          "team2": {
+            "back": 380.9599999999999,
+            "lay": 346.37,
+            "total": 380.9599999999999
+          }
+        },
+        "threeMinPnl": {
+          "team1": -245.72439999999995,
+          "team2": 229.0398
+        },
+        "threeMinTotalBets": {
+          "team1": 633.8643999999999,
+          "team2": 331.91179999999997
+        },
+        "threeMinVolume": {
+          "team1": {
+            "back": 286.82,
+            "lay": 0,
+            "total": 633.19
+          },
+          "team2": {
+            "back": 388.13999999999993,
+            "lay": 346.37,
+            "total": 388.13999999999993
+          }
+        },
+        "matchLoadV2": {
+          "team1": 6,
+          "team2": 7
+        },
+        "advancedMetrics": {
+          "team1": {
+            "back": 286.82,
+            "lay": 0,
+            "totalVolume": 286.82,
+            "backPercentage": 100
+          },
+          "team2": {
+            "back": 388.13999999999993,
+            "lay": 346.37,
+            "totalVolume": 734.51,
+            "backPercentage": 52.843392193435065
+          }
+        },
+        "advancedMetricsV2": {
+          "team1": {
+            "back": 287.4944,
+            "lay": 0,
+            "totalBet": 287.4944
+          },
+          "team2": {
+            "back": 331.91179999999997,
+            "lay": 274.1316,
+            "totalBet": 606.0434
+          }
+        },
+        "supportMetrics": {
+          "team1": {
+            "supportMoney": 633.19,
+            "support": 61.996612260483886
+          },
+          "team2": {
+            "supportMoney": 388.13999999999993,
+            "support": 38.003387739516114
+          }
+        },
+        "marketSignals": {
+          "moreBettedTeam": "Keonjhar Miners",
+          "bookieFavouriteOutcome": "Bhubaneswar Tigers",
+          "riskTeam": "Keonjhar Miners",
+          "trap": {
+            "level": "high",
+            "reason": "Public heavy on one team, bookie loses if they win."
+          },
+          "supportConfidence": 23.99322452096777,
+          "mostBettedTeam": "Keonjhar Miners",
+          "prediction": {
+            "team1TrueSupport": 561.626,
+            "team2TrueSupport": 327.1896,
+            "ratio": 1.7165154393660433,
+            "bookiePnlTeam1": -287.4944,
+            "bookiePnlTeam2": 19.18040000000002,
+            "prediction": "Bhubaneswar Tigers",
+            "pattern": "The Market Trap",
+            "reason": "Heavy crowd bias (1.72) but Bookie faces loss on Favorite. Trap detected. Prediction: Underdog."
+          }
+        },
+        "bookmakerExposure": {
+          "team1": {
+            "netExposure": 287.4944,
+            "backExposure": 287.4944,
+            "layExposure": 0,
+            "teamName": "Keonjhar Miners"
+          },
+          "team2": {
+            "netExposure": 53.05799999999999,
+            "backExposure": 327.1896,
+            "layExposure": 274.1316,
+            "teamName": "Bhubaneswar Tigers"
+          }
+        },
+        "deepMetrics": {
+          "raw": {
+            "A_back_expo": 287.4944,
+            "A_lay_stake": 0,
+            "B_back_expo": 331.91179999999997,
+            "B_lay_stake": 346.37
+          },
+          "totals": {
+            "totalBetTeam1": 633.8643999999999,
+            "totalBetTeam2": 331.91179999999997
+          },
+          "simplePL": {
+            "team1_win": -287.4944,
+            "team2_win": 14.458200000000033
+          },
+          "derivedPL": {
+            "team1_win": -301.95259999999996,
+            "team2_win": 301.95259999999996
+          }
+        },
+        "marketAnalysis": {
+          "totalVolume": {
+            "team1": {
+              "totalBackVol": 286.82,
+              "totalLayVol": 0,
+              "totalBet": 633.19,
+              "profitLoss": -245.05000000000013
+            },
+            "team2": {
+              "totalBackVol": 388.13999999999993,
+              "totalLayVol": 346.37,
+              "totalBet": 388.13999999999993,
+              "profitLoss": 245.05000000000013
+            }
+          },
+          "normalTotalBet": {
+            "team1": {
+              "totalBackExpo": 287.4944,
+              "totalLayVol": 0,
+              "totalBet": 633.8643999999999,
+              "profitLoss": -245.7244
+            },
+            "team2": {
+              "totalBackExpo": 331.91179999999997,
+              "totalLayVol": 346.37,
+              "totalBet": 331.91179999999997,
+              "profitLoss": 229.0398
+            }
+          },
+          "totalNetVolume": {
+            "team1": {
+              "totalBackNetVol": 287.4944,
+              "totalLayNetVol": 0,
+              "totalBet": 561.626,
+              "profitLoss": -229.7142
+            },
+            "team2": {
+              "totalBackNetVol": 331.91179999999997,
+              "totalLayNetVol": 274.1316,
+              "totalBet": 331.91179999999997,
+              "profitLoss": 229.7142
+            }
+          }
+        },
+        "syntheticSupport": {
+          "teamA": {
+            "tradeCount": 6,
+            "averageOdds": 1.9233333333333336,
+            "averageSize": 105.53166666666665,
+            "supportProduct": 202.97257222222223
+          },
+          "teamB": {
+            "tradeCount": 7,
+            "averageOdds": 1.5642857142857143,
+            "averageSize": 55.44857142857142,
+            "supportProduct": 86.73740816326529
+          },
+          "strongerTeam": "Keonjhar Miners",
+          "supportRatio": 2.3400811313172767
+        },
+        "netSupport": {
+          "teamA": {
+            "totalBackVolume": 286.82,
+            "oppoLayVolume": 346.37,
+            "layExposure": 0,
+            "netSupportValue": 633.19
+          },
+          "teamB": {
+            "totalBackVolume": 388.13999999999993,
+            "oppoLayVolume": 0,
+            "layExposure": 274.1316,
+            "netSupportValue": 114.00839999999994
+          },
+          "strongerTeam": "Keonjhar Miners",
+          "netSupportDifference": 519.1816000000001,
+          "percentageA": 84.74188381559703,
+          "percentageB": 15.258116184402956
+        },
+        "sentimentScore": {
+          "teamA": {
+            "directNetSupport": 286.82,
+            "syntheticSupport": 346.37,
+            "opponentLiabilityRejection": 274.1316,
+            "sentimentScore": 359.05840000000006
+          },
+          "teamB": {
+            "directNetSupport": 41.769999999999925,
+            "syntheticSupport": 0,
+            "opponentLiabilityRejection": 0,
+            "sentimentScore": 41.769999999999925
+          },
+          "strongerTeam": "Keonjhar Miners",
+          "scoreDifference": 317.28840000000014,
+          "percentageA": 89.57908172175426,
+          "percentageB": 10.420918278245734
+        },
+        "trueMarketLoad": {
+          "team1": {
+            "name": "Keonjhar Miners",
+            "matchedVolume": 330.19,
+            "directBackVolume": 283.6,
+            "layLiability": 1138.703,
+            "totalSupport": 1657.2147,
+            "supportPercentage": 42.2281878195896
+          },
+          "team2": {
+            "name": "Bhubaneswar Tigers",
+            "matchedVolume": 749.7199999999999,
+            "directBackVolume": 378.78999999999996,
+            "layLiability": 1043.4247,
+            "totalSupport": 2267.2129999999997,
+            "supportPercentage": 57.77181218041041
+          },
+          "heavierSide": "Bhubaneswar Tigers"
+        },
+        "teams": {
+          "Keonjhar Miners": {
+            "trades": [
+              {
+                "team": "Keonjhar Miners",
+                "price": 2.24,
+                "type": "back",
+                "size": 2.81,
+                "updatedAt": 1789978731810
+              },
+              {
+                "team": "Keonjhar Miners",
+                "price": 2,
+                "type": "back",
+                "size": 284.01,
+                "updatedAt": 1789970415716
+              }
+            ],
+            "pnlIfWins": -245.72439999999995,
+            "totalBet": 633.8643999999999
+          },
+          "Bhubaneswar Tigers": {
+            "trades": [
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.7,
+                "type": "back",
+                "size": 7.18,
+                "updatedAt": 1789980071843
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.8,
+                "type": "lay",
+                "size": 37.04,
+                "updatedAt": 1789979332915
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.79,
+                "type": "lay",
+                "size": 252.76,
+                "updatedAt": 1789976778499
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.71,
+                "type": "lay",
+                "size": 40.519999999999996,
+                "updatedAt": 1789975986131
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.71,
+                "type": "back",
+                "size": 30.8,
+                "updatedAt": 1789975985601
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 2,
+                "type": "lay",
+                "size": 16.05000000000001,
+                "updatedAt": 1789970415732
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.6,
+                "type": "back",
+                "size": 46.9,
+                "updatedAt": 1789967160089
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.17,
+                "type": "back",
+                "size": 17.98,
+                "updatedAt": 1789964122954
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.61,
+                "type": "back",
+                "size": 6.96,
+                "updatedAt": 1789943528632
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 1.16,
+                "type": "back",
+                "size": 10.41,
+                "updatedAt": 1789943528632
+              },
+              {
+                "team": "Bhubaneswar Tigers",
+                "price": 2,
+                "type": "back",
+                "size": 267.90999999999997,
+                "updatedAt": 1789943517539
+              }
+            ],
+            "pnlIfWins": 229.0398,
+            "totalBet": 331.91179999999997
+          }
+        },
+        "Usr": "cricketloaduser56@gmail.com",
+        "competitionName": "Odisha Pro T20"
+      },
+      "predictedWinner": "Bhubaneswar Tigers",
+      "predictionTier": 2,
+      "predictionConfidence": "82% Maximum Money Lead (72% Share)",
+      "actualWinner": "Bhubaneswar Tigers",
+      "lastCaptureError": null,
+      "status": "verified",
+      "confirmedAt": "2026-09-21T15:07:51.920Z",
+      "confirmedByEmail": "crex-auto",
+      "confirmedById": "system"
     }
   ]
 }
