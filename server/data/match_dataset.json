@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-09-26T15:06:31.861Z",
+  "updatedAt": "2026-09-26T16:06:25.472Z",
   "records": [
     {
       "matchId": "35901908",
@@ -864466,6 +864466,2134 @@
       "predictedWinner": "Haridwar Elmas",
       "predictionTier": 3,
       "predictionConfidence": "68% Money Leader (56% Share)",
+      "actualWinner": null,
+      "lastCaptureError": null,
+      "status": "pending",
+      "confirmedAt": null,
+      "confirmedByEmail": null,
+      "confirmedById": null
+    },
+    {
+      "matchId": "36103410",
+      "marketId": "1.262758595",
+      "matchName": "Northern Cape v Eastern Cape Linyathi",
+      "competitionName": "South Africa T20 Challenge",
+      "team1": "Northern Cape",
+      "team2": "Eastern Cape Linyathi",
+      "startTime": 1790420400000,
+      "endedAt": "2026-09-26T16:06:25.199Z",
+      "capturedAt": "2026-09-26T16:06:25.199Z",
+      "snapshot": {
+        "serverTime": "2026-09-26T16:05:22.788Z",
+        "matchId": "36103410",
+        "matchName": "Northern Cape v Eastern Cape Linyathi",
+        "teamNames": [
+          "Northern Cape",
+          "Eastern Cape Linyathi"
+        ],
+        "inPlayPnl": {
+          "team1": 3786.1461999999974,
+          "team2": 9895.07999999992
+        },
+        "inPlayTotalBets": {
+          "team1": 133761.78189999997,
+          "team2": 136906.4502
+        },
+        "inPlayVolume": {
+          "team1": {
+            "back": 144867.99000000002,
+            "lay": 23234.320000000018,
+            "total": 146403.21000000002
+          },
+          "team2": {
+            "back": 118276.09000000001,
+            "lay": 1535.219999999993,
+            "total": 141510.41000000003
+          }
+        },
+        "preMatchPnl": {
+          "team1": -8796.431900000007,
+          "team2": 25005.714999999953
+        },
+        "preMatchTotalBets": {
+          "team1": 132314.2794,
+          "team2": 120038.31279999999
+        },
+        "preMatchVolume": {
+          "team1": {
+            "back": 143511.49000000002,
+            "lay": 7022.900000000018,
+            "total": 144718.33000000002
+          },
+          "team2": {
+            "back": 117725.73,
+            "lay": 1206.8399999999926,
+            "total": 124748.63000000002
+          }
+        },
+        "threeMinPnl": {
+          "team1": 3804.345999999984,
+          "team2": 9873.81719999993
+        },
+        "threeMinTotalBets": {
+          "team1": 133737.14549999998,
+          "team2": 136899.013
+        },
+        "threeMinVolume": {
+          "team1": {
+            "back": 144839.29,
+            "lay": 23231.140000000018,
+            "total": 146374.51
+          },
+          "team2": {
+            "back": 118272.42,
+            "lay": 1535.219999999993,
+            "total": 141503.56000000003
+          }
+        },
+        "matchLoadV2": {
+          "team1": 131,
+          "team2": 128
+        },
+        "advancedMetrics": {
+          "team1": {
+            "back": 271630.48999999993,
+            "lay": 40493.93,
+            "totalVolume": 312124.4199999999,
+            "backPercentage": 87.02634994083449
+          },
+          "team2": {
+            "back": 228837.85999999993,
+            "lay": 2049.3699999999935,
+            "totalVolume": 230887.22999999992,
+            "backPercentage": 99.11239352648477
+          }
+        },
+        "advancedMetricsV2": {
+          "team1": {
+            "back": 255417.3621,
+            "lay": 33763.1512,
+            "totalBet": 289180.5133
+          },
+          "team2": {
+            "back": 224404.6315,
+            "lay": 2514.0544999999934,
+            "totalBet": 226918.686
+          }
+        },
+        "supportMetrics": {
+          "team1": {
+            "supportMoney": 273679.8599999999,
+            "support": 50.40036617998895
+          },
+          "team2": {
+            "supportMoney": 269331.7899999999,
+            "support": 49.599633820011036
+          }
+        },
+        "marketSignals": {
+          "moreBettedTeam": "Eastern Cape Linyathi",
+          "bookieFavouriteOutcome": "Eastern Cape Linyathi",
+          "riskTeam": "Northern Cape",
+          "trap": {
+            "level": "none",
+            "reason": "Support is not strongly one-sided."
+          },
+          "supportConfidence": 0.8007323599779141,
+          "mostBettedTeam": "Northern Cape",
+          "prediction": {
+            "team1TrueSupport": 257466.74899999998,
+            "team2TrueSupport": 257135.8303,
+            "ratio": 1.0012869412232979,
+            "bookiePnlTeam1": -214516.1652,
+            "bookiePnlTeam2": -221336.2673,
+            "prediction": "Northern Cape",
+            "pattern": "Fair Market",
+            "reason": "Ratio (1.00) is low. Money is distributed naturally. Prediction follows Higher True Support."
+          }
+        },
+        "bookmakerExposure": {
+          "team1": {
+            "netExposure": 221172.72519999996,
+            "backExposure": 254924.58819999997,
+            "layExposure": 33751.863000000005,
+            "teamName": "Northern Cape"
+          },
+          "team2": {
+            "netExposure": 220841.86000000002,
+            "backExposure": 223355.5638,
+            "layExposure": 2513.7037999999934,
+            "teamName": "Eastern Cape Linyathi"
+          }
+        },
+        "deepMetrics": {
+          "raw": {
+            "A_back_expo": 255417.3621,
+            "A_lay_stake": 40493.93,
+            "B_back_expo": 224404.6315,
+            "B_lay_stake": 2049.3699999999935
+          },
+          "totals": {
+            "totalBetTeam1": 257466.7321,
+            "totalBetTeam2": 264898.5615
+          },
+          "simplePL": {
+            "team1_win": -214923.4321,
+            "team2_win": -222355.2615
+          },
+          "derivedPL": {
+            "team1_win": 7431.829400000017,
+            "team2_win": -7431.829400000017
+          }
+        },
+        "marketAnalysis": {
+          "totalVolume": {
+            "team1": {
+              "totalBackVol": 271630.48999999993,
+              "totalLayVol": 40493.93,
+              "totalBet": 273679.8599999999,
+              "profitLoss": -4348.070000000007
+            },
+            "team2": {
+              "totalBackVol": 228837.85999999993,
+              "totalLayVol": 2049.3699999999935,
+              "totalBet": 269331.7899999999,
+              "profitLoss": 4348.070000000007
+            }
+          },
+          "normalTotalBet": {
+            "team1": {
+              "totalBackExpo": 255417.3621,
+              "totalLayVol": 40493.93,
+              "totalBet": 257466.7321,
+              "profitLoss": 5134.279099999956
+            },
+            "team2": {
+              "totalBackExpo": 224404.6315,
+              "totalLayVol": 2049.3699999999935,
+              "totalBet": 264898.5615,
+              "profitLoss": 9245.982999999891
+            }
+          },
+          "totalNetVolume": {
+            "team1": {
+              "totalBackNetVol": 255417.3621,
+              "totalLayNetVol": 33763.1512,
+              "totalBet": 257931.4166,
+              "profitLoss": 236.36609999998473
+            },
+            "team2": {
+              "totalBackNetVol": 224404.6315,
+              "totalLayNetVol": 2514.0544999999934,
+              "totalBet": 258167.78269999998,
+              "profitLoss": -236.36609999998473
+            }
+          }
+        },
+        "syntheticSupport": {
+          "teamA": {
+            "tradeCount": 131,
+            "averageOdds": 1.8464885496183208,
+            "averageSize": 2089.159236641221,
+            "supportProduct": 3857.6086087873664
+          },
+          "teamB": {
+            "tradeCount": 128,
+            "averageOdds": 1.8381249999999998,
+            "averageSize": 2104.154609374999,
+            "supportProduct": 3867.6991913574193
+          },
+          "strongerTeam": "Eastern Cape Linyathi",
+          "supportRatio": 1.0026157611083373
+        },
+        "netSupport": {
+          "teamA": {
+            "totalBackVolume": 271630.48999999993,
+            "oppoLayVolume": 2049.3699999999935,
+            "layExposure": 33763.1512,
+            "netSupportValue": 239916.70879999993
+          },
+          "teamB": {
+            "totalBackVolume": 228837.85999999993,
+            "oppoLayVolume": 40493.93,
+            "layExposure": 2514.0544999999934,
+            "netSupportValue": 266817.73549999995
+          },
+          "strongerTeam": "Eastern Cape Linyathi",
+          "netSupportDifference": 26901.026700000017,
+          "percentageA": 47.34564849472973,
+          "percentageB": 52.65435150527028
+        },
+        "sentimentScore": {
+          "teamA": {
+            "directNetSupport": 231136.55999999994,
+            "syntheticSupport": 2049.3699999999935,
+            "opponentLiabilityRejection": 2514.0544999999934,
+            "sentimentScore": 230671.87549999994
+          },
+          "teamB": {
+            "directNetSupport": 226788.48999999993,
+            "syntheticSupport": 40493.93,
+            "opponentLiabilityRejection": 33763.1512,
+            "sentimentScore": 233519.26879999993
+          },
+          "strongerTeam": "Eastern Cape Linyathi",
+          "scoreDifference": 2847.393299999996,
+          "percentageA": 49.693295172154365,
+          "percentageB": 50.306704827845635
+        },
+        "trueMarketLoad": {
+          "team1": {
+            "name": "Northern Cape",
+            "matchedVolume": 0,
+            "directBackVolume": 0,
+            "layLiability": 0,
+            "totalSupport": 0,
+            "supportPercentage": 50
+          },
+          "team2": {
+            "name": "Eastern Cape Linyathi",
+            "matchedVolume": 0,
+            "directBackVolume": 0,
+            "layLiability": 0,
+            "totalSupport": 0,
+            "supportPercentage": 50
+          },
+          "heavierSide": "Northern Cape"
+        },
+        "teams": {
+          "Northern Cape": {
+            "trades": [
+              {
+                "team": "Northern Cape",
+                "price": 1.77,
+                "type": "back",
+                "size": 179.82,
+                "updatedAt": 1790433492719
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.32,
+                "type": "lay",
+                "size": 1.7000000000000002,
+                "updatedAt": 1790429819622
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.32,
+                "type": "back",
+                "size": 1.67,
+                "updatedAt": 1790428335806
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.1,
+                "type": "lay",
+                "size": 3.74,
+                "updatedAt": 1790428330673
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2,
+                "type": "lay",
+                "size": 2084.5000000000073,
+                "updatedAt": 1790428206379
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.76,
+                "type": "back",
+                "size": 1889.51,
+                "updatedAt": 1790428021939
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.77,
+                "type": "lay",
+                "size": 49.24000000000001,
+                "updatedAt": 1790427998836
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.81,
+                "type": "lay",
+                "size": 408.7500000000007,
+                "updatedAt": 1790425823797
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.96,
+                "type": "lay",
+                "size": 137.85,
+                "updatedAt": 1790425392972
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.95,
+                "type": "lay",
+                "size": 66.39,
+                "updatedAt": 1790425387830
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.79,
+                "type": "back",
+                "size": 6449.070000000001,
+                "updatedAt": 1790424767849
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.79,
+                "type": "lay",
+                "size": 123.13999999999938,
+                "updatedAt": 1790424703253
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.78,
+                "type": "back",
+                "size": 107.62999999999998,
+                "updatedAt": 1790424624400
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.91,
+                "type": "lay",
+                "size": 28.379999999999995,
+                "updatedAt": 1790424381127
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.89,
+                "type": "lay",
+                "size": 164.32000000000002,
+                "updatedAt": 1790423832877
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.88,
+                "type": "back",
+                "size": 663.75,
+                "updatedAt": 1790423727533
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.8,
+                "type": "lay",
+                "size": 105.50999999999998,
+                "updatedAt": 1790423563317
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.89,
+                "type": "back",
+                "size": 367.88,
+                "updatedAt": 1790423381593
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.8,
+                "type": "back",
+                "size": 214.38,
+                "updatedAt": 1790423336503
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.83,
+                "type": "lay",
+                "size": 30825.329999999998,
+                "updatedAt": 1790423203952
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.9,
+                "type": "lay",
+                "size": 273.03000000000003,
+                "updatedAt": 1790423158357
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.81,
+                "type": "back",
+                "size": 3461.0699999999997,
+                "updatedAt": 1790422919872
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.88,
+                "type": "lay",
+                "size": 6.929999999999964,
+                "updatedAt": 1790422858656
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.87,
+                "type": "back",
+                "size": 214.39000000000001,
+                "updatedAt": 1790422855628
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.82,
+                "type": "lay",
+                "size": 107.11000000000001,
+                "updatedAt": 1790422792631
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.91,
+                "type": "back",
+                "size": 193.97,
+                "updatedAt": 1790422722871
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.9,
+                "type": "back",
+                "size": 494.55999999999995,
+                "updatedAt": 1790422722871
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.94,
+                "type": "lay",
+                "size": 52.72,
+                "updatedAt": 1790422665516
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.93,
+                "type": "lay",
+                "size": 63.300000000000004,
+                "updatedAt": 1790422589322
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.93,
+                "type": "back",
+                "size": 93.96,
+                "updatedAt": 1790422588278
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.86,
+                "type": "back",
+                "size": 746.28,
+                "updatedAt": 1790422461898
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.83,
+                "type": "back",
+                "size": 11.249999999999707,
+                "updatedAt": 1790422304141
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.82,
+                "type": "back",
+                "size": 1122.09,
+                "updatedAt": 1790422304141
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.87,
+                "type": "lay",
+                "size": 123.53,
+                "updatedAt": 1790422194561
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.78,
+                "type": "lay",
+                "size": 326.52000000000004,
+                "updatedAt": 1790421903633
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.76,
+                "type": "lay",
+                "size": 399.21,
+                "updatedAt": 1790421703181
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.75,
+                "type": "back",
+                "size": 2749.64,
+                "updatedAt": 1790421683919
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.72,
+                "type": "lay",
+                "size": 57.63000000000011,
+                "updatedAt": 1790421676808
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.72,
+                "type": "back",
+                "size": 1338.5000000000002,
+                "updatedAt": 1790421599636
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.85,
+                "type": "back",
+                "size": 56.960000000000015,
+                "updatedAt": 1790421378222
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.85,
+                "type": "lay",
+                "size": 138.82,
+                "updatedAt": 1790421232089
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.84,
+                "type": "back",
+                "size": 357.24,
+                "updatedAt": 1790421200159
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.84,
+                "type": "lay",
+                "size": 268.26,
+                "updatedAt": 1790421195320
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.99,
+                "type": "lay",
+                "size": 904.1300000000001,
+                "updatedAt": 1790421140584
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.98,
+                "type": "back",
+                "size": 12.33,
+                "updatedAt": 1790421140584
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.06,
+                "type": "back",
+                "size": 12.67,
+                "updatedAt": 1790421044670
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.04,
+                "type": "back",
+                "size": 5.82,
+                "updatedAt": 1790421044670
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.18,
+                "type": "back",
+                "size": 5.48,
+                "updatedAt": 1790420977849
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.2,
+                "type": "back",
+                "size": 59.93,
+                "updatedAt": 1790420972211
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.98,
+                "type": "lay",
+                "size": 7.58,
+                "updatedAt": 1790420890531
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2,
+                "type": "back",
+                "size": 217071.87,
+                "updatedAt": 1790420761677
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.4,
+                "type": "lay",
+                "size": 5.54,
+                "updatedAt": 1790420629482
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.2,
+                "type": "lay",
+                "size": 63.42000000000001,
+                "updatedAt": 1790420629482
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.86,
+                "type": "lay",
+                "size": 83.66000000000001,
+                "updatedAt": 1790419855665
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.71,
+                "type": "back",
+                "size": 300.90000000000003,
+                "updatedAt": 1790418793181
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.99,
+                "type": "back",
+                "size": 523.48,
+                "updatedAt": 1790418368751
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.97,
+                "type": "lay",
+                "size": 19.69,
+                "updatedAt": 1790418217658
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.96,
+                "type": "back",
+                "size": 75.4,
+                "updatedAt": 1790418160204
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.92,
+                "type": "lay",
+                "size": 338.56,
+                "updatedAt": 1790418063127
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.74,
+                "type": "lay",
+                "size": 572.85,
+                "updatedAt": 1790417535028
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.73,
+                "type": "lay",
+                "size": 369.34,
+                "updatedAt": 1790417523407
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.73,
+                "type": "back",
+                "size": 341.19,
+                "updatedAt": 1790417059487
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.74,
+                "type": "back",
+                "size": 654.16,
+                "updatedAt": 1790413201381
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.75,
+                "type": "lay",
+                "size": 945.5500000000002,
+                "updatedAt": 1790412991394
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.71,
+                "type": "lay",
+                "size": 8.930000000000007,
+                "updatedAt": 1790410959124
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.7,
+                "type": "back",
+                "size": 26882.14,
+                "updatedAt": 1790385353834
+              },
+              {
+                "team": "Northern Cape",
+                "price": 3,
+                "type": "lay",
+                "size": 1.2099999999999795,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.67,
+                "type": "back",
+                "size": 23.11000000000024,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.65,
+                "type": "back",
+                "size": 54.11,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.6,
+                "type": "back",
+                "size": 122.77000000000001,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.57,
+                "type": "back",
+                "size": 0.129999999999999,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.55,
+                "type": "back",
+                "size": 0.030000000000001137,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.53,
+                "type": "back",
+                "size": 2.4500000000000455,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.51,
+                "type": "back",
+                "size": 46.839999999999996,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.5,
+                "type": "back",
+                "size": 370.48,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.45,
+                "type": "back",
+                "size": 1.2100000000000932,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.41,
+                "type": "back",
+                "size": 7.599999999999977,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.4,
+                "type": "back",
+                "size": 378.71,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.39,
+                "type": "back",
+                "size": 36.54000000000001,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.35,
+                "type": "back",
+                "size": 94.13999999999993,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.33,
+                "type": "back",
+                "size": 124.29999999999998,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.23,
+                "type": "back",
+                "size": 61.63000000000001,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.21,
+                "type": "back",
+                "size": 67.49000000000002,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.19,
+                "type": "back",
+                "size": 74.58,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.17,
+                "type": "back",
+                "size": 83.30999999999999,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.16,
+                "type": "back",
+                "size": 141.62000000000006,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.15,
+                "type": "back",
+                "size": 236.00000000000006,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.14,
+                "type": "back",
+                "size": 141.62000000000006,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.13,
+                "type": "back",
+                "size": 250.59000000000006,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.12,
+                "type": "back",
+                "size": 155.76000000000005,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.11,
+                "type": "back",
+                "size": 270.35999999999984,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.1,
+                "type": "back",
+                "size": 167.8000000000001,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.09,
+                "type": "back",
+                "size": 299.01999999999987,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.08,
+                "type": "back",
+                "size": 155.76000000000005,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.07,
+                "type": "back",
+                "size": 496.53,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.06,
+                "type": "back",
+                "size": 332.9699999999999,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.05,
+                "type": "back",
+                "size": 125.36999999999999,
+                "updatedAt": 1790371178272
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.42,
+                "type": "back",
+                "size": 0.23000000000001464,
+                "updatedAt": 1790366846438
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.74,
+                "type": "lay",
+                "size": 3.2600000000000158,
+                "updatedAt": 1790357981122
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.38,
+                "type": "back",
+                "size": 0.21000000000002217,
+                "updatedAt": 1790357981122
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.31,
+                "type": "back",
+                "size": 45.64999999999999,
+                "updatedAt": 1790357981122
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.27,
+                "type": "back",
+                "size": 52.390000000000015,
+                "updatedAt": 1790357981122
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.22,
+                "type": "lay",
+                "size": 2.8299999999999996,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.06,
+                "type": "lay",
+                "size": 9.879999999999999,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.64,
+                "type": "back",
+                "size": 29.290000000000013,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.52,
+                "type": "back",
+                "size": 46.94,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.37,
+                "type": "back",
+                "size": 38.18000000000004,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.29,
+                "type": "back",
+                "size": 48.76000000000002,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.25,
+                "type": "back",
+                "size": 56.55000000000001,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.2,
+                "type": "back",
+                "size": 0.4299999999999997,
+                "updatedAt": 1790350038206
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.66,
+                "type": "back",
+                "size": 149.59000000000003,
+                "updatedAt": 1790335759906
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.7,
+                "type": "lay",
+                "size": 0.3800000000000381,
+                "updatedAt": 1790295201901
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.36,
+                "type": "back",
+                "size": 2.660000000000006,
+                "updatedAt": 1790295201901
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.52,
+                "type": "lay",
+                "size": 13.169999999999998,
+                "updatedAt": 1790284775904
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.62,
+                "type": "back",
+                "size": 28.790000000000006,
+                "updatedAt": 1790264246140
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.61,
+                "type": "back",
+                "size": 2.75,
+                "updatedAt": 1790257472061
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.63,
+                "type": "back",
+                "size": 3.19,
+                "updatedAt": 1790246520223
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.22,
+                "type": "back",
+                "size": 6.1,
+                "updatedAt": 1790235519895
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.67,
+                "type": "lay",
+                "size": 981.9499999999999,
+                "updatedAt": 1790105473092
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.3,
+                "type": "back",
+                "size": 7.2,
+                "updatedAt": 1790099015806
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.4,
+                "type": "back",
+                "size": 4.82,
+                "updatedAt": 1790098944144
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.42,
+                "type": "back",
+                "size": 4.82,
+                "updatedAt": 1790098914809
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.16,
+                "type": "back",
+                "size": 4.8,
+                "updatedAt": 1790098248716
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.5,
+                "type": "lay",
+                "size": 1.05,
+                "updatedAt": 1790096970030
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.48,
+                "type": "lay",
+                "size": 6.82,
+                "updatedAt": 1790096947198
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.46,
+                "type": "lay",
+                "size": 0.32,
+                "updatedAt": 1790096947198
+              },
+              {
+                "team": "Northern Cape",
+                "price": 3,
+                "type": "back",
+                "size": 78.35000000000001,
+                "updatedAt": 1790095810611
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.74,
+                "type": "back",
+                "size": 28.900000000000002,
+                "updatedAt": 1790095810611
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.53,
+                "type": "lay",
+                "size": 280.74,
+                "updatedAt": 1790079178432
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.08,
+                "type": "back",
+                "size": 1.12,
+                "updatedAt": 1790079121115
+              },
+              {
+                "team": "Northern Cape",
+                "price": 3.55,
+                "type": "lay",
+                "size": 0.11,
+                "updatedAt": 1790078125866
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.06,
+                "type": "lay",
+                "size": 0.8700000000000045,
+                "updatedAt": 1790078106169
+              },
+              {
+                "team": "Northern Cape",
+                "price": 1.2,
+                "type": "lay",
+                "size": 56.18,
+                "updatedAt": 1790077702163
+              },
+              {
+                "team": "Northern Cape",
+                "price": 2.02,
+                "type": "back",
+                "size": 6.95,
+                "updatedAt": 1790077522973
+              }
+            ],
+            "pnlIfWins": 5134.279100000044,
+            "totalBet": 257466.7321
+          },
+          "Eastern Cape Linyathi": {
+            "trades": [
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.73,
+                "type": "back",
+                "size": 41.93,
+                "updatedAt": 1790433163470
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.75,
+                "type": "back",
+                "size": 2.25,
+                "updatedAt": 1790429819686
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.02,
+                "type": "back",
+                "size": 25.299999999999997,
+                "updatedAt": 1790429541721
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2,
+                "type": "back",
+                "size": 218920.16999999998,
+                "updatedAt": 1790429541721
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.26,
+                "type": "back",
+                "size": 14.410000000000002,
+                "updatedAt": 1790428125773
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.28,
+                "type": "back",
+                "size": 6.130000000000001,
+                "updatedAt": 1790428122630
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.9,
+                "type": "back",
+                "size": 3.84,
+                "updatedAt": 1790428112965
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.22,
+                "type": "back",
+                "size": 373.77,
+                "updatedAt": 1790425823805
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.04,
+                "type": "lay",
+                "size": 1.249999999999993,
+                "updatedAt": 1790425392985
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.1,
+                "type": "back",
+                "size": 135.93,
+                "updatedAt": 1790425387967
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.06,
+                "type": "back",
+                "size": 123.61999999999999,
+                "updatedAt": 1790425387967
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.04,
+                "type": "back",
+                "size": 63.46,
+                "updatedAt": 1790425387967
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.24,
+                "type": "lay",
+                "size": 37.14,
+                "updatedAt": 1790423336478
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.24,
+                "type": "back",
+                "size": 47.83,
+                "updatedAt": 1790422919864
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.14,
+                "type": "back",
+                "size": 180.18,
+                "updatedAt": 1790422858641
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.12,
+                "type": "back",
+                "size": 142.8,
+                "updatedAt": 1790422771848
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.16,
+                "type": "lay",
+                "size": 115.34000000000003,
+                "updatedAt": 1790422278792
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.16,
+                "type": "back",
+                "size": 214.89999999999998,
+                "updatedAt": 1790422197611
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.26,
+                "type": "lay",
+                "size": 14.03,
+                "updatedAt": 1790422089703
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.28,
+                "type": "lay",
+                "size": 11.379999999999999,
+                "updatedAt": 1790422085636
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.14,
+                "type": "lay",
+                "size": 3.15000000000002,
+                "updatedAt": 1790422043619
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.3,
+                "type": "lay",
+                "size": 437.61,
+                "updatedAt": 1790421703199
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.22,
+                "type": "lay",
+                "size": 60.55000000000001,
+                "updatedAt": 1790421476910
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.2,
+                "type": "back",
+                "size": 432.94,
+                "updatedAt": 1790421476910
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.2,
+                "type": "lay",
+                "size": 4.219999999999999,
+                "updatedAt": 1790421200162
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.18,
+                "type": "back",
+                "size": 302.47,
+                "updatedAt": 1790421200162
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.95,
+                "type": "lay",
+                "size": 132.69,
+                "updatedAt": 1790421026915
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.85,
+                "type": "back",
+                "size": 3.71,
+                "updatedAt": 1790420977837
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.84,
+                "type": "back",
+                "size": 1.69,
+                "updatedAt": 1790420972243
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.72,
+                "type": "lay",
+                "size": 3.21,
+                "updatedAt": 1790420895603
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.87,
+                "type": "back",
+                "size": 2.81,
+                "updatedAt": 1790420890523
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.02,
+                "type": "lay",
+                "size": 19.76,
+                "updatedAt": 1790420822160
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.89,
+                "type": "back",
+                "size": 10.38,
+                "updatedAt": 1790420760069
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.96,
+                "type": "back",
+                "size": 10.49,
+                "updatedAt": 1790420709744
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.66,
+                "type": "lay",
+                "size": 45.46,
+                "updatedAt": 1790420657920
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.83,
+                "type": "back",
+                "size": 5.08,
+                "updatedAt": 1790420629488
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.81,
+                "type": "back",
+                "size": 56.58000000000001,
+                "updatedAt": 1790420629488
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.71,
+                "type": "back",
+                "size": 0.98,
+                "updatedAt": 1790420629488
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.18,
+                "type": "lay",
+                "size": 65.86,
+                "updatedAt": 1790419582898
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.3,
+                "type": "back",
+                "size": 37.640000000000015,
+                "updatedAt": 1790419185696
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.32,
+                "type": "lay",
+                "size": 120.89,
+                "updatedAt": 1790419166137
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.06,
+                "type": "lay",
+                "size": 35.87,
+                "updatedAt": 1790418160232
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.12,
+                "type": "lay",
+                "size": 30.54,
+                "updatedAt": 1790417913811
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.1,
+                "type": "lay",
+                "size": 51.82000000000001,
+                "updatedAt": 1790417913811
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.32,
+                "type": "back",
+                "size": 77.27,
+                "updatedAt": 1790417555284
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.34,
+                "type": "lay",
+                "size": 47.68,
+                "updatedAt": 1790417535559
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.36,
+                "type": "back",
+                "size": 40.64,
+                "updatedAt": 1790417535015
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.36,
+                "type": "lay",
+                "size": 42.26,
+                "updatedAt": 1790414272640
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.34,
+                "type": "back",
+                "size": 442,
+                "updatedAt": 1790413201365
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.38,
+                "type": "back",
+                "size": 60.59,
+                "updatedAt": 1790411155862
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.4,
+                "type": "lay",
+                "size": 114.55,
+                "updatedAt": 1790410181274
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.72,
+                "type": "lay",
+                "size": 44.6,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.68,
+                "type": "lay",
+                "size": 46.88,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.66,
+                "type": "lay",
+                "size": 58.099999999999994,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.64,
+                "type": "lay",
+                "size": 49.010000000000005,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.6,
+                "type": "lay",
+                "size": 51.45000000000001,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.08,
+                "type": "back",
+                "size": 0.08999999999999986,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.65,
+                "type": "back",
+                "size": 237.98000000000005,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.6,
+                "type": "back",
+                "size": 235.79999999999995,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.57,
+                "type": "back",
+                "size": 35.520000000000046,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.56,
+                "type": "back",
+                "size": 217.13,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.55,
+                "type": "back",
+                "size": 257.2299999999999,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.51,
+                "type": "back",
+                "size": 87.03999999999999,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.5,
+                "type": "back",
+                "size": 354.91999999999996,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.46,
+                "type": "back",
+                "size": 0.6700000000000159,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.45,
+                "type": "back",
+                "size": 0.9700000000000628,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.41,
+                "type": "back",
+                "size": 286.1900000000002,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.39,
+                "type": "back",
+                "size": 36.56000000000002,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.35,
+                "type": "back",
+                "size": 327.8700000000002,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.33,
+                "type": "back",
+                "size": 42.84000000000001,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.32,
+                "type": "back",
+                "size": 283.26000000000005,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.3,
+                "type": "back",
+                "size": 472.3899999999999,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.29,
+                "type": "back",
+                "size": 154.45000000000007,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.27,
+                "type": "back",
+                "size": 52.419999999999995,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.23,
+                "type": "back",
+                "size": 167.20999999999995,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.19,
+                "type": "back",
+                "size": 74.6,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.18,
+                "type": "back",
+                "size": 327.46,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.17,
+                "type": "back",
+                "size": 693.0199999999998,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.16,
+                "type": "back",
+                "size": 424.89000000000004,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.15,
+                "type": "back",
+                "size": 546.6999999999998,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.14,
+                "type": "back",
+                "size": 424.89000000000004,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.13,
+                "type": "back",
+                "size": 442.45000000000016,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.12,
+                "type": "back",
+                "size": 155.75000000000003,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.11,
+                "type": "back",
+                "size": 270.3499999999999,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.1,
+                "type": "back",
+                "size": 72.22000000000006,
+                "updatedAt": 1790371178083
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.5,
+                "type": "lay",
+                "size": 103.4,
+                "updatedAt": 1790362876544
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.44,
+                "type": "lay",
+                "size": 2.8500000000000023,
+                "updatedAt": 1790359774623
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.4,
+                "type": "back",
+                "size": 18.130000000000017,
+                "updatedAt": 1790357981117
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.31,
+                "type": "back",
+                "size": 45.69,
+                "updatedAt": 1790357981117
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 3,
+                "type": "lay",
+                "size": 0.12000000000000988,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.62,
+                "type": "lay",
+                "size": 15.419999999999998,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.48,
+                "type": "lay",
+                "size": 4.670000000000002,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.93,
+                "type": "back",
+                "size": 17.04000000000001,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.8,
+                "type": "back",
+                "size": 0.11999999999999744,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.69,
+                "type": "back",
+                "size": 23.260000000000012,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.66,
+                "type": "back",
+                "size": 40.55000000000001,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.37,
+                "type": "back",
+                "size": 38.23000000000001,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.25,
+                "type": "back",
+                "size": 56.57999999999999,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.22,
+                "type": "back",
+                "size": 22.469999999999995,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.21,
+                "type": "back",
+                "size": 67.49999999999999,
+                "updatedAt": 1790350038163
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.48,
+                "type": "back",
+                "size": 3.6400000000000006,
+                "updatedAt": 1790324709494
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.4,
+                "type": "back",
+                "size": 0.43000000000003524,
+                "updatedAt": 1790324709494
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.36,
+                "type": "back",
+                "size": 2.81,
+                "updatedAt": 1790295201910
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.7,
+                "type": "lay",
+                "size": 5.61,
+                "updatedAt": 1790257472035
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.64,
+                "type": "back",
+                "size": 1.3100000000000023,
+                "updatedAt": 1790255425902
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.66,
+                "type": "back",
+                "size": 0.019999999999999574,
+                "updatedAt": 1790253954549
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.54,
+                "type": "lay",
+                "size": 0.9,
+                "updatedAt": 1790247744908
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.79,
+                "type": "back",
+                "size": 2.55,
+                "updatedAt": 1790234781950
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.92,
+                "type": "back",
+                "size": 0.019999999999999574,
+                "updatedAt": 1790229870733
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.68,
+                "type": "back",
+                "size": 0.010000000000000009,
+                "updatedAt": 1790175989372
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.58,
+                "type": "back",
+                "size": 8.49,
+                "updatedAt": 1790175989372
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.44,
+                "type": "back",
+                "size": 24.32,
+                "updatedAt": 1790169689820
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.38,
+                "type": "lay",
+                "size": 44.92,
+                "updatedAt": 1790104593224
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.56,
+                "type": "lay",
+                "size": 41.09,
+                "updatedAt": 1790097032525
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.68,
+                "type": "lay",
+                "size": 0.48,
+                "updatedAt": 1790096947190
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2.56,
+                "type": "lay",
+                "size": 2.81,
+                "updatedAt": 1790096002693
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 3,
+                "type": "back",
+                "size": 0.030000000000001137,
+                "updatedAt": 1790095810576
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.21,
+                "type": "lay",
+                "size": 1.6700000000000017,
+                "updatedAt": 1790079414239
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.92,
+                "type": "lay",
+                "size": 1.22,
+                "updatedAt": 1790079121118
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.57,
+                "type": "lay",
+                "size": 54.35,
+                "updatedAt": 1790079121118
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.46,
+                "type": "lay",
+                "size": 52.33,
+                "updatedAt": 1790079073318
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.45,
+                "type": "lay",
+                "size": 13.41,
+                "updatedAt": 1790079073318
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 1.69,
+                "type": "lay",
+                "size": 18.28,
+                "updatedAt": 1790078644777
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 2,
+                "type": "lay",
+                "size": 40.429999999993015,
+                "updatedAt": 1790078417119
+              },
+              {
+                "team": "Eastern Cape Linyathi",
+                "price": 3.55,
+                "type": "lay",
+                "size": 0.11,
+                "updatedAt": 1790077365805
+              }
+            ],
+            "pnlIfWins": 9245.983,
+            "totalBet": 264898.5615
+          }
+        },
+        "Usr": "cricketloaduser56@gmail.com",
+        "competitionName": "South Africa T20 Challenge"
+      },
+      "predictedWinner": "Northern Cape",
+      "predictionTier": 1,
+      "predictionConfidence": "99% Sure (Maximum Money + Back + Lay Alignment)",
       "actualWinner": null,
       "lastCaptureError": null,
       "status": "pending",
