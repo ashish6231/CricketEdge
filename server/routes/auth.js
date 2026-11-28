@@ -33,12 +33,26 @@ try {
   transporter.verify((err) => { if (!err) emailEnabled = true; });
 } catch { /* nodemailer not installed */ }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
+function otpMatches(expected, candidate) {
+  if (typeof expected !== 'string' || typeof candidate !== 'string') return false;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(candidate, 'utf8');
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 async function sendOTP(email, otp, name) {
   const subject = 'CricEdge - Password Reset OTP';
+  const safeName = escapeHtml(name || 'User');
   const html = `
     <div style="font-family:Inter,sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#0f172a;color:#fff;border-radius:16px;">
       <h2 style="margin:0 0 8px;font-size:24px;">🔐 Password Reset</h2>
-      <p style="color:#94a3b8;margin:0 0 24px;">Hi ${name}, use this OTP to reset your CricEdge password.</p>
+      <p style="color:#94a3b8;margin:0 0 24px;">Hi ${safeName}, use this OTP to reset your CricEdge password.</p>
       <div style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:12px;padding:20px;text-align:center;margin-bottom:24px;">
         <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#6366f1;">${otp}</div>
         <div style="font-size:12px;color:#64748b;margin-top:8px;">Valid for 10 minutes</div>
@@ -48,8 +62,10 @@ async function sendOTP(email, otp, name) {
   `;
   if (emailEnabled && transporter) {
     await transporter.sendMail({ from: process.env.SMTP_USER || 'noreply@cricedge.in', to: email, subject, html });
+  } else if (process.env.NODE_ENV !== 'production') {
+    console.log(`\n📧 [DEV] OTP EMAIL TO ${email}:\nSubject: ${subject}\nOTP: ${otp}\n`);
   } else {
-    console.log(`\n📧 OTP EMAIL TO ${email}:\nSubject: ${subject}\nOTP: ${otp}\n`);
+    console.warn(`⚠️ SMTP not configured — OTP email for ${email} was not sent`);
   }
 }
 
@@ -80,13 +96,13 @@ const OTP_MAX_FAILS = 5;
 const OTP_LOCK_MS = 15 * 60 * 1000;
 
 function otpFailKey(email) {
-  return String(email || '').toLowerCase();
+  return String(email || '').trim().toLowerCase();
 }
 
 function isOtpLocked(email) {
   const entry = otpFailCounts.get(otpFailKey(email));
   if (!entry) return false;
-  if (Date.now() > entry.lockedUntil) {
+  if (Date.now() > entry.lockedUntil && entry.count >= OTP_MAX_FAILS) {
     otpFailCounts.delete(otpFailKey(email));
     return false;
   }
@@ -101,6 +117,12 @@ function recordOtpFail(email) {
     entry.lockedUntil = Date.now() + OTP_LOCK_MS;
   }
   otpFailCounts.set(key, entry);
+  if (otpFailCounts.size > 1000) {
+    const now = Date.now();
+    for (const [k, v] of otpFailCounts) {
+      if (v.lockedUntil && now > v.lockedUntil) otpFailCounts.delete(k);
+    }
+  }
 }
 
 function clearOtpFails(email) {
@@ -147,15 +169,18 @@ router.post('/register', async (req, res) => {
       return res.status(403).json({ success: false, message: 'New signups are currently disabled', code: 'SIGNUPS_DISABLED' });
     }
 
-    const { name, email: rawEmail, password } = req.body;
+    const { name, email: rawEmail, password } = req.body || {};
     const email = normalizeGmailEmail(rawEmail);
-    if (!name || !rawEmail || !password)
+    if (typeof name !== 'string' || !name.trim() || !rawEmail || typeof password !== 'string' || !password)
       return res.status(400).json({ success: false, message: 'Name, email and password required' });
     if (!email)
       return res.status(400).json({ success: false, message: GMAIL_REQUIRED_MESSAGE, code: 'GMAIL_REQUIRED' });
     if (password.length < 6)
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (password.length > 128)
+      return res.status(400).json({ success: false, message: 'Password must be at most 128 characters' });
 
+    const cleanName = name.trim().slice(0, 120);
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(409).json({ success: false, message: 'Account already exists with this email' });
 
@@ -164,7 +189,7 @@ router.post('/register', async (req, res) => {
 
     const user = await prisma.user.create({
       data: {
-        name, email, password: hashed,
+        name: cleanName, email, password: hashed,
         authProvider: 'local', isVerified: true, role: 'user',
         subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false
       }
@@ -176,6 +201,7 @@ router.post('/register', async (req, res) => {
 
     const token = generateToken(freshUser);
     clearAuthCache();
+    clearMeCache();
     await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
     socketService.notifySessionReplaced(user.id, token);
     res.json({
@@ -187,7 +213,7 @@ router.post('/register', async (req, res) => {
       user: sanitizeUser(freshUser)
     });
   } catch (err) {
-    console.error(err);
+    console.error('Register error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -195,12 +221,14 @@ router.post('/register', async (req, res) => {
 // ─── LOGIN ───
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password)
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password)
       return res.status(400).json({ success: false, message: 'Email and password required' });
+    if (password.length > 128)
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (!user || user.authProvider !== 'local')
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (!user || user.authProvider !== 'local' || !user.password)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
     const match = await bcrypt.compare(password, user.password);
@@ -211,18 +239,13 @@ router.post('/login', async (req, res) => {
     if (user.status === 'suspended')
       return res.status(403).json({ success: false, message: 'Your account is suspended. Contact support.' });
 
-    // Generate token immediately from existing user data — don't wait for trial sync
     const token = generateToken(user);
     clearAuthCache();
     clearMeCache();
 
-    // Await activeToken in DB so client request never races ahead of DB write
-    try {
-      await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
-      socketService.notifySessionReplaced(user.id, token);
-    } catch (updateErr) {
-      console.warn('⚠️ Could not update activeToken on login:', updateErr.message);
-    }
+    // Persist activeToken before returning so the session cannot immediately fail activeToken equality
+    await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
+    socketService.notifySessionReplaced(user.id, token);
 
     res.json({
       success: true,
@@ -234,7 +257,7 @@ router.post('/login', async (req, res) => {
 
     syncUserTrialState(prisma, user.id).catch(() => {});
   } catch (err) {
-    console.error(err);
+    console.error('Login error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -242,10 +265,11 @@ router.post('/login', async (req, res) => {
 // ─── FORGOT PASSWORD ───
 router.post('/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ success: false, message: 'Email required' });
+    const { email } = req.body || {};
+    if (typeof email !== 'string' || !email.trim())
+      return res.status(400).json({ success: false, message: 'Email required' });
 
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     // Always return same message to prevent email enumeration
     if (!user || user.authProvider !== 'local')
       return res.json({ success: true, message: 'If this email exists, an OTP has been sent' });
@@ -259,7 +283,7 @@ router.post('/forgot-password', async (req, res) => {
     await sendOTP(user.email, otp, user.name);
     res.json({ success: true, message: 'If this email exists, an OTP has been sent' });
   } catch (err) {
-    console.error(err);
+    console.error('Forgot password error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -267,16 +291,22 @@ router.post('/forgot-password', async (req, res) => {
 // ─── VERIFY OTP ───
 router.post('/verify-otp', async (req, res) => {
   try {
-    const { email, otp } = req.body;
-    if (!email || !otp)
+    const { email, otp } = req.body || {};
+    if (typeof email !== 'string' || !email.trim() || typeof otp !== 'string' || !otp.trim())
       return res.status(400).json({ success: false, message: 'Email and OTP required' });
 
     if (isOtpLocked(email)) {
       return res.status(429).json({ success: false, message: 'Too many invalid OTP attempts. Try again in 15 minutes.' });
     }
 
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (!user || user.otpCode !== otp) {
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      recordOtpFail(email);
+      return res.status(400).json({ success: false, message: 'Invalid OTP' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (!user || user.otpPurpose !== 'reset_password' || !otpMatches(user.otpCode, cleanOtp)) {
       recordOtpFail(email);
       return res.status(400).json({ success: false, message: 'Invalid OTP' });
     }
@@ -293,7 +323,7 @@ router.post('/verify-otp', async (req, res) => {
     });
     res.json({ success: true, message: 'OTP verified', resetToken });
   } catch (err) {
-    console.error(err);
+    console.error('Verify OTP error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -301,12 +331,13 @@ router.post('/verify-otp', async (req, res) => {
 // ─── RESET PASSWORD ───
 router.post('/reset-password', async (req, res) => {
   try {
-    const { resetToken, newPassword } = req.body;
-    if (!resetToken || !newPassword || newPassword.length < 6)
-      return res.status(400).json({ success: false, message: 'Valid reset token and password (6+ chars) required' });
+    const { resetToken, newPassword } = req.body || {};
+    if (typeof resetToken !== 'string' || !/^[a-f0-9]{64}$/i.test(resetToken.trim())
+      || typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 128)
+      return res.status(400).json({ success: false, message: 'Valid reset token and password (6-128 chars) required' });
 
     const user = await prisma.user.findFirst({
-      where: { resetToken, resetTokenExpires: { gt: new Date() } }
+      where: { resetToken: resetToken.trim(), resetTokenExpires: { gt: new Date() } }
     });
     if (!user) return res.status(400).json({ success: false, message: 'Invalid or expired reset token' });
 
@@ -314,13 +345,17 @@ router.post('/reset-password', async (req, res) => {
       where: { id: user.id },
       data: {
         password: await bcrypt.hash(newPassword, 10),
+        activeToken: null,
         otpCode: null, otpExpiresAt: null, otpPurpose: null,
         resetToken: null, resetTokenExpires: null
       }
     });
+    clearAuthCache();
+    clearMeCache();
+    socketService.notifySessionReplaced(user.id, null);
     res.json({ success: true, message: 'Password reset successful. Please login.' });
   } catch (err) {
-    console.error(err);
+    console.error('Reset password error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -328,20 +363,25 @@ router.post('/reset-password', async (req, res) => {
 // ─── RESEND OTP ───
 router.post('/resend-otp', async (req, res) => {
   try {
-    const { email } = req.body;
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    const { email } = req.body || {};
+    if (typeof email !== 'string' || !email.trim())
+      return res.status(400).json({ success: false, message: 'Email required' });
+    if (isOtpLocked(email))
+      return res.status(429).json({ success: false, message: 'Too many invalid OTP attempts. Try again in 15 minutes.' });
+
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user || user.authProvider !== 'local')
       return res.json({ success: true, message: 'If this email exists, an OTP has been sent' });
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
     await prisma.user.update({
       where: { id: user.id },
-      data: { otpCode: otp, otpExpiresAt: new Date(Date.now() + 10 * 60 * 1000) }
+      data: { otpCode: otp, otpExpiresAt: new Date(Date.now() + 10 * 60 * 1000), otpPurpose: 'reset_password' }
     });
     await sendOTP(user.email, otp, user.name);
     res.json({ success: true, message: 'OTP resent to your email' });
   } catch (err) {
-    console.error(err);
+    console.error('Resend OTP error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -350,7 +390,10 @@ router.post('/resend-otp', async (req, res) => {
 const _userMeCache = new Map();
 const ME_CACHE_TTL = 20000;
 
-function clearMeCache() { _userMeCache.clear(); }
+function clearMeCache(token = null) {
+  if (token) _userMeCache.delete(token);
+  else _userMeCache.clear();
+}
 
 router.get('/me', async (req, res) => {
   try {
@@ -363,7 +406,7 @@ router.get('/me', async (req, res) => {
     const token = authHeader.split(' ')[1];
     let decoded;
     try {
-      decoded = jwt.verify(token, JWT_SECRET);
+      decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     } catch (err) {
       return res.status(401).json({ success: false, message: 'Invalid or expired token', code: 'INVALID_TOKEN' });
     }
@@ -379,7 +422,6 @@ router.get('/me', async (req, res) => {
       user = await refreshUserSubscriptionState(prisma, decoded.userId);
     } catch (dbErr) {
       console.error('⚠️ DB error in /auth/me:', dbErr.message);
-      // If we have a stale cache entry, serve it rather than failing
       if (cached) return res.json({ success: true, user: cached.user });
       return res.status(503).json({ success: false, message: 'Service temporarily unavailable', code: 'AUTH_UNAVAILABLE' });
     }
@@ -390,21 +432,24 @@ router.get('/me', async (req, res) => {
     if (user.status === 'suspended')
       return res.status(403).json({ success: false, message: 'Account suspended', code: 'ACCOUNT_SUSPENDED' });
 
-    // Single-session enforcement
-    if (user.activeToken && user.activeToken !== token) {
-      if (token.startsWith(user.activeToken)) {
-        prisma.user.update({ where: { id: user.id }, data: { activeToken: token } }).catch(() => {});
-      } else {
-        return res.status(401).json({
-          success: false,
-          message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.',
-          code: 'SESSION_REPLACED'
-        });
-      }
+    // Single-session & revocation enforcement
+    if (!user.activeToken || user.activeToken !== token) {
+      _userMeCache.delete(token);
+      return res.status(401).json({
+        success: false,
+        message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.',
+        code: 'SESSION_REPLACED'
+      });
     }
 
     const sanitized = sanitizeUser(user);
     _userMeCache.set(token, { user: sanitized, ts: Date.now() });
+    if (_userMeCache.size > 500) {
+      const now = Date.now();
+      for (const [k, v] of _userMeCache) {
+        if (now - v.ts >= ME_CACHE_TTL) _userMeCache.delete(k);
+      }
+    }
     res.json({ success: true, user: sanitized });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server auth error' });
@@ -418,6 +463,7 @@ router.post('/logout', optionalAuth, async (req, res) => {
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
       invalidateAuthCache(token);
+      clearMeCache(token);
     }
     if (req.user?.userId) {
       await prisma.user.update({
@@ -435,25 +481,36 @@ router.post('/logout', optionalAuth, async (req, res) => {
 // ─── GOOGLE ID TOKEN VERIFY ───
 router.post('/google/verify', async (req, res) => {
   try {
-    const { credential, userInfo } = req.body;
-    if (!credential && !userInfo)
+    const { credential } = req.body || {};
+    if (typeof credential !== 'string' || !credential.trim())
       return res.status(400).json({ success: false, message: 'credential required' });
+    if (process.env.NODE_ENV === 'production' && !process.env.GOOGLE_CLIENT_ID)
+      return res.status(503).json({ success: false, message: 'Google sign-in not configured' });
 
-    let googleId, email, name, avatar;
+    let googleId, email, name, avatar, emailVerified;
 
     {
       const { OAuth2Client } = require('google-auth-library');
       const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-      const ticket = await client.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
+      const ticket = await client.verifyIdToken({ idToken: credential.trim(), audience: process.env.GOOGLE_CLIENT_ID });
       const payload = ticket.getPayload();
-      ({ sub: googleId, email, name, picture: avatar } = payload);
+      if (!payload || payload.email_verified === false) {
+        return res.status(401).json({ success: false, message: 'Verified Google email required' });
+      }
+      ({ sub: googleId, email, name, picture: avatar, email_verified: emailVerified } = payload);
       email = typeof email === 'string' ? email.trim().toLowerCase() : '';
+      if (!googleId || !email) {
+        return res.status(401).json({ success: false, message: 'Invalid Google credential' });
+      }
     }
 
     let user = await prisma.user.findUnique({ where: { googleId } });
     if (!user) {
       user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
       if (user) {
+        if (emailVerified !== true) {
+          return res.status(401).json({ success: false, message: 'Verified Google email required to link existing account' });
+        }
         user = await prisma.user.update({
           where: { id: user.id },
           data: { googleId, authProvider: 'google', avatar: user.avatar || avatar, name: name || user.name }
@@ -468,7 +525,8 @@ router.post('/google/verify', async (req, res) => {
         const now = new Date();
         user = await prisma.user.create({
           data: {
-            name, email: email.toLowerCase(), googleId,
+            name: (typeof name === 'string' && name.trim()) ? name.trim().slice(0, 120) : email.split('@')[0],
+            email: email.toLowerCase(), googleId,
             authProvider: 'google', isVerified: true, avatar: avatar || '',
             role: 'user', subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false
           }
@@ -484,7 +542,8 @@ router.post('/google/verify', async (req, res) => {
     const { user: freshUser } = await syncUserTrialState(prisma, user.id);
     const token = generateToken(freshUser || user);
     clearAuthCache();
-    await prisma.user.update({ where: { id: user.id }, data: { activeToken: token } });
+    clearMeCache();
+    await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
     socketService.notifySessionReplaced(user.id, token);
     res.json({ success: true, token, user: sanitizeUser(freshUser || user) });
   } catch (err) {
@@ -498,7 +557,6 @@ router.get('/google', (req, res, next) => {
   const passport = require('passport');
   if (!passport._strategies.google)
     return res.status(503).json({ success: false, message: 'Google OAuth not configured' });
-  // Never trust client redirect — always return to our frontend after OAuth
   req.session.redirectTo = getFrontendUrl();
   passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
 });
@@ -521,19 +579,21 @@ router.get('/google/callback',
       next();
     })(req, res, next);
   },
-  (req, res) => {
+  async (req, res) => {
+    const frontend = getFrontendUrl();
     const token = generateToken(req.user);
     clearAuthCache();
-    prisma.user.update({ where: { id: req.user.id }, data: { activeToken: token, lastLoginAt: new Date() } })
-      .then(() => {
-        socketService.notifySessionReplaced(req.user.id, token);
-      })
-      .catch(() => {});
-    const redirectTo = getFrontendUrl();
-    // JSON.stringify escapes quotes/newlines so token/URL cannot break out of the script
+    clearMeCache();
+    try {
+      await prisma.user.update({ where: { id: req.user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
+      socketService.notifySessionReplaced(req.user.id, token);
+    } catch (err) {
+      console.error('Google callback session save failed:', err.message);
+      return res.redirect(`${frontend}/cricket?error=google_auth_failed`);
+    }
     res.type('html').send(`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>
 sessionStorage.setItem('pending_token', ${JSON.stringify(token)});
-window.location.replace(${JSON.stringify(redirectTo)});
+window.location.replace(${JSON.stringify(frontend)});
 </script></body></html>`);
   }
 );

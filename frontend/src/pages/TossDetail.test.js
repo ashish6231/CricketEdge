@@ -173,6 +173,22 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
     }))
     assert.equal((multiRowSessionHtml.match(/<tr[^>]*><th scope="row"/g) || []).length, 12)
 
+    // In-play Period data shows provider-reported inPlayPnl (not Bookie P/L - Pre-match)
+    const inPlayProviderHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: {
+        ...fullLevelsSnap,
+        inPlay: true,
+        preMatchPnl: { team1: -10, team2: -20 },
+        inPlayPnl: { team1: 123.45, team2: -67.89 },
+      },
+      isToss: false,
+      initialMetricsPeriod: 'live',
+    }))
+    assert.match(inPlayProviderHtml, /Provider-reported period values/)
+    assert.match(inPlayProviderHtml, /\+€123\.45/)
+    assert.match(inPlayProviderHtml, /−€67\.89/)
+    assert.doesNotMatch(inPlayProviderHtml, /Live in-play P\/L/)
+
     const tossIgnoresSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: fullLevelsSnap,
       isToss: true,

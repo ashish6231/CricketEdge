@@ -10,7 +10,6 @@ import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume
 import {
   getDirectProviderBookiePl,
   getSimpleBookiePl,
-  getLiveInPlayPeriodPnl,
   getLastThreeMinBetsPnl,
   getCounterpartyBookieScenarios,
   splitMatchOutcomes,
@@ -19,7 +18,6 @@ import {
   tradeSide,
   getSelectionStakes,
 } from '../utils/bookiePl'
-import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import { teamEq } from '../utils/gatedFadePredictor'
 import { tradeMatchesMarket } from '../utils/sessionMetrics'
 
@@ -85,8 +83,9 @@ export default function MarketWorkbench({
   activeSessions = [],
   sessionTrades = [],
   initialMarketType = 'match_odds',
+  initialMetricsPeriod = 'pre',
 }) {
-  const [metricsPeriod, setMetricsPeriod] = useState('pre')
+  const [metricsPeriod, setMetricsPeriod] = useState(initialMetricsPeriod)
   const [marketType, setMarketType] = useState(initialMarketType)
 
   const effectiveSnapshot = useMemo(() => {
@@ -234,27 +233,14 @@ export default function MarketWorkbench({
   const resolvedPredictionTotals = predictionProviderTotals || resolvedPreMatchFields?.providerTotals || [null, null]
 
   const periodVolumeValues = metricsPeriod === 'pre' ? tllPreMatchValues.volume : periodValues(period.vol)
-  const isLiveOrEnded = isMatchLiveByStart(effectiveSnapshot) || isMatchEnded(effectiveSnapshot)
-  const rawInPlayPnlValues = periodValues(effectiveSnapshot.inPlayPnl).map(value => finiteNumber(value))
-  const liveInPlayPnlValues = getLiveInPlayPeriodPnl({
-    totalPnlValues: [pl1, pl2],
-    preMatchPnlValues: tllPreMatchValues.pnl,
-    inPlayPnlValues: rawInPlayPnlValues,
-    isToss,
-    isLiveOrEnded,
-  })
-  const usesDerivedLivePnl = !isToss && isLiveOrEnded
-    && [0, 1].some(i => finiteNumber([pl1, pl2][i]) != null && tllPreMatchValues.pnl[i] != null)
   const lastThreeMinPnlValues = !isToss
     ? getLastThreeMinBetsPnl(effectiveSnapshot, t1, t2, drawName)
     : periodValues(effectiveSnapshot.threeMinPnl).map(value => finiteNumber(value))
   const periodPnlValues = metricsPeriod === 'pre'
     ? tllPreMatchValues.pnl
-    : metricsPeriod === 'live'
-      ? liveInPlayPnlValues
-      : metricsPeriod === '3min'
-        ? lastThreeMinPnlValues
-        : periodValues(period.pnl).map(value => finiteNumber(value))
+    : metricsPeriod === '3min'
+      ? lastThreeMinPnlValues
+      : periodValues(period.pnl).map(value => finiteNumber(value))
 
   const counterpartyScenarios = !isToss
     ? getCounterpartyBookieScenarios(effectiveSnapshot, outcomes, {
@@ -432,9 +418,7 @@ export default function MarketWorkbench({
               <p>{metricsPeriod === 'exposure' ? 'Recorded market totals' : metricsPeriod === 'pre'
                 ? captureState?.state === 'locked' ? `Pre-match data locked${captureState.capturedAfterStart ? ' after match start' : ''} · ${new Date(captureState.lockedAt).toLocaleString('en-IN')}`
                   : 'Collecting pre-match data — waiting for all four non-zero Back/Lay exposures'
-                : metricsPeriod === 'live' && usesDerivedLivePnl
-                  ? 'Live in-play P/L (Bookie P/L − Pre-match) and provider period values'
-                  : 'Provider-reported period values'}</p>
+                : 'Provider-reported period values'}</p>
             </div>
           </header>
           <div className="match-v2-tabs" role="tablist" aria-label="Metrics period">

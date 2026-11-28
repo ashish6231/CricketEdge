@@ -220,30 +220,6 @@ export async function checkExpiry() {
   return fetchAPI('/subscription/check-expiry')
 }
 
-export async function createOrder(billingCycle) {
-  return fetchAPI('/subscription/create-order', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ billingCycle }),
-  })
-}
-
-export async function verifyPayment(data) {
-  return fetchAPI('/subscription/verify-payment', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-}
-
-export async function paymentFailed(razorpay_order_id) {
-  return fetchAPI('/subscription/payment-failed', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ razorpay_order_id }),
-  })
-}
-
 // ──── Admin ────
 
 export async function adminDashboard() {

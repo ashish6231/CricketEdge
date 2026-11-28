@@ -18,11 +18,11 @@ router.get('/settings', (req, res) => {
 
 /**
  * POST /api/telegram/initiate
- * Generate a new verification session token, optionally tied to logged-in user
+ * Generate a new verification session token, bound strictly to the authenticated user (never req.body.userId)
  */
 router.post('/initiate', optionalAuth, (req, res) => {
   try {
-    const userId = req.user?.userId || req.body?.userId || null
+    const userId = req.user?.userId || null
     const session = telegramService.createSession(userId)
     res.json({
       success: true,
@@ -31,7 +31,8 @@ router.post('/initiate', optionalAuth, (req, res) => {
       ...session,
     })
   } catch (err) {
-    res.status(500).json({ error: 'Failed to initiate Telegram session: ' + err.message })
+    console.error('Telegram initiate error:', err.message)
+    res.status(500).json({ error: 'Failed to initiate Telegram session' })
   }
 })
 
@@ -85,14 +86,14 @@ router.get('/status', optionalAuth, async (req, res) => {
         ...result,
       })
     } catch (err) {
-      return res.status(500).json({ error: 'Failed to check status: ' + err.message })
+      console.error('Telegram status check error:', err.message)
+      return res.status(500).json({ error: 'Failed to check Telegram verification status' })
     }
   }
 
   // If user is logged in:
   const telegramId = req.user.telegramId
   if (!telegramId) {
-    // Check if token was provided in query, to see if they just verified in the bot
     const token = req.query.token || req.headers['x-telegram-token']
     if (token) {
       const sessionResult = await telegramService.verifySessionToken(token)

@@ -10,8 +10,9 @@ const { PERMISSION_MATRIX, ADMIN_CAPABILITIES } = require('../lib/adminPermissio
 const prisma = require('../db/prisma');
 const { grantTrialIfEligible, grantTrialToAllEligible, grantTrialToNewUser, getTrialConfig, PAID_PLAN_SLUGS } = require('../lib/subscriptionAccess');
 const { validateTrialSetting, validateTrialDuration, TRIAL_SETTING_KEYS } = require('../lib/trialConfig');
-const { sanitizeUserRecord } = require('../middleware/auth');
+const { sanitizeUserRecord, clearAuthCache } = require('../middleware/auth');
 const { validateAdminPasswordChange } = require('../lib/adminUserPassword');
+const socketService = require('../services/socketService');
 const trialKeys = new Set(Object.values(TRIAL_SETTING_KEYS));
 const {
   SIGNUP_MODE_KEY,
@@ -24,8 +25,19 @@ const {
 
 
 function parseUserId(raw) {
-  const id = parseInt(raw, 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 && String(raw).trim() === String(id) ? id : null;
+}
+
+function finiteNonNegativeNumber(val) {
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function validOptionalDate(val) {
+  if (val == null || val === '') return null;
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function lapsedProWhere(extra = {}) {
@@ -50,7 +62,7 @@ async function fetchLapsedUsers({ page = 1, limit = 20, search = '', status = ''
   const {page:safePage,limit:safeLimit,skip} = pagination({page,limit});
   const extra = {};
   if (search) extra.OR = userSearchFilters(search);
-  if (status) extra.status = status;
+  if (['active', 'banned', 'suspended'].includes(status)) extra.status = status;
   const where = lapsedProWhere(extra);
 
   const [users, total] = await Promise.all([
@@ -142,10 +154,10 @@ router.get('/users', requireAdmin, async (req, res) => {
     const {page:safePage,limit:safeLimit,skip} = pagination({page,limit});
     const where = {};
     if (search) where.OR = userSearchFilters(search);
-    if (role) where.role = role;
-    if (status) where.status = status;
+    if (['user', 'admin', 'superadmin'].includes(role)) where.role = role;
+    if (['active', 'banned', 'suspended'].includes(status)) where.status = status;
     if (plan === 'paid') where.subPlanSlug = { in: [...PAID_PLAN_SLUGS] };
-    else if (plan) where.subPlanSlug = plan;
+    else if (['free', 'trial', ...PAID_PLAN_SLUGS].includes(plan)) where.subPlanSlug = plan;
 
     const orderBy = plan === 'paid' || plan === 'pro' ? { subExpiresAt: 'asc' } : { createdAt: 'desc' };
 
@@ -167,14 +179,14 @@ router.get('/users', requireAdmin, async (req, res) => {
 router.post('/users', requireSuperAdmin, async (req, res) => {
   try {
     const bcrypt = require('bcryptjs');
-    const { name, email: rawEmail, password } = req.body;
+    const { name, email: rawEmail, password } = req.body || {};
     const email = normalizeGmailEmail(rawEmail);
-    if (!name || !rawEmail || !password)
+    if (typeof name !== 'string' || !name.trim() || !rawEmail || typeof password !== 'string' || !password)
       return res.status(400).json({ success: false, message: 'name, email and password required' });
     if (!email)
       return res.status(400).json({ success: false, message: GMAIL_REQUIRED_MESSAGE, code: 'GMAIL_REQUIRED' });
-    if (password.length < 6)
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (password.length < 6 || password.length > 128)
+      return res.status(400).json({ success: false, message: 'Password must be 6 to 128 characters' });
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(409).json({ success: false, message: 'Email already registered' });
@@ -184,7 +196,7 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
 
     const user = await prisma.user.create({
       data: {
-        name, email, password: hashed,
+        name: name.trim().slice(0, 120), email, password: hashed,
         authProvider: 'local', isVerified: true, role: 'user', status: 'active',
         subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false,
       },
@@ -196,7 +208,8 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
     await auditLog(req.user, 'user_create', 'user', freshUser.id, freshUser.email, { after: { role: 'user' } }, 'User account created by superadmin', req);
     res.json({ success: true, data: sanitizeUserRecord(freshUser) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin create user failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to create user' });
   }
 });
 
@@ -229,7 +242,8 @@ router.get('/users/:id/subscriptions', requireAdmin, async (req, res) => {
     });
     res.json({ success: true, data: { user, subscriptions } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin user subscriptions query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load user subscriptions' });
   }
 });
 
@@ -245,7 +259,8 @@ router.get('/users/:id', requireAdmin, async (req, res) => {
     const subscriptions = await prisma.userSubscription.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 });
     res.json({ success: true, data: { user, subscriptions } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin user detail query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load user details' });
   }
 });
 
@@ -253,7 +268,7 @@ router.patch('/users/:id/status', requireAdmin, async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
-    const { status, reason } = req.body;
+    const { status, reason } = req.body || {};
     if (!['active', 'banned', 'suspended'].includes(status))
       return res.status(400).json({ success: false, message: 'status must be active, banned, or suspended' });
     const before = await prisma.user.findUnique({ where: { id: userId }, select: { status: true, role: true } });
@@ -261,19 +276,25 @@ router.patch('/users/:id/status', requireAdmin, async (req, res) => {
     if (before.role === 'superadmin') return res.status(403).json({ success: false, message: 'Cannot modify a superadmin' });
     if (before.role === 'admin' && req.user.role !== 'superadmin') return res.status(403).json({ success: false, message: 'Only superadmin can modify an admin' });
 
+    const revokeSession = status === 'banned' || status === 'suspended';
     const user = await prisma.user.update({
       where: { id: userId },
       data: {
         status,
-        // Force re-login on ban/suspend so JWT role/session cannot linger
-        ...(status === 'banned' || status === 'suspended' ? { activeToken: null } : {}),
+        ...(revokeSession ? { activeToken: null } : {}),
       },
     });
+    if (revokeSession) {
+      clearAuthCache();
+      require('./auth').clearMeCache();
+      socketService.notifySessionReplaced(userId, null);
+    }
     const action = status === 'banned' ? 'user_ban' : status === 'suspended' ? 'user_suspend' : 'user_unsuspend';
     await auditLog(req.user, action, 'user', user.id, user.email, { before: { status: before.status }, after: { status } }, reason, req);
     res.json({ success: true, data: sanitizeUserRecord(user) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin user status update failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update user status' });
   }
 });
 
@@ -289,12 +310,16 @@ router.patch('/users/:id/password', requireSuperAdmin, async (req, res) => {
     });
     const checked = validateAdminPasswordChange({ password: req.body?.password, target });
     if (!checked.ok) return res.status(checked.status).json({ success: false, message: checked.message });
+    if (req.body.password.length > 128) return res.status(400).json({ success: false, message: 'Password must be at most 128 characters' });
 
     const hashed = await bcrypt.hash(req.body.password, 12);
     const user = await prisma.user.update({
       where: { id: userId },
       data: { password: hashed, activeToken: null },
     });
+    clearAuthCache();
+    require('./auth').clearMeCache();
+    socketService.notifySessionReplaced(userId, null);
 
     await auditLog(
       req.user,
@@ -308,7 +333,8 @@ router.patch('/users/:id/password', requireSuperAdmin, async (req, res) => {
     );
     res.json({ success: true, data: sanitizeUserRecord(user) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin password change failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update password' });
   }
 });
 
@@ -336,7 +362,8 @@ router.get('/admins', requireSuperAdmin, async (req, res) => {
     });
     res.json({ success: true, data: admins });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin list query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load admins' });
   }
 });
 
@@ -344,14 +371,14 @@ router.get('/admins', requireSuperAdmin, async (req, res) => {
 router.post('/admins', requireSuperAdmin, async (req, res) => {
   try {
     const bcrypt = require('bcryptjs');
-    const { name, email: rawEmail, password } = req.body;
+    const { name, email: rawEmail, password } = req.body || {};
     const email = normalizeGmailEmail(rawEmail);
-    if (!name || !rawEmail || !password)
+    if (typeof name !== 'string' || !name.trim() || !rawEmail || typeof password !== 'string' || !password)
       return res.status(400).json({ success: false, message: 'name, email and password required' });
     if (!email)
       return res.status(400).json({ success: false, message: GMAIL_REQUIRED_MESSAGE, code: 'GMAIL_REQUIRED' });
-    if (password.length < 6)
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (password.length < 6 || password.length > 128)
+      return res.status(400).json({ success: false, message: 'Password must be 6 to 128 characters' });
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) return res.status(409).json({ success: false, message: 'Email already registered' });
@@ -361,17 +388,17 @@ router.post('/admins', requireSuperAdmin, async (req, res) => {
 
     const admin = await prisma.user.create({
       data: {
-        name, email, password: hashed,
+        name: name.trim().slice(0, 120), email, password: hashed,
         authProvider: 'local', isVerified: true, role: 'admin', status: 'active',
         subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false,
       },
     });
 
     await auditLog(req.user, 'admin_create', 'user', admin.id, admin.email, { after: { role: 'admin' } }, 'Admin account created', req);
-    const { password: _pw, ...safeAdmin } = admin;
-    res.json({ success: true, data: safeAdmin });
+    res.json({ success: true, data: sanitizeUserRecord(admin) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Create admin failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to create admin account' });
   }
 });
 
@@ -379,7 +406,7 @@ router.patch('/users/:id/role', requireSuperAdmin, async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
-    const { role } = req.body;
+    const { role } = req.body || {};
     if (!['user', 'admin'].includes(role))
       return res.status(400).json({ success: false, message: 'role must be user or admin' });
 
@@ -395,14 +422,14 @@ router.patch('/users/:id/role', requireSuperAdmin, async (req, res) => {
         activeToken: null,
       },
     });
-    const { clearAuthCache } = require('../middleware/auth');
-    const { clearMeCache } = require('./auth');
     clearAuthCache();
-    clearMeCache();
+    require('./auth').clearMeCache();
+    socketService.notifySessionReplaced(userId, null);
     await auditLog(req.user, role === 'admin' ? 'admin_create' : 'admin_demote', 'user', user.id, user.email, { before: { role: before.role }, after: { role } }, 'Role changed by superadmin', req);
     res.json({ success: true, data: sanitizeUserRecord(user) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin role update failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update user role' });
   }
 });
 
@@ -429,6 +456,9 @@ router.post('/users/:id/grant-trial', requireAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: messages[result.reason] || 'Trial not granted', reason: result.reason });
     }
 
+    clearAuthCache();
+    require('./auth').clearMeCache();
+
     await auditLog(req.user, 'plan_change', 'user', result.user.id, result.user.email,
       { before: { planSlug: 'free' }, after: { planSlug: 'trial' } },
       force ? 'Trial re-granted by admin' : 'Trial granted by admin', req);
@@ -440,7 +470,8 @@ router.post('/users/:id/grant-trial', requireAdmin, async (req, res) => {
       data: { id: result.user.id, subPlanSlug: result.user.subPlanSlug, subExpiresAt: result.user.subExpiresAt },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin grant trial failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to grant trial' });
   }
 });
 
@@ -458,6 +489,8 @@ router.post('/grant-trial-all', requireAdmin, async (req, res) => {
     }
 
     const { eligible, granted } = await grantTrialToAllEligible(prisma);
+    clearAuthCache();
+    require('./auth').clearMeCache();
     await auditLog(req.user, 'plan_change', 'system', null, null,
       { before: {}, after: { granted, eligible } },
       `Bulk trial grant: ${granted}/${eligible} users`, req);
@@ -467,7 +500,8 @@ router.post('/grant-trial-all', requireAdmin, async (req, res) => {
       data: { eligible, granted },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Bulk trial grant failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to grant trials' });
   }
 });
 
@@ -476,7 +510,7 @@ router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
-    const { planSlug, reason, durationMonths } = req.body;
+    const { planSlug, reason, durationMonths } = req.body || {};
     const allowedPlanSlugs = ['free', ...PAID_PLAN_SLUGS];
     if (!allowedPlanSlugs.includes(planSlug))
       return res.status(400).json({ success: false, message: `planSlug must be one of: ${allowedPlanSlugs.join(', ')}` });
@@ -514,7 +548,7 @@ router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
           queuedPlanId: null, queuedPlanSlug: null, queuedBillingCycle: null, queuedAmount: null, queuedStatus: null, queuedPurchasedAt: null }
       });
     });
-    require('../middleware/auth').clearAuthCache();
+    clearAuthCache();
     require('./auth').clearMeCache();
 
     await auditLog(req.user, 'plan_change', 'user', user.id, user.email, { before: { planSlug: before.subPlanSlug }, after: { planSlug } }, reason || `Plan changed to ${planSlug} by admin`, req);
@@ -525,7 +559,8 @@ router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
 
     res.json({ success: true, data: sanitizeUserRecord(user) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin plan update failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update user plan' });
   }
 });
 
@@ -535,7 +570,8 @@ router.get('/plans', requireAdmin, async (req, res) => {
     const plans = await prisma.subscriptionPlan.findMany({ where: { slug: { in: [...PAID_PLAN_SLUGS] } }, orderBy: { displayOrder: 'asc' } });
     res.json({ success: true, data: plans });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin plans query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load plans' });
   }
 });
 
@@ -543,15 +579,20 @@ router.post('/plans', requireSuperAdmin, async (req, res) => {
   try {
     const { slug, name, description, price, yearlyPrice, currency, features, isActive, displayOrder,
             maxMarketsTracked, apiCallsPerMin, advancedAnalytics, bookieBookAccess,
-            predictionEngine, oddsAlerts, telegramNotifications } = req.body;
-    if (!slug || !name || price === undefined || yearlyPrice === undefined)
+            predictionEngine, oddsAlerts, telegramNotifications } = req.body || {};
+    if (typeof slug !== 'string' || !slug.trim() || typeof name !== 'string' || !name.trim() || price === undefined || yearlyPrice === undefined)
       return res.status(400).json({ success: false, message: 'slug, name, price, yearlyPrice required' });
-    const data = { slug, name, description, price, yearlyPrice, currency, features, isActive,
-                   displayOrder, maxMarketsTracked, apiCallsPerMin, advancedAnalytics,
-                   bookieBookAccess, predictionEngine, oddsAlerts, telegramNotifications,
-                   createdBy: req.user.userId };
+    const parsedPrice = finiteNonNegativeNumber(price);
+    const parsedYearly = finiteNonNegativeNumber(yearlyPrice);
+    if (parsedPrice == null || parsedYearly == null)
+      return res.status(400).json({ success: false, message: 'price and yearlyPrice must be non-negative numbers' });
+    const data = {
+      slug: slug.trim(), name: name.trim(), description, price: Math.round(parsedPrice), yearlyPrice: Math.round(parsedYearly),
+      currency, features, isActive, displayOrder, maxMarketsTracked, apiCallsPerMin, advancedAnalytics,
+      bookieBookAccess, predictionEngine, oddsAlerts, telegramNotifications, createdBy: req.user.userId
+    };
     const plan = await prisma.subscriptionPlan.upsert({
-      where: { slug },
+      where: { slug: data.slug },
       update: data,
       create: data
     });
@@ -559,26 +600,39 @@ router.post('/plans', requireSuperAdmin, async (req, res) => {
     await auditLog(req.user, 'plan_create', 'plan', plan.id, plan.slug, { after: plan }, '', req);
     res.json({ success: true, data: plan });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Create/upsert plan failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to save plan' });
   }
 });
 
 router.patch('/plans/:id', requireSuperAdmin, async (req, res) => {
   try {
+    const planId = parseUserId(req.params.id);
+    if (!planId) return res.status(400).json({ success: false, message: 'Invalid plan id' });
     const { name, description, price, yearlyPrice, currency, features, isActive, displayOrder,
             maxMarketsTracked, apiCallsPerMin, advancedAnalytics, bookieBookAccess,
-            predictionEngine, oddsAlerts, telegramNotifications } = req.body;
-    const data = Object.fromEntries(Object.entries({ name, description, price, yearlyPrice, currency,
-      features, isActive, displayOrder, maxMarketsTracked, apiCallsPerMin, advancedAnalytics,
+            predictionEngine, oddsAlerts, telegramNotifications } = req.body || {};
+    if (price !== undefined && finiteNonNegativeNumber(price) == null)
+      return res.status(400).json({ success: false, message: 'price must be a non-negative number' });
+    if (yearlyPrice !== undefined && finiteNonNegativeNumber(yearlyPrice) == null)
+      return res.status(400).json({ success: false, message: 'yearlyPrice must be a non-negative number' });
+    const data = Object.fromEntries(Object.entries({
+      name: typeof name === 'string' ? name.trim() : undefined,
+      description,
+      price: price !== undefined ? Math.round(Number(price)) : undefined,
+      yearlyPrice: yearlyPrice !== undefined ? Math.round(Number(yearlyPrice)) : undefined,
+      currency, features, isActive, displayOrder, maxMarketsTracked, apiCallsPerMin, advancedAnalytics,
       bookieBookAccess, predictionEngine, oddsAlerts, telegramNotifications
     }).filter(([, v]) => v !== undefined));
-    const before = await prisma.subscriptionPlan.findUnique({ where: { id: +req.params.id } });
-    const plan = await prisma.subscriptionPlan.update({ where: { id: +req.params.id }, data });
+    const before = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
+    if (!before) return res.status(404).json({ success: false, message: 'Plan not found' });
+    const plan = await prisma.subscriptionPlan.update({ where: { id: planId }, data });
     await auditLog(req.user, 'plan_update', 'plan', plan.id, plan.slug, { before, after: plan }, '', req);
     await publicCache.invalidate('active-plans');
     res.json({ success: true, data: plan });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Update plan failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update plan' });
   }
 });
 
@@ -588,38 +642,52 @@ router.get('/coupons', requireAdmin, async (req, res) => {
     const coupons = await prisma.promoCode.findMany({ orderBy: { createdAt: 'desc' } });
     res.json({ success: true, data: coupons });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin coupons query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load coupons' });
   }
 });
 
 router.post('/coupons', requireSuperAdmin, async (req, res) => {
   try {
     const { code, description, discountType, discountValue, maxDiscount, applicablePlans,
-            usageLimit, perUserLimit, validFrom, validUntil, isActive } = req.body;
-    if (!code || !discountType || discountValue === undefined || !validFrom || !validUntil)
-      return res.status(400).json({ success: false, message: 'code, discountType, discountValue, validFrom, validUntil required' });
+            usageLimit, perUserLimit, validFrom, validUntil, isActive } = req.body || {};
+    const val = finiteNonNegativeNumber(discountValue);
+    const fromDate = validOptionalDate(validFrom);
+    const untilDate = validOptionalDate(validUntil);
+    if (typeof code !== 'string' || !code.trim() || !discountType || val == null || !fromDate || !untilDate)
+      return res.status(400).json({ success: false, message: 'Valid code, discountType, discountValue, validFrom, and validUntil required' });
     const coupon = await prisma.promoCode.create({
-      data: { code, description, discountType, discountValue, maxDiscount, applicablePlans,
-              usageLimit, perUserLimit, validFrom, validUntil, isActive, createdBy: req.user.userId }
+      data: { code: code.trim(), description, discountType, discountValue: val, maxDiscount, applicablePlans,
+              usageLimit, perUserLimit, validFrom: fromDate, validUntil: untilDate, isActive, createdBy: req.user.userId }
     });
     await auditLog(req.user, 'coupon_create', 'coupon', coupon.id, coupon.code, { after: coupon }, '', req);
     res.json({ success: true, data: coupon });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Create coupon failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to create coupon' });
   }
 });
 
 router.patch('/coupons/:id', requireSuperAdmin, async (req, res) => {
   try {
+    const couponId = parseUserId(req.params.id);
+    if (!couponId) return res.status(400).json({ success: false, message: 'Invalid coupon id' });
     const { description, discountType, discountValue, maxDiscount, applicablePlans,
-            usageLimit, perUserLimit, validFrom, validUntil, isActive } = req.body;
+            usageLimit, perUserLimit, validFrom, validUntil, isActive } = req.body || {};
+    if (discountValue !== undefined && finiteNonNegativeNumber(discountValue) == null)
+      return res.status(400).json({ success: false, message: 'discountValue must be a non-negative number' });
+    const parsedFrom = validFrom !== undefined ? validOptionalDate(validFrom) : undefined;
+    const parsedUntil = validUntil !== undefined ? validOptionalDate(validUntil) : undefined;
+    if ((validFrom !== undefined && !parsedFrom) || (validUntil !== undefined && !parsedUntil))
+      return res.status(400).json({ success: false, message: 'Invalid validFrom or validUntil date' });
     const data = Object.fromEntries(Object.entries({ description, discountType, discountValue,
-      maxDiscount, applicablePlans, usageLimit, perUserLimit, validFrom, validUntil, isActive
+      maxDiscount, applicablePlans, usageLimit, perUserLimit, validFrom: parsedFrom, validUntil: parsedUntil, isActive
     }).filter(([, v]) => v !== undefined));
-    const coupon = await prisma.promoCode.update({ where: { id: +req.params.id }, data });
+    const coupon = await prisma.promoCode.update({ where: { id: couponId }, data });
     res.json({ success: true, data: coupon });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Update coupon failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update coupon' });
   }
 });
 
@@ -629,14 +697,15 @@ router.get('/settings', requireAdmin, async (req, res) => {
     const settings = await prisma.siteSettings.findMany({ orderBy: [{ category: 'asc' }, { key: 'asc' }] });
     res.json({ success: true, data: settings });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Admin settings query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load settings' });
   }
 });
 
 router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
   try {
     let settingKey = req.params.key;
-    let settingValue = req.body.value;
+    let settingValue = req.body?.value;
 
     if (settingKey === LEGACY_SIGNUP_KEY) {
       if (typeof settingValue !== 'boolean') {
@@ -659,7 +728,7 @@ router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
     }
 
     if (trialKeys.has(req.params.key)) {
-      const checked = validateTrialSetting(req.params.key, req.body.value);
+      const checked = validateTrialSetting(req.params.key, req.body?.value);
       if (!checked.ok) return res.status(400).json({ success: false, message: checked.message });
       req.body.value = checked.value;
       settingValue = checked.value;
@@ -683,10 +752,11 @@ router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
       create: { key: settingKey, value: settingValue, updatedBy: req.user.userId }
     });
     invalidateSiteSettingsCache();
-    await auditLog(req.user, 'settings_update', 'settings', setting.id, setting.key, { before, after: setting }, req.body.reason, req);
+    await auditLog(req.user, 'settings_update', 'settings', setting.id, setting.key, { before, after: setting }, req.body?.reason, req);
     res.json({ success: true, data: setting });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Update setting failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to update setting' });
   }
 });
 
@@ -733,7 +803,11 @@ router.get('/audit-logs', requireAdmin, async (req, res) => {
     const {page:safePage,limit:safeLimit,skip} = pagination({page,limit},50);
     const where = {};
     if (action) where.action = action;
-    if (adminId) where.adminId = +adminId;
+    if (adminId) {
+      const parsedAdminId = parseUserId(adminId);
+      if (!parsedAdminId) return res.status(400).json({ success: false, message: 'Invalid adminId filter' });
+      where.adminId = parsedAdminId;
+    }
 
     const [logs, total] = await Promise.all([
       prisma.adminAuditLog.findMany({
@@ -745,7 +819,8 @@ router.get('/audit-logs', requireAdmin, async (req, res) => {
     ]);
     res.json({ success: true, data: logs, pagination: { page: safePage, limit: safeLimit, total } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Audit logs query failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to load audit logs' });
   }
 });
 
@@ -757,7 +832,8 @@ router.get('/scraper/status', requireSuperAdmin, async (req, res) => {
     const status = tllSession.getStatus();
     res.json({ success: true, data: status });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('Scraper status query failed:', err.message);
+    res.status(500).json({ success: false, error: 'Unable to check scraper status' });
   }
 });
 
@@ -772,12 +848,13 @@ router.post('/scraper/emergency-login', requireSuperAdmin, async (req, res) => {
     } else {
       res.status(500).json({
         success: false,
-        error: status.lastLoginError || 'Auto-login failed. Verify TENNIS_EMAIL and TENNIS_PASSWORD in server environment.',
+        error: 'Auto-login failed. Verify TENNIS_EMAIL and TENNIS_PASSWORD in server environment.',
         data: status,
       });
     }
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('Scraper emergency login failed:', err.message);
+    res.status(500).json({ success: false, error: 'Scraper login error' });
   }
 });
 
