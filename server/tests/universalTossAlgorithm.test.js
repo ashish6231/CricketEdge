@@ -46,52 +46,70 @@ test('getPeakTradedOdd aggregates back + lay per price and selects the highest t
   assert.deepEqual(combined, { price: 2.0, traded: 110 });
 });
 
-test('selectTossWinner predicts the team with a positive and higher Bookie P/L', () => {
+test('selectTossWinner uses Toss V4.0 multi-factor scoring and mandatory tie-breaking', () => {
   const pick = selectTossWinner({
-    teamNames: ['Dubai Capitals', 'Desert Vipers'],
-    pl: [-633.67, 694.02],
+    teamA: {
+      name: 'Bangladesh',
+      ltp: 1.92,
+      bestBack: 1.91,
+      bestLay: 1.93,
+      levels: [
+        { price: 1.92, volume: 502.46 },
+        { price: 1.93, volume: 318.36 },
+        { price: 1.94, volume: 157.35 },
+      ],
+    },
+    teamB: {
+      name: 'Sri Lanka',
+      ltp: 1.94,
+      bestBack: 1.93,
+      bestLay: 1.95,
+      levels: [
+        { price: 1.94, volume: 152.35 },
+        { price: 1.95, volume: 9.36 },
+        { price: 2.00, volume: 23.44 },
+      ],
+    },
   });
-  assert.equal(pick.winner, 'Desert Vipers');
-  assert.equal(pick.winnerIdx, 1);
+  assert.equal(pick.winner, 'Bangladesh');
+  assert.equal(pick.winnerIdx, 0);
+  assert.equal(pick.forcedPick, true);
 
-  // Both positive -> higher positive P/L wins
-  const bothPos = selectTossWinner({
-    teamNames: ['Alpha', 'Beta'],
-    pl: [49.02, 4.26],
+  // Exact tie falls back deterministically to alphabetical order
+  const tied = selectTossWinner({
+    teamA: { name: 'Zebra', ltp: 2.0, levels: [{ price: 2.0, volume: 100 }] },
+    teamB: { name: 'Alpha', ltp: 2.0, levels: [{ price: 2.0, volume: 100 }] },
   });
-  assert.equal(bothPos.winner, 'Alpha');
-  assert.equal(bothPos.winnerIdx, 0);
+  assert.equal(tied.winner, 'Alpha');
+  assert.equal(tied.confidence, 'Very Low');
 
-  // Neither positive, equal, or missing -> abstain
-  assert.equal(selectTossWinner({ teamNames: ['Alpha', 'Beta'], pl: [-10, -5] }), null);
-  assert.equal(selectTossWinner({ teamNames: ['Alpha', 'Beta'], pl: [0, -5] }), null);
-  assert.equal(selectTossWinner({ teamNames: ['Alpha', 'Beta'], pl: [100, 100] }), null);
-  assert.equal(selectTossWinner({ teamNames: ['Alpha', 'Beta'], pl: [null, 100] }), null);
+  // Zero available factors returns null
+  assert.equal(selectTossWinner({
+    teamA: { name: 'Alpha', ltp: null, levels: [] },
+    teamB: { name: 'Beta', ltp: null, levels: [] },
+  }), null);
 });
 
-test('all league entry points apply higher positive Bookie P/L uniformly', () => {
+test('all league entry points apply Toss V4.0 multi-factor scoring uniformly', () => {
   const { LEAGUE_MATCH_ALGORITHMS } = require('../utils/normalLeagueMatchPredictor.mjs');
   for (const name of [...LEAGUE_MATCH_ALGORITHMS.map(profile => profile.league), 'WBBL', 'WODI', 'Unknown League', '']) {
     const snapshot = { ...fixture(), competitionName: name };
     const inputs = getTossRuleInputs(snapshot, name);
     for (const fn of [predictTossWinner, getLeagueTossPrediction, dispatch]) {
       const result = fn(snapshot, name);
-      assert.equal(result.winner || result.winnerName, 'Desert Vipers', name);
+      assert.equal(result.winner || result.winnerName, 'Dubai Capitals', name);
       assert.equal(result.predictorVersion, inputs.rule.predictorVersion);
-      assert.equal(result.activeSignals, 1);
-      assert.equal(result.algorithmEvidence.requirePositivePl, true);
-      assert.equal(result.algorithmEvidence.inputSource, 'toss-current-display');
+      assert.equal(result.forcedPick, true);
+      assert.equal(result.algorithmEvidence.inputSource, 'toss-v4-exchange-signals');
     }
   }
 });
 
-test('missing, equal, non-positive or invalid values abstain instead of guessing', () => {
+test('missing, invalid or error snapshots abstain instead of guessing', () => {
   const changes = [
     { teams: undefined },
     { teams: { 'Dubai Capitals': { trades: [] }, 'Desert Vipers': { trades: [] } } },
-    { teams: { 'Dubai Capitals': { trades: [{ type: 'back', size: 10, price: 1 }] }, 'Desert Vipers': { trades: [{ type: 'back', size: 10, price: 2 }] } } },
-    { teams: { 'Dubai Capitals': { pnlIfWins: -10, trades: [] }, 'Desert Vipers': { pnlIfWins: -5, trades: [] } } },
-    { teams: { 'Dubai Capitals': { pnlIfWins: 50, trades: [] }, 'Desert Vipers': { pnlIfWins: 50, trades: [] } } },
+    { teams: { 'Dubai Capitals': { trades: [{ type: 'back', size: 10, price: 1 }] }, 'Desert Vipers': { trades: [{ type: 'back', size: 10, price: 1 }] } } },
     { teamNames: ['Alpha', ' alpha '] },
     { error: 'feed failed' },
   ];
@@ -102,12 +120,12 @@ test('missing, equal, non-positive or invalid values abstain instead of guessing
   }
 });
 
-test('frontend and backend share the exact Bookie P/L toss prediction', async () => {
+test('frontend and backend share the exact Toss V4.0 prediction', async () => {
   const frontend = await import('../../frontend/src/utils/tossPredictor.js');
   const bookie = await import('../../frontend/src/utils/bookiePl.js');
   assert.deepEqual(frontend.predictTossWinner(fixture()), predictTossWinner(fixture()));
   for (const record of require('../data/toss_dataset.json').records) {
-    const inputs = getTossRuleInputs(record.snapshot);
+    const inputs = getTossRuleInputs(record.snapshot, record.competitionName);
     const pl = bookie.getDirectProviderBookiePl(record.snapshot, ...record.snapshot.teamNames);
     assert.deepEqual(inputs.pl, [pl.pl1, pl.pl2]);
     const pick = inputs.available ? selectTossWinner(inputs) : null;

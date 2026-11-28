@@ -5,6 +5,8 @@ const express = require('express');
 const router = express.Router();
 const dataCache = require('../services/dataCache');
 const { getDefaultProviderTotalStore } = require('../services/providerTotalStore');
+const { getDefaultSavedTossStore } = require('../services/savedTossStore');
+const { getDefaultTossPredictionLogStore } = require('../services/tossPredictionLogStore');
 const { optionalAuth, requireFeatureSubscription, assertFeatureAccess, assertTelegramMembership } = require('../middleware/auth');
 const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEndedMatch } = require('../lib/guestMatchAccess');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
@@ -431,9 +433,10 @@ router.get('/toss/matches', optionalAuth, assertTelegramMembership, async (req, 
 
 router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
   const matchId = String(req.params.matchId);
+  const savedTossStore = getDefaultSavedTossStore();
   const tossMatches = dataCache.getTossMatches();
   const cricketMatches = dataCache.getCricketMatches();
-  const tossInfo = findMatchInfo(tossMatches, matchId);
+  const tossInfo = findMatchInfo(tossMatches, matchId) || savedTossStore.getSummary(matchId);
   const cricketInfo = findMatchInfo(cricketMatches, matchId);
   const isEnded = isEndedMatch(tossInfo) || isEndedMatch(cricketInfo);
   if (!guestMayViewFromInfos(req.user, [tossInfo, cricketInfo])) {
@@ -441,12 +444,15 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
   }
   if (!isEnded && !assertFeatureAccess(req, res, 'toss')) return;
 
-  // Try scraper snapshot
+  // Try scraper snapshot, falling back to saved completed toss snapshots
   let data = null;
   try {
     data = await dataCache.getTossSnapshot(matchId);
   } catch (e) {
     data = null;
+  }
+  if (!data || data.error) {
+    data = savedTossStore.getSnapshot(matchId) || data;
   }
 
   if (!data || data.error) {
@@ -457,6 +463,11 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
   const matchInfo = tossInfo || cricketInfo || { matchId, matchName: data.matchName || (data.teamNames ? data.teamNames.join(' v ') : null) };
   const meta = await getDefaultProviderTotalStore().attach(attachMatchMeta({...data}, matchInfo, true),
     {matchId,market:'toss',matchInfo});
+  if (!meta.actualWinner && tossInfo?.actualWinner) meta.actualWinner = tossInfo.actualWinner;
+  if (!meta.tossText && tossInfo?.tossText) meta.tossText = tossInfo.tossText;
+  try {
+    getDefaultTossPredictionLogStore().recordFromSnapshot(matchId, meta, matchInfo);
+  } catch {}
   try {
     const crex = await getCrexForMatch(matchInfo, matchId);
     if (crex) {

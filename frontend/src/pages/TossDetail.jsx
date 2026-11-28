@@ -200,7 +200,7 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
 
   const workbench = (
     <MarketWorkbench
-      snapshot={snap}
+      snapshot={snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }}
       prediction={prediction}
       predictionLabel={marketStatus.closed ? 'Rule-selected team (not the result)' : 'Predicted toss winner'}
       loadLabel="Toss Load"

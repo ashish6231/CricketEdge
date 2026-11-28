@@ -5895,6 +5895,226 @@ input[type="search"]::-webkit-search-cancel-button {
   box-shadow: inset 3px 0 #2d9a78;
 }
 
+.match-counterparty-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e6ecf2;
+}
+
+.match-counterparty-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.match-counterparty-head h3 {
+  margin: 0;
+  color: #203952;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.match-counterparty-head p {
+  margin: 2px 0 0;
+  color: #718196;
+  font-size: 11px;
+}
+
+.match-counterparty-badge {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #edf4fa;
+  color: #175780;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.match-counterparty-table {
+  overflow: hidden;
+  border: 1px solid #dfe6ed;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.match-counterparty-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(95px, .85fr) minmax(130px, 1.15fr);
+  align-items: center;
+  border-top: 1px solid #e9eef3;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-counterparty-row.is-head {
+  border-top: 0;
+  background: #f1f5f8;
+}
+
+.match-counterparty-row.is-head>span {
+  color: #718196;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.match-counterparty-row>span,
+.match-counterparty-row>strong {
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.match-counterparty-row>span+span,
+.match-counterparty-row>span+strong,
+.match-counterparty-row>strong+span,
+.match-counterparty-row>strong+strong {
+  border-left: 1px solid #edf1f5;
+  text-align: right;
+}
+
+.match-counterparty-row .text-profit {
+  color: #15803d;
+}
+
+.match-counterparty-row .text-loss {
+  color: #b91c1c;
+}
+
+.match-counterparty-row small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.match-counterparty-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.match-odd-pl-wrap {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #d6e0ea;
+}
+
+.match-odd-pl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.match-odd-pl-total {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-odd-pl-total.text-profit {
+  color: #15803d;
+}
+
+.match-odd-pl-total.text-loss {
+  color: #b91c1c;
+}
+
+.match-odd-subtotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.match-odd-subtotal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #dfe6ed;
+  border-radius: 6px;
+  background: #f8fafc;
+  font-size: 11px;
+}
+
+.match-odd-subtotal-pill span {
+  color: #607287;
+  font-weight: 600;
+}
+
+.match-odd-subtotal-pill strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-odd-subtotal-pill strong.text-profit {
+  color: #15803d;
+}
+
+.match-odd-subtotal-pill strong.text-loss {
+  color: #b91c1c;
+}
+
+.match-odd-pl-scroll {
+  max-height: 290px;
+  overflow: auto;
+  border: 1px solid #dfe6ed;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.match-odd-pl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.match-odd-pl-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  border-bottom: 1px solid #dbe4ec;
+  background: #f1f5f8;
+  color: #718196;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  text-align: right;
+}
+
+.match-odd-pl-table thead th:first-child {
+  text-align: left;
+}
+
+.match-odd-pl-table tbody td {
+  padding: 6px 10px;
+  border-top: 1px solid #edf1f5;
+  color: #243b55;
+  text-align: right;
+}
+
+.match-odd-pl-table tbody td:first-child {
+  text-align: left;
+  font-weight: 650;
+}
+
+.match-odd-pl-table tbody td.text-profit {
+  color: #15803d;
+}
+
+.match-odd-pl-table tbody td.text-loss {
+  color: #b91c1c;
+}
+
 .match-v2-table-row.is-emphasis>span {
   color: #126b55;
   font-weight: 750;
@@ -6317,6 +6537,21 @@ input[type="search"]::-webkit-search-cancel-button {
   font-variant-numeric: tabular-nums;
 }
 
+.toss-exchange-winner {
+  grid-column: 1 / -1;
+  color: #13774a;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toss-exchange-winner strong {
+  font-weight: 800;
+}
+
 .toss-exchange-header {
   display: flex;
   justify-content: space-between;
@@ -6450,6 +6685,208 @@ input[type="search"]::-webkit-search-cancel-button {
 @media (max-width:767px) {
   .toss-exchange-list {
     gap: 10px;
+  }
+}
+
+/* Toss Market Analyzer V3.0 */
+.toss-analyzer-card {
+  display: grid;
+  gap: 10px;
+}
+
+.toss-analyzer-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.toss-analyzer-badge.is-lean {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.toss-analyzer-badge.is-neutral {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.toss-analyzer-badge.is-warn {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.toss-analyzer-badge.is-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.toss-analyzer-probs {
+  display: grid;
+  gap: 6px;
+}
+
+.toss-analyzer-prob-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toss-analyzer-prob-row small {
+  display: block;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.toss-analyzer-prob-row strong {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.toss-analyzer-prob-bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.toss-analyzer-prob-bar .is-a {
+  background: #0ea5e9;
+}
+
+.toss-analyzer-prob-bar .is-b {
+  background: #8b5cf6;
+}
+
+.toss-analyzer-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.toss-analyzer-summary-grid > div {
+  padding: 7px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #f8fafc;
+  min-width: 0;
+}
+
+.toss-analyzer-summary-grid small {
+  display: block;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.toss-analyzer-summary-grid strong {
+  display: block;
+  margin-top: 2px;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.toss-analyzer-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: #475569;
+  font-size: 10px;
+}
+
+.toss-analyzer-details {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.toss-analyzer-details summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.toss-analyzer-details summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toss-analyzer-params {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.toss-analyzer-param {
+  padding: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  min-width: 0;
+}
+
+.toss-analyzer-param h4 {
+  margin: 0 0 4px;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.toss-analyzer-param p {
+  margin: 0;
+  color: #0f172a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.toss-analyzer-param small {
+  display: block;
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.toss-analyzer-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .toss-analyzer-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toss-analyzer-params {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

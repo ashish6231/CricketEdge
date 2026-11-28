@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('toss detail uses the MatchDetail layout and enforces all four exposure values before predicting', async (t) => {
+test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps Bookie P/L, Period data, and Bookie vs Takers', async (t) => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const cacheDir = await mkdtemp(join(tmpdir(), 'cricedge-vite-toss-'))
   t.after(() => rm(cacheDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
@@ -19,8 +19,7 @@ test('toss detail uses the MatchDetail layout and enforces all four exposure val
     const comparison = {
       teamNames: ['Alpha', 'Beta'],
       competitionName: 'Global T20 Canada',
-      totalMatched: 11000,
-      advancedMetrics: { team1: { back: 100, lay: 20 }, team2: { back: 60, lay: 40 } },
+      totalMatched: 220,
       teams: {
         Alpha: { trades: [{ type: 'back', price: 2, size: 100, updatedAt: 10 }, { type: 'lay', price: 2, size: 20, updatedAt: 11 }] },
         Beta: { trades: [{ type: 'back', price: 2, size: 60, updatedAt: 10 }, { type: 'lay', price: 2, size: 40, updatedAt: 11 }] },
@@ -29,116 +28,101 @@ test('toss detail uses the MatchDetail layout and enforces all four exposure val
     }
 
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
-    assert.match(detailHtml, /Toss Load/)
     assert.match(detailHtml, /Market overview/)
-    assert.match(detailHtml, /Period data/)
+    assert.match(detailHtml, /If Alpha wins/)
+    assert.match(detailHtml, /If Beta wins/)
+    assert.ok(detailHtml.indexOf('bookie-exposure-strip') > detailHtml.indexOf('Toss Load'))
+    assert.ok(detailHtml.indexOf('bookie-exposure-strip') < detailHtml.indexOf('Market overview'))
+    assert.doesNotMatch(detailHtml, /bookie-exposure-card|bookie-exposure-embedded|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|match-v2-prediction|Predicted toss winner|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
     assert.match(detailHtml, /Price, Exchange Available and Traded/)
-    assert.match(detailHtml, /Last price matched:/)
-    assert.match(detailHtml, /Odds &amp; Volume/)
-    assert.match(detailHtml, /Price &amp; Volume/)
-    assert.match(detailHtml, /Price Ladder/)
-    assert.match(detailHtml, /Bookie P\/L/)
-    assert.match(detailHtml, /−€60\.00/)
-    assert.match(detailHtml, /\+€60\.00/)
 
-    const resulted = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: { ...comparison, serverTime: Date.now(), tossText: 'Toss Winner: Alpha (opt to Bowl)' },
+    const standalone = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['Melbourne Renegades W', 'Brisbane Heat W'],
+        competitionName: 'WBBL',
+        totalMatched: 1685.17,
+        deepMetrics: { totals: { team1: 5678, team2: 1234 } },
+        runners: [
+          {
+            runnerName: 'Melbourne Renegades W',
+            ex: {
+              availableToBack: [{ price: 1.95, size: 9999 }],
+              tradedVolume: [
+                { price: 1.95, size: 184.72 }, { price: 1.96, size: 88.63 }, { price: 1.98, size: 249.73 },
+                { price: 1.99, size: 236.69 }, { price: 2.0, size: 203.87 }, { price: 2.02, size: 14.23 }, { price: 2.04, size: 6.32 },
+              ],
+            },
+          },
+          {
+            runnerName: 'Brisbane Heat W',
+            ex: {
+              availableToLay: [{ price: 1.99, size: 9999 }],
+              tradedVolume: [
+                { price: 1.95, size: 283.6 }, { price: 1.96, size: 6.57 }, { price: 1.97, size: 19.93 }, { price: 1.98, size: 14.46 },
+                { price: 1.99, size: 288.66 }, { price: 2.0, size: 76.58 }, { price: 2.02, size: 8.15 }, { price: 2.04, size: 3.02 },
+              ],
+            },
+          },
+        ],
+      },
       isEmbedded: false,
     }))
-    assert.match(resulted, /Toss: Alpha/)
-    assert.match(resulted, /Rule-selected team \(not the result\)/)
-    assert.match(resulted, /<h2>Beta<\/h2>/)
-
-    const highVolume = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: { ...comparison, totalMatched: 5000000 }, isEmbedded: true }))
-    assert.match(highVolume, /<h2>Beta<\/h2>/)
-
-    const snap = {
-      teamNames: ['Alpha', 'Beta'],
-      competitionName: 'World Championship of Legends T20',
-      preMatchPnl: { team1: 999, team2: -999 },
-      preMatchTotalBets: { team1: 100, team2: 300 },
-      deepMetrics: { totals: { team1: 5678, team2: 1234 } },
-      teams: {
-        Alpha: { trades: [{ type: 'back', size: 100, price: 2 }, { type: 'lay', size: 20, price: 3 }] },
-        Beta: { trades: [{ type: 'back', size: 50, price: 2.2 }, { type: 'lay', size: 10, price: 2 }] },
-      },
-    }
-    const render = (isEmbedded = true) => renderToStaticMarkup(createElement(TossSnapshotDetails, { snap, isEmbedded }))
-    const standalone = render(false), embedded = render(true)
-    for (const html of [standalone, embedded]) {
-      assert.match(html, /<h2>Beta<\/h2>/)
-      assert.match(html, /5,678\.00/)
-      assert.match(html, /1,234\.00/)
-      assert.match(html, /−€20\.00/)
-      assert.match(html, /\+€30\.00/)
-    }
+    assert.match(standalone, /Predicted toss winner/)
+    assert.match(standalone, /<h2>Melbourne Renegades W<\/h2>/)
+    assert.match(standalone, /If Melbourne Renegades W wins/)
+    assert.match(standalone, /-£263\.61/)
+    assert.match(standalone, /If Brisbane Heat W wins/)
+    assert.match(standalone, /\+£301\.15/)
     assert.match(standalone, /match-detail-toolbar/)
-    assert.doesNotMatch(embedded, /match-detail-toolbar/)
+    assert.match(standalone, /5,678\.00/)
+    assert.match(standalone, /1,234\.00/)
+    assert.doesNotMatch(standalone, /Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    for (const league of ['Womens International Twenty20 Matches', 'WBBL', 'One Day Internationals', 'Test Matches', "Women's T20 Spring Challenge", 'Caribbean Premier League', 'South Africa T20 Challenge']) {
-      snap.competitionName = league
-      assert.match(render(), /<h2>Beta<\/h2>/)
-    }
-
-    const completeTeams = structuredClone(snap.teams)
-    snap.teams = { Alpha: { trades: [] }, Beta: { trades: [] } }
-    for (const isEmbedded of [false, true]) {
-      const incomplete = render(isEmbedded)
-      assert.doesNotMatch(incomplete, /match-v2-prediction/)
-    }
-
-    // Both negative Bookie P/L -> abstains
-    snap.teams = {
-      Alpha: { pnlIfWins: -20, trades: [] },
-      Beta: { pnlIfWins: -5, trades: [] },
-    }
-    assert.doesNotMatch(render(), /match-v2-prediction/)
-
-    // Both positive Bookie P/L -> picks higher positive Bookie P/L
-    snap.teams = {
-      Alpha: { pnlIfWins: 120, trades: [] },
-      Beta: { pnlIfWins: 40, trades: [] },
-    }
-    assert.match(render(), /<h2>Alpha<\/h2>/)
-
-    snap.teams = structuredClone(completeTeams)
-    snap.teams.Beta.trades = structuredClone(snap.teams.Alpha.trades)
-    assert.doesNotMatch(render(), /match-v2-prediction/)
-    delete snap.teams.Alpha.trades
-    assert.doesNotMatch(render(), /match-v2-prediction/)
-
-    const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')
-    const dualSourceSnap = {
-      teamNames: ['Dubai Capitals', 'Desert Vipers'],
-      competitionName: 'International League T20',
-      inPlayPnl: { team1: -633.67, team2: 694.02 },
-      teams: {
-        'Dubai Capitals': { pnlIfWins: -633.67, trades: [{ type: 'back', size: 100, price: 2 }] },
-        'Desert Vipers': { pnlIfWins: 694.02, trades: [] },
+    const ilt20Lower = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['MI Emirates', 'Desert Vipers'],
+        competitionName: 'Other',
+        deepMetrics: { totals: { team1: 5000, team2: 1200 } },
       },
-    }
-    const tossOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: dualSourceSnap, isToss: true }))
-    assert.match(tossOverviewHtml, /−€633\.67/)
-    assert.match(tossOverviewHtml, /\+€694\.02/)
+      matchInfo: { competitionName: 'International League T20' },
+      isEmbedded: true,
+    }))
+    assert.match(ilt20Lower, /<h2>Desert Vipers<\/h2>/)
 
-    const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: dualSourceSnap, isToss: false }))
-    assert.match(matchOverviewHtml, /−€100\.00/)
-    assert.doesNotMatch(matchOverviewHtml, /\+€100\.00/)
-    assert.doesNotMatch(matchOverviewHtml, /\+€694\.02/)
+    const mismatchHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: { ...comparison, totalMatched: 11000 },
+      isEmbedded: true,
+    }))
+    assert.match(mismatchHtml, /Snapshot check failed/)
 
-    const matchSimplePlSnap = {
-      ...dualSourceSnap,
-      deepMetrics: { simplePL: { team1_win: -412.5, team2_win: 185.25 } },
+    // MatchDetail (isToss: false) retains full previous UI: Period data, Bookie P/L, and Bookie vs Takers P/L
+    const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')
+    const fullLevelsSnap = {
+      teamNames: ['Dubai Capitals', 'Gulf Giants'],
+      competitionName: 'ILT20',
+      teams: {
+        'Dubai Capitals': { trades: [{ type: 'back', size: 100, price: 2 }, { type: 'lay', size: 40, price: 2 }] },
+        'Gulf Giants': { trades: [{ type: 'back', size: 50, price: 3 }, { type: 'lay', size: 10, price: 3 }] },
+      },
+      deepMetrics: { simplePL: { team1_win: -60, team2_win: -90 } },
     }
-    const matchSimplePlHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: matchSimplePlSnap, isToss: false }))
-    assert.match(matchSimplePlHtml, /−€412\.50/)
-    assert.match(matchSimplePlHtml, /\+€185\.25/)
+    const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
+    assert.match(matchOverviewHtml, /Market overview/)
+    assert.match(matchOverviewHtml, /Bookie P\/L/)
+    assert.match(matchOverviewHtml, /−€60\.00/)
+    assert.match(matchOverviewHtml, /−€90\.00/)
+    assert.match(matchOverviewHtml, /Bookie Exposure odd wise/)
+    assert.match(matchOverviewHtml, /Bookie Exposure/)
+    assert.match(matchOverviewHtml, /Dubai Capitals wins/)
+    assert.match(matchOverviewHtml, /Gulf Giants wins/)
+    assert.match(matchOverviewHtml, /Period data/)
+    assert.match(matchOverviewHtml, />Total<\/button>/)
+    assert.doesNotMatch(matchOverviewHtml, />Exposure<\/button>/)
     assert.match(matchOverviewHtml, /Match Market Graphs/)
-    assert.match(matchOverviewHtml, /Price, Exchange Available and Traded/)
-    assert.match(matchOverviewHtml, /Odds &amp; Volume/)
     assert.match(matchOverviewHtml, /Peak 2\.00/)
+    assert.doesNotMatch(matchOverviewHtml, /Takers ka|vs Takers|0% Comm|2% Comm|bookie-exposure-strip|If Dubai Capitals wins|match-odd-pl-wrap|Dubai Capitals trades/)
   } finally {
     await vite.close()
   }

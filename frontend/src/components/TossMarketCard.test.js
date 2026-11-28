@@ -36,5 +36,39 @@ test('green toss cards show matched volume instead of exposure and refresh from 
     delete match.tossLoad
     const empty=render()
     assert.match(empty,/Waiting for market data/);assert.doesNotMatch(empty,/€0\.00|50%/)
+    assert.doesNotMatch(empty,/Toss winner:/)
+
+    const endedWithWinner=renderToStaticMarkup(createElement(Card,{
+      match:{
+        matchId:'ended-1',
+        matchName:'New Zealand v India',
+        competitionName:'International Twenty20 Matches',
+        actualWinner:'India',
+      },
+      isEnded:true,
+      startLabel:'12:30 (1 Nov)',
+    }))
+    assert.match(endedWithWinner,/COMPLETED/)
+    assert.match(endedWithWinner,/Toss winner:.*?India/)
+
+    const endedWithText=renderToStaticMarkup(createElement(Card,{
+      match:{
+        matchId:'ended-2',
+        matchName:'Alpha v Beta',
+        tossText:'Alpha won the toss and elected to bowl',
+      },
+      isEnded:true,
+    }))
+    assert.match(endedWithText,/Toss winner:.*?Alpha/)
+
+    const endedNoResult=renderToStaticMarkup(createElement(Card,{
+      match:{
+        matchId:'ended-3',
+        matchName:'Alpha v Beta',
+        actualWinner:'No Result',
+      },
+      isEnded:true,
+    }))
+    assert.doesNotMatch(endedNoResult,/Toss winner:/)
   } finally {await vite.close()}
 })
