@@ -2,7 +2,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { getSherEPunjabPrediction, getLeagueAlgorithmPrediction } = require('../utils/leagueAlgorithms');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
-const { getSherEPunjabTossPrediction, inferCompetition, getLeagueTossPrediction } = require('../utils/tossLeagueAlgorithms');
 
 describe('Sher E Punjab T20 League Match Winner Algorithm', () => {
   it('correctly predicts Fazilka Falcons in Jalandhar vs Fazilka (Bookie Profit Trap / Fade Public)', () => {
@@ -151,30 +150,5 @@ describe('Sher E Punjab T20 League Match Winner Algorithm', () => {
     }
 
     assert.equal(correctCount + unscored, punjabRecords.length, `Each verified record must be a correct forecast or a documented zero-input abstention`);
-  });
-});
-
-describe('Sher E Punjab T20 League Toss Algorithm', () => {
-  it('infers competition from team names', () => {
-    assert.equal(inferCompetition({ teamNames: ['Jalandhar Warriors', 'Fazilka Falcons'] }), 'sher e punjab t20 league');
-    assert.equal(inferCompetition({ teamNames: ['Mohali Kings', 'Bathinda Royals'] }), 'sher e punjab t20 league');
-  });
-
-  it('predicts toss winner via Sher E Punjab toss algorithm (Bookie Safe)', () => {
-    const snap = {
-      teamNames: ['Mohali Kings', 'Bathinda Royals'],
-      competitionName: 'Sher E Punjab T20 League',
-      preMatchVolume: {
-        team1: { back: 120, lay: 20 },
-        team2: { back: 30, lay: 10 },
-      },
-      preMatchPnl: { team1: -100, team2: 50 },
-    };
-
-    const pred = getLeagueTossPrediction(snap, 'Sher E Punjab T20 League');
-    assert.ok(pred);
-    assert.equal(pred.winner, 'Bathinda Royals');
-    assert.equal(pred.tier, 'PUNJAB_TOSS_SPECIAL');
-    assert.equal(pred.algoName, '🦁 Sher-e-Punjab Toss Algorithm');
   });
 });

@@ -5,7 +5,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { isSubscriptionRequiredError, requiresPaidMatchAccess } from '../utils/matchAccess'
-import { predictTossWinner } from '../utils/tossPredictor'
+import { predictTossByBets } from '../utils/tossBetsPredictor'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle } from '../socket'
 import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
@@ -193,9 +193,13 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
   const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
   const t1 = snap.teamNames?.[0] || 'Team 1'
   const t2 = snap.teamNames?.[1] || 'Team 2'
-  const competition = snap.competitionName || snap.seriesName || matchInfo?.competitionName || ''
-  const ruleContext = { ...matchInfo, competitionName: competition }
-  const prediction = predictTossWinner(snap, ruleContext)
+  const competition = [
+    snap.competitionName,
+    snap.seriesName,
+    matchInfo?.competitionName,
+    matchInfo?.seriesName,
+  ].find(value => value && String(value).trim().toLowerCase() !== 'other') || ''
+  const prediction = predictTossByBets(snap, competition)
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
 
   const workbench = (

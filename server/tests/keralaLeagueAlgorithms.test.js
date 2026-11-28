@@ -2,7 +2,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { getKeralaPrediction } = require('../utils/leagueAlgorithms');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
-const { getKeralaTossPrediction, getLeagueTossPrediction } = require('../utils/tossLeagueAlgorithms');
 
 describe('Kerala Cricket League Match Winner Algorithm', () => {
   it('correctly predicts Trivandrum Royals in Alleppey vs Trivandrum (Lay Dump Resistance on Alleppey & 2.8x Bet Activity on Trivandrum)', () => {
@@ -64,25 +63,5 @@ describe('Kerala Cricket League Match Winner Algorithm', () => {
     assert.ok(pred);
     assert.equal(pred.winner, 'Alleppey Ripples');
     assert.equal(pred.tier, 'KERALA_SPECIAL');
-  });
-});
-
-describe('Kerala Cricket League Toss Algorithm', () => {
-  it('correctly predicts Trivandrum Royals on Alleppey vs Trivandrum (Lay Resistance on Alleppey)', () => {
-    const pred = getKeralaTossPrediction({
-      t1: 'Alleppey Ripples',
-      t2: 'Trivandrum Royals',
-      b1: 45.40,
-      b2: 15.99,
-      l1: 180.52,
-      l2: 35.26,
-      prePnl1: 99.12,
-      prePnl2: -104.29,
-      backRatio: 2.8,
-    });
-    assert.ok(pred);
-    assert.equal(pred.winner, 'Trivandrum Royals');
-    assert.equal(pred.tier, 'KERALA_TOSS_SPECIAL');
-    assert.equal(pred.pattern, 'KERALA_LAY_RESISTANCE');
   });
 });

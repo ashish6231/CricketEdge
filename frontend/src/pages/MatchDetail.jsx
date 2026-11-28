@@ -613,7 +613,7 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const matchStartPred = liveStartPred?.inPlayPnlEvidence
+  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence
     ? liveStartPred
     : lockedStartPred || liveStartPred
   const predictionProviderTotals = matchStartPred?.providerTotalEvidence
@@ -688,7 +688,7 @@ export default function MatchDetail({ sport }) {
         {resolvedTab === 'toss' ? (
           <div className="space-y-4">
             {tossSnapshot ? (
-              <TossSnapshotDetails snap={tossSnapshot} isEmbedded />
+              <TossSnapshotDetails snap={tossSnapshot} matchInfo={snapshot} isEmbedded />
             ) : (
               <div className="rounded-xl p-6 max-w-md mx-auto text-center border border-[#1e2538] my-6 bg-[#0c101d] shadow-xl">
                 <div className="text-3xl mb-2">🪙</div>

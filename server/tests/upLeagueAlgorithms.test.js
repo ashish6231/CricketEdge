@@ -2,7 +2,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { getUPT20Prediction, getLeagueAlgorithmPrediction } = require('../utils/leagueAlgorithms');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
-const { getUPTossPrediction, inferCompetition, getLeagueTossPrediction } = require('../utils/tossLeagueAlgorithms');
 
 describe('Uttar Pradesh Premier League (UP T20) Match Winner Algorithm', () => {
   it('correctly predicts Noida Super Kings in Noida Super Kings v Meerut Mavericks (30 Aug 2026)', () => {
@@ -151,31 +150,5 @@ describe('Uttar Pradesh Premier League (UP T20) Match Winner Algorithm', () => {
     assert.ok(res);
     assert.equal(res.winner, 'Noida Super Kings');
     assert.equal(res.confidence, 'UP Smart Volume Margin');
-  });
-});
-
-describe('Uttar Pradesh Premier League (UP T20) Toss Algorithm', () => {
-  it('infers competition from team names', () => {
-    assert.equal(inferCompetition({ teamNames: ['Noida Super Kings', 'Meerut Mavericks'] }), 'uttar pradesh premier league');
-    assert.equal(inferCompetition({ teamNames: ['Kanpur Superstar', 'Lucknow Falcons'] }), 'uttar pradesh premier league');
-    assert.equal(inferCompetition({ teamNames: ['Kashi Rudras', 'Gorakhpur Lions'] }), 'uttar pradesh premier league');
-  });
-
-  it('predicts toss winner via UP toss algorithm', () => {
-    const snap = {
-      teamNames: ['Noida Super Kings', 'Meerut Mavericks'],
-      competitionName: 'Uttar Pradesh Premier League',
-      preMatchVolume: {
-        team1: { back: 50, lay: 10 },
-        team2: { back: 20, lay: 5 },
-      },
-      preMatchPnl: { team1: -20, team2: 10 },
-    };
-
-    const pred = getLeagueTossPrediction(snap, 'Uttar Pradesh Premier League');
-    assert.ok(pred);
-    assert.equal(pred.winner, 'Noida Super Kings');
-    assert.equal(pred.tier, 'UP_TOSS_SPECIAL');
-    assert.equal(pred.algoName, '🇮🇳 UP T20 Toss Algorithm');
   });
 });
