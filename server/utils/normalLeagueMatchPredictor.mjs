@@ -4,6 +4,7 @@ import { checkPreMatchDataQuality } from './preMatchDataQuality.mjs';
 import { WNCL_ALGORITHM, isWNCLLeague } from './wnclMatchPredictor.mjs';
 import { INDEPENDENT_LEAGUE_PROFILES } from './matchLeagueProfiles/index.mjs';
 import { isWorldLegendsLeague, WORLD_LEGENDS_LEAGUE } from './worldLegendsActivity.mjs';
+import { getCounterpartyBookieScenarios, getSimpleBookiePl, splitMatchOutcomes } from './bookiePl.mjs';
 import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, createProviderTotalMatchProfile, createPreMatchTotalVolumeMatchProfile, createWomensProviderTotalProfile, createMensProviderTotalProfile } from './providerTotalMatchPredictor.mjs';
 
 export const PREDICTOR_VERSION = 'match-v15-smat-prematch-total-vol';
@@ -169,7 +170,70 @@ export function predictNormalLeagueMatch(input) {
   return predictProviderTotalMatch(input);
 }
 
+function isILT20MatchLeague(name) {
+  const comp = String(name || '').trim().toLowerCase();
+  if (!comp || comp.includes('development')) return false;
+  return comp.includes('international league t20') || /\bilt20\b/.test(comp);
+}
+
+function predictILT20PositivePlMatch(input) {
+  if (!isILT20MatchLeague(input?.competitionName) || !input || input.error || input._seeded) return null;
+  const rawNames = input.teamNames;
+  if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
+  const { t1, t2, drawName, outcomes } = splitMatchOutcomes(rawNames);
+  if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
+
+  let p1 = null;
+  let p2 = null;
+  let mode = 'counterparty';
+  const scenarios = getCounterpartyBookieScenarios(input, outcomes);
+  if (scenarios.rows.length >= 2) {
+    const r1 = scenarios.rows.find(r => r.winner === t1);
+    const r2 = scenarios.rows.find(r => r.winner === t2);
+    if (r1 && r2) {
+      p1 = r1.bookie;
+      p2 = r2.bookie;
+      mode = `counterparty-${scenarios.mode}`;
+    }
+  }
+  if (p1 == null || p2 == null) {
+    const simple = getSimpleBookiePl(input, t1, t2, drawName);
+    if (Number.isFinite(simple.pl1) && Number.isFinite(simple.pl2)) {
+      p1 = simple.pl1;
+      p2 = simple.pl2;
+      mode = 'simple-pl';
+    }
+  }
+  if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2 || !(p1 > 0 || p2 > 0)) return null;
+
+  const winner = p1 > p2 ? t1 : t2;
+  const winnerIdx = rawNames.indexOf(winner);
+  const resolvedIdx = winnerIdx >= 0 ? winnerIdx : (p1 > p2 ? 0 : 1);
+  return {
+    winner,
+    winnerIdx: resolvedIdx,
+    tier: 'ILT20_HIGHER_POSITIVE_BOOKIE_PL',
+    ruleFamily: 'ilt20-higher-positive-bookie-pl',
+    reason: `${winner} selected by higher positive Bookie P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    ilt20PlEvidence: { team1: p1, team2: p2, winnerIdx: resolvedIdx, mode },
+    confidence: 'ILT20 Higher Positive Bookie P/L',
+    confidenceCalibrated: false,
+    validation: 'rule-based',
+    trainingSamples: 0,
+    inputTiming: 'counterparty-bookie-pl',
+    algorithmId: 'match-ilt20-higher-positive-bookie-pl-v1',
+    algorithmLeague: input?.competitionName || 'International League T20',
+    profileVersion: 'ilt20-higher-positive-bookie-pl-v1',
+    algorithmStrategy: 'higher-positive-bookie-pl',
+  };
+}
+
 function predictProviderTotalMatch(input) {
+  if (isILT20MatchLeague(input?.competitionName)) {
+    const ilt20Pick = predictILT20PositivePlMatch(input);
+    return ilt20Pick ? { ...ilt20Pick, predictorVersion: PREDICTOR_VERSION,
+      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
+  }
   const algorithm = getInputMatchAlgorithm(input);
   const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol';
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);

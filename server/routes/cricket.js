@@ -6,7 +6,6 @@ const router = express.Router();
 const dataCache = require('../services/dataCache');
 const { getDefaultProviderTotalStore } = require('../services/providerTotalStore');
 const { getDefaultSavedTossStore } = require('../services/savedTossStore');
-const { getDefaultTossPredictionLogStore } = require('../services/tossPredictionLogStore');
 const { optionalAuth, requireFeatureSubscription, assertFeatureAccess, assertTelegramMembership } = require('../middleware/auth');
 const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEndedMatch } = require('../lib/guestMatchAccess');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
@@ -465,9 +464,6 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
     {matchId,market:'toss',matchInfo});
   if (!meta.actualWinner && tossInfo?.actualWinner) meta.actualWinner = tossInfo.actualWinner;
   if (!meta.tossText && tossInfo?.tossText) meta.tossText = tossInfo.tossText;
-  try {
-    getDefaultTossPredictionLogStore().recordFromSnapshot(matchId, meta, matchInfo);
-  } catch {}
   try {
     const crex = await getCrexForMatch(matchInfo, matchId);
     if (crex) {

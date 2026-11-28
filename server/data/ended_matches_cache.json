@@ -11747,6 +11747,27 @@
     "runners": [],
     "totalMatched": 21867
   },
+  "36369021": {
+    "matchLoad": {
+      "team1": {
+        "name": "Dubai Capitals",
+        "money": 41026170,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Gulf Giants",
+        "money": 43716945,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "totalMatched": 84743115
+    },
+    "runners": [],
+    "totalMatched": 84743115
+  },
   "36371351": {
     "matchLoad": {
       "team1": {
@@ -11767,5 +11788,26 @@
     },
     "runners": [],
     "totalMatched": 97423
+  },
+  "36371352": {
+    "matchLoad": {
+      "team1": {
+        "name": "Brescia Lions",
+        "money": 1564,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Roma Gladiators",
+        "money": 1564,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 3128
+    },
+    "runners": [],
+    "totalMatched": 3128
   }
 }
