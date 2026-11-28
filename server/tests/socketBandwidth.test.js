@@ -12,12 +12,16 @@ const builders = {
   ...Object.fromEntries(['Cricket', 'Toss', 'Tennis', 'Session'].map(feed => [`get${feed}MatchesPayload`, async () => structuredClone(current)])),
 };
 let currentSocketUser = null;
+let cricketMatches = [];
+const immediateMatchFetches = [];
 stub('../middleware/auth', { resolveBearerUser: async () => ({ user: currentSocketUser }) });
 stub('../db/prisma', {});
-stub('../services/dataCache', {});
+stub('../services/dataCache', { getCricketMatches: () => cricketMatches });
 stub('../services/matchPayloadService', builders);
 stub('../services/scraper-crex', {});
-stub('../services/scraper-tennisliveload', {});
+stub('../services/scraper-tennisliveload', {
+  triggerImmediateMatchFetch: (matchId, opts) => immediateMatchFetches.push({ matchId, opts }),
+});
 const service = require('../services/socketService');
 
 function setup() {
@@ -134,4 +138,67 @@ test('ingestion sees remote viewers while cluster demand replies contain only lo
   }finally{
     if(previous===undefined)delete process.env.REDIS_URL;else process.env.REDIS_URL=previous;
   }
+});
+
+test('unchanged bundle poll does not block an immediately following P/L snapshot broadcast', async () => {
+  const { connect } = setup();
+  let pnl = 100;
+  bundleBuilder = async id => ({
+    matchId: id,
+    cricket: {
+      inPlayPnl: { team1: pnl, team2: -pnl },
+      deepMetrics: { simplePL: { team1_win: pnl * 2, team2_win: -pnl * 2 } },
+    },
+  });
+  const socket = connect('pl-viewer');
+  cricketMatches = [{ matchId: 'live-1', status: 'in-play', inPlay: true }];
+  immediateMatchFetches.length = 0;
+
+  await socket.receive('match:subscribe', { matchId: 'live-1', sport: 'cricket' });
+  assert.equal(immediateMatchFetches.length, 1);
+  assert.equal(socket.sent.length, 1);
+
+  // Ended match should not trigger an immediate upstream fetch on subscribe
+  cricketMatches = [{ matchId: 'ended-1', status: 'ended', inPlay: false }];
+  await socket.receive('match:subscribe', { matchId: 'ended-1', sport: 'cricket' });
+  assert.equal(immediateMatchFetches.length, 1);
+});
+
+test('throttled bundle updates schedule a trailing flush instead of dropping fresh P/L', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const { connect } = setup();
+  let pnl = 100;
+  bundleBuilder = async id => ({
+    matchId: id,
+    cricket: {
+      inPlayPnl: { team1: pnl, team2: -pnl },
+      deepMetrics: { simplePL: { team1_win: pnl * 2, team2_win: -pnl * 2 } },
+    },
+  });
+  cricketMatches = [{ matchId: 'live-2', status: 'in-play', inPlay: true }];
+  const socket = connect('pl-trailing');
+  await socket.receive('match:subscribe', { matchId: 'live-2', sport: 'cricket' });
+  assert.equal(socket.sent.length, 1);
+
+  // Snapshot updates 1s later inside the 5s cooldown window: schedules trailing flush
+  t.mock.timers.tick(1000);
+  pnl = 450;
+  const early = await service.broadcastMatchBundle('live-2');
+  assert.equal(early, false);
+  assert.equal(socket.sent.length, 1);
+
+  // Advance remaining 4s so the trailing timer fires and delivers pnl=450
+  t.mock.timers.tick(4000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(socket.sent.length, 2);
+  assert.equal(socket.sent[1].data.cricket.inPlayPnl.team1, 450);
+
+  // After cooldown (at t+10s), an unchanged list-triggered broadcast is a no-op
+  // and must NOT consume the cooldown for an actual snapshot arriving right after
+  t.mock.timers.tick(5000);
+  assert.equal(await service.broadcastMatchBundle('live-2'), false);
+  pnl = 900;
+  const immediateAfterNoop = await service.broadcastMatchBundle('live-2');
+  assert.equal(immediateAfterNoop, true);
+  assert.equal(socket.sent.at(-1).data.cricket.deepMetrics.simplePL.team1_win, 1800);
 });

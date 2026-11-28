@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const dataCache = require('./dataCache');
 const { getDefaultProviderTotalStore } = require('./providerTotalStore');
+const { getDefaultSavedTossStore } = require('./savedTossStore');
 const crexService = require('./crexService');
 const { isEndedMatch, guestMayViewMatch } = require('../lib/guestMatchAccess');
 const { isEndedStatus, isLiveStatus } = require('../shared/matchStatus');
@@ -198,6 +199,9 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false) {
       if (prediction) result.aiPrediction = prediction;
       else delete result.aiPrediction;
     } catch {}
+  } else if (matchInfo) {
+    if (!result.actualWinner && matchInfo.actualWinner) result.actualWinner = matchInfo.actualWinner;
+    if (!result.tossText && matchInfo.tossText) result.tossText = matchInfo.tossText;
   }
   return result;
 }
@@ -419,20 +423,49 @@ async function getCricketMatchesPayload() {
  */
 async function getTossMatchesPayload() {
   const matchesMap = new Map();
+  const savedTossStore = getDefaultSavedTossStore();
 
   const liveData = dataCache.getTossMatches();
   if (Array.isArray(liveData)) {
     for (const m of liveData) {
       const id = String(m.matchId);
+      const isEnded = isEndedMatch(m);
       let snap = null;
       try {
         snap = await dataCache.getTossSnapshot(m.matchId);
         if (snap?.error) snap = null;
       } catch (e) {}
 
+      if (!snap && isEnded) {
+        snap = savedTossStore.getSnapshot(id);
+      } else if (snap && isEnded) {
+        savedTossStore.saveEndedToss(m, snap);
+      }
+
+      const savedSummary = isEnded ? savedTossStore.getSummary(id) : null;
       const load = computeTossLoad(snap, m);
-      const isEnded = isEndedMatch(m);
       const matchStatus = isEnded ? 'ended' : (m.status || (m.inPlay ? 'in-play' : 'upcoming'));
+      let crexTossText = null;
+      if (isEnded && !m.tossText && !snap?.tossText && !savedSummary?.tossText) {
+        try {
+          const crexDetail = dataCache.getCrexDetail?.(id);
+          const crexOverview = !crexDetail ? dataCache.getCrexOverview?.() : null;
+          const crexMatch = crexDetail || (Array.isArray(crexOverview)
+            ? crexService.findCrexMatch?.(m.matchName, crexOverview, {
+              startTime: m.startTime || m.openDate || snap?.startTime,
+              status: matchStatus,
+              inPlay: false,
+            })
+            : null);
+          const candidateText = crexMatch?.scorecard?.tossText || crexMatch?.tossText
+            || (crexMatch?.scorecard?.statusEquation && /opt|chose|elected|toss/i.test(crexMatch.scorecard.statusEquation)
+              ? crexMatch.scorecard.statusEquation
+              : null);
+          if (candidateText) crexTossText = candidateText;
+        } catch {}
+      }
+      const actualWinner = m.actualWinner || snap?.actualWinner || savedSummary?.actualWinner || null;
+      const tossText = m.tossText || snap?.tossText || savedSummary?.tossText || crexTossText || null;
 
       matchesMap.set(id, {
         matchId: id,
@@ -446,7 +479,15 @@ async function getTossMatchesPayload() {
         runners: m.runners || [],
         matchLoad: load,
         tossLoad: load,
+        ...(actualWinner ? { actualWinner } : {}),
+        ...(tossText ? { tossText } : {}),
       });
+    }
+  }
+
+  for (const savedMatch of savedTossStore.listSummaries()) {
+    if (!matchesMap.has(savedMatch.matchId)) {
+      matchesMap.set(savedMatch.matchId, savedMatch);
     }
   }
 
@@ -634,14 +675,15 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     };
   }
 
+  const savedTossStore = getDefaultSavedTossStore();
   const cricketMatches = dataCache.getCricketMatches();
   const tossMatches = dataCache.getTossMatches();
   const matchInfo = findMatchInfo(cricketMatches, mid);
-  const tossInfo = findMatchInfo(tossMatches, mid);
+  const tossInfo = findMatchInfo(tossMatches, mid) || savedTossStore.getSummary(mid);
 
   // Access check
   if (!isBroadcaster) {
-    const detailInfo = sport === 'toss' ? tossInfo || matchInfo : matchInfo;
+    const detailInfo = sport === 'toss' ? (tossInfo || matchInfo) : (matchInfo || tossInfo);
     if (!guestMayViewMatch(detailInfo, user)) {
       return { error: 'login_required', message: 'Live/upcoming match data requires login.', matchId: mid };
     }
@@ -655,10 +697,11 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   }
 
   // Read all snapshots synchronously from memory (0ms)
-  const [cricketRaw,tossRaw,sessionRaw] = await Promise.all([
-    dataCache.getCricketSnapshot(mid),dataCache.getTossSnapshot(mid).catch(()=>null),
-    dataCache.getSessionTrades(mid).catch(()=>null),
+  const [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
+    dataCache.getCricketSnapshot(mid), dataCache.getTossSnapshot(mid).catch(() => null),
+    dataCache.getSessionTrades(mid).catch(() => null),
   ]);
+  const tossRaw = (!tossLiveRaw || tossLiveRaw.error) ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
   const cachedCrex = dataCache.getCrexDetail(mid);
 
   let cricket = (!cricketRaw || cricketRaw.error)

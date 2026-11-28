@@ -44,6 +44,7 @@ let _tokenCacheUpdatedAt = 0;
 const _lastCrexLiveFps = new Map();
 const _lastBundleFps = new Map();
 const _lastBundleBroadcastAt = new Map();
+const _bundleTrailingTimers = new Map();
 const _bundleInFlight = new Map();
 // Detail snapshots arrive on the worker's 10s cadence. A 60s send throttle
 // made open match pages appear frozen even when newer data was already cached.
@@ -133,6 +134,11 @@ function _checkSessionsAndKickStale() {
 
 function init(io) {
   _io = io;
+  for (const timer of _bundleTrailingTimers.values()) clearTimeout(timer);
+  _bundleTrailingTimers.clear();
+  _lastBundleBroadcastAt.clear();
+  _lastBundleFps.clear();
+  _bundleInFlight.clear();
   remoteDemand={ids:[],tennisIds:[],clients:0,feeds:[],at:0};
   io.on('worker:demand',done=>{if(typeof done==='function')done(localDemand())});
   io.on('worker:wake',()=>{
@@ -210,6 +216,14 @@ function init(io) {
             const tllWorker = require('./scraper-tennisliveload');
             tllWorker.triggerImmediateSessionFetch?.(matchId);
           } catch {}
+        } else if (sport === 'cricket' && !roomAlreadyActive && process.env.INGESTION_ENABLED !== 'false') {
+          try {
+            const info = (dataCache.getCricketMatches?.() || []).find(match => String(match.matchId) === String(matchId));
+            if (!isEndedMatch(info)) {
+              const tllWorker = require('./scraper-tennisliveload');
+              tllWorker.triggerImmediateMatchFetch?.(matchId, { notifySubscribers: true });
+            }
+          } catch {}
         }
 
         if (bundle) {
@@ -232,9 +246,17 @@ function init(io) {
     socket.on('match:unsubscribe', (data) => {
       const matchId = typeof data === 'object' ? data?.matchId : data;
       if (matchId) {
-        socket.matchRequests?.delete(String(matchId));
-        socket.matchSports?.delete(String(matchId));
+        const mid = String(matchId);
+        socket.matchRequests?.delete(mid);
+        socket.matchSports?.delete(mid);
         socket.leave(`match:${matchId}`);
+        if (!(_io?.sockets?.adapter?.rooms?.get(`match:${mid}`)?.size > 0)) {
+          const timer = _bundleTrailingTimers.get(mid);
+          if (timer) {
+            clearTimeout(timer);
+            _bundleTrailingTimers.delete(mid);
+          }
+        }
       }
     });
 
@@ -280,14 +302,36 @@ async function _broadcastMatchBundle(matchId, options = {}) {
   const mid = String(matchId);
   const roomName = `match:${mid}`;
   const room = _io.sockets.adapter?.rooms?.get(roomName);
-  if (!room || room.size === 0) return false;
-
-  const now = Date.now();
-  if (!options.force && now - (_lastBundleBroadcastAt.get(mid) || 0) < MATCH_BUNDLE_BROADCAST_INTERVAL_MS) {
+  if (!room || room.size === 0) {
+    const timer = _bundleTrailingTimers.get(mid);
+    if (timer) {
+      clearTimeout(timer);
+      _bundleTrailingTimers.delete(mid);
+    }
     return false;
   }
 
-  _lastBundleBroadcastAt.set(mid, now);
+  const now = Date.now();
+  const lastAt = _lastBundleBroadcastAt.get(mid) || 0;
+  const elapsed = now - lastAt;
+  if (!options.force && elapsed < MATCH_BUNDLE_BROADCAST_INTERVAL_MS) {
+    if (!_bundleTrailingTimers.has(mid)) {
+      const delay = Math.max(25, MATCH_BUNDLE_BROADCAST_INTERVAL_MS - elapsed);
+      const timer = setTimeout(() => {
+        _bundleTrailingTimers.delete(mid);
+        broadcastMatchBundle(mid).catch(() => {});
+      }, delay);
+      timer.unref?.();
+      _bundleTrailingTimers.set(mid, timer);
+    }
+    return false;
+  }
+
+  const existingTimer = _bundleTrailingTimers.get(mid);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+    _bundleTrailingTimers.delete(mid);
+  }
   const groups = new Map();
   let sent = false;
   await Promise.all([...room].map(async id => {
@@ -313,6 +357,9 @@ async function _broadcastMatchBundle(matchId, options = {}) {
       sent = true;
     } catch { /* Retry authorization on the next update; do not send protected data. */ }
   }));
+  if (sent) {
+    _lastBundleBroadcastAt.set(mid, Date.now());
+  }
   return sent;
 }
 
@@ -364,6 +411,11 @@ function pruneBroadcastState(now = Date.now()) {
     if (rooms?.get(`match:${mid}`)?.size || now - at < 60 * 60 * 1000) continue;
     _lastBundleBroadcastAt.delete(mid);
     _lastBundleFps.delete(mid);
+    const timer = _bundleTrailingTimers.get(mid);
+    if (timer) {
+      clearTimeout(timer);
+      _bundleTrailingTimers.delete(mid);
+    }
   }
   for (const mid of _lastBundleFps.keys()) if (!_lastBundleBroadcastAt.has(mid)) _lastBundleFps.delete(mid);
   const listed = new Set((dataCache.getCricketMatches?.() || []).map(match => String(match.id || match.matchId)));

@@ -3,18 +3,23 @@ import { BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import MatchPredictionCard from './MatchPredictionCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
+import BookieExposureCard from './BookieExposureCard'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
 import {
   getDirectProviderBookiePl,
   getSimpleBookiePl,
+  getLiveInPlayPeriodPnl,
+  getLastThreeMinBetsPnl,
+  getCounterpartyBookieScenarios,
   splitMatchOutcomes,
   finiteNumber,
   tradeTimestamp,
   tradeSide,
   getSelectionStakes,
 } from '../utils/bookiePl'
+import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import { teamEq } from '../utils/gatedFadePredictor'
 
 const formatVolStr = (val) => {
@@ -60,8 +65,9 @@ const findMarketRunner = (marketSnapshot, teamName) => (marketSnapshot?.runners 
 const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : '—'
 
 /**
- * Shared match/toss market workbench: prediction banner, load bar,
- * market overview cards, tabbed period data table, and market depth & trades.
+ * Shared match/toss market workbench:
+ * - MatchDetail (!isToss): full previous UI (prediction banner, Load bar, Market overview with Bookie P/L & Bookie vs Takers P/L, Period data, Market Graphs)
+ * - Toss (isToss): Bets prediction banner, Toss Load bar, Bookie exposure strip, clean Market overview without extra P/L or Period data, Toss Market Graphs
  */
 export default function MarketWorkbench({
   snapshot,
@@ -102,6 +108,7 @@ export default function MarketWorkbench({
   const captureState = effectiveSnapshot.preMatchCapture
   const { t1, t2, drawName } = splitMatchOutcomes(effectiveSnapshot.teamNames)
   const hasDraw = !!drawName
+  const outcomes = [t1, t2, ...(hasDraw ? [drawName] : [])]
   const t1Trades = (effectiveSnapshot.teams?.[t1] || {}).trades || []
   const t2Trades = (effectiveSnapshot.teams?.[t2] || {}).trades || []
   const drawTrades = hasDraw ? ((effectiveSnapshot.teams?.[drawName] || {}).trades || []) : []
@@ -222,8 +229,35 @@ export default function MarketWorkbench({
   const resolvedPredictionTotals = predictionProviderTotals || resolvedPreMatchFields?.providerTotals || [null, null]
 
   const periodVolumeValues = metricsPeriod === 'pre' ? tllPreMatchValues.volume : periodValues(period.vol)
+  const isLiveOrEnded = isMatchLiveByStart(effectiveSnapshot) || isMatchEnded(effectiveSnapshot)
+  const rawInPlayPnlValues = periodValues(effectiveSnapshot.inPlayPnl).map(value => finiteNumber(value))
+  const liveInPlayPnlValues = getLiveInPlayPeriodPnl({
+    totalPnlValues: [pl1, pl2],
+    preMatchPnlValues: tllPreMatchValues.pnl,
+    inPlayPnlValues: rawInPlayPnlValues,
+    isToss,
+    isLiveOrEnded,
+  })
+  const usesDerivedLivePnl = !isToss && isLiveOrEnded
+    && [0, 1].some(i => finiteNumber([pl1, pl2][i]) != null && tllPreMatchValues.pnl[i] != null)
+  const lastThreeMinPnlValues = !isToss
+    ? getLastThreeMinBetsPnl(effectiveSnapshot, t1, t2, drawName)
+    : periodValues(effectiveSnapshot.threeMinPnl).map(value => finiteNumber(value))
   const periodPnlValues = metricsPeriod === 'pre'
-    ? tllPreMatchValues.pnl : periodValues(period.pnl).map(value => finiteNumber(value))
+    ? tllPreMatchValues.pnl
+    : metricsPeriod === 'live'
+      ? liveInPlayPnlValues
+      : metricsPeriod === '3min'
+        ? lastThreeMinPnlValues
+        : periodValues(period.pnl).map(value => finiteNumber(value))
+
+  const counterpartyScenarios = !isToss
+    ? getCounterpartyBookieScenarios(effectiveSnapshot, outcomes, {
+      [t1]: t1Odds?.back ?? t1GraphData?.lastPrice,
+      [t2]: t2Odds?.back ?? t2GraphData?.lastPrice,
+      ...(hasDraw ? { [drawName]: drawOdds?.back } : {}),
+    })
+    : { mode: 'unavailable', rows: [] }
 
   const flowRows = [
     { label: 'Bookie P/L', values: [pl1, pl2], format: 'signed', missingLabel: 'Price history unavailable' },
@@ -301,16 +335,17 @@ export default function MarketWorkbench({
         team1: { name: t1, amount: marketProviderTotals[0] },
         team2: { name: t2, amount: marketProviderTotals[1] },
       }]} />
+      {isToss && <BookieExposureCard snapshot={effectiveSnapshot} outcomes={outcomes} />}
 
       <section className="match-v2-card" aria-labelledby={isToss ? 'toss-market-heading' : 'match-market-heading'}>
         <header className="match-v2-section-head">
           <div>
             <h2 id={isToss ? 'toss-market-heading' : 'match-market-heading'}>Market overview</h2>
-            <p>Latest recorded odds and settlement</p>
+            <p>{isToss ? 'Latest recorded odds and matched volume' : 'Latest recorded odds and settlement'}</p>
           </div>
           <span><strong>€{fmt(marketMoneyTotal)}</strong> matched · {formatTotalBets(marketTotalBets)} total bets</span>
         </header>
-        <div className={`match-market-cards${hasDraw ? ' has-three' : ''}`} aria-label="Market activity, odds and bookmaker profit">
+        <div className={`match-market-cards${hasDraw ? ' has-three' : ''}`} aria-label={isToss ? 'Market activity and odds' : 'Market activity, odds and bookmaker profit'}>
           {marketSelections.map((side, index) => (
             <article className={`match-market-team team-${index}`} key={side.name}>
               <header className="match-market-team-name">
@@ -321,14 +356,24 @@ export default function MarketWorkbench({
                 <div><small>Back</small><strong>{formatOdds(side.odds?.back)}</strong></div>
                 <div><small>Lay</small><strong>{formatOdds(side.odds?.lay)}</strong></div>
               </div>
-              <div className="match-market-team-stats">
-                <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
-                <div><small>Bookie P/L</small><strong className={pnlCls(side.pl)}>{fmtRs(side.pl)}</strong></div>
-              </div>
-              <div className="match-market-team-stats match-market-team-volumes">
-                <div><small>Back volume · all odds</small><strong aria-label={`${side.name} back volume`} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
-                <div><small>Lay volume · all odds</small><strong aria-label={`${side.name} lay volume`} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
-              </div>
+              {isToss ? (
+                <div className="match-market-team-stats has-three">
+                  <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
+                  <div className="is-back"><small>Back volume</small><strong aria-label={`${side.name} back volume`} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
+                  <div className="is-lay"><small>Lay volume</small><strong aria-label={`${side.name} lay volume`} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
+                </div>
+              ) : (
+                <>
+                  <div className="match-market-team-stats">
+                    <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
+                    <div><small>Bookie P/L</small><strong className={pnlCls(side.pl)}>{fmtRs(side.pl)}</strong></div>
+                  </div>
+                  <div className="match-market-team-stats match-market-team-volumes">
+                    <div><small>Back volume · all odds</small><strong aria-label={`${side.name} back volume`} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
+                    <div><small>Lay volume · all odds</small><strong aria-label={`${side.name} lay volume`} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
+                  </div>
+                </>
+              )}
               <div className="match-market-team-matched">
                 <div><small>Total matched</small><strong>€{fmt(side.money)}</strong><span>of €{fmt(marketMoneyTotal)}</span></div>
                 <b>{marketMoneyTotal > 0 ? percentage(side.moneyPct) : '—'}</b>
@@ -339,42 +384,79 @@ export default function MarketWorkbench({
             </article>
           ))}
         </div>
-      </section>
-
-      <section className="match-v2-card match-v2-insights">
-        <header className="match-v2-section-head">
-          <div>
-            <h2>Period data</h2>
-            <p>{metricsPeriod === 'exposure' ? 'Recorded market totals' : metricsPeriod === 'pre'
-              ? captureState?.state === 'locked' ? `Pre-match data locked${captureState.capturedAfterStart ? ' after match start' : ''} · ${new Date(captureState.lockedAt).toLocaleString('en-IN')}`
-                : 'Collecting pre-match data — waiting for all four non-zero Back/Lay exposures'
-              : 'Provider-reported period values'}</p>
-          </div>
-        </header>
-        <div className="match-v2-tabs" role="tablist" aria-label="Metrics period">
-          {[...periods, { key: 'exposure', label: 'Exposure' }].map(item => (
-            <button key={item.key} type="button" role="tab" aria-selected={metricsPeriod === item.key} onClick={() => setMetricsPeriod(item.key)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="match-v2-table" style={{ '--team-count': 2 }} role="table" aria-label={metricsPeriod === 'exposure' ? 'Market stakes ratios and exposure' : `${period.label} metrics`}>
-          <div className="match-v2-table-head" role="row">
-            <span role="columnheader">Metric</span>
-            {[t1, t2].map(name => <div role="columnheader" key={name}><span>{name.split(/\s+/).map(word => word[0]).join('').slice(0, 3)}</span><strong>{name}</strong></div>)}
-          </div>
-          {insightRows.map(row => (
-            <div className={`match-v2-table-row${row.emphasis ? ' is-emphasis' : ''}`} role="row" key={row.label}>
-              <span role="rowheader">{row.label}</span>
-              {row.values.map((value, index) => (
-                <strong role="cell" key={index} className={row.format === 'signed' ? pnlCls(value) : row.tone ? `match-tone-${row.tone}` : ''}>
-                  {formatInsightValue(row, value)}
-                </strong>
+        {!isToss && counterpartyScenarios.rows.length >= 2 && (
+          <div className="match-counterparty-box">
+            <div className="match-counterparty-head">
+              <div>
+                <h3>Bookie Exposure odd wise</h3>
+                <p>
+                  {counterpartyScenarios.mode === 'levels'
+                    ? 'Calculated per odd from matched Back/Lay bets'
+                    : 'Rough estimate from total Back/Lay stakes at current odds'}
+                </p>
+              </div>
+              <span className="match-counterparty-badge">
+                {counterpartyScenarios.mode === 'levels' ? 'By Price Level' : 'Est. @ Current Odds'}
+              </span>
+            </div>
+            <div className="match-counterparty-table" role="table" aria-label="Bookie Exposure odd wise">
+              <div className="match-counterparty-row is-head" role="row">
+                <span role="columnheader">Result</span>
+                <span role="columnheader">Bookie Exposure</span>
+              </div>
+              {counterpartyScenarios.rows.map(row => (
+                <div className="match-counterparty-row" role="row" key={row.winner}>
+                  <strong role="cell">{row.winner} wins</strong>
+                  <strong role="cell" className={pnlCls(row.bookie)}>
+                    {fmtRs(row.bookie)}
+                    {row.bookie > 0 && <small> (profit)</small>}
+                    {row.bookie < 0 && <small> (loss)</small>}
+                  </strong>
+                </div>
               ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </section>
+
+      {!isToss && (
+        <section className="match-v2-card match-v2-insights">
+          <header className="match-v2-section-head">
+            <div>
+              <h2>Period data</h2>
+              <p>{metricsPeriod === 'exposure' ? 'Recorded market totals' : metricsPeriod === 'pre'
+                ? captureState?.state === 'locked' ? `Pre-match data locked${captureState.capturedAfterStart ? ' after match start' : ''} · ${new Date(captureState.lockedAt).toLocaleString('en-IN')}`
+                  : 'Collecting pre-match data — waiting for all four non-zero Back/Lay exposures'
+                : metricsPeriod === 'live' && usesDerivedLivePnl
+                  ? 'Live in-play P/L (Bookie P/L − Pre-match) and provider period values'
+                  : 'Provider-reported period values'}</p>
+            </div>
+          </header>
+          <div className="match-v2-tabs" role="tablist" aria-label="Metrics period">
+            {[...periods, { key: 'exposure', label: 'Total' }].map(item => (
+              <button key={item.key} type="button" role="tab" aria-selected={metricsPeriod === item.key} onClick={() => setMetricsPeriod(item.key)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="match-v2-table" style={{ '--team-count': 2 }} role="table" aria-label={metricsPeriod === 'exposure' ? 'Total market metrics and exposure' : `${period.label} metrics`}>
+            <div className="match-v2-table-head" role="row">
+              <span role="columnheader">Metric</span>
+              {[t1, t2].map(name => <div role="columnheader" key={name}><span>{name.split(/\s+/).map(word => word[0]).join('').slice(0, 3)}</span><strong>{name}</strong></div>)}
+            </div>
+            {insightRows.map(row => (
+              <div className={`match-v2-table-row${row.emphasis ? ' is-emphasis' : ''}`} role="row" key={row.label}>
+                <span role="rowheader">{row.label}</span>
+                {row.values.map((value, index) => (
+                  <strong role="cell" key={index} className={row.format === 'signed' ? pnlCls(value) : row.tone ? `match-tone-${row.tone}` : ''}>
+                    {formatInsightValue(row, value)}
+                  </strong>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <details className="match-v2-card match-depth-panel" open>
         <summary className="match-depth-summary">

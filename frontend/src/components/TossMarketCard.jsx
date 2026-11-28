@@ -1,10 +1,12 @@
 import { ChevronRight, Info } from 'lucide-react'
 import { getTossMarketSummary } from '../../../server/utils/tossMarketSummary.mjs'
 import { formatTossAmount as marketAmount, formatTossMoney } from '../utils/tossMarketDisplay'
+import { getRealTossWinner } from '../utils/tossMarketStatus'
 
 export default function TossMarketCard({match,onOpen,isLive=false,isEnded=false,startLabel='',countdown,cardId}) {
   const market=match.tossLoad || getTossMarketSummary(match.snapshot,match)
   const teams=[market.team1,market.team2]
+  const realTossWinner = isEnded ? getRealTossWinner(match, teams.map(team => team.name)) : null
   return (
     <article id={cardId} className="toss-exchange-card" role="link" tabIndex={0}
       aria-label={`Open ${match.matchName} toss market`} onClick={onOpen}
@@ -15,6 +17,11 @@ export default function TossMarketCard({match,onOpen,isLive=false,isEnded=false,
         </span>
         <time>{startLabel}</time><span className="toss-exchange-league">{match.competitionName || 'Toss market'}</span>
         {!isLive && countdown && <span className="toss-exchange-countdown">Starts in {countdown}</span>}
+        {isEnded && realTossWinner && (
+          <span className="toss-exchange-winner" aria-label={`Real toss winner: ${realTossWinner}`}>
+            Toss winner: <strong>{realTossWinner}</strong>
+          </span>
+        )}
         <span className="toss-exchange-open">View toss <ChevronRight size={15} aria-hidden="true" /></span>
       </div>
       <header className="toss-exchange-header">

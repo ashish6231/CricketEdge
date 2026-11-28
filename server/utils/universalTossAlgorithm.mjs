@@ -1,7 +1,13 @@
 import { getCurrentProviderTotals, getExplicitPreMatchProviderTotals } from './providerTotals.mjs';
 import { getDirectProviderBookiePl, getMarketExposureFromTrades, tradeSide } from './bookiePl.mjs';
+import {
+  TOSS_V4_PREDICTOR_ID,
+  TOSS_V4_WARNING,
+  buildTossV4InputFromSnapshot,
+  tossPredictionV4,
+} from './tossPredictionV4.mjs';
 
-export const UNIVERSAL_TOSS_VERSION = 'toss-v20-higher-positive-bookie-pl';
+export const UNIVERSAL_TOSS_VERSION = TOSS_V4_PREDICTOR_ID;
 
 export const INCOMPLETE_TOSS_DATA_MESSAGE = "Prediction data is incomplete, can't predict.";
 
@@ -10,7 +16,6 @@ const finite = value => value == null || !['number', 'string'].includes(typeof v
 const validNames = names => Array.isArray(names) && names.length === 2
   && names.every(name => typeof name === 'string' && name.trim())
   && names[0].trim().toLowerCase() !== names[1].trim().toLowerCase();
-const formatPl = value => `${value >= 0 ? '+' : '−'}€${Math.abs(value).toFixed(2)}`;
 
 /**
  * Group valid trades by odd (price) and return the price level with the
@@ -34,18 +39,20 @@ export function getPeakTradedOdd(trades) {
   return peak;
 }
 
-/** Pick the team with a positive and higher Bookie P/L. */
-export function selectTossWinner({ teamNames, pl } = {}) {
-  if (!validNames(teamNames) || !Array.isArray(pl) || pl.length !== 2) return null;
-  const pl1 = finite(pl[0]);
-  const pl2 = finite(pl[1]);
-  if (pl1 == null || pl2 == null || pl1 === pl2) return null;
-  if (!(pl1 > 0 || pl2 > 0)) return null;
-  const winnerIdx = pl1 > pl2 ? 0 : 1;
-  return { winner: teamNames[winnerIdx], winnerIdx, pl: [pl1, pl2] };
+/** Mandatory single-team selection using Toss Prediction Algorithm V4.0. */
+export function selectTossWinner(input = {}) {
+  const v4Input = input?.v4Input || (input?.teamA && input?.teamB ? input : null);
+  if (!v4Input) return null;
+  const result = tossPredictionV4(v4Input);
+  if (!result.availableFactors) return null;
+  return {
+    winner: result.prediction,
+    winnerIdx: result.winnerIdx,
+    ...result,
+  };
 }
 
-export function getTossRuleInputs(snapshot) {
+export function getTossRuleInputs(snapshot, competition = '', options = {}) {
   const teamNames = snapshot?.teamNames;
   const providerTotals = getCurrentProviderTotals(snapshot) || getExplicitPreMatchProviderTotals(snapshot);
   const displayedPl = getDirectProviderBookiePl(snapshot, teamNames?.[0], teamNames?.[1]);
@@ -60,16 +67,29 @@ export function getTossRuleInputs(snapshot) {
   const peaks = validNames(teamNames)
     ? teamNames.map(name => getPeakTradedOdd(snapshot?.teams?.[name]?.trades))
     : [null, null];
+
+  const v4Input = buildTossV4InputFromSnapshot(snapshot, { ...options, competition });
+  const v4Preview = v4Input ? tossPredictionV4(v4Input) : null;
+  const available = Boolean(
+    !snapshot?.error
+    && validNames(teamNames)
+    && v4Input
+    && v4Preview
+    && v4Preview.availableFactors > 0,
+  );
+
   const rule = {
-    mode: 'bookie-pl',
-    selection: 'higher',
-    requirePositivePl: true,
-    signalCount: 1,
+    mode: 'multi-factor-v4',
+    selection: 'higher-score',
+    requirePositivePl: false,
+    signalCount: v4Preview?.availableFactors || 0,
     predictorVersion: UNIVERSAL_TOSS_VERSION,
   };
-  const available = !snapshot?.error && validNames(teamNames) && pl[0] != null && pl[1] != null;
+
   return {
     teamNames,
+    v4Input,
+    v4Preview,
     peaks,
     providerTotals,
     pl,
@@ -79,77 +99,118 @@ export function getTossRuleInputs(snapshot) {
     rule,
     mode: rule.mode,
     selection: rule.selection,
-    requirePositivePl: true,
+    requirePositivePl: false,
     available,
     unavailableReason: available ? null : INCOMPLETE_TOSS_DATA_MESSAGE,
   };
 }
 
-/** Predict toss winner using positive and higher Bookie P/L across all leagues. */
-export function getUniversalTossPrediction(snapshot, _competition = '') {
-  const inputs = getTossRuleInputs(snapshot);
+/** Predict toss winner using Toss Prediction Algorithm V4.0 across all leagues. */
+export function getUniversalTossPrediction(snapshot, _competition = '', options = {}) {
+  const inputs = getTossRuleInputs(snapshot, _competition, options);
   const metadata = {
     predictorVersion: UNIVERSAL_TOSS_VERSION,
-    tier: 'UNIVERSAL_TOSS_HIGHER_POSITIVE_BOOKIE_PL',
-    algoName: 'Higher Positive Bookie P/L Toss Algorithm',
-    ruleFamily: 'higher-positive-bookie-pl',
-    validation: 'unvalidated-bookie-pl-rule',
+    tier: 'UNIVERSAL_TOSS_V4_MULTI_FACTOR',
+    algoName: 'Toss Prediction Algorithm V4.0',
+    ruleFamily: 'toss-v4-multi-factor',
+    validation: 'uncalibrated-multi-factor-score',
     trainingSamples: 0,
-    validationNote: 'Selects the team with a positive and higher current Bookie P/L.',
-    inputTiming: 'current-displayed-bookie-pl',
+    validationNote: TOSS_V4_WARNING,
+    inputTiming: 'current-and-timestamped-exchange-signals',
     usedFallback: false,
   };
+
   const pick = inputs.available ? selectTossWinner(inputs) : null;
   if (!pick) {
-    const abstainReason = inputs.unavailableReason
-      || (inputs.pl[0] === inputs.pl[1]
-        ? 'No pick: Bookie P/L is equal for both teams.'
-        : 'No pick: neither team has a positive Bookie P/L.');
     return {
       ...metadata,
       winner: null,
       winnerName: null,
       abstain: true,
-      reason: abstainReason,
+      reason: inputs.unavailableReason || INCOMPLETE_TOSS_DATA_MESSAGE,
     };
   }
-  const { winner, winnerIdx, pl } = pick;
-  const { providerTotals, risk, peaks } = inputs;
-  const reason = `${winner} has the higher positive Bookie P/L (${formatPl(pl[winnerIdx])} vs ${formatPl(pl[1 - winnerIdx])}).`;
-  const signals = [{
-    label: 'Bookie P/L',
-    sublabel: 'Team with positive and higher Bookie P/L wins the prediction',
-    active: true,
-    v1: formatPl(pl[0]),
-    v2: formatPl(pl[1]),
-    winnerWins: true,
-  }];
+
+  const [t1, t2] = inputs.teamNames;
+  const { winner, winnerIdx, score, scoreDifference, confidence, dataCoverage, availableFactors, factors, tieBreak } = pick;
+  const s1 = score[t1];
+  const s2 = score[t2];
+  const reason = `${winner} leads Toss V4.0 score (${s1.toFixed(2)} vs ${s2.toFixed(2)}, ${confidence} confidence, ${dataCoverage}% data coverage${tieBreak ? `, tie-break: ${tieBreak}` : ''}).`;
+
+  const signals = factors.map(factor => ({
+    label: factor.label,
+    sublabel: factor.available
+      ? `Weight ${factor.baseWeight}% (effective ${factor.effectiveWeight}%)`
+      : `Weight ${factor.baseWeight}% (unavailable — renormalized)`,
+    active: factor.available,
+    v1: factor.available ? `${(factor.pA * 100).toFixed(1)}%` : '—',
+    v2: factor.available ? `${(factor.pB * 100).toFixed(1)}%` : '—',
+    winnerWins: factor.available ? (winnerIdx === 0 ? factor.pA >= 0.5 : factor.pB >= 0.5) : false,
+  }));
+
+  const confidenceColor = confidence === 'Very Strong' || confidence === 'Strong'
+    ? 'text-profit'
+    : confidence === 'Moderate'
+      ? 'text-yellow-500'
+      : 'text-text-muted';
+
   return {
     ...metadata,
     winner,
     winnerName: winner,
     winnerIdx,
     reason,
-    pattern: 'HIGHER_POSITIVE_BOOKIE_PL',
-    verdictTag: 'HIGHER POSITIVE P/L',
-    confidence: { label: 'Rule support; future accuracy unvalidated', color: 'text-yellow-500', pct: 'Uncalibrated', calibrated: false },
+    pattern: 'TOSS_V4_MULTI_FACTOR',
+    verdictTag: `TOSS V4.0 · ${confidence.toUpperCase()}`,
+    score,
+    scoreDifference,
+    dataCoverage,
+    availableFactors,
+    forcedPick: true,
+    tieBreak,
+    factors,
+    warning: TOSS_V4_WARNING,
+    confidence: {
+      label: `${confidence} (${dataCoverage}% coverage · uncalibrated)`,
+      level: confidence,
+      color: confidenceColor,
+      pct: `${score[winner].toFixed(2)} pts`,
+      calibrated: false,
+    },
     confidenceCalibrated: false,
-    risk: { tier: 'unvalidated', label: 'Risk unvalidated', shortLabel: 'Unvalidated', wrongPct: 'Uncalibrated', calibrated: false, note: metadata.validationNote },
+    risk: {
+      tier: 'unvalidated',
+      label: `${confidence} · ${dataCoverage}% coverage`,
+      shortLabel: confidence,
+      wrongPct: 'Uncalibrated',
+      calibrated: false,
+      note: TOSS_V4_WARNING,
+    },
     algorithmEvidence: {
-      peaks,
-      risk,
-      providerTotal: { team1: providerTotals?.[0] ?? null, team2: providerTotals?.[1] ?? null },
-      pl: { team1: pl[0], team2: pl[1] },
+      v4: {
+        score,
+        scoreDifference,
+        confidence,
+        dataCoverage,
+        availableFactors,
+        forcedPick: true,
+        tieBreak,
+        factors,
+      },
+      peaks: inputs.peaks,
+      risk: inputs.risk,
+      providerTotal: { team1: inputs.providerTotals?.[0] ?? null, team2: inputs.providerTotals?.[1] ?? null },
+      pl: { team1: inputs.pl[0], team2: inputs.pl[1] },
       winnerIdx,
-      signalCount: 1,
+      signalCount: availableFactors,
       mode: inputs.mode,
-      selection: 'higher',
-      requirePositivePl: true,
-      inputSource: 'toss-current-display',
+      selection: 'higher-score',
+      requirePositivePl: false,
+      inputSource: 'toss-v4-exchange-signals',
     },
     signals,
-    activeSignals: 1,
-    metrics: { t1: inputs.teamNames[0], t2: inputs.teamNames[1] },
+    activeSignals: availableFactors,
+    metrics: { t1, t2 },
     matchedRules: [{ reason, winner, priority: 100, selected: true }],
   };
 }
