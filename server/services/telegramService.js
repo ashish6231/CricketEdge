@@ -5,8 +5,9 @@
  */
 
 const crypto = require('crypto')
+const { getFrontendUrl } = require('../lib/publicUrl')
 
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '8692519919:AAH6R6qnPqsXcCNV9zhTRrTV4v8X0vhYLCQ'
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || ''
 const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || 'cricedge_verify_bot'
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID || '@cricedge_online'
 const GATE_ENABLED = process.env.TELEGRAM_GATE_ENABLED === 'true'
@@ -68,6 +69,7 @@ function getSession(token) {
  * Call Telegram Bot API
  */
 async function callTelegram(method, params = {}) {
+  if (!BOT_TOKEN) return { ok: false, error: 'TELEGRAM_BOT_TOKEN not configured' }
   const url = `https://api.telegram.org/bot${BOT_TOKEN}/${method}`
   try {
     const res = await fetch(url, {
@@ -191,6 +193,10 @@ async function verifySessionToken(token) {
  */
 async function startBotPoller() {
   if (pollerRunning) return
+  if (!BOT_TOKEN) {
+    console.warn('[TelegramService] TELEGRAM_BOT_TOKEN not set — Telegram bot poller skipped')
+    return
+  }
   pollerRunning = true
   pollAbortController = new AbortController()
 
@@ -259,7 +265,7 @@ async function handleIncomingMessage(msg) {
     // Plain /start without token
     await sendBotMessage(
       chatId,
-      `👋 <b>Welcome to CricEdge!</b>\n\n1️⃣ Join our official group: <b>${CHAT_ID}</b>\n2️⃣ Visit <a href="http://localhost:3000">CricEdge</a> and click <b>"Verify Access"</b> to unlock live match predictions.`
+      `👋 <b>Welcome to CricEdge!</b>\n\n1️⃣ Join our official group: <b>${CHAT_ID}</b>\n2️⃣ Visit <a href="${getFrontendUrl()}">CricEdge</a> and click <b>"Verify Access"</b> to unlock live match predictions.`
     )
     return
   }

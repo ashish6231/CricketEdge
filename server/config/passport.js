@@ -24,7 +24,11 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
     callbackURL: `${getApiPublicUrl()}/api/auth/google/callback`,
   }, async (accessToken, refreshToken, profile, done) => {
     try {
-      const email = typeof profile.emails?.[0]?.value === 'string' ? profile.emails[0].value.trim().toLowerCase() : '';
+      const emailObj = profile.emails?.[0];
+      if (emailObj?.verified === false) {
+        return done(null, false, { message: 'Verified Google email required' });
+      }
+      const email = typeof emailObj?.value === 'string' ? emailObj.value.trim().toLowerCase() : '';
       let user = await prisma.user.findUnique({ where: { googleId: profile.id } });
       if (!user) {
         user = await prisma.user.findUnique({ where: { email } });

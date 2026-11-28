@@ -10,8 +10,21 @@ const prisma = require('../db/prisma');
 const { hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { isEndedMatch } = require('../lib/guestMatchAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
+const telegramService = require('./telegramService');
 const { fingerprintMatchBundle } = require('../utils/matchBundleFingerprint');
 const { snapshotFeed, diffFeed } = require('../utils/feedDelta');
+
+async function passesTelegramGate(user) {
+  if (!user || !telegramService.GATE_ENABLED) return true;
+  if (user.role === 'admin' || user.role === 'superadmin') return true;
+  if (!user.telegramId) return false;
+  try {
+    const check = await telegramService.checkMembership(user.telegramId);
+    return Boolean(check?.isMember);
+  } catch {
+    return false;
+  }
+}
 
 let _io = null;
 let remoteDemand={ids:[],tennisIds:[],clients:0,feeds:[],at:0};
@@ -122,7 +135,7 @@ function _checkSessionsAndKickStale() {
     if (!socket.userId || !socket.token) continue;
     const activeToken = _activeTokenCache.get(socket.userId);
     if (activeToken === undefined) continue; // not in cache yet
-    if (activeToken && activeToken !== socket.token) {
+    if (!activeToken || activeToken !== socket.token) {
       socket.emit('session:replaced', {
         code: 'SESSION_REPLACED',
         message: 'Aapka account kisi doosre device par login ho gaya hai. Yahan se logout ho gaya.',
@@ -149,21 +162,22 @@ function init(io) {
     });
   });
 
-  // 1. Auth middleware — allow authenticated users AND guests
+  // 1. Auth middleware — require auth.token (never URL query string), allow explicit guests without token
   io.use(async (socket, next) => {
-    const token = socket.handshake.auth?.token || socket.handshake.query?.token;
+    const token = socket.handshake.auth?.token;
     if (token) {
       try {
         const result = await resolveBearerUser(token);
-        if (!result.user) throw new Error('Invalid session');
+        if (!result.user) {
+          return next(new Error(result.errorBody?.code || 'INVALID_TOKEN'));
+        }
         socket.userId = result.user.id || result.user.userId;
         socket.token = token;
         socket.user = result.user;
         socket.join(`user:${socket.userId}`);
         if (socket.user.role === 'superadmin') socket.join('superadmins');
       } catch (err) {
-        socket.user = null;
-        socket.isGuest = true;
+        return next(new Error('AUTH_ERROR'));
       }
     } else {
       socket.user = null;
@@ -197,6 +211,15 @@ function init(io) {
       // Instantly deliver the latest cached bundle to this subscriber
       try {
         if (socket.token) socket.user = (await resolveBearerUser(socket.token)).user || null;
+        if (!(await passesTelegramGate(socket.user))) {
+          socket.emit('match:bundle', {
+            error: 'telegram_required',
+            code: socket.user?.telegramId ? 'LEFT_GROUP' : 'TELEGRAM_NOT_LINKED',
+            message: 'Join @cricedge_online Telegram channel to access match details.',
+            matchId: String(matchId),
+          });
+          return;
+        }
         const bundle = await matchPayloadService.getMatchBundlePayload(matchId, socket.user, sport);
         if (!socket.connected || socket.matchRequests.get(requestKey) !== request) return;
         if (bundle?.error) {
@@ -340,6 +363,16 @@ async function _broadcastMatchBundle(matchId, options = {}) {
     try {
       if (socket.token) socket.user = (await resolveBearerUser(socket.token)).user || null;
       const user = socket.user;
+      if (!(await passesTelegramGate(user))) {
+        socket.emit('match:bundle', {
+          error: 'telegram_required',
+          code: user?.telegramId ? 'LEFT_GROUP' : 'TELEGRAM_NOT_LINKED',
+          message: 'Join @cricedge_online Telegram channel to access match details.',
+          matchId: mid,
+        });
+        socket.leave(roomName);
+        return;
+      }
       const sport = socket.matchSports?.get(mid) || 'cricket';
       const key = JSON.stringify([sport, user?.role, user?.subPlanSlug, user?.subStatus, user?.subExpiresAt, Boolean(user)]);
       if (!groups.has(key)) groups.set(key, matchPayloadService.getMatchBundlePayload(mid, user, sport));
@@ -365,6 +398,7 @@ async function _broadcastMatchBundle(matchId, options = {}) {
 
 async function mayReceiveDetailUpdate(socket, mid, feature) {
   if (socket.token) socket.user = (await resolveBearerUser(socket.token)).user || null;
+  if (!(await passesTelegramGate(socket.user))) return false;
   const matches = feature === 'tennis' ? dataCache.getTennisMatches() : dataCache.getCricketMatches();
   const info = (matches || []).find(match => String(match.matchId) === mid);
   return isEndedMatch(info) || Boolean(socket.user && (getSiteModeSync() === 'free' || hasFeatureAccess(socket.user, feature)));

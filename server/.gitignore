@@ -1,5 +1,10 @@
 node_modules
-# Keep environment variables out of version control
+# Keep environment variables, private keys, cookies, and data exports out of version control
 .env
+.env.*
+*.key
+*.pem
+tennis_cookies.json
+data/pro_users_import.json
 
 /generated/prisma

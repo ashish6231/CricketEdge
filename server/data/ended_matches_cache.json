@@ -11543,14 +11543,14 @@
         "name": "Central Zone W",
         "money": 313146,
         "percent": 50,
-        "odds": null,
+        "odds": 60,
         "trend": "up"
       },
       "team2": {
         "name": "West Zone W",
         "money": 313146,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "totalMatched": 626292
@@ -11564,14 +11564,14 @@
         "name": "North Zone W",
         "money": 1435151,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "North East Zone W",
         "money": 1435151,
         "percent": 50,
-        "odds": null,
+        "odds": 130,
         "trend": "up"
       },
       "totalMatched": 2870302
@@ -11732,14 +11732,14 @@
         "name": "Majees Titan",
         "money": 10933,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Mustafa Fragrance",
         "money": 10934,
         "percent": 50,
-        "odds": null,
+        "odds": 55,
         "trend": "up"
       },
       "totalMatched": 21867

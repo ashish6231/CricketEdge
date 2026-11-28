@@ -32,8 +32,21 @@ const {REDIS_URL,getRedisClient,getCacheRedisClient}=require('./shared/redis');
 const {RedisSessionStore}=require('./lib/redisSessionStore');
 
 const app = express();
+app.disable('x-powered-by');
 // Railway/Vercel sit behind a reverse proxy — required for rate-limit + sessions
 app.set('trust proxy', 1);
+
+// Core HTTP security headers (no third-party dependency required)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 const server = http.createServer(app);
 const io = new (require('socket.io').Server)(server, {
   cors: {
@@ -92,17 +105,14 @@ app.use(cors({
 app.use('/api/admin/payment-settings', express.json({ limit: '800kb' }));
 app.use(express.json({ limit: '50kb' }));
 
-// Render sits behind a reverse proxy — extract real client IP from leftmost x-forwarded-for
-const clientIp = (req) => {
-  const fwd = req.headers['x-forwarded-for']
-  return (fwd ? fwd.split(',')[0] : req.ip || 'unknown').trim()
-}
+// Express trusts 1 proxy hop (Railway/Vercel) so req.ip resolves the real client IP safely
+const clientIp = (req) => req.ip || 'unknown';
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
   keyGenerator: clientIp,
   validate: { keyGeneratorIpFallback: false },
-  skip: () => process.env.NODE_ENV !== 'production',
+  skip: () => process.env.NODE_ENV === 'test',
   message: { success: false, message: 'Too many attempts, try again after 15 minutes' }
 })
 const otpLimiter = rateLimit({
@@ -110,8 +120,16 @@ const otpLimiter = rateLimit({
   max: 10,
   keyGenerator: clientIp,
   validate: { keyGeneratorIpFallback: false },
-  skip: () => process.env.NODE_ENV !== 'production',
+  skip: () => process.env.NODE_ENV === 'test',
   message: { success: false, message: 'Too many OTP requests, try again after 10 minutes' }
+})
+const telegramInitLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  keyGenerator: clientIp,
+  validate: { keyGeneratorIpFallback: false },
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { success: false, message: 'Too many Telegram verification attempts, try again shortly' }
 })
 const adminLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, keyGenerator: clientIp, validate: { keyGeneratorIpFallback: false }, message: { success: false, message: 'Too many admin requests' } })
 app.use(session({
@@ -139,9 +157,12 @@ try {
 app.post('/api/performance', rateLimit({ windowMs:60000, max:60 }), recordVital);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/google/verify', authLimiter);
 app.use('/api/auth/forgot-password', otpLimiter);
 app.use('/api/auth/verify-otp', otpLimiter);
 app.use('/api/auth/resend-otp', otpLimiter);
+app.use('/api/auth/reset-password', otpLimiter);
+app.use('/api/telegram/initiate', telegramInitLimiter);
 app.use('/api/admin', adminLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/subscription', subscriptionRoutes);

@@ -42,10 +42,8 @@
     "passport": "^0.6.0",
     "passport-google-oauth20": "^2.0.0",
     "prisma": "^7.9.0",
-    "razorpay": "^2.9.6",
     "socket.io": "^4.7.2",
-    "tough-cookie": "^6.0.2",
-    "uuid": "^9.0.0"
+    "tough-cookie": "^6.0.2"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

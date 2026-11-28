@@ -7,6 +7,7 @@ const dataCache = require('../services/dataCache');
 const { getDefaultProviderTotalStore } = require('../services/providerTotalStore');
 const { getDefaultSavedTossStore } = require('../services/savedTossStore');
 const { optionalAuth, requireFeatureSubscription, assertFeatureAccess, assertTelegramMembership } = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/admin');
 const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEndedMatch } = require('../lib/guestMatchAccess');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const crexService = require('../services/crexService');
@@ -318,11 +319,14 @@ router.get('/cricket/match/:matchId/bundle', optionalAuth, assertTelegramMembers
   res.json(payload);
 });
 
-router.get('/cricket/match/:matchId/crex', optionalAuth, async (req, res) => {
+router.get('/cricket/match/:matchId/crex', optionalAuth, assertTelegramMembership, async (req, res) => {
   const matchId = req.params.matchId;
   const cachedCrex = dataCache.getCrexDetail(matchId);
   const matches = dataCache.getCricketMatches();
   const matchInfo = findMatchInfo(matches, matchId);
+  if (!guestMayViewMatch(matchInfo, req.user)) {
+    return res.status(401).json({ error: 'login_required', message: 'Live/upcoming match data requires login.', matchId });
+  }
   if (!isEndedMatch(matchInfo) && !assertFeatureAccess(req, res, 'cricket')) return;
   if (cachedCrex) return res.json({ matchId, crex: cachedCrex });
   const crex = await getCrexForMatch(matchInfo, matchId);
@@ -505,7 +509,7 @@ router.get('/session/trades/:matchId', optionalAuth, assertTelegramMembership, a
   res.json(data);
 });
 
-router.get('/cricket/odds/:matchId', requireFeatureSubscription('cricket'), async (req, res) => {
+router.get('/cricket/odds/:matchId', requireFeatureSubscription('cricket'), assertTelegramMembership, async (req, res) => {
   // This is an in-memory snapshot read. Keep it fresh on every 5-second client
   // request while returning only the tiny odds projection over the network.
   const data = await dataCache.getCricketSnapshot(req.params.matchId);
@@ -584,22 +588,23 @@ async function _getOrFetchOdds(id) {
   return parsed;
 }
 
-router.get('/cricket/odds-bulk', requireFeatureSubscription('cricket'), async (req, res) => {
-  const matchIds = req.query.ids ? req.query.ids.split(',').filter(Boolean) : [];
+router.get('/cricket/odds-bulk', requireFeatureSubscription('cricket'), assertTelegramMembership, async (req, res) => {
+  const matchIds = req.query.ids ? String(req.query.ids).split(',').map(id => id.trim()).filter(Boolean) : [];
   if (!matchIds.length) return res.status(400).json({ error: 'No match IDs provided' });
-  
+  if (matchIds.length > 50) return res.status(400).json({ error: 'Maximum 50 match IDs allowed per request' });
+
   const results = {};
   await Promise.all(matchIds.map(async (id) => {
     const odds = await _getOrFetchOdds(id);
     if (odds) results[id] = odds;
   }));
-  
+
   res.json(results);
 });
 
-// ──── Full Data Dump (Debug / Admin) ────
+// ──── Full Data Dump (Debug / Admin Only) ────
 
-router.get(['/cricket/all-data', '/cricket/full'], requireFeatureSubscription('cricket'), async (req, res) => {
+router.get(['/cricket/all-data', '/cricket/full'], requireAdmin, async (req, res) => {
   const includeSnapshots = req.query.snapshots !== 'false' && req.query.include_snapshots !== 'false';
   res.json(await dataCache.getCricketFullData(includeSnapshots));
 });
@@ -626,9 +631,9 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   if (!guestMayViewMatch(matchInfo, req.user)) {
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming match data requires login.', matchId });
   }
-  const data = await dataCache.getTennisSnapshot(matchId);
   const isEnded = isEndedMatch(matchInfo);
   if (!isEnded && !assertFeatureAccess(req, res, 'tennis')) return;
+  const data = await dataCache.getTennisSnapshot(matchId);
   if (!data) return upstreamUnavailable(res, { error: 'No data returned from upstream' });
   if (data?.error) return upstreamUnavailable(res, data);
 
@@ -637,7 +642,7 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
 
 // ──── Live Odds ────
 
-router.get('/live-odds/:matchId', requireFeatureSubscription('cricket'), async (req, res) => {
+router.get('/live-odds/:matchId', requireFeatureSubscription('cricket'), assertTelegramMembership, async (req, res) => {
   res.json(await dataCache.getLiveOdds(req.params.matchId));
 });
 

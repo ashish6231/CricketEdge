@@ -4,6 +4,7 @@ const { hasProAccess, hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
 if (!JWT_SECRET) {
   console.error('❌ FATAL: JWT_SECRET environment variable is not set!');
   process.exit(1);
@@ -48,7 +49,7 @@ function generateToken(user) {
   return jwt.sign(
     { userId: user.id, email: user.email, role: user.role, plan: user.subPlanSlug },
     JWT_SECRET,
-    { expiresIn: '3650d' } // Never expires on its own — persists until manual logout or 2nd device login
+    { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' }
   );
 }
 
@@ -65,7 +66,7 @@ async function resolveUncachedBearerUser(token) {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, JWT_SECRET);
+    decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
   } catch (jwtErr) {
     return { errorStatus: 401, errorBody: { success: false, message: 'Invalid or expired token', code: 'INVALID_TOKEN' } };
   }
@@ -103,15 +104,11 @@ async function resolveUncachedBearerUser(token) {
     setCachedAuth(token, result);
     return result;
   }
-  // Single-session enforcement: only the latest token is valid
-  if (user.activeToken && user.activeToken !== token) {
-    if (token.startsWith(user.activeToken)) {
-      prisma.user.update({ where: { id: user.id }, data: { activeToken: token } }).catch(() => {});
-    } else {
-      const result = { errorStatus: 401, errorBody: { success: false, message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.', code: 'SESSION_REPLACED' } };
-      setCachedAuth(token, result);
-      return result;
-    }
+  // Single-session & explicit-revocation enforcement: only exact activeToken matches are valid
+  if (!user.activeToken || user.activeToken !== token) {
+    const result = { errorStatus: 401, errorBody: { success: false, message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.', code: 'SESSION_REPLACED' } };
+    setCachedAuth(token, result);
+    return result;
   }
   // Always prefer DB role/plan — never trust JWT claims for authorization
   const result = {
