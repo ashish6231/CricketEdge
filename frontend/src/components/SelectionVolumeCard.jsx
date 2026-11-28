@@ -1,10 +1,16 @@
 import { useState, lazy, Suspense } from 'react'
 import VirtualPriceRows from './VirtualPriceRows'
 import LazyLoadBoundary from './LazyLoadBoundary'
+import { calcSessionPlAtScore } from '../utils/sessionMetrics'
 const SelectionVolumeChart = lazy(() => import('./SelectionVolumeChart'))
 import './SelectionVolumeCard.css'
 
 const money = value => value == null ? '—' : `€${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const signedMoney = value => {
+  if (value == null || !Number.isFinite(value)) return '—'
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  return `${sign}€${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
 const odds = value => value == null ? '—' : value.toFixed(2)
 
 export default function SelectionVolumeCard({ teamData, isToss = false, isSession = false, marketVol = null }) {
@@ -15,7 +21,14 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
   const d = teamData
   const priceBook = isSession || isToss ? d.orderBook : d.liquidityBook
   const priceBookAvailable = isSession || isToss ? d.available : d.liquidityAvailable
-  const sessionPl = row => d.orderBook.reduce((sum, line) => sum + (Math.ceil(row.price) > line.price ? line.lay - line.back : line.back - line.lay), 0)
+  const sessionLines = isSession && Array.isArray(d.orderBook)
+    ? d.orderBook.map(line => ({ price: line.price, no: line.back, yes: line.lay }))
+    : []
+  const sessionPl = row => {
+    const nextRun = Math.floor(Number(row?.price)) + 1
+    if (!Number.isSafeInteger(nextRun) || nextRun < 0) return null
+    return calcSessionPlAtScore(sessionLines, nextRun)
+  }
   const chartData = view === 'volume' && isToss ? d.orderBook : priceBook
   const isChartEmpty = view === 'betfair' || view === 'time' ? !d.timeSeries.length : !chartData.length
   const peakRow = d.orderBook.reduce((best, row) => (!best || row.traded > best.traded ? row : best), null)
@@ -191,12 +204,16 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
       <div className="selection-volume__scroll" onScroll={event => setScrollTop(event.currentTarget.scrollTop)} tabIndex={0} role="region" aria-label={`${d.name} price ladder`}>
         <table className="selection-volume__table">
           <thead><tr><th scope="col">Run line</th><th scope="col">To Back</th><th scope="col">To Lay</th><th scope="col">Traded</th><th scope="col">P/L @ next run</th></tr></thead>
-          <VirtualPriceRows rows={priceBook} scrollTop={scrollTop} columns={5} rowHeight={34} viewport={300}>{row => <tr key={row.price}>
-            <th scope="row" className={row.back > 0 && row.lay === 0 ? 'selection-volume__back-cell' : row.lay > 0 && row.back === 0 ? 'selection-volume__lay-cell' : ''}>{odds(row.price)}</th>
-            <td className={row.back > 0 ? 'selection-volume__back-cell' : ''}>{row.back > 0 ? money(row.back) : '—'}</td>
-            <td className={row.lay > 0 ? 'selection-volume__lay-cell' : ''}>{row.lay > 0 ? money(row.lay) : '—'}</td>
-            <td>{money(row.traded)}</td><td>{money(sessionPl(row))}</td>
-          </tr>}</VirtualPriceRows>
+          <VirtualPriceRows rows={priceBook} scrollTop={scrollTop} columns={5} rowHeight={28} viewport={320}>{row => {
+            const nextRunPl = sessionPl(row)
+            const plCls = nextRunPl > 0 ? 'selection-volume__pl-profit' : nextRunPl < 0 ? 'selection-volume__pl-loss' : ''
+            return <tr key={row.price}>
+              <th scope="row" className={row.back > 0 && row.lay === 0 ? 'selection-volume__back-cell' : row.lay > 0 && row.back === 0 ? 'selection-volume__lay-cell' : ''}>{odds(row.price)}</th>
+              <td className={row.back > 0 ? 'selection-volume__back-cell' : ''}>{row.back > 0 ? money(row.back) : '—'}</td>
+              <td className={row.lay > 0 ? 'selection-volume__lay-cell' : ''}>{row.lay > 0 ? money(row.lay) : '—'}</td>
+              <td>{money(row.traded)}</td><td className={plCls}>{signedMoney(nextRunPl)}</td>
+            </tr>
+          }}</VirtualPriceRows>
         </table>
       </div> : <div className="selection-volume__chart">
         <LazyLoadBoundary><Suspense fallback={<div className="skeleton-block" style={{ height: '100%' }} role="status" aria-label="Loading chart" />}>

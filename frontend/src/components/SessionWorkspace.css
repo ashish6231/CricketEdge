@@ -412,3 +412,29 @@
   background: #fef3c7;
   color: #92400e;
 }
+
+.session-chart-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  padding: 9px 10px 6px;
+}
+
+.session-chart-frame {
+  width: 100%;
+  min-width: 0;
+  height: 145px;
+}
+
+.session-chart-frame.is-tall {
+  height: 175px;
+}
+
+.session-chart-tooltip {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 7px 10px;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}

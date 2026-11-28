@@ -9,6 +9,7 @@ import {
   settleSessionLines,
   summarizeLineOutcome,
 } from '../utils/sessionMetrics'
+import { SessionPlBarChart, SessionVolumeByPriceChart } from './SessionCharts'
 import './SessionWorkspace.css'
 
 function LedgerBadge({ status }) {
@@ -157,46 +158,6 @@ function compactPositionRows(plRowsFull, lines, anchorScore) {
   ]
 }
 
-function RunWisePositionCurve({ rows, activeScore, maxAbsPl, onSelect }) {
-  if (!rows.length) return null
-  const scale = maxAbsPl > 0 ? maxAbsPl : 1
-  return (
-    <div className="session-curve-box">
-      <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold text-slate-500">
-        <span>BOOKIE POSITION BY RUNS</span>
-        <span className="flex items-center gap-2">
-          <span className="text-emerald-700">■ Profit</span>
-          <span className="text-rose-700">■ Loss</span>
-        </span>
-      </div>
-      <div className="session-curve-bars" role="list" aria-label="Bookie P/L across run scores">
-        {rows.map(row => {
-          const isActive = row.score === activeScore
-          const pct = row.pl === 0 ? 0 : Math.max(8, Math.round((Math.abs(row.pl) / scale) * 100))
-          return (
-            <button
-              key={row.label}
-              type="button"
-              role="listitem"
-              title={`${row.label} runs: ${fmtRs(row.pl)}`}
-              onClick={() => onSelect(row.score)}
-              className={`session-curve-col${isActive ? ' is-active' : ''}`}
-            >
-              <span className="session-curve-half is-pos">
-                {row.pl > 0 && <span className="session-curve-bar rounded-t bg-emerald-500" style={{ height: `${pct}%` }} />}
-              </span>
-              <span className="session-curve-half is-neg">
-                {row.pl < 0 && <span className="session-curve-bar rounded-b bg-rose-500" style={{ height: `${pct}%` }} />}
-              </span>
-              <span className="mt-0.5 text-[8.5px] font-bold tabular-nums text-slate-600">{row.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 function RunWisePl({ session }) {
   const defaultRun = useMemo(() => {
     if (!session.plRowsFull.length) return null
@@ -224,10 +185,11 @@ function RunWisePl({ session }) {
     () => score == null ? [] : compactPositionRows(session.plRowsFull, session.lines, score),
     [session.plRowsFull, session.lines, score],
   )
-  const maxAbsPl = useMemo(
-    () => visibleRows.reduce((m, r) => Math.max(m, Math.abs(r.pl)), 0),
-    [visibleRows],
-  )
+  const chartRows = useMemo(() => {
+    if (!visibleRows.length) return []
+    const scoped = visibleRows.slice(-26)
+    return scoped
+  }, [visibleRows])
 
   if (!session.canCalculatePl || !session.plRowsFull.length || score == null || breakdown?.pl == null || !lineSettlements) return null
 
@@ -331,8 +293,14 @@ function RunWisePl({ session }) {
           </div>
         </div>
 
-        {/* Visual Run-Wise Position Bar Curve */}
-        <RunWisePositionCurve rows={visibleRows.slice(-26)} activeScore={score} maxAbsPl={maxAbsPl} onSelect={selectScore} />
+        {/* Interactive Recharts Run-Wise P/L Bar Graph */}
+        <SessionPlBarChart
+          rows={chartRows}
+          activeScore={score}
+          bestPlRow={session.bestPlRow}
+          marketMid={session.marketMid}
+          onSelect={selectScore}
+        />
 
         {/* Actionable Run Score Tiles */}
         <div>
@@ -487,6 +455,7 @@ export function SessionWorkspace({ session, completed = false }) {
       {session.hasTrades ? (
         <>
           <RunWisePl key={`${session.marketName}:${session.canCalculatePl}`} session={session} />
+          <SessionVolumeByPriceChart volumeChart={session.volumeChart} totalVol={session.totalVol} />
           <OrderBook session={session} />
         </>
       ) : (

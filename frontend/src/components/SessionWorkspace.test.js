@@ -36,6 +36,8 @@ test('session workspace shows complete outcome ranges, per-line settlement and n
     assert.match(html,/Position Sheet &amp; Line Check/)
     assert.match(html,/Bookie favors/)
     assert.match(html,/Bookie P\/L across run scores/)
+    assert.match(html,/Bookie P\/L Graph by Runs/)
+    assert.match(html,/Volume by Run Line/)
     assert.doesNotMatch(html,/Expected runs|Session Pick|€-/)
     const invalid=render(computeSessionMetrics({marketName},[...trades,{...trades[0],size:-10}]))
     assert.match(invalid,/Invalid trade data/)
