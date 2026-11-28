@@ -11795,14 +11795,14 @@
         "name": "Brescia Lions",
         "money": 1564,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Roma Gladiators",
         "money": 1564,
         "percent": 50,
-        "odds": null,
+        "odds": 2.04,
         "trend": "up"
       },
       "totalMatched": 3128

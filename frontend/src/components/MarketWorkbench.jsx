@@ -21,6 +21,7 @@ import {
 } from '../utils/bookiePl'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import { teamEq } from '../utils/gatedFadePredictor'
+import { tradeMatchesMarket } from '../utils/sessionMetrics'
 
 const formatVolStr = (val) => {
   if (val === null || val === undefined) return '—'
@@ -81,8 +82,12 @@ export default function MarketWorkbench({
   preMatchFields = null,
   preMatchProviderTotals = null,
   predictionProviderTotals = null,
+  activeSessions = [],
+  sessionTrades = [],
+  initialMarketType = 'match_odds',
 }) {
   const [metricsPeriod, setMetricsPeriod] = useState('pre')
+  const [marketType, setMarketType] = useState(initialMarketType)
 
   const effectiveSnapshot = useMemo(() => {
     if (!snapshot) return null
@@ -458,28 +463,74 @@ export default function MarketWorkbench({
         </section>
       )}
 
-      <details className="match-v2-card match-depth-panel" open>
-        <summary className="match-depth-summary">
-          <span><BarChart3 size={16} /><strong>Betfair Market Graphs</strong><small>€{formatVolStr(marketVol)} matched</small></span>
-          <ChevronDown size={16} />
-        </summary>
-        <div className="match-depth-content">
-          <div className="bf-market-banner">
-            <div>
-              <strong>{t1} v {t2}</strong>
-              {effectiveSnapshot.competitionName && <span> · {effectiveSnapshot.competitionName}</span>}
+      {(() => {
+        const sessionNames = !isToss && Array.isArray(activeSessions)
+          ? [...new Set(activeSessions.filter(Boolean))]
+          : []
+        const resolvedMarketType = !isToss && marketType.startsWith('session_') && sessionNames.includes(marketType.slice('session_'.length))
+          ? marketType
+          : 'match_odds'
+        const isSessionMarket = !isToss && resolvedMarketType.startsWith('session_')
+        const selectedSessionName = isSessionMarket ? resolvedMarketType.slice('session_'.length) : ''
+        const selectedSessionTrades = isSessionMarket
+          ? (Array.isArray(sessionTrades) ? sessionTrades : [])
+            .filter(t => tradeMatchesMarket(t, selectedSessionName))
+            .map(t => {
+              const rawSide = String(t?.type || t?.side || '').trim().toLowerCase()
+              if (rawSide === 'yes') return { ...t, type: 'lay' }
+              if (rawSide === 'no') return { ...t, type: 'back' }
+              return t
+            })
+          : []
+        const sessionGraphData = isSessionMarket
+          ? processTeamData('Total Runs', { trades: selectedSessionTrades })
+          : null
+
+        return (
+          <details className="match-v2-card match-depth-panel" open>
+            <summary className="match-depth-summary">
+              <span><BarChart3 size={16} /><strong>Betfair Market Graphs</strong><small>€{formatVolStr(isSessionMarket ? (sessionGraphData?.totalBet || 0) : marketVol)} matched</small></span>
+              <ChevronDown size={16} />
+            </summary>
+            <div className="match-depth-content">
+              <div className="bf-market-banner">
+                <div>
+                  <strong>{t1} v {t2}</strong>
+                  {effectiveSnapshot.competitionName && <span> · {effectiveSnapshot.competitionName}</span>}
+                </div>
+                <span>{isToss ? 'Toss Market' : isSessionMarket ? selectedSessionName : 'Match Odds'}</span>
+              </div>
+              <header className="match-depth-toolbar">
+                <div>
+                  <h2>{isToss ? 'Toss Market Graphs' : isSessionMarket ? 'Session Market Graphs' : 'Match Market Graphs'}</h2>
+                  <p>{isSessionMarket ? 'Run-line Range, Chart, Price ladder, and Trades history' : 'Odds & Volume, Price/Volume over time, and Exchange Available/Traded ladder'}</p>
+                </div>
+                {!isToss && sessionNames.length > 0 && (
+                  <div className="match-depth-controls">
+                    <select aria-label="Recorded market" value={resolvedMarketType} onChange={event => setMarketType(event.target.value)}>
+                      <option value="match_odds">Match odds</option>
+                      {sessionNames.map(session => (
+                        <option key={session} value={`session_${session}`}>{session}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </header>
+              {isSessionMarket ? (
+                <div>
+                  <h3 className="match-session-title">{selectedSessionName} · €{formatVolStr(sessionGraphData?.totalBet || 0)}</h3>
+                  <TeamCard teamData={sessionGraphData} isToss={false} isSession={true} marketVol={sessionGraphData?.totalBet || 0} />
+                </div>
+              ) : (
+                <div className="match-price-grid">
+                  <TeamCard teamData={t1GraphData} isToss={isToss} marketVol={marketVol} />
+                  <TeamCard teamData={t2GraphData} isToss={isToss} marketVol={marketVol} />
+                </div>
+              )}
             </div>
-            <span>{isToss ? 'Toss Market' : 'Match Odds'}</span>
-          </div>
-          <header className="match-depth-toolbar">
-            <div><h2>{isToss ? 'Toss Market Graphs' : 'Match Market Graphs'}</h2><p>Odds &amp; Volume, Price/Volume over time, and Exchange Available/Traded ladder</p></div>
-          </header>
-          <div className="match-price-grid">
-            <TeamCard teamData={t1GraphData} isToss={isToss} marketVol={marketVol} />
-            <TeamCard teamData={t2GraphData} isToss={isToss} marketVol={marketVol} />
-          </div>
-        </div>
-      </details>
+          </details>
+        )
+      })()}
     </div>
   )
 }

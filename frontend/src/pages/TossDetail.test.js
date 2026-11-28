@@ -123,6 +123,63 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
     assert.match(matchOverviewHtml, /Match Market Graphs/)
     assert.match(matchOverviewHtml, /Peak 2\.00/)
     assert.doesNotMatch(matchOverviewHtml, /Takers ka|vs Takers|0% Comm|2% Comm|bookie-exposure-strip|If Dubai Capitals wins|match-odd-pl-wrap|Dubai Capitals trades/)
+
+    // MatchDetail MarketWorkbench restores Session selector & SelectionVolumeCard graph inside Betfair Market Graphs
+    const sessionMarketTrades = [
+      { marketName: '6 Over Runs', type: 'back', price: 48, size: 500, updatedAt: 1000 },
+      { marketName: '6 Over Runs', type: 'lay', price: 49, size: 900, updatedAt: 2000 },
+    ]
+    const matchWithSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: fullLevelsSnap,
+      isToss: false,
+      activeSessions: ['6 Over Runs', '10 Over Runs'],
+      sessionTrades: sessionMarketTrades,
+    }))
+    assert.match(matchWithSessionsHtml, /aria-label="Recorded market"/)
+    assert.match(matchWithSessionsHtml, /<option value="match_odds"[^>]*>Match odds<\/option>/)
+    assert.match(matchWithSessionsHtml, /<option value="session_6 Over Runs"[^>]*>6 Over Runs<\/option>/)
+
+    const selectedSessionGraphHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: fullLevelsSnap,
+      isToss: false,
+      activeSessions: ['6 Over Runs', '10 Over Runs'],
+      sessionTrades: sessionMarketTrades,
+      initialMarketType: 'session_6 Over Runs',
+    }))
+    assert.match(selectedSessionGraphHtml, /Session Market Graphs/)
+    assert.match(selectedSessionGraphHtml, /class="match-session-title">6 Over Runs · €1\.40k<\/h3>/)
+    assert.match(selectedSessionGraphHtml, /Total Runs/)
+    assert.match(selectedSessionGraphHtml, /Run line/)
+    // Bookie counterparty P/L @ next run:
+    // At 48 -> next run 49: back@48 loses (+500), lay@49 loses (+900) => +€1,400.00
+    // At 49 -> next run 50: back@48 loses (+500), lay@49 wins (-900) => −€400.00
+    assert.match(selectedSessionGraphHtml, /selection-volume__pl-profit">\+€1,400\.00/)
+    assert.match(selectedSessionGraphHtml, /selection-volume__pl-loss">−€400\.00/)
+
+    // Verify at least 10 session price ladder rows render in initial viewport without clipping
+    const tenPlusTrades = Array.from({ length: 12 }, (_, idx) => ({
+      marketName: '6 Over Runs',
+      type: idx % 2 === 0 ? 'back' : 'lay',
+      price: 40 + idx,
+      size: 100,
+      updatedAt: 1000 + idx,
+    }))
+    const multiRowSessionHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: fullLevelsSnap,
+      isToss: false,
+      activeSessions: ['6 Over Runs'],
+      sessionTrades: tenPlusTrades,
+      initialMarketType: 'session_6 Over Runs',
+    }))
+    assert.equal((multiRowSessionHtml.match(/<tr[^>]*><th scope="row"/g) || []).length, 12)
+
+    const tossIgnoresSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: fullLevelsSnap,
+      isToss: true,
+      activeSessions: ['6 Over Runs'],
+      sessionTrades: sessionMarketTrades,
+    }))
+    assert.doesNotMatch(tossIgnoresSessionsHtml, /aria-label="Recorded market"/)
   } finally {
     await vite.close()
   }

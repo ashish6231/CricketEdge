@@ -510,6 +510,19 @@ export default function MatchDetail({ sport }) {
 
   const hasSessionData = sessionOdds.length > 0 || sessionTrades.length > 0 || sessionMarkets.length > 0
 
+  const activeSessions = useMemo(() => {
+    if (sessionOdds.length > 0) {
+      return [...new Set(sessionOdds.map(o => o?.marketName).filter(Boolean))]
+    }
+    if (sessionMarkets.length > 0) {
+      return [...new Set(sessionMarkets.map(m => m?.marketName).filter(Boolean))]
+    }
+    if (sessionTrades.length > 0) {
+      return [...new Set(sessionTrades.map(t => t?.marketName || t?.team).filter(Boolean))]
+    }
+    return []
+  }, [sessionOdds, sessionMarkets, sessionTrades])
+
   const fetchSessionFallback = useCallback(async () => {
     if (sport !== 'cricket' || !matchId || subscriptionBlocked || requiresLogin) return
     setSessionLoading(true)
@@ -725,6 +738,8 @@ export default function MatchDetail({ sport }) {
             preMatchFields={preMatchFields}
             frozenPreMatchProviderTotals={frozenPreMatchProviderTotals}
             predictionProviderTotals={predictionProviderTotals}
+            activeSessions={activeSessions}
+            sessionTrades={sessionTrades}
           />
         )}
       </div>

@@ -1,6 +1,7 @@
 import { memo, useId, useMemo, useRef, useState } from 'react'
 import { Activity, ChevronDown, Info, LoaderCircle, RefreshCw } from 'lucide-react'
 import { buildAllSessions, formatVolStr, groupSessionsByTeam } from '../utils/sessionMetrics'
+import { SessionOverSummaryChart } from './SessionCharts'
 import { SessionSelector, SessionWorkspace } from './SessionWorkspace'
 
 function SessionPanel({
@@ -165,6 +166,7 @@ function SessionPanel({
 
         {filtered.length ? (
           <>
+            <SessionOverSummaryChart sessions={filtered} onSelectMarket={setSelectedMarket} />
             <SessionSelector sessions={filtered} selectedMarket={activeMarket} onSelect={setSelectedMarket} />
             <SessionWorkspace session={selectedSession} completed={completed} />
           </>
