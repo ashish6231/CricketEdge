@@ -176,8 +176,14 @@ function isILT20MatchLeague(name) {
   return comp.includes('international league t20') || /\bilt20\b/.test(comp);
 }
 
-function predictILT20PositivePlMatch(input) {
-  if (!isILT20MatchLeague(input?.competitionName) || !input || input.error || input._seeded) return null;
+function isWBBLMatchLeague(name) {
+  const comp = String(name || '').trim().toLowerCase();
+  if (!comp) return false;
+  return /\bwbbl\b/.test(comp) || comp.includes("women's big bash") || comp.includes('womens big bash');
+}
+
+function predictCounterpartyPlMatch(input, config) {
+  if (!input || input.error || input._seeded) return null;
   const rawNames = input.teamNames;
   if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
   const { t1, t2, drawName, outcomes } = splitMatchOutcomes(rawNames);
@@ -204,34 +210,75 @@ function predictILT20PositivePlMatch(input) {
       mode = 'simple-pl';
     }
   }
-  if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2 || !(p1 > 0 || p2 > 0)) return null;
+  if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2) return null;
 
-  const winner = p1 > p2 ? t1 : t2;
+  const isLossMode = config.direction === 'loss';
+  if (isLossMode ? !(p1 < 0 || p2 < 0) : !(p1 > 0 || p2 > 0)) return null;
+
+  const t1Selected = isLossMode ? p1 < p2 : p1 > p2;
+  const winner = t1Selected ? t1 : t2;
   const winnerIdx = rawNames.indexOf(winner);
-  const resolvedIdx = winnerIdx >= 0 ? winnerIdx : (p1 > p2 ? 0 : 1);
+  const resolvedIdx = winnerIdx >= 0 ? winnerIdx : (t1Selected ? 0 : 1);
   return {
     winner,
     winnerIdx: resolvedIdx,
-    tier: 'ILT20_HIGHER_POSITIVE_BOOKIE_PL',
-    ruleFamily: 'ilt20-higher-positive-bookie-pl',
-    reason: `${winner} selected by higher positive Bookie P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
-    ilt20PlEvidence: { team1: p1, team2: p2, winnerIdx: resolvedIdx, mode },
-    confidence: 'ILT20 Higher Positive Bookie P/L',
+    tier: config.tier,
+    ruleFamily: config.ruleFamily,
+    reason: config.formatReason(winner, p1, p2),
+    [config.evidenceKey]: { team1: p1, team2: p2, winnerIdx: resolvedIdx, mode },
+    confidence: config.confidence,
     confidenceCalibrated: false,
     validation: 'rule-based',
     trainingSamples: 0,
     inputTiming: 'counterparty-bookie-pl',
+    algorithmId: config.algorithmId,
+    algorithmLeague: input?.competitionName || config.defaultLeague,
+    profileVersion: config.profileVersion,
+    algorithmStrategy: config.algorithmStrategy,
+  };
+}
+
+function predictILT20PositivePlMatch(input) {
+  if (!isILT20MatchLeague(input?.competitionName)) return null;
+  return predictCounterpartyPlMatch(input, {
+    direction: 'positive',
+    tier: 'ILT20_HIGHER_POSITIVE_BOOKIE_PL',
+    ruleFamily: 'ilt20-higher-positive-bookie-pl',
+    evidenceKey: 'ilt20PlEvidence',
+    confidence: 'ILT20 Higher Positive Bookie P/L',
     algorithmId: 'match-ilt20-higher-positive-bookie-pl-v1',
-    algorithmLeague: input?.competitionName || 'International League T20',
+    defaultLeague: 'International League T20',
     profileVersion: 'ilt20-higher-positive-bookie-pl-v1',
     algorithmStrategy: 'higher-positive-bookie-pl',
-  };
+    formatReason: (winner, p1, p2) => `${winner} selected by higher positive Bookie P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
+}
+
+function predictWBBLMostLossMatch(input) {
+  if (!isWBBLMatchLeague(input?.competitionName)) return null;
+  return predictCounterpartyPlMatch(input, {
+    direction: 'loss',
+    tier: 'WBBL_GREATER_BOOKIE_LOSS',
+    ruleFamily: 'wbbl-greater-bookie-loss',
+    evidenceKey: 'wbblPlEvidence',
+    confidence: 'WBBL Greater Bookie Exposure Loss',
+    algorithmId: 'match-wbbl-greater-bookie-loss-v1',
+    defaultLeague: "Women's Big Bash League",
+    profileVersion: 'wbbl-greater-bookie-loss-v1',
+    algorithmStrategy: 'greater-bookie-exposure-loss',
+    formatReason: (winner, p1, p2) => `${winner} selected by greater Bookie Exposure loss (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
 }
 
 function predictProviderTotalMatch(input) {
   if (isILT20MatchLeague(input?.competitionName)) {
     const ilt20Pick = predictILT20PositivePlMatch(input);
     return ilt20Pick ? { ...ilt20Pick, predictorVersion: PREDICTOR_VERSION,
+      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
+  }
+  if (isWBBLMatchLeague(input?.competitionName)) {
+    const wbblPick = predictWBBLMostLossMatch(input);
+    return wbblPick ? { ...wbblPick, predictorVersion: PREDICTOR_VERSION,
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
   }
   const algorithm = getInputMatchAlgorithm(input);

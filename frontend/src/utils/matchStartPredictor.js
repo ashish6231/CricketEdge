@@ -185,6 +185,10 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       label: 'Bookie P/L by result', sublabel: 'Higher positive Bookie P/L selects the ILT20 winner', active: true,
       v1: prediction.ilt20PlEvidence.team1.toFixed(2),
       v2: prediction.ilt20PlEvidence.team2.toFixed(2),
+    }] : prediction.wbblPlEvidence ? [{
+      label: 'Bookie Exposure odd wise', sublabel: 'Greater Bookie Exposure loss selects the WBBL winner', active: true,
+      v1: prediction.wbblPlEvidence.team1.toFixed(2),
+      v2: prediction.wbblPlEvidence.team2.toFixed(2),
     }] : prediction.inPlayPnlEvidence ? [{
       label: 'In-play P/L', sublabel: 'Higher current P/L selects the live pick', active: true,
       v1: prediction.inPlayPnlEvidence.team1.toFixed(2),
