@@ -4,8 +4,8 @@ import { predictLeagueMatch } from '../../../server/utils/matchLeagueModel.js'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
 
-/** Match-start rules use frozen provider totals: higher for men, lower for women.
- * Odds and market context below provide entry-risk metadata, not winner overrides.
+/** Prefer pre-match Bookie Exposure when available; other match-start signals
+ * remain league-specific fallbacks and entry-risk metadata.
  */
 
 function medianPrices(trades) {
@@ -178,17 +178,24 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       validation: prediction.validation,
       trainingSamples: prediction.trainingSamples,
     }),
-    timing: prediction.inputTiming === 'in-play-pnl' ? 'in_play' : prediction.inputTiming === 'counterparty-bookie-pl' ? 'live_bookie_pl' : 'match_start', lockedAt: 'match_open',
+    timing: prediction.inputTiming === 'in-play-pnl' ? 'in_play'
+      : prediction.inputTiming === 'prematch-counterparty-bookie-pl' ? 'match_start'
+      : prediction.inputTiming === 'counterparty-bookie-pl' ? 'live_bookie_pl' : 'match_start',
+    lockedAt: 'match_open',
     moreBetted: publicTeam, apiMoreBetted: m.moreBetted,
     publicOverridden, msDisagreesPublic, extremeDogFade, algorithmDisagreesMarket,
     signals: prediction.ilt20PlEvidence ? [{
-      label: 'Bookie P/L by result', sublabel: 'Higher positive Bookie P/L selects the ILT20 winner', active: true,
+      label: 'Bookie P/L by result', sublabel: 'Higher positive Pre-match Bookie Exposure selects the ILT20 winner', active: true,
       v1: prediction.ilt20PlEvidence.team1.toFixed(2),
       v2: prediction.ilt20PlEvidence.team2.toFixed(2),
     }] : prediction.wbblPlEvidence ? [{
-      label: 'Bookie Exposure odd wise', sublabel: 'More negative or smaller Bookie Exposure selects the WBBL winner', active: true,
+      label: 'Pre-match Bookie Exposure odd wise', sublabel: 'More negative or smaller Pre-match Bookie Exposure selects the WBBL winner', active: true,
       v1: prediction.wbblPlEvidence.team1.toFixed(2),
       v2: prediction.wbblPlEvidence.team2.toFixed(2),
+    }] : prediction.preMatchBookieExposureEvidence ? [{
+      label: 'Pre-match Bookie Exposure odd wise', sublabel: 'Lower Pre-match Bookie Exposure selects the winner', active: true,
+      v1: prediction.preMatchBookieExposureEvidence.team1.toFixed(2),
+      v2: prediction.preMatchBookieExposureEvidence.team2.toFixed(2),
     }] : prediction.inPlayPnlEvidence ? [{
       label: 'In-play P/L', sublabel: 'Higher current P/L selects the live pick', active: true,
       v1: prediction.inPlayPnlEvidence.team1.toFixed(2),
@@ -232,7 +239,9 @@ const REASON_PRIORITY = {
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
   if (!current?.winnerName) return locked
-  if (!locked?.winnerName) return { ...current, lockedAt: current.lockedAt || 'match_open' }
+  if (!locked?.winnerName || current.ilt20PlEvidence || current.wbblPlEvidence || current.preMatchBookieExposureEvidence) {
+    return { ...current, lockedAt: current.lockedAt || 'match_open' }
+  }
   // Discard a lock from a previous algorithm, keeping ordinary polling stable.
   if (current.predictorVersion && (current.predictorVersion !== locked.predictorVersion || current.algorithmId !== locked.algorithmId
     || current.profileVersion && current.profileVersion !== locked.profileVersion)) {

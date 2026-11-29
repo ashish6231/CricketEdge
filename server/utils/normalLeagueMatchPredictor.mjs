@@ -4,10 +4,10 @@ import { checkPreMatchDataQuality } from './preMatchDataQuality.mjs';
 import { WNCL_ALGORITHM, isWNCLLeague } from './wnclMatchPredictor.mjs';
 import { INDEPENDENT_LEAGUE_PROFILES } from './matchLeagueProfiles/index.mjs';
 import { isWorldLegendsLeague, WORLD_LEGENDS_LEAGUE } from './worldLegendsActivity.mjs';
-import { getCounterpartyBookieScenarios, getSimpleBookiePl, splitMatchOutcomes } from './bookiePl.mjs';
+import { getPreMatchCounterpartyBookieScenarios, splitMatchOutcomes } from './bookiePl.mjs';
 import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, createProviderTotalMatchProfile, createPreMatchTotalVolumeMatchProfile, createWomensProviderTotalProfile, createMensProviderTotalProfile } from './providerTotalMatchPredictor.mjs';
 
-export const PREDICTOR_VERSION = 'match-v15-smat-prematch-total-vol';
+export const PREDICTOR_VERSION = 'match-v16-prematch-bookie-exposure';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league), profile]));
@@ -183,38 +183,51 @@ function isILT20MatchLeague(name) {
   return comp.includes('international league t20') || /\bilt20\b/.test(comp);
 }
 
-function isWBBLMatchLeague(name) {
+function isWBBLMatchLeague(name, input = null) {
   const comp = String(name || '').trim().toLowerCase();
   if (!comp) return false;
-  return /\bwbbl\b/.test(comp) || comp.includes("women's big bash") || comp.includes('womens big bash');
+  return /\bwbbl\b/.test(comp)
+    || comp.includes("women's big bash")
+    || comp.includes('womens big bash')
+    || (comp.includes('big bash') && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
+}
+
+function extractCounterpartyFallbackQuotes(input, outcomes) {
+  const quotes = {};
+  const runners = Array.isArray(input?.runners) ? input.runners : [];
+  const norm = s => String(s || '').trim().toLowerCase();
+  for (const name of outcomes) {
+    const live = Object.entries(input?.liveOdds?.odds || {}).find(([k]) => norm(k) === norm(name))?.[1]?.back;
+    const runner = runners.find(r => norm(r?.runnerName || r?.name || r?.team) === norm(name));
+    const q = live ?? runner?.back ?? runner?.backPrice ?? runner?.ex?.availableToBack?.[0]?.price ?? runner?.price ?? null;
+    const num = Number(q);
+    if (Number.isFinite(num) && num > 1) quotes[name] = num;
+  }
+  return quotes;
 }
 
 function predictCounterpartyPlMatch(input, config) {
   if (!input || input.error || input._seeded) return null;
   const rawNames = input.teamNames;
   if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
-  const { t1, t2, drawName, outcomes } = splitMatchOutcomes(rawNames);
+  const { t1, t2, outcomes } = splitMatchOutcomes(rawNames);
   if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
 
   let p1 = null;
   let p2 = null;
-  let mode = 'counterparty';
-  const scenarios = getCounterpartyBookieScenarios(input, outcomes);
+  let mode = null;
+  const fallbackQuotes = extractCounterpartyFallbackQuotes(input, outcomes);
+  const scenarios = getPreMatchCounterpartyBookieScenarios(input, outcomes, fallbackQuotes, {
+    preMatchPeriod: input.preMatchPeriod,
+    startTime: input.startTime,
+  });
   if (scenarios.rows.length >= 2) {
     const r1 = scenarios.rows.find(r => r.winner === t1);
     const r2 = scenarios.rows.find(r => r.winner === t2);
     if (r1 && r2) {
       p1 = r1.bookie;
       p2 = r2.bookie;
-      mode = `counterparty-${scenarios.mode}`;
-    }
-  }
-  if (p1 == null || p2 == null) {
-    const simple = getSimpleBookiePl(input, t1, t2, drawName);
-    if (Number.isFinite(simple.pl1) && Number.isFinite(simple.pl2)) {
-      p1 = simple.pl1;
-      p2 = simple.pl2;
-      mode = 'simple-pl';
+      mode = scenarios.mode;
     }
   }
   if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2) return null;
@@ -237,7 +250,7 @@ function predictCounterpartyPlMatch(input, config) {
     confidenceCalibrated: false,
     validation: 'rule-based',
     trainingSamples: 0,
-    inputTiming: 'counterparty-bookie-pl',
+    inputTiming: 'prematch-counterparty-bookie-pl',
     algorithmId: config.algorithmId,
     algorithmLeague: input?.competitionName || config.defaultLeague,
     profileVersion: config.profileVersion,
@@ -257,12 +270,12 @@ function predictILT20PositivePlMatch(input) {
     defaultLeague: 'International League T20',
     profileVersion: 'ilt20-higher-positive-bookie-pl-v1',
     algorithmStrategy: 'higher-positive-bookie-pl',
-    formatReason: (winner, p1, p2) => `${winner} selected by higher positive Bookie P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    formatReason: (winner, p1, p2) => `${winner} selected by higher positive Pre-match Bookie Exposure (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
 }
 
 function predictWBBLMostLossMatch(input) {
-  if (!isWBBLMatchLeague(input?.competitionName)) return null;
+  if (!isWBBLMatchLeague(input?.competitionName, input)) return null;
   return predictCounterpartyPlMatch(input, {
     direction: 'loss',
     tier: 'WBBL_GREATER_BOOKIE_LOSS',
@@ -273,7 +286,23 @@ function predictWBBLMostLossMatch(input) {
     defaultLeague: "Women's Big Bash League",
     profileVersion: 'wbbl-greater-bookie-loss-v1',
     algorithmStrategy: 'greater-bookie-exposure-loss',
-    formatReason: (winner, p1, p2) => `${winner} selected by greater Bookie Exposure loss (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    formatReason: (winner, p1, p2) => `${winner} selected by greater Pre-match Bookie Exposure loss (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
+}
+
+function predictOtherPreMatchExposureLoss(input) {
+  if (!input?.preMatchPeriod || isTennisMatchInput(input)) return null;
+  return predictCounterpartyPlMatch(input, {
+    direction: 'loss',
+    tier: 'PREMATCH_BOOKIE_EXPOSURE_LOWER',
+    ruleFamily: 'prematch-bookie-exposure-lower',
+    evidenceKey: 'preMatchBookieExposureEvidence',
+    confidence: 'Pre-match Bookie Exposure; uncalibrated',
+    algorithmId: 'match-prematch-bookie-exposure-lower-v1',
+    defaultLeague: 'Cricket matches',
+    profileVersion: 'prematch-bookie-exposure-lower-v1',
+    algorithmStrategy: 'lower-prematch-bookie-exposure',
+    formatReason: (winner, p1, p2) => `${winner} selected by lower Pre-match Bookie Exposure (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
 }
 
@@ -294,13 +323,19 @@ function predictProviderTotalMatch(input) {
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
     } : null;
   }
-  if (isWBBLMatchLeague(input?.competitionName)) {
+  if (isWBBLMatchLeague(input?.competitionName, input)) {
     const wbblPick = predictWBBLMostLossMatch(input);
     return wbblPick ? {
       ...wbblPick, predictorVersion: PREDICTOR_VERSION,
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
     } : null;
   }
+  const preMatchExposurePick = predictOtherPreMatchExposureLoss(input);
+  if (preMatchExposurePick) return {
+    ...preMatchExposurePick, predictorVersion: PREDICTOR_VERSION,
+    leagueRegistered: getLeagueMatchAlgorithm(input?.competitionName)?.leagueRegistered !== false,
+    modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+  };
   const algorithm = getInputMatchAlgorithm(input);
   const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol' || isTennisMatchInput(input);
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);

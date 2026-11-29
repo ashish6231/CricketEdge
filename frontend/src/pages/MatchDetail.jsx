@@ -50,7 +50,7 @@ export default function MatchDetail({ sport }) {
   const seedData = location.state?.matchData || null
   const seedCrex = (prefetched?.crex?.scorecard || prefetched?.crex?.ballFeeds) ? prefetched.crex
     : (seedData?.crex?.scorecard || seedData?.crex?.ballFeeds) ? seedData.crex
-    : null
+      : null
 
   // Build initial snapshot: prefetch cache first, then navigation state fallback
   const buildInitialSnapshot = () => {
@@ -143,7 +143,7 @@ export default function MatchDetail({ sport }) {
       return null
     }
   })
-  const [completePreMatchCapture,setCompletePreMatchCapture]=useState(null)
+  const [completePreMatchCapture, setCompletePreMatchCapture] = useState(null)
   const initialSession = prefetched?.session && !prefetched.session.error ? prefetched.session : null
   const [sessionTrades, setSessionTrades] = useState(() => initialSession?.trades || [])
   const [sessionOdds, setSessionOdds] = useState(() => initialSession?.odds || [])
@@ -374,15 +374,19 @@ export default function MatchDetail({ sport }) {
     const predictionInput = predictionBase ? {
       ...predictionBase,
       sport,
+      liveOdds,
+      preMatchPeriod: periodFields,
       inPlay: effectiveInPlay,
       inPlayPnl: livePnl,
       status: snapshot?.status ?? predictionBase.status,
       useInPlayPnl: sport === 'tennis' ? false : hasLivePnlValues,
     } : null
-    return { matchStartTime: startTime, preMatchSnapshot: periodSnapshot, preMatchFields: periodFields,
-      predictionSnapshot: predictionInput }
+    return {
+      matchStartTime: startTime, preMatchSnapshot: periodSnapshot, preMatchFields: periodFields,
+      predictionSnapshot: predictionInput
+    }
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
-    location.state?.startTime, location.state?.matchData?.startTime, matchId, effectiveInPlay])
+    location.state?.startTime, location.state?.matchData?.startTime, matchId, effectiveInPlay, sport, liveOdds])
 
   const liveStartPred = useMemo(() => predictionSnapshot ? predictMatchStart(predictionSnapshot) : null, [predictionSnapshot])
 
@@ -478,16 +482,16 @@ export default function MatchDetail({ sport }) {
     } catch { }
   }, [snapshot, matchId])
 
-  useEffect(()=>{
-    if(!snapshot || !matchId)return
-    const key=`pre_match_complete_capture_v2_${matchId}`
-    let stored=null
-    try { stored=JSON.parse(sessionStorage.getItem(key)||'null') } catch {}
-    const resolved=capturePreMatchExposure(snapshot,stored,{now:Date.now()})
-    const locked=resolved?.preMatchCapture?.state==='locked' ? resolved.preMatchCapture : null
+  useEffect(() => {
+    if (!snapshot || !matchId) return
+    const key = `pre_match_complete_capture_v2_${matchId}`
+    let stored = null
+    try { stored = JSON.parse(sessionStorage.getItem(key) || 'null') } catch { }
+    const resolved = capturePreMatchExposure(snapshot, stored, { now: Date.now() })
+    const locked = resolved?.preMatchCapture?.state === 'locked' ? resolved.preMatchCapture : null
     setCompletePreMatchCapture(locked)
-    if(locked)try { sessionStorage.setItem(key,JSON.stringify(locked)) } catch {}
-  },[snapshot,matchId])
+    if (locked) try { sessionStorage.setItem(key, JSON.stringify(locked)) } catch { }
+  }, [snapshot, matchId])
 
   const hasTossData = useMemo(() => {
     if (sport !== 'cricket' || !tossSnapshot || tossSnapshot.error) return false
@@ -628,6 +632,7 @@ export default function MatchDetail({ sport }) {
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence
+    || liveStartPred?.wbblPlEvidence || liveStartPred?.preMatchBookieExposureEvidence
     ? liveStartPred
     : lockedStartPred || liveStartPred
   const predictionProviderTotals = matchStartPred?.providerTotalEvidence
