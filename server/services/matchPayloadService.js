@@ -16,7 +16,7 @@ const { hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 const { getTossMarketSummary } = require('../utils/tossMarketSummary.mjs');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
-const {hasCompleteCardOdds,repairCompletedCardOdds,savedBackOdds}=require('../utils/endedMatchOdds.mjs');
+const { hasCompleteCardOdds, repairCompletedCardOdds, savedBackOdds } = require('../utils/endedMatchOdds.mjs');
 
 // Persistent cache for ended matches
 const ENDED_MATCHES_CACHE_FILE = path.join(__dirname, '../data/ended_matches_cache.json');
@@ -43,7 +43,7 @@ function saveEndedMatchesCache() {
     const obj = Object.fromEntries(endedMatchesCache.entries());
     fs.mkdirSync(path.dirname(ENDED_MATCHES_CACHE_FILE), { recursive: true });
     fs.writeFileSync(ENDED_MATCHES_CACHE_FILE, JSON.stringify(obj, null, 2), 'utf8');
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function computeMatchLoad(snap, matchInfo) {
@@ -97,8 +97,8 @@ function computeMatchLoad(snap, matchInfo) {
   const sortedTrades1 = [...tr1].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const sortedTrades2 = [...tr2].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-  const lastPrice1 = savedBackOdds(snap,t1) ?? savedBackOdds(matchInfo,t1);
-  const lastPrice2 = savedBackOdds(snap,t2) ?? savedBackOdds(matchInfo,t2);
+  const lastPrice1 = savedBackOdds(snap, t1) ?? savedBackOdds(matchInfo, t1);
+  const lastPrice2 = savedBackOdds(snap, t2) ?? savedBackOdds(matchInfo, t2);
 
   // Support percentage from trueMarketLoad, volume ratio, or odds-implied probability
   let pct1 = null;
@@ -175,7 +175,7 @@ function computeMatchLoad(snap, matchInfo) {
 }
 
 function computeTossLoad(snap, matchInfo) {
-  return getTossMarketSummary(snap,matchInfo);
+  return getTossMarketSummary(snap, matchInfo);
 }
 
 function findMatchInfo(matches, matchId) {
@@ -198,7 +198,7 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false) {
       const prediction = predictMatchWinner(result);
       if (prediction) result.aiPrediction = prediction;
       else delete result.aiPrediction;
-    } catch {}
+    } catch { }
   } else if (matchInfo) {
     if (!result.actualWinner && matchInfo.actualWinner) result.actualWinner = matchInfo.actualWinner;
     if (!result.tossText && matchInfo.tossText) result.tossText = matchInfo.tossText;
@@ -254,7 +254,7 @@ async function getCricketMatchesPayload() {
     const activeLive = liveData.filter(m => !isMatchEnded(m));
     const endedLive = liveData.filter(m => isMatchEnded(m));
     // One batched cache read on a cold replica, rather than one round trip per card.
-    await dataCache.warmCricketSnapshots?.(liveData.map(match=>match.matchId));
+    await dataCache.warmCricketSnapshots?.(liveData.map(match => match.matchId));
 
     // Active matches: get snapshot from in-memory cache instantly
     for (const m of activeLive) {
@@ -262,7 +262,7 @@ async function getCricketMatchesPayload() {
       try {
         snap = await dataCache.getCricketSnapshot(m.matchId);
         if (snap?.error) snap = null;
-      } catch (e) {}
+      } catch (e) { }
 
       if (!snap) {
         try {
@@ -270,7 +270,7 @@ async function getCricketMatchesPayload() {
           if (process.env.INGESTION_ENABLED !== 'false' && typeof tllWorker.triggerImmediateMatchFetch === 'function') {
             tllWorker.triggerImmediateMatchFetch(m.matchId, { notifySubscribers: false });
           }
-        } catch {}
+        } catch { }
       }
 
       const load = computeMatchLoad(snap, m);
@@ -290,26 +290,26 @@ async function getCricketMatchesPayload() {
 
     // Ended matches
     const needsEndedRepair = endedLive.filter(m => {
-      const id=String(m.matchId),cached=endedMatchesCache.get(id);
+      const id = String(m.matchId), cached = endedMatchesCache.get(id);
       return (!cached || !hasCompleteCardOdds(cached))
-        && Date.now()-(endedOddsRepairAttempts.get(id)||0)>=30000;
+        && Date.now() - (endedOddsRepairAttempts.get(id) || 0) >= 30000;
     });
     if (needsEndedRepair.length > 0) {
       let hasNew = false;
       for (const m of needsEndedRepair) {
-        const id=String(m.matchId);
-        endedOddsRepairAttempts.set(id,Date.now());
+        const id = String(m.matchId);
+        endedOddsRepairAttempts.set(id, Date.now());
         try {
-          const snap = await dataCache.getCricketSnapshot(id).catch(()=>null);
-          const previous=endedMatchesCache.get(id);
-          const load=previous?.matchLoad || computeMatchLoad(snap,m);
-          const base=previous || {matchLoad:load,runners:compactRunners(snap?.runners||m.runners||[]),totalMatched:load?.totalMatched||m.totalMatched||0};
-          const repaired=repairCompletedCardOdds(base,snap,m);
-          if(!previous || repaired!==previous) {
-            endedMatchesCache.set(id,repaired);
-            hasNew=true;
+          const snap = await dataCache.getCricketSnapshot(id).catch(() => null);
+          const previous = endedMatchesCache.get(id);
+          const load = previous?.matchLoad || computeMatchLoad(snap, m);
+          const base = previous || { matchLoad: load, runners: compactRunners(snap?.runners || m.runners || []), totalMatched: load?.totalMatched || m.totalMatched || 0 };
+          const repaired = repairCompletedCardOdds(base, snap, m);
+          if (!previous || repaired !== previous) {
+            endedMatchesCache.set(id, repaired);
+            hasNew = true;
           }
-        } catch (e) {}
+        } catch (e) { }
       }
       if (hasNew) saveEndedMatchesCache();
     }
@@ -397,7 +397,7 @@ async function getCricketMatchesPayload() {
         }
       }
     }
-  } catch (err) {}
+  } catch (err) { }
 
   const compsSet = new Set();
   const tossMatches = dataCache.getTossMatches();
@@ -434,7 +434,7 @@ async function getTossMatchesPayload() {
       try {
         snap = await dataCache.getTossSnapshot(m.matchId);
         if (snap?.error) snap = null;
-      } catch (e) {}
+      } catch (e) { }
 
       if (!snap && isEnded) {
         snap = savedTossStore.getSnapshot(id);
@@ -462,7 +462,7 @@ async function getTossMatchesPayload() {
               ? crexMatch.scorecard.statusEquation
               : null);
           if (candidateText) crexTossText = candidateText;
-        } catch {}
+        } catch { }
       }
       const actualWinner = m.actualWinner || snap?.actualWinner || savedSummary?.actualWinner || null;
       const tossText = m.tossText || snap?.tossText || savedSummary?.tossText || crexTossText || null;
@@ -592,7 +592,7 @@ async function getSessionMatchesPayload() {
       try {
         sessionData = await dataCache.getSessionTrades(matchId);
         if (sessionData?.error) sessionData = null;
-      } catch {}
+      } catch { }
     }
 
     const normalizedStatus = normalizeSessionStatus(match);
@@ -662,12 +662,18 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     if (!snap && process.env.INGESTION_ENABLED !== 'false') {
       try {
         require('./scraper-tennisliveload').triggerImmediateTennisFetch?.(mid);
-      } catch {}
+      } catch { }
     }
+    const attached = snap
+      ? await getDefaultProviderTotalStore().attach(
+        attachMatchMeta({ ...snap, sport: 'tennis' }, tInfo),
+        { matchId: mid, market: 'tennis', matchInfo: tInfo },
+      )
+      : null;
     return {
       matchId: mid,
       sport: 'tennis',
-      cricket: snap ? attachMatchMeta(snap, tInfo) : null,
+      cricket: attached,
       toss: null,
       session: null,
       crex: null,
@@ -721,7 +727,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
         } else if (needsSession && typeof tllWorker.triggerImmediateSessionFetch === 'function') {
           tllWorker.triggerImmediateSessionFetch(mid, { notifySubscribers: true });
         }
-      } catch {}
+      } catch { }
     }
   }
 
@@ -730,8 +736,8 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     : attachMatchMeta(tossRaw, tossInfo || matchInfo, true);
 
   [cricket, toss] = await Promise.all([
-    getDefaultProviderTotalStore().attach(cricket, {matchId:mid,market:'cricket',matchInfo}),
-    getDefaultProviderTotalStore().attach(toss, {matchId:mid,market:'toss',matchInfo:tossInfo || matchInfo}),
+    getDefaultProviderTotalStore().attach(cricket, { matchId: mid, market: 'cricket', matchInfo }),
+    getDefaultProviderTotalStore().attach(toss, { matchId: mid, market: 'toss', matchInfo: tossInfo || matchInfo }),
   ]);
 
   const mayViewToss = isBroadcaster || getSiteModeSync() === 'free' || isEndedMatch(matchInfo) || isEndedMatch(tossInfo) || hasFeatureAccess(user, 'toss');
@@ -775,7 +781,7 @@ function triggerBackgroundCrexFetch(matchInfo, matchId) {
           if (typeof socketService.broadcastCrexForMatch === 'function') {
             socketService.broadcastCrexForMatch(mid, fullCrex);
           }
-        } catch {}
+        } catch { }
       }
     } catch (e) {
       // Quiet fail in background

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {calcSimpleBookiePl,getSimpleBookiePl,getLiveInPlayPeriodPnl,getLastThreeMinBetsPnl,calcPnL,calcPnLByLevel,calcPnLDetailed,subtotalBySelection,getCounterpartyBookieScenarios} from './bookiePl.js'
+import {calcSimpleBookiePl,getSimpleBookiePl,getLiveInPlayPeriodPnl,getLastThreeMinBetsPnl,calcPnL,calcPnLByLevel,calcPnLDetailed,subtotalBySelection,getCounterpartyBookieScenarios,getPreMatchCounterpartyBookieScenarios} from './bookiePl.js'
 import {capturePreMatchExposure} from '../../../server/utils/preMatchExposure.mjs'
 const start=Date.parse('2026-11-01T08:00:00Z')
 const trade=(type,size,price,time)=>({type,size,price,updatedAt:time})
@@ -183,28 +183,78 @@ test('calcPnL and calcPnLByLevel compute takers vs bookie counterparty P/L inclu
   assert.equal(scenarios.rows.length, 2)
   assert.equal(scenarios.rows[0].takers, -scenarios.rows[0].bookie)
 
-  const detailedInput=[
-    {name:'Dubai Capitals',levels:[
-      {price:1.96,back:976.20,lay:0},
-      {price:1.97,back:25.94,lay:0},
-      {price:2.00,back:24.27,lay:39.55},
-      {price:2.04,back:0,lay:756.20},
-    ]},
-    {name:'Gulf Giants',levels:[
-      {price:1.96,back:847.82,lay:0},
-      {price:1.97,back:110.10,lay:0},
-      {price:2.00,back:74.22,lay:0},
-      {price:2.04,back:0,lay:821.00},
-    ]},
+  const detailedInput = [
+    {
+      name: 'Dubai Capitals', levels: [
+        { price: 1.96, back: 976.20, lay: 0 },
+        { price: 1.97, back: 25.94, lay: 0 },
+        { price: 2.00, back: 24.27, lay: 39.55 },
+        { price: 2.04, back: 0, lay: 756.20 },
+      ]
+    },
+    {
+      name: 'Gulf Giants', levels: [
+        { price: 1.96, back: 847.82, lay: 0 },
+        { price: 1.97, back: 110.10, lay: 0 },
+        { price: 2.00, back: 74.22, lay: 0 },
+        { price: 2.04, back: 0, lay: 821.00 },
+      ]
+    },
   ]
-  const detailed0=calcPnLDetailed(detailedInput,0)
-  const detailed2=calcPnLDetailed(detailedInput,0.02)
-  assert.equal(detailed0.length,2)
-  assert.equal(detailed0[0].rows.length,8)
-  const dubaiRow0=detailed0[0].rows[0]
-  assert.ok(Math.abs(dubaiRow0.bookiePnL - -(976.20*0.96))<0.01)
-  const subs=subtotalBySelection(detailed0[0].rows)
-  assert.ok(Math.abs(subs['Dubai Capitals']+subs['Gulf Giants'] - detailed0[0].bookieTotal)<0.01)
-  if(detailed0[0].bookieTotal>0) assert.ok(Math.abs(detailed2[0].bookieTotal - detailed0[0].bookieTotal*0.98)<0.01)
-  if(detailed0[1].bookieTotal>0) assert.ok(Math.abs(detailed2[1].bookieTotal - detailed0[1].bookieTotal*0.98)<0.01)
+  const detailed0 = calcPnLDetailed(detailedInput, 0)
+  const detailed2 = calcPnLDetailed(detailedInput, 0.02)
+  assert.equal(detailed0.length, 2)
+  assert.equal(detailed0[0].rows.length, 8)
+  const dubaiRow0 = detailed0[0].rows[0]
+  assert.ok(Math.abs(dubaiRow0.bookiePnL - -(976.20 * 0.96)) < 0.01)
+  const subs = subtotalBySelection(detailed0[0].rows)
+  assert.ok(Math.abs(subs['Dubai Capitals'] + subs['Gulf Giants'] - detailed0[0].bookieTotal) < 0.01)
+  if (detailed0[0].bookieTotal > 0) assert.ok(Math.abs(detailed2[0].bookieTotal - detailed0[0].bookieTotal * 0.98) < 0.01)
+  if (detailed0[1].bookieTotal > 0) assert.ok(Math.abs(detailed2[1].bookieTotal - detailed0[1].bookieTotal * 0.98) < 0.01)
+
+  // Single-sided toss market still computes per-odd levels when allowSingleSideLevels is enabled
+  const singleSideToss = {
+    teamNames: ['Namibia', 'South Africa'],
+    teams: {
+      Namibia: { trades: [{ type: 'back', price: 2, size: 100 }, { type: 'lay', price: 2, size: 20 }] },
+      'South Africa': { trades: [] },
+    },
+  }
+  assert.equal(getCounterpartyBookieScenarios(singleSideToss, ['Namibia', 'South Africa']).mode, 'unavailable')
+  const tossRes = getCounterpartyBookieScenarios(singleSideToss, ['Namibia', 'South Africa'], {}, { allowSingleSideLevels: true })
+  assert.equal(tossRes.mode, 'levels')
+  assert.equal(tossRes.rows[0].bookie, -80)
+  assert.equal(tossRes.rows[1].bookie, 80)
+
+  // Pre-match Bookie Exposure excludes in-play trades (< startTime only)
+  const preLevels = getPreMatchCounterpartyBookieScenarios(snap, ['A', 'B'])
+  assert.equal(preLevels.mode, 'levels')
+  // Pre-match trades on A: back 100@3 (takers +200 if A wins, -100 if B), lay 20@4 (-60 if A, +20 if B)
+  // Pre-match trades on B: back 30@5 (-30 if A, +120 if B), lay 50@2 (+50 if A, -50 if B)
+  // A wins => takers = 200 - 60 - 30 + 50 = 160 => bookie = -160
+  // B wins => takers = -100 + 20 + 120 - 50 = -10 => bookie = +10
+  assert.equal(preLevels.rows[0].bookie, -160)
+  assert.equal(preLevels.rows[1].bookie, 10)
+
+  // Pre-match ledger fallback when pre-match trades rolled off after kickoff
+  const preLedger = getPreMatchCounterpartyBookieScenarios({
+    teamNames: ['A', 'B'],
+    startTime: start,
+    teams: { A: { trades: [trade('back', 999, 2, start + 5000)] }, B: { trades: [trade('back', 999, 2, start + 5000)] } },
+    preMatchVolume: { team1: { back: 100, lay: 20 }, team2: { back: 30, lay: 50 } },
+    preMatchTotalBets: { team1: 250, team2: 140 }, // backExp A = 250-50 = 200, backExp B = 140-20 = 120
+    preMatchPnl: { team1: -160, team2: 10 },       // layExp A = -160+200-30+50 = 60, layExp B = 10+120-100+20 = 50
+  }, ['A', 'B'])
+  assert.equal(preLedger.mode, 'exposure')
+  assert.equal(preLedger.rows[0].bookie, -160)
+  assert.equal(preLedger.rows[1].bookie, 10)
+
+  // Pre-match estimate fallback when only preMatchVolume and quotes exist
+  const preEst = getPreMatchCounterpartyBookieScenarios({
+    teamNames: ['A', 'B'],
+    preMatchVolume: { team1: { back: 100, lay: 0 }, team2: { back: 0, lay: 50 } },
+  }, ['A', 'B'], { A: 2, B: 2 })
+  assert.equal(preEst.mode, 'estimate')
+  assert.equal(preEst.rows[0].bookie, -150)
+  assert.equal(preEst.rows[1].bookie, 150)
 })

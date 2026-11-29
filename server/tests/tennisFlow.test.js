@@ -149,3 +149,39 @@ test('cache pruning drops old unlisted snapshots but keeps listed and recent one
   normalizer.pruneCaches({ now: Date.now() + 1000, retentionMs: 60 * 60 * 1000 });
   assert.ok(normalizer.getMatchBundle('recent').cricket, 'recently refreshed entries survive');
 });
+
+test('tennis winner prediction always uses pre-match totals and ignores live inPlayPnl', async () => {
+  const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
+  const atpLive = {
+    sport: 'tennis',
+    competitionName: 'ATP Paris',
+    teamNames: ['Player A', 'Player B'],
+    status: 'in-play',
+    inPlay: true,
+    preMatchTotalBets: { team1: 5000, team2: 1200 },
+    inPlayPnl: { team1: -8000, team2: 9000 },
+    useInPlayPnl: true,
+  };
+  const atpPred = predictMatchWinner(atpLive);
+  assert.equal(atpPred?.winner, 'Player A');
+  assert.equal(atpPred?.inputTiming, 'provider-frozen-pre-match-total');
+
+  const wtaLive = {
+    sport: 'tennis',
+    competitionName: 'WTA Finals',
+    teamNames: ['Player C', 'Player D'],
+    status: 'in-play',
+    inPlay: true,
+    preMatchTotalBets: { team1: 5000, team2: 1200 },
+    inPlayPnl: { team1: 9000, team2: -8000 },
+    useInPlayPnl: true,
+  };
+  const wtaPred = predictMatchWinner(wtaLive);
+  assert.equal(wtaPred?.winner, 'Player D');
+  assert.equal(wtaPred?.inputTiming, 'provider-frozen-pre-match-total');
+
+  const { predictMatchStart } = await import('../../frontend/src/utils/matchStartPredictor.js');
+  const startPred = predictMatchStart(atpLive);
+  assert.equal(startPred?.winnerName, 'Player A');
+  assert.equal(startPred?.timing, 'match_start');
+});
