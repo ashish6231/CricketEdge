@@ -11327,6 +11327,27 @@
     "runners": [],
     "totalMatched": 248801
   },
+  "36361465": {
+    "matchLoad": {
+      "team1": {
+        "name": "Eastern Storm",
+        "money": 524036,
+        "percent": 1,
+        "odds": 170,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Northern Cape",
+        "money": 394280,
+        "percent": 99,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 918315
+    },
+    "runners": [],
+    "totalMatched": 918315
+  },
   "36361474": {
     "matchLoad": {
       "team1": {
@@ -11663,6 +11684,27 @@
     "runners": [],
     "totalMatched": 371
   },
+  "36366019": {
+    "matchLoad": {
+      "team1": {
+        "name": "Yalla Shabab Giants",
+        "money": 87703,
+        "percent": 100,
+        "odds": 1.02,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Royal Oman Stallions",
+        "money": 40820,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "totalMatched": 128522
+    },
+    "runners": [],
+    "totalMatched": 128522
+  },
   "36366039": {
     "matchLoad": {
       "team1": {
@@ -11810,6 +11852,27 @@
     "runners": [],
     "totalMatched": 43433210
   },
+  "36368400": {
+    "matchLoad": {
+      "team1": {
+        "name": "Australia",
+        "money": 26038203,
+        "percent": 50,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "England",
+        "money": 26038202,
+        "percent": 50,
+        "odds": 1.01,
+        "trend": "up"
+      },
+      "totalMatched": 52076405
+    },
+    "runners": [],
+    "totalMatched": 52076405
+  },
   "36369021": {
     "matchLoad": {
       "team1": {
@@ -11830,6 +11893,27 @@
     },
     "runners": [],
     "totalMatched": 84743115
+  },
+  "36369025": {
+    "matchLoad": {
+      "team1": {
+        "name": "Abu Dhabi Knight Riders",
+        "money": 23464198,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Sharjah Warriors",
+        "money": 23464199,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 46928397
+    },
+    "runners": [],
+    "totalMatched": 46928397
   },
   "36371351": {
     "matchLoad": {
@@ -11893,5 +11977,47 @@
     },
     "runners": [],
     "totalMatched": 20412
+  },
+  "36374009": {
+    "matchLoad": {
+      "team1": {
+        "name": "Dolphins W",
+        "money": 15467,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Titans W",
+        "money": 15466,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 30933
+    },
+    "runners": [],
+    "totalMatched": 30933
+  },
+  "36374073": {
+    "matchLoad": {
+      "team1": {
+        "name": "South Western Districts W",
+        "money": 61291,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Lions W",
+        "money": 61291,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 122582
+    },
+    "runners": [],
+    "totalMatched": 122582
   }
 }
