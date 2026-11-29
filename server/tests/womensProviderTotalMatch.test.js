@@ -7,8 +7,8 @@ const categories = [
   'Asian Games Women','CSA Womens Pro50','CSA Womens T20','Canada Super 60 Women',
   'Metro Bank Womens One Day Cup','The Hundred - Womens',"Women's Asia Cup T20",
   "Women's Caribbean Premier League","Women's One Day Matches","Women's T20 County Cup",
-  "Women's National Cricket League","Women's T20 Spring Challenge",'Womens Big Bash League',
-  'WNCL','WBBL','WCPL','WPL','WT20I','WODI','WBBL 2026','WomensT20', 'ICC Womens T20 World Cup 2026',
+  "Women's National Cricket League","Women's T20 Spring Challenge",
+  'WNCL','WCPL','WPL','WT20I','WODI','WomensT20', 'ICC Womens T20 World Cup 2026',
 ];
 const input = competitionName => ({competitionName,teamNames:['Alpha','Beta'],preMatchTotalBets:{team1:100,team2:300}});
 
