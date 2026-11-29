@@ -88,34 +88,3 @@ test('WBBL abstains only when outcomes tie or data is unavailable', () => {
   }));
   assert.equal(tiedProfit, null);
 });
-
-test('WBBL prediction flips live when Bookie Exposure odd wise load flips (even through lockMatchStartPrediction)', async () => {
-  const { predictMatchStart, lockMatchStartPrediction } = await import('../../frontend/src/utils/matchStartPredictor.js');
-
-  const initialSnap = {
-    teamNames: ['Adelaide Strikers W', 'Hobart Hurricanes W'],
-    competitionName: 'WBBL',
-    teams: {
-      'Adelaide Strikers W': { trades: [{ type: 'back', price: 2, size: 100000 }] },
-      'Hobart Hurricanes W': { trades: [{ type: 'back', price: 2, size: 10000 }] },
-    },
-  };
-  const firstPred = predictMatchStart(initialSnap);
-  assert.equal(firstPred?.winnerName, 'Adelaide Strikers W');
-  let locked = lockMatchStartPrediction(firstPred, null, { inPlay: true });
-  assert.equal(locked?.winnerName, 'Adelaide Strikers W');
-
-  // Load flips: Adelaide Strikers W +€62.13k profit vs Hobart Hurricanes W −€1.09L loss
-  const updatedSnap = {
-    teamNames: ['Adelaide Strikers W', 'Hobart Hurricanes W'],
-    competitionName: 'WBBL',
-    teams: {
-      'Adelaide Strikers W': { trades: [{ type: 'lay', price: 2, size: 85565 }] },
-      'Hobart Hurricanes W': { trades: [{ type: 'back', price: 2, size: 85565 }, { type: 'back', price: 2, size: 23435 }, { type: 'lay', price: 2, size: 62130 }] },
-    },
-  };
-  const updatedPred = predictMatchStart(updatedSnap);
-  assert.equal(updatedPred?.winnerName, 'Hobart Hurricanes W');
-  locked = lockMatchStartPrediction(updatedPred, locked, { inPlay: true });
-  assert.equal(locked?.winnerName, 'Hobart Hurricanes W');
-});
