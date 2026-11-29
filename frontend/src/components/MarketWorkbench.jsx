@@ -12,6 +12,7 @@ import {
   getSimpleBookiePl,
   getLastThreeMinBetsPnl,
   getCounterpartyBookieScenarios,
+  getPreMatchCounterpartyBookieScenarios,
   splitMatchOutcomes,
   finiteNumber,
   tradeTimestamp,
@@ -242,11 +243,18 @@ export default function MarketWorkbench({
       ? lastThreeMinPnlValues
       : periodValues(period.pnl).map(value => finiteNumber(value))
 
+  const counterpartyFallbackQuotes = {
+    [t1]: t1Odds?.back ?? t1GraphData?.lastPrice,
+    [t2]: t2Odds?.back ?? t2GraphData?.lastPrice,
+    ...(hasDraw ? { [drawName]: drawOdds?.back } : {}),
+  }
   const counterpartyScenarios = !isToss
-    ? getCounterpartyBookieScenarios(effectiveSnapshot, outcomes, {
-      [t1]: t1Odds?.back ?? t1GraphData?.lastPrice,
-      [t2]: t2Odds?.back ?? t2GraphData?.lastPrice,
-      ...(hasDraw ? { [drawName]: drawOdds?.back } : {}),
+    ? getCounterpartyBookieScenarios(effectiveSnapshot, outcomes, counterpartyFallbackQuotes)
+    : { mode: 'unavailable', rows: [] }
+  const preMatchCounterpartyScenarios = !isToss
+    ? getPreMatchCounterpartyBookieScenarios(effectiveSnapshot, outcomes, counterpartyFallbackQuotes, {
+      preMatchPeriod: resolvedPreMatchFields,
+      startTime: effectiveSnapshot.startTime ?? startTime,
     })
     : { mode: 'unavailable', rows: [] }
 
@@ -375,27 +383,49 @@ export default function MarketWorkbench({
             </article>
           ))}
         </div>
-        {!isToss && counterpartyScenarios.rows.length >= 2 && (
-          <div className="match-counterparty-box">
+        {!isToss && [
+          {
+            key: 'total',
+            title: 'Bookie Exposure odd wise',
+            scenarios: counterpartyScenarios,
+            subtitle: {
+              levels: 'Calculated per odd from matched Back/Lay bets',
+              estimate: 'Rough estimate from total Back/Lay stakes at current odds',
+            },
+            badge: { levels: 'By Price Level', estimate: 'Est. @ Current Odds' },
+          },
+          {
+            key: 'pre-match',
+            title: 'Pre-match Bookie Exposure odd wise',
+            scenarios: preMatchCounterpartyScenarios,
+            subtitle: {
+              levels: 'Calculated per odd from pre-match Back/Lay bets',
+              exposure: 'Calculated from pre-match Back/Lay exposures and stakes',
+              estimate: 'Rough estimate from pre-match Back/Lay stakes at available odds',
+            },
+            badge: {
+              levels: 'Pre-match Price Level',
+              exposure: 'Pre-match Ledger',
+              estimate: 'Est. @ Pre-match Odds',
+            },
+          },
+        ].filter(box => box.scenarios.rows.length >= 2).map(box => (
+          <div className="match-counterparty-box" key={box.key}>
             <div className="match-counterparty-head">
               <div>
-                <h3>Bookie Exposure odd wise</h3>
-                <p>
-                  {counterpartyScenarios.mode === 'levels'
-                    ? 'Calculated per odd from matched Back/Lay bets'
-                    : 'Rough estimate from total Back/Lay stakes at current odds'}
-                </p>
+                <h3>{box.title}</h3>
+                <p>{box.subtitle[box.scenarios.mode] || box.subtitle.estimate}</p>
               </div>
               <span className="match-counterparty-badge">
-                {counterpartyScenarios.mode === 'levels' ? 'By Price Level' : 'Est. @ Current Odds'}
+                {box.badge[box.scenarios.mode] || box.badge.estimate}
               </span>
             </div>
-            <div className="match-counterparty-table" role="table" aria-label="Bookie Exposure odd wise">
+            <div className="match-counterparty-table" role="table" aria-label={box.title}>
               <div className="match-counterparty-row is-head" role="row">
                 <span role="columnheader">Result</span>
                 <span role="columnheader">Bookie Exposure</span>
               </div>
-              {counterpartyScenarios.rows.map(row => (
+              {box.scenarios.rows.map(row => (
                 <div className="match-counterparty-row" role="row" key={row.winner}>
                   <strong role="cell">{row.winner} wins</strong>
                   <strong role="cell" className={pnlCls(row.bookie)}>
@@ -407,7 +437,7 @@ export default function MarketWorkbench({
               ))}
             </div>
           </div>
-        )}
+        ))}
       </section>
 
       {!isToss && (

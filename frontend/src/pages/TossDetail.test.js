@@ -189,6 +189,32 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
     assert.match(inPlayProviderHtml, /−€67\.89/)
     assert.doesNotMatch(inPlayProviderHtml, /Live in-play P\/L/)
 
+    // Pre-match Bookie Exposure odd wise card renders in MatchDetail (!isToss) using strictly pre-match bets
+    const preMatchStart = Date.parse('2026-11-01T08:00:00Z')
+    const preMatchExposureHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: {
+        teamNames: ['Dubai Capitals', 'Gulf Giants'],
+        competitionName: 'ILT20',
+        startTime: preMatchStart,
+        teams: {
+          'Dubai Capitals': { trades: [
+            { type: 'back', size: 100, price: 2, updatedAt: preMatchStart - 1000 },
+            { type: 'back', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
+          ] },
+          'Gulf Giants': { trades: [
+            { type: 'lay', size: 50, price: 2, updatedAt: preMatchStart - 1000 },
+            { type: 'lay', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
+          ] },
+        },
+      },
+      isToss: false,
+    }))
+    assert.match(preMatchExposureHtml, /<h3>Bookie Exposure odd wise<\/h3>/)
+    assert.match(preMatchExposureHtml, /<h3>Pre-match Bookie Exposure odd wise<\/h3>/)
+    assert.match(preMatchExposureHtml, /Pre-match Price Level/)
+    assert.match(preMatchExposureHtml, /−€150\.00/)
+    assert.match(preMatchExposureHtml, /\+€150\.00/)
+
     const tossIgnoresSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: fullLevelsSnap,
       isToss: true,

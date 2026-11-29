@@ -637,7 +637,11 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   if (!data) return upstreamUnavailable(res, { error: 'No data returned from upstream' });
   if (data?.error) return upstreamUnavailable(res, data);
 
-  res.json(attachMatchMeta(data, matchInfo));
+  const responseData = await getDefaultProviderTotalStore().attach(
+    attachMatchMeta({ ...data, sport: 'tennis' }, matchInfo),
+    { matchId, market: 'tennis', matchInfo },
+  );
+  res.json(responseData);
 });
 
 // ──── Live Odds ────

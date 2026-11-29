@@ -689,16 +689,23 @@ function buildLevelsFromTrades(trades) {
  * prefers calcPnLDetailed (per-odd levels) when trades exist on both main outcomes,
  * otherwise falls back to calcPnL using total stakes at current odds.
  */
-export function getCounterpartyBookieScenarios(snap, outcomes = [], fallbackQuotes = {}, { commission = 0 } = {}) {
+export function getCounterpartyBookieScenarios(snap, outcomes = [], fallbackQuotes = {}, { commission = 0, allowSingleSideLevels = false } = {}) {
   const names = (outcomes || []).filter(Boolean)
   if (!snap || snap.error || snap._seeded || names.length < 2) {
     return { mode: 'unavailable', rows: [] }
   }
 
-  const levelsList = names.map(name => buildLevelsFromTrades(snap.teams?.[name]?.trades))
-  const mainHaveLevels = levelsList.slice(0, 2).every(levels => Array.isArray(levels) && levels.length > 0)
+  const levelsList = names.map(name => {
+    const rawTrades = snap.teams?.[name]?.trades
+    if (allowSingleSideLevels && Array.isArray(rawTrades) && rawTrades.length === 0) return []
+    return buildLevelsFromTrades(rawTrades)
+  })
+  const mainLevels = levelsList.slice(0, 2)
+  const mainHaveLevels = allowSingleSideLevels
+    ? mainLevels.every(Array.isArray) && mainLevels.some(levels => levels.length > 0)
+    : mainLevels.every(levels => Array.isArray(levels) && levels.length > 0)
   if (mainHaveLevels && levelsList.every((levels, index) => (
-    Array.isArray(levels) ? levels.length > 0 : isDrawOutcomeName(names[index])
+    allowSingleSideLevels ? Array.isArray(levels) : (Array.isArray(levels) ? levels.length > 0 : isDrawOutcomeName(names[index]))
   ))) {
     const detailed = calcPnLDetailed(names.map((name, index) => ({
       name,
@@ -740,6 +747,208 @@ export function getCounterpartyBookieScenarios(snap, outcomes = [], fallbackQuot
     }))
     const comm = finiteNumber(commission)
     const validComm = comm != null && comm >= 0 && comm < 1 ? comm : 0
+    const rows = calcPnL(normalized).map(r => {
+      const bookie = r.bookie > 0 && validComm > 0 ? r.bookie * (1 - validComm) : r.bookie
+      return {
+        ...r,
+        bookie,
+        bookieSide: bookie >= 0 ? 'PROFIT' : 'LOSS',
+        subtotals: {},
+        levels: [],
+      }
+    })
+    if (rows.length >= 2) return { mode: 'estimate', rows }
+  }
+
+  return { mode: 'unavailable', rows: [] }
+}
+
+function recoverTwoWayPreMatchExposure(snap, names, preMatchPeriod = null) {
+  if (!Array.isArray(names) || names.length !== 2 || isDrawOutcomeName(names[0]) || isDrawOutcomeName(names[1])) {
+    return null
+  }
+  const fields = names.map((name) => {
+    const idx = snap.teamNames?.indexOf(name) ?? -1
+    const key = idx >= 0 ? `team${idx + 1}` : null
+    if (!key) return null
+    const volume = preMatchPeriod?.volume?.[key] || snap.preMatchVolume?.[key]
+    const total = finiteNumber(preMatchPeriod?.bets?.[key] ?? snap.preMatchTotalBets?.[key])
+    const pnl = finiteNumber(preMatchPeriod?.pnl?.[key] ?? snap.preMatchPnl?.[key])
+    return {
+      back: finiteNumber(volume?.back),
+      lay: finiteNumber(volume?.lay),
+      total,
+      pnl,
+    }
+  })
+  if (fields.some(f => !f || f.back == null || f.lay == null || f.total == null || f.pnl == null || f.back < 0 || f.lay < 0 || f.total < 0)) {
+    return null
+  }
+  const byName = {}
+  for (let i = 0; i < 2; i++) {
+    const own = fields[i]
+    const other = fields[1 - i]
+    let backExposure = own.total - other.lay
+    let layExposure = own.pnl + backExposure - other.back + other.lay
+    if (!Number.isFinite(backExposure) || !Number.isFinite(layExposure) || backExposure < -1e-7 || layExposure < -1e-7) {
+      return null
+    }
+    backExposure = Math.max(0, backExposure)
+    layExposure = Math.max(0, layExposure)
+    if ((own.back === 0 && backExposure > 1e-7) || (own.lay === 0 && layExposure > 1e-7)) return null
+    byName[names[i]] = { backStake: own.back, layStake: own.lay, backExposure, layExposure }
+  }
+  return byName
+}
+
+function resolvePreMatchExposureMap(snap, names, preMatchPeriod = null) {
+  const sources = [snap?.preMatchCapture?.exposure, snap?.preMatchExposure]
+  for (const source of sources) {
+    if (!source || !Array.isArray(snap?.teamNames)) continue
+    const map = {}
+    let valid = true
+    for (const name of names) {
+      const idx = snap.teamNames.indexOf(name)
+      const entry = idx >= 0 ? source[`team${idx + 1}`] : null
+      if (!entry) { valid = false; break }
+      const backStake = finiteNumber(entry.backStake)
+      const layStake = finiteNumber(entry.layStake)
+      const backExposure = finiteNumber(entry.backExposure) ?? (backStake === 0 ? 0 : null)
+      const layExposure = finiteNumber(entry.layExposure) ?? (layStake === 0 ? 0 : null)
+      if (backStake == null || layStake == null || backExposure == null || layExposure == null
+        || backStake < 0 || layStake < 0 || backExposure < 0 || layExposure < 0
+        || entry.backComplete === false || entry.layComplete === false) {
+        valid = false
+        break
+      }
+      map[name] = { backStake, layStake, backExposure, layExposure }
+    }
+    if (valid && names.slice(0, 2).some(name => map[name].backStake > 0 || map[name].layStake > 0)) {
+      return map
+    }
+  }
+  return recoverTwoWayPreMatchExposure(snap, names, preMatchPeriod)
+}
+
+/**
+ * Counterparty Bookie Exposure by result computed strictly from pre-match values:
+ * 1) Per-odd matched pre-match trades (< startTime) when full price levels exist
+ * 2) Exact pre-match exposures + stakes (preMatchCapture / preMatchExposure / pre-match ledger)
+ * 3) Pre-match Back/Lay stake estimate at latest pre-match (or fallback) odds
+ */
+export function getPreMatchCounterpartyBookieScenarios(snap, outcomes = [], fallbackQuotes = {}, {
+  preMatchPeriod = null, startTime = null, commission = 0,
+} = {}) {
+  const names = (outcomes || []).filter(Boolean)
+  if (!snap || snap.error || snap._seeded || names.length < 2) {
+    return { mode: 'unavailable', rows: [] }
+  }
+
+  const comm = finiteNumber(commission)
+  const validComm = comm != null && comm >= 0 && comm < 1 ? comm : 0
+  const start = timestamp(snap?.startTime ?? startTime)
+  const asOf = timestamp(snap?.serverTime ?? snap?.updatedAt)
+
+  const preTradesByName = {}
+  if (start != null) {
+    for (const name of names) {
+      const rows = snap.teams?.[name]?.trades
+      if (!Array.isArray(rows) || rows.some(row => tradeTimestamp(row) == null)) continue
+      preTradesByName[name] = rows.filter(row => {
+        const t = tradeTimestamp(row)
+        return t != null && t < start && (asOf == null || t <= asOf)
+      })
+    }
+  }
+
+  // 1) Pre-match per-odd price levels when complete pre-start trades exist for main outcomes
+  const preLevelsList = names.map((name) => {
+    const preRows = preTradesByName[name]
+    if (!Array.isArray(preRows) || !preRows.length) return null
+    const stats = getTradeStats(preRows)
+    if (stats.invalid) return null
+    const idx = snap.teamNames?.indexOf(name) ?? -1
+    const key = idx >= 0 ? `team${idx + 1}` : null
+    const declaredVol = key ? (preMatchPeriod?.volume?.[key] || snap.preMatchVolume?.[key]) : null
+    const declaredBack = finiteNumber(declaredVol?.back)
+    const declaredLay = finiteNumber(declaredVol?.lay)
+    if (declaredBack != null && !close(stats.tBack, declaredBack)) return null
+    if (declaredLay != null && !close(stats.tLay, declaredLay)) return null
+    return buildLevelsFromTrades(preRows)
+  })
+
+  const mainHavePreLevels = preLevelsList.slice(0, 2).every(levels => Array.isArray(levels) && levels.length > 0)
+  if (mainHavePreLevels && preLevelsList.every((levels, index) => (
+    Array.isArray(levels) ? levels.length > 0 : isDrawOutcomeName(names[index])
+  ))) {
+    const detailed = calcPnLDetailed(names.map((name, index) => ({
+      name,
+      levels: preLevelsList[index] || [],
+    })), validComm)
+    if (detailed.length >= 2) {
+      return {
+        mode: 'levels',
+        rows: detailed.map(entry => ({
+          winner: entry.winner,
+          takers: entry.takersTotal,
+          bookie: entry.bookieTotal,
+          bookieSide: entry.bookieSide,
+          subtotals: entry.subtotals,
+          levels: entry.rows,
+        })),
+      }
+    }
+  }
+
+  // 2) Exact pre-match ledger from captured/recovered backExposure, layExposure, backStake, layStake
+  const exposureMap = resolvePreMatchExposureMap(snap, names, preMatchPeriod)
+  if (exposureMap) {
+    const rows = names.map((winnerName) => {
+      const w = exposureMap[winnerName]
+      let takers = w.backExposure - w.layExposure
+      for (const name of names) {
+        if (name === winnerName) continue
+        const other = exposureMap[name]
+        takers += other.layStake - other.backStake
+      }
+      let bookie = -takers
+      if (bookie > 0 && validComm > 0) bookie *= (1 - validComm)
+      return {
+        winner: winnerName,
+        takers,
+        bookie,
+        bookieSide: bookie >= 0 ? 'PROFIT' : 'LOSS',
+        subtotals: {},
+        levels: [],
+      }
+    })
+    if (rows.length >= 2) return { mode: 'exposure', rows }
+  }
+
+  // 3) Pre-match Back/Lay stake estimate at latest pre-match (or fallback) odds
+  const selections = names.map((name) => {
+    const idx = snap.teamNames?.indexOf(name) ?? -1
+    const key = idx >= 0 ? `team${idx + 1}` : null
+    const vol = key ? (preMatchPeriod?.volume?.[key] || snap.preMatchCapture?.volume?.[key] || snap.preMatchVolume?.[key]) : null
+    const back = finiteNumber(vol?.back)
+    const lay = finiteNumber(vol?.lay)
+    const prePrice = Array.isArray(preTradesByName[name]) ? latestMatchedPrice(preTradesByName[name]) : null
+    const price = prePrice ?? finiteNumber(key ? snap.preMatchOdds?.[key] : null) ?? finiteNumber(fallbackQuotes?.[name])
+    return { name, back, lay, price }
+  })
+
+  const mainHaveEstimate = selections.slice(0, 2).every(s => (
+    s.back != null && s.lay != null && (s.back > 0 || s.lay > 0) && s.price > 1
+  ))
+  if (mainHaveEstimate && selections.every((s, index) => (
+    (s.back != null && s.lay != null && s.price > 1) || isDrawOutcomeName(names[index])
+  ))) {
+    const normalized = selections.map(s => ({
+      name: s.name,
+      back: s.back ?? 0,
+      lay: s.lay ?? 0,
+      price: s.price > 1 ? s.price : 2,
+    }))
     const rows = calcPnL(normalized).map(r => {
       const bookie = r.bookie > 0 && validComm > 0 ? r.bookie * (1 - validComm) : r.bookie
       return {

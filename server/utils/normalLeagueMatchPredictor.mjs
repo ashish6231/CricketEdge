@@ -277,6 +277,15 @@ function predictWBBLMostLossMatch(input) {
   });
 }
 
+function isTennisMatchInput(input) {
+  if (String(input?.sport || '').trim().toLowerCase() === 'tennis') return true;
+  const comp = String(input?.competitionName || '').trim().toLowerCase();
+  if (!comp) return false;
+  return /\b(atp|wta|itf)\b/.test(comp)
+    || /\b(wimbledon|roland garros|davis cup|laver cup|united cup|billie jean king|australian open|french open|us open|grand slam)\b/.test(comp)
+    || /\bchallenger\b/.test(comp);
+}
+
 function predictProviderTotalMatch(input) {
   if (isILT20MatchLeague(input?.competitionName)) {
     const ilt20Pick = predictILT20PositivePlMatch(input);
@@ -293,7 +302,7 @@ function predictProviderTotalMatch(input) {
     } : null;
   }
   const algorithm = getInputMatchAlgorithm(input);
-  const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol';
+  const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol' || isTennisMatchInput(input);
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);
   if (livePick) return {
     ...livePick, predictorVersion: PREDICTOR_VERSION,

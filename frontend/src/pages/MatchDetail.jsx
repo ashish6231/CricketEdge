@@ -373,10 +373,11 @@ export default function MatchDetail({ sport }) {
     const hasLivePnlValues = Number.isFinite(pnl1) && Number.isFinite(pnl2) && (pnl1 !== 0 || pnl2 !== 0)
     const predictionInput = predictionBase ? {
       ...predictionBase,
+      sport,
       inPlay: effectiveInPlay,
       inPlayPnl: livePnl,
       status: snapshot?.status ?? predictionBase.status,
-      useInPlayPnl: hasLivePnlValues,
+      useInPlayPnl: sport === 'tennis' ? false : hasLivePnlValues,
     } : null
     return { matchStartTime: startTime, preMatchSnapshot: periodSnapshot, preMatchFields: periodFields,
       predictionSnapshot: predictionInput }
