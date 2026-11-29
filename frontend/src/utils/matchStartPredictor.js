@@ -186,7 +186,7 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       v1: prediction.ilt20PlEvidence.team1.toFixed(2),
       v2: prediction.ilt20PlEvidence.team2.toFixed(2),
     }] : prediction.wbblPlEvidence ? [{
-      label: 'Bookie Exposure odd wise', sublabel: 'Greater Bookie Exposure loss selects the WBBL winner', active: true,
+      label: 'Bookie Exposure odd wise', sublabel: 'More negative or smaller Bookie Exposure selects the WBBL winner', active: true,
       v1: prediction.wbblPlEvidence.team1.toFixed(2),
       v2: prediction.wbblPlEvidence.team2.toFixed(2),
     }] : prediction.inPlayPnlEvidence ? [{
@@ -232,6 +232,7 @@ const REASON_PRIORITY = {
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
   if (!current?.winnerName) return locked
+  if (current.timing === 'live_bookie_pl') return { ...current, lockedAt: current.lockedAt || 'live' }
   if (!locked?.winnerName) return { ...current, lockedAt: current.lockedAt || 'match_open' }
   // Discard a lock from a previous algorithm, keeping ordinary polling stable.
   if (current.predictorVersion && (current.predictorVersion !== locked.predictorVersion || current.algorithmId !== locked.algorithmId

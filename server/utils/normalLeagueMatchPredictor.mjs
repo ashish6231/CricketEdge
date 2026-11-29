@@ -10,7 +10,7 @@ import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, cr
 export const PREDICTOR_VERSION = 'match-v15-smat-prematch-total-vol';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league),profile]));
+const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league), profile]));
 
 // Separate league entries and parameter objects permit independent changes.
 // Rule direction comes from each league's profile and may vary by competition.
@@ -61,8 +61,10 @@ export const LEAGUE_MATCH_ALGORITHMS = Object.freeze([
 ].map(entry => {
   const profile = profiles.get(normalize(entry.league));
   if (!profile) throw new Error(`Missing independent league profile: ${entry.league}`);
-  return Object.freeze({ ...entry, algorithmId: profile.algorithmId,
-    parameters: profile.parameters, profile, predict: profile.predict });
+  return Object.freeze({
+    ...entry, algorithmId: profile.algorithmId,
+    parameters: profile.parameters, profile, predict: profile.predict
+  });
 }));
 const registry = new Map(LEAGUE_MATCH_ALGORITHMS.map(entry => [normalize(entry.league), entry]));
 const emiratesD20Profile = createProviderTotalMatchProfile(
@@ -98,9 +100,11 @@ function womensAlgorithm(name, base = null) {
   const league = base && !isWomensCompetition(base.league) ? `Womens ${base.league}` : String(name || 'Womens Matches').trim();
   const key = normalize(league);
   if (!womensAlgorithms.has(key)) {
-    const profile = createWomensProviderTotalProfile(league,`match-${league.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-independent-v1`);
-    womensAlgorithms.set(key,Object.freeze({league,algorithmId:profile.algorithmId,
-      parameters:profile.parameters,profile,predict:profile.predict}));
+    const profile = createWomensProviderTotalProfile(league, `match-${league.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-independent-v1`);
+    womensAlgorithms.set(key, Object.freeze({
+      league, algorithmId: profile.algorithmId,
+      parameters: profile.parameters, profile, predict: profile.predict
+    }));
   }
   return womensAlgorithms.get(key);
 }
@@ -116,20 +120,22 @@ export function getLeagueMatchAlgorithm(name) {
   if (!algorithm && isEmiratesD10League(name)) algorithm = registry.get(normalize(EMIRATES_D10_ALGORITHM.league));
   const key = normalize(name);
   algorithm ||= registry.get(key) || registry.get(normalize(aliases[key])) || null;
-  return isWomensCompetition(name) ? womensAlgorithm(name,algorithm) : algorithm;
+  return isWomensCompetition(name) ? womensAlgorithm(name, algorithm) : algorithm;
 }
 
 const unregisteredMensAlgorithms = new Map();
 function getInputMatchAlgorithm(input) {
   const algorithm = getLeagueMatchAlgorithm(input?.competitionName);
-  if (isWomensMatch(input)) return womensAlgorithm(input?.competitionName,algorithm);
+  if (isWomensMatch(input)) return womensAlgorithm(input?.competitionName, algorithm);
   if (algorithm) return algorithm;
   const league = String(input?.competitionName || 'Mens Matches').trim();
   const key = normalize(league);
   if (!unregisteredMensAlgorithms.has(key)) {
-    const profile = createMensProviderTotalProfile(league,'match-unregistered-league-fallback');
-    unregisteredMensAlgorithms.set(key,Object.freeze({league,algorithmId:profile.algorithmId,
-      profile,predict:profile.predict,leagueRegistered:false}));
+    const profile = createMensProviderTotalProfile(league, 'match-unregistered-league-fallback');
+    unregisteredMensAlgorithms.set(key, Object.freeze({
+      league, algorithmId: profile.algorithmId,
+      profile, predict: profile.predict, leagueRegistered: false
+    }));
   }
   return unregisteredMensAlgorithms.get(key);
 }
@@ -146,13 +152,14 @@ export function normalizeFrozenMatchInput(snap) {
     return { back, lay, total: back + lay };
   });
   if (volumes[0].total + volumes[1].total === 0) return null;
-  const pnl = ['team1', 'team2'].map((key, i) => finite(snap.preMatchPnl?.[key]) ?? volumes[i].lay - volumes[i].back + volumes[1-i].back - volumes[1-i].lay);
+  const pnl = ['team1', 'team2'].map((key, i) => finite(snap.preMatchPnl?.[key]) ?? volumes[i].lay - volumes[i].back + volumes[1 - i].back - volumes[1 - i].lay);
   const bets = ['team1', 'team2'].map(key => nonnegative(snap.preMatchTotalBets?.[key]));
   if (volumes[0].back === volumes[1].back && volumes[0].lay === volumes[1].lay && pnl[0] === pnl[1] && bets[0] === bets[1]) return null;
-  return { teamNames, competitionName: snap.competitionName || '',
-    preMatchVolume: {team1: volumes[0], team2: volumes[1]},
-    preMatchPnl: {team1: pnl[0], team2: pnl[1]},
-    preMatchTotalBets: {team1: bets[0], team2: bets[1]},
+  return {
+    teamNames, competitionName: snap.competitionName || '',
+    preMatchVolume: { team1: volumes[0], team2: volumes[1] },
+    preMatchPnl: { team1: pnl[0], team2: pnl[1] },
+    preMatchTotalBets: { team1: bets[0], team2: bets[1] },
   };
 }
 
@@ -192,7 +199,18 @@ function predictCounterpartyPlMatch(input, config) {
   let p1 = null;
   let p2 = null;
   let mode = 'counterparty';
-  const scenarios = getCounterpartyBookieScenarios(input, outcomes);
+  const runnerQuotes = {};
+  if (Array.isArray(input.runners)) {
+    for (const name of outcomes) {
+      const target = name.toLowerCase().trim();
+      const idx = rawNames.indexOf(name);
+      const runner = input.runners.find(r => String(r?.runnerName || r?.name || r?.team || '').toLowerCase().trim() === target)
+        || (idx >= 0 && input.runners.length === rawNames.length ? input.runners[idx] : null);
+      const quote = finite(Number(runner?.back ?? runner?.backPrice ?? runner?.ex?.availableToBack?.[0]?.price ?? runner?.price));
+      if (quote != null && quote > 1) runnerQuotes[name] = quote;
+    }
+  }
+  const scenarios = getCounterpartyBookieScenarios(input, outcomes, runnerQuotes);
   if (scenarios.rows.length >= 2) {
     const r1 = scenarios.rows.find(r => r.winner === t1);
     const r2 = scenarios.rows.find(r => r.winner === t2);
@@ -213,7 +231,7 @@ function predictCounterpartyPlMatch(input, config) {
   if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2) return null;
 
   const isLossMode = config.direction === 'loss';
-  if (isLossMode ? !(p1 < 0 || p2 < 0) : !(p1 > 0 || p2 > 0)) return null;
+  if (!isLossMode && !(p1 > 0 || p2 > 0)) return null;
 
   const t1Selected = isLossMode ? p1 < p2 : p1 > p2;
   const winner = t1Selected ? t1 : t2;
@@ -273,24 +291,32 @@ function predictWBBLMostLossMatch(input) {
 function predictProviderTotalMatch(input) {
   if (isILT20MatchLeague(input?.competitionName)) {
     const ilt20Pick = predictILT20PositivePlMatch(input);
-    return ilt20Pick ? { ...ilt20Pick, predictorVersion: PREDICTOR_VERSION,
-      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
+    return ilt20Pick ? {
+      ...ilt20Pick, predictorVersion: PREDICTOR_VERSION,
+      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+    } : null;
   }
   if (isWBBLMatchLeague(input?.competitionName)) {
     const wbblPick = predictWBBLMostLossMatch(input);
-    return wbblPick ? { ...wbblPick, predictorVersion: PREDICTOR_VERSION,
-      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
+    return wbblPick ? {
+      ...wbblPick, predictorVersion: PREDICTOR_VERSION,
+      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+    } : null;
   }
   const algorithm = getInputMatchAlgorithm(input);
   const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol';
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);
-  if (livePick) return { ...livePick, predictorVersion: PREDICTOR_VERSION,
+  if (livePick) return {
+    ...livePick, predictorVersion: PREDICTOR_VERSION,
     leagueRegistered: getLeagueMatchAlgorithm(input?.competitionName)?.leagueRegistered !== false,
-    modelScope: 'rules', mode: DEFAULT_MATCH_MODE };
+    modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+  };
   const prediction = algorithm?.predict(input);
-  return prediction ? { ...prediction, predictorVersion: PREDICTOR_VERSION,
+  return prediction ? {
+    ...prediction, predictorVersion: PREDICTOR_VERSION,
     leagueRegistered: algorithm.leagueRegistered !== false,
-    modelScope: 'rules', mode: DEFAULT_MATCH_MODE } : null;
+    modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+  } : null;
 }
 
 function predictInPlayPnl(input) {
