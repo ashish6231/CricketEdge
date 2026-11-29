@@ -199,18 +199,7 @@ function predictCounterpartyPlMatch(input, config) {
   let p1 = null;
   let p2 = null;
   let mode = 'counterparty';
-  const runnerQuotes = {};
-  if (Array.isArray(input.runners)) {
-    for (const name of outcomes) {
-      const target = name.toLowerCase().trim();
-      const idx = rawNames.indexOf(name);
-      const runner = input.runners.find(r => String(r?.runnerName || r?.name || r?.team || '').toLowerCase().trim() === target)
-        || (idx >= 0 && input.runners.length === rawNames.length ? input.runners[idx] : null);
-      const quote = finite(Number(runner?.back ?? runner?.backPrice ?? runner?.ex?.availableToBack?.[0]?.price ?? runner?.price));
-      if (quote != null && quote > 1) runnerQuotes[name] = quote;
-    }
-  }
-  const scenarios = getCounterpartyBookieScenarios(input, outcomes, runnerQuotes);
+  const scenarios = getCounterpartyBookieScenarios(input, outcomes);
   if (scenarios.rows.length >= 2) {
     const r1 = scenarios.rows.find(r => r.winner === t1);
     const r2 = scenarios.rows.find(r => r.winner === t2);
