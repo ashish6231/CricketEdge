@@ -290,17 +290,17 @@ function predictWBBLMostLossMatch(input) {
   });
 }
 
-function predictOtherPreMatchExposureLoss(input) {
-  if (!input?.preMatchPeriod || isTennisMatchInput(input)) return null;
+function predictMatchDetailPreMatchExposure(input) {
+  if (input?.preferPreMatchBookieExposure !== true || isTennisMatchInput(input)) return null;
   return predictCounterpartyPlMatch(input, {
     direction: 'loss',
     tier: 'PREMATCH_BOOKIE_EXPOSURE_LOWER',
     ruleFamily: 'prematch-bookie-exposure-lower',
     evidenceKey: 'preMatchBookieExposureEvidence',
     confidence: 'Pre-match Bookie Exposure; uncalibrated',
-    algorithmId: 'match-prematch-bookie-exposure-lower-v1',
+    algorithmId: 'match-detail-prematch-bookie-exposure-v1',
     defaultLeague: 'Cricket matches',
-    profileVersion: 'prematch-bookie-exposure-lower-v1',
+    profileVersion: 'match-detail-prematch-bookie-exposure-v1',
     algorithmStrategy: 'lower-prematch-bookie-exposure',
     formatReason: (winner, p1, p2) => `${winner} selected by lower Pre-match Bookie Exposure (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
@@ -330,9 +330,9 @@ function predictProviderTotalMatch(input) {
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
     } : null;
   }
-  const preMatchExposurePick = predictOtherPreMatchExposureLoss(input);
-  if (preMatchExposurePick) return {
-    ...preMatchExposurePick, predictorVersion: PREDICTOR_VERSION,
+  const matchDetailPick = predictMatchDetailPreMatchExposure(input);
+  if (matchDetailPick) return {
+    ...matchDetailPick, predictorVersion: PREDICTOR_VERSION,
     leagueRegistered: getLeagueMatchAlgorithm(input?.competitionName)?.leagueRegistered !== false,
     modelScope: 'rules', mode: DEFAULT_MATCH_MODE
   };
