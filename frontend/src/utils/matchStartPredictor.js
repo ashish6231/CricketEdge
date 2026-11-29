@@ -4,8 +4,8 @@ import { predictLeagueMatch } from '../../../server/utils/matchLeagueModel.js'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
 
-/** Prefer pre-match Bookie Exposure when available; other match-start signals
- * remain league-specific fallbacks and entry-risk metadata.
+/** Match-detail picks prefer frozen pre-match Bookie Exposure when available;
+ * league-specific rules remain the fallback.
  */
 
 function medianPrices(trades) {

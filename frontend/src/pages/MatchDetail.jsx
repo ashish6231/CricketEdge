@@ -376,6 +376,7 @@ export default function MatchDetail({ sport }) {
       sport,
       liveOdds,
       preMatchPeriod: periodFields,
+      preferPreMatchBookieExposure: true,
       inPlay: effectiveInPlay,
       inPlayPnl: livePnl,
       status: snapshot?.status ?? predictionBase.status,
