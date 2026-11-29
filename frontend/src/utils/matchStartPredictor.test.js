@@ -218,3 +218,34 @@ test('higher positive in-play P/L overrides pre-match totals while live, when fl
   assert.equal(predictMatchStart({ ...base, inPlay: false, useInPlayPnl: true }).winnerName, 'Roma Gladiators')
   assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'cancelled' }).winnerName, 'Brescia Lions')
 })
+
+test('pre-match ledger exposure overrides an opposing in-play pick and stale lock', () => {
+  const startTime = Date.parse('2026-11-29T08:00:00Z')
+  const snapshot = {
+    sport: 'cricket',
+    competitionName: 'One Day Internationals',
+    teamNames: ['Australia', 'England'],
+    startTime,
+    status: 'live',
+    inPlay: true,
+    inPlayPnl: { team1: -1000, team2: 1000 },
+    preMatchExposure: {
+      team1: { backStake: 77.6, layStake: 0, backExposure: 77.6, layExposure: 0 },
+      team2: { backStake: 100, layStake: 100, backExposure: 15.78, layExposure: 0 },
+    },
+    preMatchPeriod: {
+      volume: { team1: { back: 77.6, lay: 0 }, team2: { back: 100, lay: 100 } },
+    },
+    teams: {
+      Australia: { trades: [{ type: 'lay', price: 2, size: 10000, updatedAt: startTime + 1000 }] },
+      England: { trades: [{ type: 'back', price: 2, size: 10000, updatedAt: startTime + 1000 }] },
+    },
+  }
+
+  const prediction = predictMatchStart(snapshot)
+  assert.equal(prediction.winnerName, 'Australia')
+  assert.equal(prediction.preMatchBookieExposureEvidence.team1, -77.6)
+  assert.ok(Math.abs(prediction.preMatchBookieExposureEvidence.team2 - 61.82) < 1e-8)
+  assert.equal(prediction.signals[0].label, 'Pre-match Bookie Exposure odd wise')
+  assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'England' }, { inPlay: true }).winnerName, 'Australia')
+})

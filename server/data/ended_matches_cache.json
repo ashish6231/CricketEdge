@@ -11768,6 +11768,48 @@
     "runners": [],
     "totalMatched": 21867
   },
+  "36368390": {
+    "matchLoad": {
+      "team1": {
+        "name": "Brisbane Heat W",
+        "money": 11876521,
+        "percent": 100,
+        "odds": 1.02,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Perth Scorchers W",
+        "money": 2971525,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "totalMatched": 14848047
+    },
+    "runners": [],
+    "totalMatched": 14848047
+  },
+  "36368393": {
+    "matchLoad": {
+      "team1": {
+        "name": "Adelaide Strikers W",
+        "money": 23716311,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Hobart Hurricanes W",
+        "money": 19716899,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 43433210
+    },
+    "runners": [],
+    "totalMatched": 43433210
+  },
   "36369021": {
     "matchLoad": {
       "team1": {
