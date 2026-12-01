@@ -1,11 +1,25 @@
 import { createRequestClient } from './lib/requestClient.js'
 
 const API_BASE = (import.meta.env?.VITE_API_URL || '') + '/api'
-const AUTH_TIMEOUT_MS = 8000
+const AUTH_TIMEOUT_MS = 12000
 const LOGIN_TIMEOUT_MS = 20000
 
+function readAuthToken() {
+  try {
+    const token = localStorage.getItem('auth_token')
+    if (token) return token
+    const pending = sessionStorage.getItem('pending_token')
+    if (pending) {
+      localStorage.setItem('auth_token', pending)
+      sessionStorage.removeItem('pending_token')
+      return pending
+    }
+  } catch { /* ignore storage errors */ }
+  return null
+}
+
 const getAuthHeader = () => {
-  const token = localStorage.getItem('auth_token')
+  const token = readAuthToken()
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
@@ -156,30 +170,49 @@ export async function resetPassword(resetToken, newPassword) {
   })
 }
 
+let pendingAuthStatus = null
+
 export async function getAuthStatus() {
-  const token = localStorage.getItem('auth_token')
+  const token = readAuthToken()
   if (!token) return { isLoggedIn: false }
-  try {
-    const res = await fetchAPI('/auth/me', { timeoutMs: AUTH_TIMEOUT_MS })
-    if (!res) return { isLoggedIn: true, softFail: true }
-    return { isLoggedIn: true, email: res.user?.email, user: res.user }
-  } catch (err) {
-    // Only clear session on true session replacement or permanently invalid token
-    // NEVER clear on network glitches, timeouts, or 403 subscription gates
-    const isSessionReplaced = err.code === 'SESSION_REPLACED'
-    const isTokenPermanentlyInvalid = err.code === 'INVALID_TOKEN' || err.code === 'ACCOUNT_BANNED'
-    
-    if (isSessionReplaced || isTokenPermanentlyInvalid) {
-      localStorage.removeItem('auth_token')
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('session-replaced', { detail: { reason: err.code, message: err.detail } }))
-        window.dispatchEvent(new CustomEvent('open-login-modal'))
+  if (pendingAuthStatus) return pendingAuthStatus
+
+  pendingAuthStatus = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchAPI('/auth/me', { timeoutMs: AUTH_TIMEOUT_MS })
+        if (!res) return { isLoggedIn: true, softFail: true }
+        return { isLoggedIn: true, email: res.user?.email, user: res.user }
+      } catch (err) {
+        // Only clear session on true session replacement or permanently invalid token.
+        // NEVER clear on network glitches, timeouts, 503 AUTH_UNAVAILABLE, or 403 subscription gates.
+        const isSessionReplaced = err.code === 'SESSION_REPLACED'
+        const isTokenPermanentlyInvalid = err.code === 'INVALID_TOKEN' || err.code === 'ACCOUNT_BANNED'
+
+        if (isSessionReplaced || isTokenPermanentlyInvalid) {
+          localStorage.removeItem('auth_token')
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('session-replaced', { detail: { reason: err.code, message: err.detail } }))
+            window.dispatchEvent(new CustomEvent('open-login-modal'))
+          }
+          return { isLoggedIn: false, reason: err.code }
+        }
+
+        const isTransient = !err.status || err.status >= 500
+        if (isTransient && attempt === 0) {
+          await new Promise(resolve => setTimeout(resolve, 700))
+          continue
+        }
+        // Any other error (DB timeout, 503, network drop) is a soft fail — preserve login session!
+        return { isLoggedIn: true, softFail: true }
       }
-      return { isLoggedIn: false, reason: err.code }
     }
-    // Any other error (DB timeout, 503, network drop) is a soft fail — preserve login session!
     return { isLoggedIn: true, softFail: true }
-  }
+  })().finally(() => {
+    pendingAuthStatus = null
+  })
+
+  return pendingAuthStatus
 }
 
 export async function logout() {

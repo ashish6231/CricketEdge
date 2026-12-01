@@ -12377,6 +12377,27 @@
     "runners": [],
     "totalMatched": 10876226
   },
+  "36379014": {
+    "matchLoad": {
+      "team1": {
+        "name": "Sharjah Warriors",
+        "money": 999121,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Gulf Giants",
+        "money": 72297143,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 73296264
+    },
+    "runners": [],
+    "totalMatched": 73296264
+  },
   "36380087": {
     "matchLoad": {
       "team1": {

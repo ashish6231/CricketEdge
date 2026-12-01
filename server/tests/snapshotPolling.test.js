@@ -1,8 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {snapshotPollingPolicy,shouldCapturePreMatch}=require('../utils/snapshotPolling');
-test('watched detail retains every-cycle updates and toss requests',()=>{
- for(const status of ['live','upcoming','ended'])assert.deepEqual(snapshotPollingPolicy({status},{subscribed:true}),{refreshMs:0,fetchToss:true});
+test('watched live and upcoming detail retains every-cycle updates; ended matches stop once cached',()=>{
+ for(const status of ['live','upcoming'])assert.deepEqual(snapshotPollingPolicy({status},{subscribed:true}),{refreshMs:0,fetchToss:true});
+ assert.deepEqual(snapshotPollingPolicy({status:'ended'},{subscribed:true,hasSnapshot:true}),{refreshMs:24*60*60*1000,fetchToss:false});
+ assert.deepEqual(snapshotPollingPolicy({status:'completed'},{subscribed:true,hasSnapshot:false}),{refreshMs:0,fetchToss:false});
 });
 test('pre-match history is captured without viewers and refreshes near kickoff',()=>{
  const now=Date.now(),match={status:'upcoming',startTime:now+5*60000};

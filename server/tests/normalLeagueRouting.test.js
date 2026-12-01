@@ -80,4 +80,14 @@ test('International Twenty20 Matches uses Profit (higher In-play P/L) while Wome
   });
   assert.equal(wt20i.winner, 'Australia Women');
   assert.equal(wt20i.ruleDirection, 'loss');
+
+  const unofficial = predictMatchWinner({
+    competitionName: 'Unofficial International Matches',
+    teamNames: ['India U19', 'Australia U19'],
+    inPlay: true,
+    inPlayPnl: { team1: 1500, team2: -1200 },
+  });
+  assert.equal(unofficial.winner, 'India U19');
+  assert.equal(unofficial.ruleDirection, 'profit');
+  assert.equal(unofficial.tier, 'IN_PLAY_HIGHER_PNL');
 });

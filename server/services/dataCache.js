@@ -69,6 +69,7 @@ async function getSessionTrades(matchId) {
 }
 
 async function getTennisSnapshot(matchId) {
+  if (!normalizer.getMatchBundle(matchId)?.cricket) await normalizer.syncCachedBundle(matchId);
   const bundle = normalizer.getMatchBundle(matchId);
   return bundle?.cricket || null;
 }

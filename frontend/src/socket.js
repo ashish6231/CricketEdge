@@ -60,7 +60,9 @@ export function getSocket() {
   const rawUrl = import.meta.env?.VITE_API_URL || '';
   const serverUrl = rawUrl ? rawUrl.replace(/\/api\/?$/, '').replace(/\/$/, '') : window.location.origin;
 
-  const token = localStorage.getItem('auth_token') || null;
+  const token = localStorage.getItem('auth_token')
+    || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('pending_token') : null)
+    || null;
 
   socket = io(serverUrl, {
     // Avoid the polling handshake on normal networks; retain fallback for restricted ones.
@@ -93,6 +95,14 @@ export function getSocket() {
   });
 
   socket.on('disconnect', () => requestedFeeds.clear());
+
+  socket.on('connect_error', () => {
+    if (!socket) return;
+    socket.auth = {
+      token: localStorage.getItem('auth_token') || null,
+      feedDeltas: true,
+    };
+  });
 
   for (const feed of ['cricket', 'toss', 'tennis', 'session']) {
     socket.on(`${feed}:matches`, payload => feedCache.set(feed, payload));

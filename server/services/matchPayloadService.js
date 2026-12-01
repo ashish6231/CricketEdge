@@ -658,10 +658,17 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
         return { error: 'subscription_required', message: 'Tennis subscription required', code: 'SUBSCRIPTION_REQUIRED', requiredFeature: 'tennis', matchId: mid };
       }
     }
-    const snap = await dataCache.getTennisSnapshot(mid);
+    let snap = await dataCache.getTennisSnapshot(mid);
     if (!snap && process.env.INGESTION_ENABLED !== 'false') {
       try {
-        require('./scraper-tennisliveload').triggerImmediateTennisFetch?.(mid);
+        const fetchWork = require('./scraper-tennisliveload').triggerImmediateTennisFetch?.(mid, {
+          coldEnded: isEndedMatch(tInfo),
+        });
+        if (!isBroadcaster && fetchWork && typeof fetchWork.then === 'function') {
+          await Promise.race([fetchWork, new Promise(resolve => setTimeout(resolve, 3500))]);
+          const refetched = await dataCache.getTennisSnapshot(mid);
+          if (refetched && !refetched.error) snap = refetched;
+        }
       } catch { }
     }
     const attached = snap
@@ -703,9 +710,10 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   }
 
   // Read all snapshots synchronously from memory (0ms)
-  const [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
-    dataCache.getCricketSnapshot(mid), dataCache.getTossSnapshot(mid).catch(() => null),
-    dataCache.getSessionTrades(mid).catch(() => null),
+  let [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
+    sport === 'tennis' ? dataCache.getTennisSnapshot(mid) : dataCache.getCricketSnapshot(mid),
+    sport === 'tennis' ? Promise.resolve(null) : dataCache.getTossSnapshot(mid).catch(() => null),
+    sport === 'tennis' ? Promise.resolve(null) : dataCache.getSessionTrades(mid).catch(() => null),
   ]);
   const tossRaw = (!tossLiveRaw || tossLiveRaw.error) ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
   const cachedCrex = dataCache.getCrexDetail(mid);
@@ -714,18 +722,41 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     ? null
     : attachMatchMeta(cricketRaw, matchInfo);
 
-  if (!cricket || !sessionRaw || sessionRaw.error) {
-    const needsCricket = !cricket && matchInfo && matchInfo.status !== 'ended';
+  if (!cricket || (!sessionRaw || sessionRaw.error)) {
+    const isEndedInfo = isEndedMatch(matchInfo);
+    const needsPrimary = !cricket && Boolean(matchInfo || isEndedInfo);
     const sessionMatches = typeof dataCache.getSessionMatches === 'function' ? dataCache.getSessionMatches() : null;
     const hasSessionListing = Boolean(findMatchInfo(sessionMatches, mid));
-    const needsSession = (!sessionRaw || sessionRaw.error) && hasSessionListing;
+    const needsSession = sport !== 'tennis' && (!sessionRaw || sessionRaw.error) && hasSessionListing;
     if (process.env.INGESTION_ENABLED !== 'false') {
       try {
         const tllWorker = require('./scraper-tennisliveload');
-        if (needsCricket && typeof tllWorker.triggerImmediateMatchFetch === 'function') {
-          tllWorker.triggerImmediateMatchFetch(mid, { notifySubscribers: true });
+        let fetchWork = null;
+        if (needsPrimary && sport === 'tennis' && typeof tllWorker.triggerImmediateTennisFetch === 'function') {
+          fetchWork = tllWorker.triggerImmediateTennisFetch(mid, { coldEnded: isEndedInfo });
+        } else if (needsPrimary && sport !== 'session' && typeof tllWorker.triggerImmediateMatchFetch === 'function') {
+          fetchWork = tllWorker.triggerImmediateMatchFetch(mid, {
+            notifySubscribers: true,
+            skipOdds: isEndedInfo,
+            coldEnded: isEndedInfo,
+          });
         } else if (needsSession && typeof tllWorker.triggerImmediateSessionFetch === 'function') {
-          tllWorker.triggerImmediateSessionFetch(mid, { notifySubscribers: true });
+          fetchWork = tllWorker.triggerImmediateSessionFetch(mid, {
+            notifySubscribers: true,
+            coldEnded: isEndedInfo,
+          });
+        }
+        // On direct/HTTP cold open (never block background socket broadcaster), wait up to 3.5s
+        // for the missing snapshot so first load renders immediately without needing a refresh.
+        if (!isBroadcaster && needsPrimary && fetchWork && typeof fetchWork.then === 'function') {
+          await Promise.race([fetchWork, new Promise(resolve => setTimeout(resolve, 3500))]);
+          const refetched = sport === 'tennis'
+            ? await dataCache.getTennisSnapshot(mid)
+            : await dataCache.getCricketSnapshot(mid);
+          if (refetched && !refetched.error) {
+            cricketRaw = refetched;
+            cricket = attachMatchMeta(cricketRaw, matchInfo);
+          }
         }
       } catch { }
     }

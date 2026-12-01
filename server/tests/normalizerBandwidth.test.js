@@ -5,9 +5,10 @@ function stub(path, exports) {
   const id = require.resolve(path);
   require.cache[id] = { id, filename: id, loaded: true, exports };
 }
-const rows = new Map(), publications = [];
+const rows = new Map(), ttls = new Map(), publications = [];
 stub('../shared/redis', { getRedisClient: () => ({
-  async set(key, value) { rows.set(key, JSON.parse(value)); },
+  async set(key, value, mode, ttl) { rows.set(key, JSON.parse(value)); if (mode === 'EX') ttls.set(key, ttl); },
+  async expire(key, ttl) { ttls.set(key, ttl); },
   async publish(channel, value) { publications.push({ channel, value }); },
 }) });
 stub('../db/prisma', {});
@@ -38,4 +39,15 @@ test('toss snapshot changes invalidate the list feed without requiring a match d
   await ingest('toss:snapshot',structuredClone(snapshot),'list-only');assert.equal(count(),before+1);
   snapshot.teams.A.trades.push({type:'back',price:1.98,size:10});
   await ingest('toss:snapshot',snapshot,'list-only');assert.equal(count(),before+2);
+});
+
+test('unchanged cricket and tennis snapshots skip duplicate Redis writes and bundle broadcasts', async () => {
+  const beforePubs = publications.length;
+  const snap = { teamNames: ['X', 'Y'], status: 'completed', teams: { X: { trades: [] }, Y: { trades: [] } } };
+  await ingest('cricket:snapshot', snap, 'ended-dedup');
+  const afterFirst = publications.length;
+  assert.ok(afterFirst > beforePubs);
+  await ingest('cricket:snapshot', structuredClone(snap), 'ended-dedup');
+  assert.equal(publications.length, afterFirst);
+  assert.equal(ttls.get('match:ended-dedup:bundle'), 6 * 60 * 60);
 });

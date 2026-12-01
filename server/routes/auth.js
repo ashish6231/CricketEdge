@@ -4,7 +4,8 @@ const { getFrontendUrl } = require('../lib/publicUrl');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const router = express.Router();
-const { generateToken, clearAuthCache, invalidateAuthCache, optionalAuth } = require('../middleware/auth');
+const { generateToken, clearAuthCache, invalidateAuthCache, invalidateUserAuthCache, optionalAuth } = require('../middleware/auth');
+const invalidateUserCache = typeof invalidateUserAuthCache === 'function' ? invalidateUserAuthCache : clearAuthCache;
 const prisma = require('../db/prisma');
 const socketService = require('../services/socketService');
 const {
@@ -200,8 +201,8 @@ router.post('/register', async (req, res) => {
     const freshUser = result.user || await prisma.user.findUnique({ where: { id: user.id } });
 
     const token = generateToken(freshUser);
-    clearAuthCache();
-    clearMeCache();
+    invalidateUserCache(user.id);
+    clearMeCacheForUser(user.id);
     await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
     socketService.notifySessionReplaced(user.id, token);
     res.json({
@@ -240,8 +241,8 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Your account is suspended. Contact support.' });
 
     const token = generateToken(user);
-    clearAuthCache();
-    clearMeCache();
+    invalidateUserCache(user.id);
+    clearMeCacheForUser(user.id);
 
     // Persist activeToken before returning so the session cannot immediately fail activeToken equality
     await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
@@ -350,8 +351,8 @@ router.post('/reset-password', async (req, res) => {
         resetToken: null, resetTokenExpires: null
       }
     });
-    clearAuthCache();
-    clearMeCache();
+    invalidateUserCache(user.id);
+    clearMeCacheForUser(user.id);
     socketService.notifySessionReplaced(user.id, null);
     res.json({ success: true, message: 'Password reset successful. Please login.' });
   } catch (err) {
@@ -388,11 +389,76 @@ router.post('/resend-otp', async (req, res) => {
 
 // ─── GET ME ───
 const _userMeCache = new Map();
+const _pendingMeRequests = new Map();
 const ME_CACHE_TTL = 20000;
+const ME_STALE_TTL = 15 * 60 * 1000;
 
 function clearMeCache(token = null) {
   if (token) _userMeCache.delete(token);
   else _userMeCache.clear();
+}
+
+function clearMeCacheForUser(userId) {
+  if (userId == null) return;
+  for (const [k, v] of _userMeCache) {
+    if (v?.user?.id === userId) _userMeCache.delete(k);
+  }
+}
+
+async function resolveMeState(token, userId) {
+  const cached = _userMeCache.get(token);
+  if (cached && Date.now() - cached.ts < ME_CACHE_TTL) {
+    return { status: 200, body: { success: true, user: cached.user } };
+  }
+
+  let user;
+  try {
+    try {
+      user = await refreshUserSubscriptionState(prisma, userId);
+    } catch {
+      await new Promise(resolve => setTimeout(resolve, 150));
+      user = await refreshUserSubscriptionState(prisma, userId);
+    }
+  } catch (dbErr) {
+    console.error('⚠️ DB error in /auth/me:', dbErr.message);
+    if (cached && Date.now() - cached.ts < ME_STALE_TTL) {
+      return { status: 200, body: { success: true, user: cached.user } };
+    }
+    return { status: 503, body: { success: false, message: 'Service temporarily unavailable', code: 'AUTH_UNAVAILABLE' } };
+  }
+
+  if (!user) return { status: 404, body: { success: false, message: 'User not found' } };
+  if (user.status === 'banned') {
+    _userMeCache.delete(token);
+    return { status: 403, body: { success: false, message: 'Account banned', code: 'ACCOUNT_BANNED' } };
+  }
+  if (user.status === 'suspended') {
+    _userMeCache.delete(token);
+    return { status: 403, body: { success: false, message: 'Account suspended', code: 'ACCOUNT_SUSPENDED' } };
+  }
+
+  // Single-session & revocation enforcement
+  if (!user.activeToken || user.activeToken !== token) {
+    _userMeCache.delete(token);
+    return {
+      status: 401,
+      body: {
+        success: false,
+        message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.',
+        code: 'SESSION_REPLACED',
+      },
+    };
+  }
+
+  const sanitized = sanitizeUser(user);
+  _userMeCache.set(token, { user: sanitized, ts: Date.now() });
+  if (_userMeCache.size > 500) {
+    const now = Date.now();
+    for (const [k, v] of _userMeCache) {
+      if (now - v.ts >= ME_STALE_TTL) _userMeCache.delete(k);
+    }
+  }
+  return { status: 200, body: { success: true, user: sanitized } };
 }
 
 router.get('/me', async (req, res) => {
@@ -411,46 +477,13 @@ router.get('/me', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid or expired token', code: 'INVALID_TOKEN' });
     }
 
-    // Serve from cache if fresh — avoids DB hit on every page navigation
-    const cached = _userMeCache.get(token);
-    if (cached && Date.now() - cached.ts < ME_CACHE_TTL) {
-      return res.json({ success: true, user: cached.user });
+    let pending = _pendingMeRequests.get(token);
+    if (!pending) {
+      pending = resolveMeState(token, decoded.userId).finally(() => _pendingMeRequests.delete(token));
+      _pendingMeRequests.set(token, pending);
     }
-
-    let user;
-    try {
-      user = await refreshUserSubscriptionState(prisma, decoded.userId);
-    } catch (dbErr) {
-      console.error('⚠️ DB error in /auth/me:', dbErr.message);
-      if (cached) return res.json({ success: true, user: cached.user });
-      return res.status(503).json({ success: false, message: 'Service temporarily unavailable', code: 'AUTH_UNAVAILABLE' });
-    }
-
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    if (user.status === 'banned')
-      return res.status(403).json({ success: false, message: 'Account banned', code: 'ACCOUNT_BANNED' });
-    if (user.status === 'suspended')
-      return res.status(403).json({ success: false, message: 'Account suspended', code: 'ACCOUNT_SUSPENDED' });
-
-    // Single-session & revocation enforcement
-    if (!user.activeToken || user.activeToken !== token) {
-      _userMeCache.delete(token);
-      return res.status(401).json({
-        success: false,
-        message: 'Aapka account kisi doosre device par login ho gaya hai. Please dubara login karein.',
-        code: 'SESSION_REPLACED'
-      });
-    }
-
-    const sanitized = sanitizeUser(user);
-    _userMeCache.set(token, { user: sanitized, ts: Date.now() });
-    if (_userMeCache.size > 500) {
-      const now = Date.now();
-      for (const [k, v] of _userMeCache) {
-        if (now - v.ts >= ME_CACHE_TTL) _userMeCache.delete(k);
-      }
-    }
-    res.json({ success: true, user: sanitized });
+    const result = await pending;
+    return res.status(result.status).json(result.body);
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server auth error' });
   }
@@ -541,8 +574,8 @@ router.post('/google/verify', async (req, res) => {
 
     const { user: freshUser } = await syncUserTrialState(prisma, user.id);
     const token = generateToken(freshUser || user);
-    clearAuthCache();
-    clearMeCache();
+    invalidateUserCache(user.id);
+    clearMeCacheForUser(user.id);
     await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
     socketService.notifySessionReplaced(user.id, token);
     res.json({ success: true, token, user: sanitizeUser(freshUser || user) });
@@ -582,8 +615,8 @@ router.get('/google/callback',
   async (req, res) => {
     const frontend = getFrontendUrl();
     const token = generateToken(req.user);
-    clearAuthCache();
-    clearMeCache();
+    invalidateUserCache(req.user.id);
+    clearMeCacheForUser(req.user.id);
     try {
       await prisma.user.update({ where: { id: req.user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
       socketService.notifySessionReplaced(req.user.id, token);
