@@ -2,12 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { predictNormalLeagueMatch, predictFrozenLeagueBase, predictFrozenLeagueRules, getLeagueMatchAlgorithm } = require('../utils/normalLeagueMatchPredictor.mjs');
+const { predictNormalLeagueMatch, getLeagueMatchAlgorithm } = require('../utils/normalLeagueMatchPredictor.mjs');
 const league='World Championship of Legends T20';
 const input={competitionName:league,teamNames:['India Legends','England Legends'],preMatchTotalBets:{team1:100,team2:300}};
 
 test('Legends match picks higher pre-match provider total without requiring back/lay or P/L',()=>{
-  for(const predict of [predictNormalLeagueMatch,predictFrozenLeagueBase,predictFrozenLeagueRules]) {
+  for(const predict of [predictNormalLeagueMatch]) {
     const result=predict(input);
     assert.equal(result.winner,'England Legends');
     assert.equal(result.providerTotalEvidence.selection,'higher');

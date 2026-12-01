@@ -1,13 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
-const { predictFrozenLeagueBase, predictFrozenLeagueRules, getLeagueMatchAlgorithm } = require('../utils/normalLeagueMatchPredictor.mjs');
+const { predictNormalLeagueMatch, getLeagueMatchAlgorithm } = require('../utils/normalLeagueMatchPredictor.mjs');
 const league = 'International Twenty20 Matches';
 const categories = ['International Twenty20 Matches','One Day Internationals','Test Matches',
   'Womens International Twenty20 Matches','Womens One Day Internationals','Unofficial International Matches'];
 const input = {competitionName:league,teamNames:['India','West Indies'],preMatchTotalBets:{team1:100,team2:300}};
 
-for (const predict of [predictMatchWinner,predictFrozenLeagueBase,predictFrozenLeagueRules]) {
+for (const predict of [predictMatchWinner,predictNormalLeagueMatch]) {
   test(`${predict.name}: higher frozen provider total is the only rule without volume or P/L requirements`, () => {
     const result = predict(input);
     assert.equal(result.winner,'West Indies');
@@ -79,7 +79,7 @@ test('frontend agrees with backend, shows one provider-total signal and invalida
 test('every international category ignores generic adjustments and abstains on a missing pre-match signal', () => {
   for (const category of categories) {
     const snapshot = {...input,competitionName:category};
-    for (const predict of [predictMatchWinner,predictFrozenLeagueBase,predictFrozenLeagueRules]) {
+    for (const predict of [predictMatchWinner,predictNormalLeagueMatch]) {
       assert.equal(predict(snapshot).winner,/womens/i.test(category) ? 'India' : 'West Indies',category);
       assert.equal(predict({...snapshot,preMatchTotalBets:undefined,
         preMatchVolume:{team1:{back:100,lay:0},team2:{back:0,lay:1}},

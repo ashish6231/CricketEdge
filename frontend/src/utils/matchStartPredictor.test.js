@@ -156,21 +156,6 @@ test('a registered league rule is medium risk unless a concrete danger condition
 })
 
 
-test('historical-fit match-start mode is explicit and does not present a calibrated probability', () => {
-  const snap = {
-    teamNames: [teamA, teamB], competitionName: 'Unknown league',
-    preMatchVolume: { team1: {back: 100, lay: 20}, team2: {back: 10, lay: 3} },
-    preMatchPnl: {team1: -50, team2: 75},
-  }
-  const prediction = predictMatchStart(snap, {mode: 'historical-fit'})
-  assert.equal(prediction.timing, 'historical_fit')
-  assert.equal(prediction.validation, 'in-sample')
-  assert.equal(prediction.confidence.calibrated, false)
-  assert.equal(prediction.confidence.pct, 'Uncalibrated')
-  assert.equal(predictMatchStart({...snap, preMatchVolume: {team1: {back:0, lay:0},team2: {back:0,lay:0}}}, {mode: 'historical-fit'}), null)
-})
-
-
 test('empty frozen start volumes cannot be replaced by later trade flow', () => {
  const snap={teamNames:[teamA,teamB],preMatchVolume:{team1:{back:0,lay:0},team2:{back:0,lay:0}},teams:{[teamA]:{trades:[{type:'back',size:10000,price:1.01,updatedAt:999}]},[teamB]:{trades:[]}}}
  assert.equal(predictMatchStart(snap),null)

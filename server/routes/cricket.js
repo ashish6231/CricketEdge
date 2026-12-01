@@ -37,7 +37,7 @@ function saveEndedMatchesCache() {
     const obj = Object.fromEntries(endedMatchesCache.entries());
     fs.mkdirSync(path.dirname(ENDED_MATCHES_CACHE_FILE), { recursive: true });
     fs.writeFileSync(ENDED_MATCHES_CACHE_FILE, JSON.stringify(obj, null, 2), 'utf8');
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function alignScorecardTeams(scorecard, matchName) {
@@ -164,15 +164,15 @@ function computeMatchLoad(snap, matchInfo) {
 
   const lastPrice1 = (backTrade1?.price && !isNaN(Number(backTrade1.price))) ? parseFloat(backTrade1.price) :
     (runnerBack1 && !isNaN(Number(runnerBack1))) ? parseFloat(runnerBack1) :
-    (sortedTrades1[0]?.price && !isNaN(Number(sortedTrades1[0].price))) ? parseFloat(sortedTrades1[0].price) :
-    (tr1[tr1.length - 1]?.price && !isNaN(Number(tr1[tr1.length - 1].price))) ? parseFloat(tr1[tr1.length - 1].price) :
-    null;
+      (sortedTrades1[0]?.price && !isNaN(Number(sortedTrades1[0].price))) ? parseFloat(sortedTrades1[0].price) :
+        (tr1[tr1.length - 1]?.price && !isNaN(Number(tr1[tr1.length - 1].price))) ? parseFloat(tr1[tr1.length - 1].price) :
+          null;
 
   const lastPrice2 = (backTrade2?.price && !isNaN(Number(backTrade2.price))) ? parseFloat(backTrade2.price) :
     (runnerBack2 && !isNaN(Number(runnerBack2))) ? parseFloat(runnerBack2) :
-    (sortedTrades2[0]?.price && !isNaN(Number(sortedTrades2[0].price))) ? parseFloat(sortedTrades2[0].price) :
-    (tr2[tr2.length - 1]?.price && !isNaN(Number(tr2[tr2.length - 1].price))) ? parseFloat(tr2[tr2.length - 1].price) :
-    null;
+      (sortedTrades2[0]?.price && !isNaN(Number(sortedTrades2[0].price))) ? parseFloat(sortedTrades2[0].price) :
+        (tr2[tr2.length - 1]?.price && !isNaN(Number(tr2[tr2.length - 1].price))) ? parseFloat(tr2[tr2.length - 1].price) :
+          null;
 
   let trend1 = 'up';
   const backTrades1 = sortedTrades1.filter(t => {
@@ -252,7 +252,7 @@ function attachMatchMeta(data, matchInfo, isToss = false) {
     matchInfo.eventDate ??
     null;
   if (start != null && start !== '') data.startTime = start;
-  
+
   if (!isToss) {
     const prediction = predictMatchWinner(data);
     if (prediction) {
@@ -270,7 +270,7 @@ router.get('/cricket/matches', optionalAuth, assertTelegramMembership, async (re
   res.set('Cache-Control', 'private, max-age=5');
   res.vary('Authorization');
   res.vary('x-telegram-token');
-  res.json(paginateMatches(payload,req.query));
+  res.json(paginateMatches(payload, req.query));
 });
 
 router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
@@ -293,12 +293,12 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
   if (data?.error) {
     return upstreamUnavailable(res, data);
   }
-  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta({...data}, matchInfo),
-    {matchId,market:'cricket',matchInfo});
+  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo),
+    { matchId, market: 'cricket', matchInfo });
   try {
     const crex = await getCrexForMatch(matchInfo, matchId);
     if (crex) responseData.crex = crex;
-  } catch {}
+  } catch { }
   res.json(responseData);
 });
 
@@ -431,7 +431,7 @@ router.get('/toss/matches', optionalAuth, assertTelegramMembership, async (req, 
     matches: filtered,
     competitions: payload.competitions,
     updatedAt: payload.updatedAt,
-  },req.query));
+  }, req.query));
 });
 
 router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
@@ -464,8 +464,8 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
   }
 
   const matchInfo = tossInfo || cricketInfo || { matchId, matchName: data.matchName || (data.teamNames ? data.teamNames.join(' v ') : null) };
-  const meta = await getDefaultProviderTotalStore().attach(attachMatchMeta({...data}, matchInfo, true),
-    {matchId,market:'toss',matchInfo});
+  const meta = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo, true),
+    { matchId, market: 'toss', matchInfo });
   if (!meta.actualWinner && tossInfo?.actualWinner) meta.actualWinner = tossInfo.actualWinner;
   if (!meta.tossText && tossInfo?.tossText) meta.tossText = tossInfo.tossText;
   try {
@@ -474,7 +474,7 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
       meta.crex = crex;
       meta.tossText = crex.scorecard?.tossText || crex.tossText || (crex.scorecard?.statusEquation && /opt|chose|elected|toss/i.test(crex.scorecard.statusEquation) ? crex.scorecard.statusEquation : null);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   res.json(meta);
 });
@@ -485,7 +485,7 @@ router.get('/session/matches', optionalAuth, assertTelegramMembership, async (re
   res.set('Cache-Control', 'private, max-age=5');
   res.vary('Authorization');
   res.vary('x-telegram-token');
-  res.json(paginateMatches({ ...payload, total: filtered.length, matches: filtered },req.query));
+  res.json(paginateMatches({ ...payload, total: filtered.length, matches: filtered }, req.query));
 });
 
 router.get('/session/trades/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
@@ -496,7 +496,7 @@ router.get('/session/trades/:matchId', optionalAuth, assertTelegramMembership, a
   ]);
   const sessionInfo = findMatchInfo(sessionMatches, matchId);
   const cricketInfo = findMatchInfo(cricketMatches, matchId);
-  
+
   if (!guestMayViewFromInfos(req.user, [sessionInfo, cricketInfo])) {
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming match data requires login.', matchId });
   }

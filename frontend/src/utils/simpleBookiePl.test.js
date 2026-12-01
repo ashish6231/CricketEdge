@@ -1,13 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {calcSimpleBookiePl,getSimpleBookiePl,getLiveInPlayPeriodPnl,getLastThreeMinBetsPnl,calcPnL,calcPnLByLevel,calcPnLDetailed,subtotalBySelection,getCounterpartyBookieScenarios,getPreMatchCounterpartyBookieScenarios} from './bookiePl.js'
-import {capturePreMatchExposure} from '../../../server/utils/preMatchExposure.mjs'
-const start=Date.parse('2026-11-01T08:00:00Z')
-const trade=(type,size,price,time)=>({type,size,price,updatedAt:time})
-const fixture=()=>({teamNames:['A','B'],startTime:start,serverTime:start+600000,tradesComplete:true,
-  teams:{A:{trades:[trade('back',100,3,start-1),trade('lay',20,4,start-1),trade('lay',5,3,start),trade('back',10,2.5,start+420000)]},
-    B:{trades:[trade('back',30,5,start-1),trade('lay',50,2,start-1),trade('back',30,5,start+600000),trade('lay',10,2,start+600000)]}}})
+import { readFileSync } from 'node:fs'
+import { calcSimpleBookiePl, getSimpleBookiePl, getLiveInPlayPeriodPnl, getLastThreeMinBetsPnl, calcPnL, calcPnLByLevel, calcPnLDetailed, subtotalBySelection, getCounterpartyBookieScenarios, getPreMatchCounterpartyBookieScenarios } from './bookiePl.js'
+import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
+const start = Date.parse('2026-11-01T08:00:00Z')
+const trade = (type, size, price, time) => ({ type, size, price, updatedAt: time })
+const fixture = () => ({
+  teamNames: ['A', 'B'], startTime: start, serverTime: start + 600000, tradesComplete: true,
+  teams: {
+    A: { trades: [trade('back', 100, 3, start - 1), trade('lay', 20, 4, start - 1), trade('lay', 5, 3, start), trade('back', 10, 2.5, start + 420000)] },
+    B: { trades: [trade('back', 30, 5, start - 1), trade('lay', 50, 2, start - 1), trade('back', 30, 5, start + 600000), trade('lay', 10, 2, start + 600000)] }
+  }
+})
 
 test('simple P/L is own Lay STAKE minus own Back exposure, independent of other stakes and Lay liability', () => {
   assert.equal(calcSimpleBookiePl(200, 20), -180)
