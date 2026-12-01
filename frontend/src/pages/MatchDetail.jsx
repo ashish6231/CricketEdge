@@ -376,7 +376,6 @@ export default function MatchDetail({ sport }) {
       sport,
       liveOdds,
       preMatchPeriod: periodFields,
-      preferPreMatchBookieExposure: true,
       inPlay: effectiveInPlay,
       inPlayPnl: livePnl,
       status: snapshot?.status ?? predictionBase.status,
@@ -632,8 +631,7 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence
-    || liveStartPred?.wbblPlEvidence || liveStartPred?.preMatchBookieExposureEvidence
+  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence || liveStartPred?.wbblPlEvidence
     ? liveStartPred
     : lockedStartPred || liveStartPred
   const predictionProviderTotals = matchStartPred?.providerTotalEvidence

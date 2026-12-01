@@ -4,10 +4,10 @@ import { checkPreMatchDataQuality } from './preMatchDataQuality.mjs';
 import { WNCL_ALGORITHM, isWNCLLeague } from './wnclMatchPredictor.mjs';
 import { INDEPENDENT_LEAGUE_PROFILES } from './matchLeagueProfiles/index.mjs';
 import { isWorldLegendsLeague, WORLD_LEGENDS_LEAGUE } from './worldLegendsActivity.mjs';
-import { getPreMatchCounterpartyBookieScenarios, splitMatchOutcomes } from './bookiePl.mjs';
+import { splitMatchOutcomes } from './bookiePl.mjs';
 import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, createProviderTotalMatchProfile, createPreMatchTotalVolumeMatchProfile, createWomensProviderTotalProfile, createMensProviderTotalProfile } from './providerTotalMatchPredictor.mjs';
 
-export const PREDICTOR_VERSION = 'match-v16-prematch-bookie-exposure';
+export const PREDICTOR_VERSION = 'match-v17-inplay-pnl-rules';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league), profile]));
@@ -192,65 +192,53 @@ function isWBBLMatchLeague(name, input = null) {
     || (comp.includes('big bash') && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
 }
 
-function extractCounterpartyFallbackQuotes(input, outcomes) {
-  const quotes = {};
-  const runners = Array.isArray(input?.runners) ? input.runners : [];
-  const norm = s => String(s || '').trim().toLowerCase();
-  for (const name of outcomes) {
-    const live = Object.entries(input?.liveOdds?.odds || {}).find(([k]) => norm(k) === norm(name))?.[1]?.back;
-    const runner = runners.find(r => norm(r?.runnerName || r?.name || r?.team) === norm(name));
-    const q = live ?? runner?.back ?? runner?.backPrice ?? runner?.ex?.availableToBack?.[0]?.price ?? runner?.price ?? null;
-    const num = Number(q);
-    if (Number.isFinite(num) && num > 1) quotes[name] = num;
-  }
-  return quotes;
-}
-
-function predictCounterpartyPlMatch(input, config) {
+function readInPlayPnlPair(input) {
   if (!input || input.error || input._seeded) return null;
   const rawNames = input.teamNames;
   if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
-  const { t1, t2, outcomes } = splitMatchOutcomes(rawNames);
+  const { t1, t2 } = splitMatchOutcomes(rawNames);
   if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
+  const pnl = input.inPlayPnl;
+  if (!pnl) return null;
+  const status = String(input.status || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+  if (/^(cancelled|canceled|abandoned)$/.test(status)) return null;
+  const readPnl = value => value == null || String(value).trim() === '' ? null : Number(value);
+  const idx1 = rawNames.indexOf(t1);
+  const idx2 = rawNames.indexOf(t2);
+  const p1 = readPnl(pnl[idx1 >= 0 ? `team${idx1 + 1}` : 'team1']);
+  const p2 = readPnl(pnl[idx2 >= 0 ? `team${idx2 + 1}` : 'team2']);
+  if (!Number.isFinite(p1) || !Number.isFinite(p2) || (p1 === 0 && p2 === 0) || p1 === p2) return null;
+  return { rawNames, t1, t2, p1, p2, status };
+}
 
-  let p1 = null;
-  let p2 = null;
-  let mode = null;
-  const fallbackQuotes = extractCounterpartyFallbackQuotes(input, outcomes);
-  const scenarios = getPreMatchCounterpartyBookieScenarios(input, outcomes, fallbackQuotes, {
-    preMatchPeriod: input.preMatchPeriod,
-    startTime: input.startTime,
-  });
-  if (scenarios.rows.length >= 2) {
-    const r1 = scenarios.rows.find(r => r.winner === t1);
-    const r2 = scenarios.rows.find(r => r.winner === t2);
-    if (r1 && r2) {
-      p1 = r1.bookie;
-      p2 = r2.bookie;
-      mode = scenarios.mode;
-    }
+function predictInPlayPnlRule(input, config) {
+  const pair = readInPlayPnlPair(input);
+  if (!pair) return null;
+  const { rawNames, t1, t2, p1, p2, status } = pair;
+  if (config.requireInPlayState) {
+    const liveStatus = /^(live|in-play|inplay)$/.test(status);
+    const endedWithLivePnl = /^(ended|verified|pending|completed|closed|result)$/.test(status);
+    if (!(input?.inPlay === true || liveStatus || endedWithLivePnl || input?.useInPlayPnl === true)) return null;
   }
-  if (!Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2) return null;
 
-  const isLossMode = config.direction === 'loss';
-  if (!isLossMode && !(p1 > 0 || p2 > 0)) return null;
-
-  const t1Selected = isLossMode ? p1 < p2 : p1 > p2;
+  const isProfit = config.direction === 'profit';
+  const t1Selected = isProfit ? p1 > p2 : p1 < p2;
   const winner = t1Selected ? t1 : t2;
   const winnerIdx = rawNames.indexOf(winner);
   const resolvedIdx = winnerIdx >= 0 ? winnerIdx : (t1Selected ? 0 : 1);
   return {
     winner,
     winnerIdx: resolvedIdx,
+    ruleDirection: isProfit ? 'profit' : 'loss',
     tier: config.tier,
     ruleFamily: config.ruleFamily,
     reason: config.formatReason(winner, p1, p2),
-    [config.evidenceKey]: { team1: p1, team2: p2, winnerIdx: resolvedIdx, mode },
+    [config.evidenceKey]: { team1: p1, team2: p2, winnerIdx: resolvedIdx, signalCount: 1, direction: config.direction },
     confidence: config.confidence,
     confidenceCalibrated: false,
-    validation: 'rule-based',
+    validation: config.validation || 'rule-based',
     trainingSamples: 0,
-    inputTiming: 'prematch-counterparty-bookie-pl',
+    inputTiming: 'in-play-pnl',
     algorithmId: config.algorithmId,
     algorithmLeague: input?.competitionName || config.defaultLeague,
     profileVersion: config.profileVersion,
@@ -260,49 +248,35 @@ function predictCounterpartyPlMatch(input, config) {
 
 function predictILT20PositivePlMatch(input) {
   if (!isILT20MatchLeague(input?.competitionName)) return null;
-  return predictCounterpartyPlMatch(input, {
-    direction: 'positive',
+  return predictInPlayPnlRule(input, {
+    direction: 'profit',
+    requireInPlayState: false,
     tier: 'ILT20_HIGHER_POSITIVE_BOOKIE_PL',
-    ruleFamily: 'ilt20-higher-positive-bookie-pl',
+    ruleFamily: 'ilt20-higher-inplay-pnl',
     evidenceKey: 'ilt20PlEvidence',
-    confidence: 'ILT20 Higher Positive Bookie P/L',
-    algorithmId: 'match-ilt20-higher-positive-bookie-pl-v1',
+    confidence: 'ILT20 Higher In-play P/L (Profit rule)',
+    algorithmId: 'match-ilt20-higher-inplay-pnl-v2',
     defaultLeague: 'International League T20',
-    profileVersion: 'ilt20-higher-positive-bookie-pl-v1',
-    algorithmStrategy: 'higher-positive-bookie-pl',
-    formatReason: (winner, p1, p2) => `${winner} selected by higher positive Pre-match Bookie Exposure (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    profileVersion: 'ilt20-higher-inplay-pnl-v2',
+    algorithmStrategy: 'higher-inplay-pnl-profit',
+    formatReason: (winner, p1, p2) => `${winner} selected by higher In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
 }
 
 function predictWBBLMostLossMatch(input) {
   if (!isWBBLMatchLeague(input?.competitionName, input)) return null;
-  return predictCounterpartyPlMatch(input, {
+  return predictInPlayPnlRule(input, {
     direction: 'loss',
+    requireInPlayState: false,
     tier: 'WBBL_GREATER_BOOKIE_LOSS',
-    ruleFamily: 'wbbl-greater-bookie-loss',
+    ruleFamily: 'wbbl-lower-inplay-pnl',
     evidenceKey: 'wbblPlEvidence',
-    confidence: 'WBBL Greater Bookie Exposure Loss',
-    algorithmId: 'match-wbbl-greater-bookie-loss-v1',
+    confidence: 'WBBL Lower In-play P/L (Loss rule)',
+    algorithmId: 'match-wbbl-lower-inplay-pnl-v2',
     defaultLeague: "Women's Big Bash League",
-    profileVersion: 'wbbl-greater-bookie-loss-v1',
-    algorithmStrategy: 'greater-bookie-exposure-loss',
-    formatReason: (winner, p1, p2) => `${winner} selected by greater Pre-match Bookie Exposure loss (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
-  });
-}
-
-function predictMatchDetailPreMatchExposure(input) {
-  if (input?.preferPreMatchBookieExposure !== true || isTennisMatchInput(input)) return null;
-  return predictCounterpartyPlMatch(input, {
-    direction: 'loss',
-    tier: 'PREMATCH_BOOKIE_EXPOSURE_LOWER',
-    ruleFamily: 'prematch-bookie-exposure-lower',
-    evidenceKey: 'preMatchBookieExposureEvidence',
-    confidence: 'Pre-match Bookie Exposure; uncalibrated',
-    algorithmId: 'match-detail-prematch-bookie-exposure-v1',
-    defaultLeague: 'Cricket matches',
-    profileVersion: 'match-detail-prematch-bookie-exposure-v1',
-    algorithmStrategy: 'lower-prematch-bookie-exposure',
-    formatReason: (winner, p1, p2) => `${winner} selected by lower Pre-match Bookie Exposure (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    profileVersion: 'wbbl-lower-inplay-pnl-v2',
+    algorithmStrategy: 'lower-inplay-pnl-loss',
+    formatReason: (winner, p1, p2) => `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
 }
 
@@ -330,12 +304,6 @@ function predictProviderTotalMatch(input) {
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
     } : null;
   }
-  const matchDetailPick = predictMatchDetailPreMatchExposure(input);
-  if (matchDetailPick) return {
-    ...matchDetailPick, predictorVersion: PREDICTOR_VERSION,
-    leagueRegistered: getLeagueMatchAlgorithm(input?.competitionName)?.leagueRegistered !== false,
-    modelScope: 'rules', mode: DEFAULT_MATCH_MODE
-  };
   const algorithm = getInputMatchAlgorithm(input);
   const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol' || isTennisMatchInput(input);
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);
@@ -353,34 +321,20 @@ function predictProviderTotalMatch(input) {
 }
 
 function predictInPlayPnl(input) {
-  const names = input?.teamNames;
-  const status = String(input?.status || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
-  const pnl = input?.inPlayPnl;
-  if (!Array.isArray(names) || names.length < 2
-    || names.slice(0, 2).some(name => typeof name !== 'string' || !name.trim()) || !pnl) return null;
-  const readPnl = value => value == null || String(value).trim() === '' ? null : Number(value);
-  const team1 = readPnl(pnl.team1);
-  const team2 = readPnl(pnl.team2);
-  const abandoned = /^(cancelled|canceled|abandoned)$/.test(status);
-  const hasInPlayValues = Number.isFinite(team1) && Number.isFinite(team2) && (team1 !== 0 || team2 !== 0);
-  const liveStatus = /^(live|in-play|inplay)$/.test(status);
-  const endedWithLivePnl = /^(ended|verified|pending|completed|closed|result)$/.test(status) && hasInPlayValues;
-  const inPlay = !abandoned && (input?.inPlay === true || liveStatus || endedWithLivePnl || (input?.useInPlayPnl === true && hasInPlayValues));
-  if (!inPlay) return null;
-  if (!Number.isFinite(team1) || !Number.isFinite(team2) || team1 === team2) return null;
-  const winnerIdx = team1 > team2 ? 0 : 1;
-  return {
-    winner: names[winnerIdx], winnerIdx,
-    tier: 'IN_PLAY_HIGHER_PNL',
-    ruleFamily: 'in-play-higher-pnl',
-    reason: `${names[winnerIdx]} selected by higher in-play P/L (${team1.toFixed(2)} vs ${team2.toFixed(2)}).`,
-    inPlayPnlEvidence: { team1, team2, winnerIdx, signalCount: 1 },
-    confidence: 'In-play P/L rule; accuracy unvalidated',
-    confidenceCalibrated: false, inputTiming: 'in-play-pnl',
-    algorithmId: 'match-inplay-higher-pnl-v1',
-    algorithmLeague: input?.competitionName || 'All leagues',
-    profileVersion: 'in-play-higher-pnl-v1', algorithmStrategy: 'higher-in-play-pnl',
-  };
+  return predictInPlayPnlRule(input, {
+    direction: 'loss',
+    requireInPlayState: true,
+    tier: 'IN_PLAY_LOWER_PNL',
+    ruleFamily: 'in-play-lower-pnl',
+    evidenceKey: 'inPlayPnlEvidence',
+    confidence: 'In-play P/L Loss rule; accuracy unvalidated',
+    validation: undefined,
+    algorithmId: 'match-inplay-lower-pnl-v2',
+    defaultLeague: 'All leagues',
+    profileVersion: 'in-play-lower-pnl-v2',
+    algorithmStrategy: 'lower-in-play-pnl',
+    formatReason: (winner, p1, p2) => `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
 }
 
 export function predictLeagueTrainingFit(input) {

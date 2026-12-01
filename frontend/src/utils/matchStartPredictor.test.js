@@ -206,43 +206,40 @@ test('a changed league profile invalidates a previous prediction lock', () => {
   assert.equal(lockMatchStartPrediction({ ...current, winnerName: teamB }, current).winnerName, teamA)
 })
 
-test('higher positive in-play P/L overrides pre-match totals while live, when flagged, and after completion', () => {
+test('lower In-play P/L (Loss rule) overrides pre-match totals while live, when flagged, and after completion', () => {
   const base = {
     competitionName: 'European Cricket Series',
     teamNames: ['Brescia Lions', 'Roma Gladiators'],
     preMatchTotalBets: { team1: 284572.03, team2: 284529.03 },
     inPlayPnl: { team1: -79.66, team2: 84.49 },
   }
-  assert.equal(predictMatchStart({ ...base, inPlay: true }).winnerName, 'Roma Gladiators')
-  assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'ended' }).winnerName, 'Roma Gladiators')
-  assert.equal(predictMatchStart({ ...base, inPlay: false, useInPlayPnl: true }).winnerName, 'Roma Gladiators')
+  const livePick = predictMatchStart({ ...base, inPlay: true })
+  assert.equal(livePick.winnerName, 'Brescia Lions')
+  assert.equal(livePick.ruleDirection, 'loss')
+  assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'ended' }).winnerName, 'Brescia Lions')
+  assert.equal(predictMatchStart({ ...base, inPlay: false, useInPlayPnl: true }).winnerName, 'Brescia Lions')
   assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'cancelled' }).winnerName, 'Brescia Lions')
 })
 
-test('MatchDetail uses the pre-match ledger over live P/L and an older winner lock', () => {
-  const startTime = Date.parse('2026-11-29T08:00:00Z')
+test('general Cricket ignores pre-match ledger when In-play P/L is live and refreshes stale locks', () => {
   const snapshot = {
     sport: 'cricket',
     competitionName: 'One Day Internationals',
     teamNames: ['Australia', 'England'],
-    startTime,
-    preferPreMatchBookieExposure: true,
-    preMatchPeriod: {
-      volume: { team1: { back: 77.6, lay: 0 }, team2: { back: 100, lay: 100 } },
-    },
     preMatchExposure: {
       team1: { backStake: 77.6, layStake: 0, backExposure: 77.6, layExposure: 0 },
       team2: { backStake: 100, layStake: 100, backExposure: 15.78, layExposure: 0 },
     },
     status: 'live',
     inPlay: true,
-    inPlayPnl: { team1: -1000, team2: 1000 },
+    inPlayPnl: { team1: 500, team2: -1000 },
   }
 
   const prediction = predictMatchStart(snapshot)
-  assert.equal(prediction.winnerName, 'Australia')
-  assert.equal(prediction.preMatchBookieExposureEvidence.team1, -77.6)
-  assert.ok(Math.abs(prediction.preMatchBookieExposureEvidence.team2 - 61.82) < 1e-8)
-  assert.equal(prediction.signals[0].label, 'Pre-match Bookie Exposure odd wise')
-  assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'England' }, { inPlay: true }).winnerName, 'Australia')
+  assert.equal(prediction.winnerName, 'England')
+  assert.equal(prediction.ruleDirection, 'loss')
+  assert.equal(prediction.inPlayPnlEvidence.team1, 500)
+  assert.equal(prediction.inPlayPnlEvidence.team2, -1000)
+  assert.equal(prediction.signals[0].label, 'In-play P/L')
+  assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Australia' }, { inPlay: true }).winnerName, 'England')
 })
