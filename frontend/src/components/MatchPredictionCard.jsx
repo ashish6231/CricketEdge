@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react'
+import { ArrowDown, ArrowUp, Trophy } from 'lucide-react'
 
 export default function MatchPredictionCard({ prediction, label = 'Predicted winner', ariaLabel = 'Match winner prediction' }) {
   if (!prediction?.winnerName) return null
@@ -13,9 +13,14 @@ export default function MatchPredictionCard({ prediction, label = 'Predicted win
         <div className="match-v2-pick"><Trophy size={18} /><div>
           <small>
             {label}
-            {direction && (
-              <span className={`match-pnl-rule-tag is-${direction}`}>
-                {direction === 'profit' ? 'Profit' : 'Loss'}
+            {direction === 'profit' && (
+              <span className="match-pnl-rule-icon is-profit" aria-label="Profit">
+                <ArrowUp size={12} strokeWidth={2.5} aria-hidden="true" />
+              </span>
+            )}
+            {direction === 'loss' && (
+              <span className="match-pnl-rule-icon is-loss" aria-label="Loss">
+                <ArrowDown size={12} strokeWidth={2.5} aria-hidden="true" />
               </span>
             )}
           </small>
