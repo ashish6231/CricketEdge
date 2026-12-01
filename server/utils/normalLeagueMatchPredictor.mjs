@@ -7,7 +7,7 @@ import { isWorldLegendsLeague, WORLD_LEGENDS_LEAGUE } from './worldLegendsActivi
 import { splitMatchOutcomes } from './bookiePl.mjs';
 import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, createProviderTotalMatchProfile, createPreMatchTotalVolumeMatchProfile, createWomensProviderTotalProfile, createMensProviderTotalProfile } from './providerTotalMatchPredictor.mjs';
 
-export const PREDICTOR_VERSION = 'match-v17-inplay-pnl-rules';
+export const PREDICTOR_VERSION = 'match-v18-smat-loss-pnl';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league), profile]));
@@ -305,7 +305,7 @@ function predictProviderTotalMatch(input) {
     } : null;
   }
   const algorithm = getInputMatchAlgorithm(input);
-  const bypassInPlayPnl = algorithm?.profile?.strategy === 'higher-prematch-total-vol' || isTennisMatchInput(input);
+  const bypassInPlayPnl = isTennisMatchInput(input);
   const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);
   if (livePick) return {
     ...livePick, predictorVersion: PREDICTOR_VERSION,
