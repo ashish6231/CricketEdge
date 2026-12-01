@@ -1,6 +1,5 @@
 import { predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 export { PREDICTOR_VERSION }
-import { predictLeagueMatch } from '../../../server/utils/matchLeagueModel.js'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
 
@@ -122,29 +121,11 @@ export function resolvePublicTeam(m) {
   return apiPublic
 }
 
-export function fadeMoreBetted(m) {
-  const publicTeam = resolvePublicTeam(m)
-  if (!publicTeam) return null
-  return teamEq(publicTeam, m.t1) ? m.t2 : m.t1
-}
-
 /**
  * Predict winner at match START.
  * Default: the same league registry and rule engine as the server.
  */
 export function predictMatchStart(snap, { mode = 'rules' } = {}) {
-  if (mode === 'historical-fit') {
-    const prediction = predictLeagueMatch(snap)
-    if (!prediction) return null
-    return {
-      winnerName: prediction.winner, winnerIdx: prediction.winnerIdx,
-      reason: prediction.reason, predictorVersion: prediction.predictorVersion,
-      confidence: { label: 'Historical fit; unvalidated', color: 'text-text-muted', pct: 'Uncalibrated', calibrated: false },
-      timing: 'historical_fit', validation: 'in-sample',
-      trainingSamples: prediction.trainingSamples, leafSamples: prediction.leafSamples,
-      signals: [], preOdds: { t1: null, t2: null },
-    }
-  }
   if (mode !== 'rules') throw new Error(`Unknown match prediction mode: ${mode}`)
   const prediction = predictNormalLeagueMatch(snap)
   if (!prediction) return null

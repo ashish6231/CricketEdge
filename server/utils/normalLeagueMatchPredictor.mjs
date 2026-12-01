@@ -1,69 +1,120 @@
-import { isWomensSpringT20, WOMENS_SPRING_LEAGUE } from './womensSpringMatchPredictor.mjs';
-import { EMIRATES_D10_ALGORITHM, isEmiratesD10League } from './emiratesD10MatchPredictor.mjs';
-import { checkPreMatchDataQuality } from './preMatchDataQuality.mjs';
-import { WNCL_ALGORITHM, isWNCLLeague } from './wnclMatchPredictor.mjs';
-import { INDEPENDENT_LEAGUE_PROFILES } from './matchLeagueProfiles/index.mjs';
-import { isWorldLegendsLeague, WORLD_LEGENDS_LEAGUE } from './worldLegendsActivity.mjs';
 import { splitMatchOutcomes } from './bookiePl.mjs';
-import { resolveInternationalMatchLeague, isWomensCompetition, isWomensMatch, createProviderTotalMatchProfile, createPreMatchTotalVolumeMatchProfile, createWomensProviderTotalProfile, createMensProviderTotalProfile } from './providerTotalMatchPredictor.mjs';
+import {
+  resolveInternationalMatchLeague,
+  isWomensCompetition,
+  isWomensMatch,
+  createProviderTotalMatchProfile,
+  createPreMatchTotalVolumeMatchProfile,
+  createInternationalProviderTotalProfile,
+  createWomensProviderTotalProfile,
+  createMensProviderTotalProfile,
+} from './providerTotalMatchPredictor.mjs';
 
 export const PREDICTOR_VERSION = 'match-v18-smat-loss-pnl';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const profiles = new Map(INDEPENDENT_LEAGUE_PROFILES.map(profile => [normalize(profile.league), profile]));
+const slugId = league => `match-${league.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-independent-v1`;
 
-// Separate league entries and parameter objects permit independent changes.
-// Rule direction comes from each league's profile and may vary by competition.
-export const LEAGUE_MATCH_ALGORITHMS = Object.freeze([
-  EMIRATES_D10_ALGORITHM,
-  WNCL_ALGORITHM,
-  { league: WOMENS_SPRING_LEAGUE },
-  { league: "ACC Men's Premier Cup", algorithmId: "match-acc-men-s-premier-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Asian Games Men", algorithmId: "match-asian-games-men-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Asian Games T20", algorithmId: "match-asian-games-t20-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Asian Games Women", algorithmId: "match-asian-games-women-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Australia One Day Cup", algorithmId: "match-australia-one-day-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "CSA Womens Pro50", algorithmId: "match-csa-womens-pro50-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "CSA One-Day Challenge Div 2", algorithmId: "match-csa-one-day-challenge-div-2-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Canada Super 60", algorithmId: "match-canada-super-60-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Canada Super 60 Women", algorithmId: "match-canada-super-60-women-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Caribbean Premier League", algorithmId: "match-caribbean-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Delhi Premier League", algorithmId: "match-delhi-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "European T20 Premier League", algorithmId: "match-european-t20-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "European Cricket Series", algorithmId: "match-european-cricket-series-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "First Class Matches", algorithmId: "match-first-class-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "ILT20 Development Tournament", algorithmId: "match-ilt20-development-tournament-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "International Twenty20 Matches", algorithmId: "match-international-twenty20-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Kerala Cricket League", algorithmId: "match-kerala-cricket-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Metro Bank One Day Cup", algorithmId: "match-metro-bank-one-day-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Metro Bank Womens One Day Cup", algorithmId: "match-metro-bank-womens-one-day-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Netherlands Topklasse T20", algorithmId: "match-netherlands-topklasse-t20-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "One Day Internationals", algorithmId: "match-one-day-internationals-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "One Day Matches", algorithmId: "match-one-day-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Sher E Punjab T20 League", algorithmId: "match-sher-e-punjab-t20-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "South Africa T20 Challenge", algorithmId: "match-south-africa-t20-challenge-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "T20 African Continental Cup", algorithmId: "match-t20-african-continental-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "T20 Matches", algorithmId: "match-t20-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Tamil Nadu Premier League", algorithmId: "match-tamil-nadu-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Test Matches", algorithmId: "match-test-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "The Hundred", algorithmId: "match-the-hundred-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "The Hundred - Womens", algorithmId: "match-the-hundred-womens-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Unofficial International Matches", algorithmId: "match-unofficial-international-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Uttar Pradesh Premier League", algorithmId: "match-uttar-pradesh-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Uttarakhand Premier League", algorithmId: "match-uttarakhand-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-  { league: "Women's Asia Cup T20", algorithmId: "match-women-s-asia-cup-t20-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Women's Caribbean Premier League", algorithmId: "match-women-s-caribbean-premier-league-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Women's One Day Matches", algorithmId: "match-women-s-one-day-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Women's T20 County Cup", algorithmId: "match-women-s-t20-county-cup-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Womens International Twenty20 Matches", algorithmId: "match-womens-international-twenty20-matches-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "Womens One Day Internationals", algorithmId: "match-womens-one-day-internationals-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4, womenFlowRatio: 1.25 } },
-  { league: "World Championship of Legends T20", algorithmId: "match-world-championship-of-legends-t20-rules-v2", parameters: { totalRatio: 1.5, backRatio: 1.4 } },
-].map(entry => {
-  const profile = profiles.get(normalize(entry.league));
-  if (!profile) throw new Error(`Missing independent league profile: ${entry.league}`);
+const WOMENS_SPRING_LEAGUE = "Women's T20 Spring Challenge";
+const WNCL_LEAGUE = "Women's National Cricket League";
+const EMIRATES_D10_LEAGUE = 'Emirates D10 League';
+const WORLD_LEGENDS_LEAGUE = 'World Championship of Legends T20';
+
+function isWomensSpringT20(compName = '') {
+  const name = String(compName).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  return /^t20 spring challenge(?: \d{4})?$/.test(name)
+    || (/\bwomens?\b/.test(name) && /\bspring\b/.test(name) && /\b(t20|twenty20)\b/.test(name));
+}
+function isEmiratesD10League(name) {
+  const key = normalize(name).replace(/20\d{2}$/, '');
+  return /^(?:emiratesd10(?:league|tournament)?|dafanewsd10|uaeemiratesd10|d10)$/.test(key);
+}
+function isWNCLLeague(name) {
+  const key = normalize(name).replace(/20\d{2}(?:20\d{2}|\d{2})?$/, '');
+  return key === 'wncl' || key === 'womensnationalcricketleague' || key === 'womennationalcricketleague';
+}
+function isWorldLegendsLeague(name = '') {
+  const comp = String(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return /\bworld championship of legends\b/.test(comp) || /^wcl(?: t20)?(?: 20\d{2})?$/.test(comp);
+}
+
+const INTERNATIONAL_LEAGUES = new Set([
+  'International Twenty20 Matches',
+  'Test Matches',
+  'Unofficial International Matches',
+  'Womens International Twenty20 Matches',
+  'Womens One Day Internationals',
+]);
+
+const REGISTERED_LEAGUE_NAMES = [
+  EMIRATES_D10_LEAGUE,
+  WNCL_LEAGUE,
+  WOMENS_SPRING_LEAGUE,
+  "ACC Men's Premier Cup",
+  'Asian Games Men',
+  'Asian Games T20',
+  'Asian Games Women',
+  'Australia One Day Cup',
+  'CSA Womens Pro50',
+  'CSA One-Day Challenge Div 2',
+  'Canada Super 60',
+  'Canada Super 60 Women',
+  'Caribbean Premier League',
+  'Delhi Premier League',
+  'European T20 Premier League',
+  'European Cricket Series',
+  'First Class Matches',
+  'ILT20 Development Tournament',
+  'International Twenty20 Matches',
+  'Kerala Cricket League',
+  'Metro Bank One Day Cup',
+  'Metro Bank Womens One Day Cup',
+  'Netherlands Topklasse T20',
+  'One Day Internationals',
+  'One Day Matches',
+  'Sher E Punjab T20 League',
+  'South Africa T20 Challenge',
+  'T20 African Continental Cup',
+  'T20 Matches',
+  'Tamil Nadu Premier League',
+  'Test Matches',
+  'The Hundred',
+  'The Hundred - Womens',
+  'Unofficial International Matches',
+  'Uttar Pradesh Premier League',
+  'Uttarakhand Premier League',
+  "Women's Asia Cup T20",
+  "Women's Caribbean Premier League",
+  "Women's One Day Matches",
+  "Women's T20 County Cup",
+  'Womens International Twenty20 Matches',
+  'Womens One Day Internationals',
+  WORLD_LEGENDS_LEAGUE,
+];
+
+function buildLeagueProfile(league) {
+  if (league === 'One Day Internationals') {
+    return createProviderTotalMatchProfile(league, 'match-one-day-internationals-independent-lower-v2', {
+      selection: 'lower',
+      scope: 'international',
+    });
+  }
+  const id = slugId(league);
+  if (INTERNATIONAL_LEAGUES.has(league)) return createInternationalProviderTotalProfile(league, id);
+  if (isWomensCompetition(league) || league === WNCL_LEAGUE || league === WOMENS_SPRING_LEAGUE) {
+    return createWomensProviderTotalProfile(league, id);
+  }
+  return createMensProviderTotalProfile(league, id);
+}
+
+export const LEAGUE_MATCH_ALGORITHMS = Object.freeze(REGISTERED_LEAGUE_NAMES.map(league => {
+  const profile = buildLeagueProfile(league);
   return Object.freeze({
-    ...entry, algorithmId: profile.algorithmId,
-    parameters: profile.parameters, profile, predict: profile.predict
+    league,
+    algorithmId: profile.algorithmId,
+    parameters: profile.parameters,
+    profile,
+    predict: profile.predict,
   });
 }));
 const registry = new Map(LEAGUE_MATCH_ALGORITHMS.map(entry => [normalize(entry.league), entry]));
@@ -100,7 +151,7 @@ function womensAlgorithm(name, base = null) {
   const league = base && !isWomensCompetition(base.league) ? `Womens ${base.league}` : String(name || 'Womens Matches').trim();
   const key = normalize(league);
   if (!womensAlgorithms.has(key)) {
-    const profile = createWomensProviderTotalProfile(league, `match-${league.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-independent-v1`);
+    const profile = createWomensProviderTotalProfile(league, slugId(league));
     womensAlgorithms.set(key, Object.freeze({
       league, algorithmId: profile.algorithmId,
       parameters: profile.parameters, profile, predict: profile.predict
@@ -116,8 +167,8 @@ export function getLeagueMatchAlgorithm(name) {
   let algorithm = international ? registry.get(normalize(international)) : null;
   if (!algorithm && isWorldLegendsLeague(name)) algorithm = registry.get(normalize(WORLD_LEGENDS_LEAGUE));
   if (!algorithm && isWomensSpringT20(name)) algorithm = registry.get(normalize(WOMENS_SPRING_LEAGUE));
-  if (!algorithm && isWNCLLeague(name)) algorithm = registry.get(normalize(WNCL_ALGORITHM.league));
-  if (!algorithm && isEmiratesD10League(name)) algorithm = registry.get(normalize(EMIRATES_D10_ALGORITHM.league));
+  if (!algorithm && isWNCLLeague(name)) algorithm = registry.get(normalize(WNCL_LEAGUE));
+  if (!algorithm && isEmiratesD10League(name)) algorithm = registry.get(normalize(EMIRATES_D10_LEAGUE));
   const key = normalize(name);
   algorithm ||= registry.get(key) || registry.get(normalize(aliases[key])) || null;
   return isWomensCompetition(name) ? womensAlgorithm(name, algorithm) : algorithm;
@@ -138,39 +189,6 @@ function getInputMatchAlgorithm(input) {
     }));
   }
   return unregisteredMensAlgorithms.get(key);
-}
-
-const nonnegative = value => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
-const finite = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
-
-export function normalizeFrozenMatchInput(snap) {
-  if (!Array.isArray(snap?.teamNames) || snap.teamNames.length < 2) return null;
-  const teamNames = snap.teamNames.slice(0, 2);
-  if (!teamNames.every(name => typeof name === 'string' && name.trim()) || teamNames[0] === teamNames[1]) return null;
-  const volumes = ['team1', 'team2'].map(key => {
-    const back = nonnegative(snap.preMatchVolume?.[key]?.back), lay = nonnegative(snap.preMatchVolume?.[key]?.lay);
-    return { back, lay, total: back + lay };
-  });
-  if (volumes[0].total + volumes[1].total === 0) return null;
-  const pnl = ['team1', 'team2'].map((key, i) => finite(snap.preMatchPnl?.[key]) ?? volumes[i].lay - volumes[i].back + volumes[1 - i].back - volumes[1 - i].lay);
-  const bets = ['team1', 'team2'].map(key => nonnegative(snap.preMatchTotalBets?.[key]));
-  if (volumes[0].back === volumes[1].back && volumes[0].lay === volumes[1].lay && pnl[0] === pnl[1] && bets[0] === bets[1]) return null;
-  return {
-    teamNames, competitionName: snap.competitionName || '',
-    preMatchVolume: { team1: volumes[0], team2: volumes[1] },
-    preMatchPnl: { team1: pnl[0], team2: pnl[1] },
-    preMatchTotalBets: { team1: bets[0], team2: bets[1] },
-  };
-}
-
-// All active entry points use the same single provider-total rule. Retained
-// offline callers cannot reintroduce a volume, P/L or fitted-tree override.
-export function predictFrozenLeagueBase(input) {
-  return predictProviderTotalMatch(input);
-}
-
-export function predictFrozenLeagueRules(input) {
-  return predictProviderTotalMatch(input);
 }
 
 export function predictNormalLeagueMatch(input) {
@@ -335,10 +353,4 @@ function predictInPlayPnl(input) {
     algorithmStrategy: 'lower-in-play-pnl',
     formatReason: (winner, p1, p2) => `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
-}
-
-export function predictLeagueTrainingFit(input) {
-  if (!checkPreMatchDataQuality(input).valid) return null;
-  const algorithm = getLeagueMatchAlgorithm(input?.competitionName);
-  return algorithm?.profile.predictTrainingFit(input) || null;
 }

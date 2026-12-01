@@ -5,8 +5,6 @@ const {
   getLeagueMatchAlgorithm,
   isSyedMushtaqAliTrophy,
   predictNormalLeagueMatch,
-  predictFrozenLeagueBase,
-  predictFrozenLeagueRules,
   PREDICTOR_VERSION,
 } = require('../utils/normalLeagueMatchPredictor.mjs');
 
@@ -54,7 +52,7 @@ test('Syed Mushtaq Ali Trophy and its aliases resolve to pre-match Total Vol whe
 });
 
 test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entry points and falls back to Total Vol pre-match', () => {
-  for (const predict of [predictMatchWinner, predictNormalLeagueMatch, predictFrozenLeagueBase, predictFrozenLeagueRules]) {
+  for (const predict of [predictMatchWinner, predictNormalLeagueMatch]) {
     const mumbaiPick = predict(smatUttarakhandMumbai);
     assert.equal(mumbaiPick.winner, 'Mumbai');
     assert.equal(mumbaiPick.winnerIdx, 1);

@@ -1,14 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {predictMatchWinner} = require('../utils/matchWinnerPredictor');
-const {LEAGUE_MATCH_ALGORITHMS,predictFrozenLeagueBase,predictFrozenLeagueRules,PREDICTOR_VERSION} = require('../utils/normalLeagueMatchPredictor.mjs');
+const {LEAGUE_MATCH_ALGORITHMS,predictNormalLeagueMatch,PREDICTOR_VERSION} = require('../utils/normalLeagueMatchPredictor.mjs');
 const {isWomensCompetition,isWomensMatch} = require('../utils/providerTotalMatchPredictor.mjs');
 const men = LEAGUE_MATCH_ALGORITHMS.filter(algorithm => !isWomensCompetition(algorithm.league));
 const input = competitionName => ({competitionName,teamNames:['Alpha','Beta'],preMatchTotalBets:{team1:100,team2:300}});
 
 test('every registered mens league uses higher provider total across all active entry points', () => {
   assert.ok(men.length >= 25);
-  for (const algorithm of men) for (const predict of [predictMatchWinner,predictFrozenLeagueBase,predictFrozenLeagueRules]) {
+  for (const algorithm of men) for (const predict of [predictMatchWinner,predictNormalLeagueMatch]) {
     const result = predict(input(algorithm.league));
     assert.equal(result?.winner,'Beta',algorithm.league);
     assert.equal(result.providerTotalEvidence.selection,'higher');
@@ -36,7 +36,6 @@ test('old volume, trap, P/L, fitted adjustments, results and live totals cannot 
       preMatchPnl:{team1:-99999,team2:99999},marketSignals:{prediction:{prediction:'Alpha'}},
       deepMetrics:{totals:{team1:999999,team2:1}}};
     assert.deepEqual(predictMatchWinner(changed),predictMatchWinner(original),algorithm.league);
-    assert.equal(predictFrozenLeagueRules(original,{rules:[{index:0}]}).winner,'Beta');
   }
 });
 

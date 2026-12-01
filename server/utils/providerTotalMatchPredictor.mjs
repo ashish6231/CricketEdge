@@ -1,5 +1,4 @@
 import { getExplicitPreMatchProviderTotals } from './providerTotals.mjs';
-import { defineLeagueProfile } from './leagueProfileRuntime.mjs';
 
 const totalVolumeNumber = value => value == null || !['number', 'string'].includes(typeof value) || String(value).trim() === ''
   ? null : Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
@@ -87,17 +86,13 @@ export function isWomensMatch(snapshot) {
 }
 
 function buildFrozenSingleSignalProfile(league, algorithmId, { strategy, profileVersion, validationStatus, predictSnapshot }) {
-  const profile = defineLeagueProfile({
+  const profile = Object.freeze({
     league,
     algorithmId,
     profileVersion,
     strategy,
-    parameters: {},
-    baselineAdjustments: [],
-    model: null,
-    trainingTree: null,
+    parameters: Object.freeze({}),
     trainingSamples: 0,
-    ranges: null,
     validationStatus,
   });
   return Object.freeze({

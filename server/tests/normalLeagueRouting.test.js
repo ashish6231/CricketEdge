@@ -11,12 +11,12 @@ const snapshot = {
   preMatchPnl: {team1: -40, team2: 40},
 };
 
-test('normal is the default and does not load the experimental fitted model', () => {
+test('normal is the default and unknown prediction modes are rejected', () => {
   const prediction = predictMatchWinner(snapshot);
   assert.equal(DEFAULT_MATCH_MODE, 'rules');
   assert.equal(prediction.mode, 'rules');
   assert.equal(prediction.modelScope, 'rules');
-  assert.equal(require.cache[require.resolve('../utils/matchLeagueModel.js')], undefined);
+  assert.throws(() => predictMatchWinner(snapshot, { mode: 'historical-fit' }), /Unknown match prediction mode/);
 });
 
 test('registered leagues have independent profiles and unregistered leagues disclose fallback', () => {

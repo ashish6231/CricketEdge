@@ -19,8 +19,13 @@ import {
   tradeSide,
   getSelectionStakes,
 } from '../utils/bookiePl'
-import { teamEq } from '../utils/gatedFadePredictor'
 import { tradeMatchesMarket } from '../utils/sessionMetrics'
+
+function teamEq(a, b) {
+  const na = String(a || '').trim().toLowerCase()
+  const nb = String(b || '').trim().toLowerCase()
+  return !!na && !!nb && (na === nb || na.includes(nb) || nb.includes(na))
+}
 
 const formatVolStr = (val) => {
   if (val === null || val === undefined) return '—'
