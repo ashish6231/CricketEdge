@@ -45,8 +45,9 @@ test('Lite includes Cricket, Toss and Session; Pro also includes Tennis', () => 
   }
 })
 
-test('waits for authentication and match identity; guests retain their sign-in flow', () => {
+test('waits for authentication, user profile, and match identity; guests retain their sign-in flow', () => {
   assert.equal(requiresPaidMatchAccess({ ...paid, authReady: false, match: { status: 'live' } }), false)
+  assert.equal(requiresPaidMatchAccess({ ...paid, user: null, match: { status: 'live' } }), false)
   assert.equal(requiresPaidMatchAccess({ ...paid, isLoggedIn: false, match: { status: 'live' } }), false)
   assert.equal(requiresPaidMatchAccess({ ...paid, match: null }), false)
 })

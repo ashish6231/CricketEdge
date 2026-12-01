@@ -293,8 +293,8 @@ export function getSettledBookiePl(snap, team1, team2, drawName = null) {
 
 /**
  * Direct provider P/L from tennisliveload (teams[].pnlIfWins, falling back to
- * inPlayPnl), intentionally bypassing buggy deepMetrics.simplePL and falling back
- * to full trade settlement when direct API P/L fields are absent.
+ * inPlayPnl or preMatchPnl), intentionally bypassing buggy deepMetrics.simplePL
+ * and falling back to full trade settlement when direct API P/L fields are absent.
  */
 export function getDirectProviderBookiePl(snap, team1, team2, drawName = null) {
   const selected = [team1, team2, ...(drawName ? [drawName] : [])]
@@ -308,7 +308,8 @@ export function getDirectProviderBookiePl(snap, team1, team2, drawName = null) {
     const teamIndex = teamNames.indexOf(name)
     const periodKey = teamIndex >= 0 ? `team${teamIndex + 1}` : null
     const direct = finiteNumber(
-      snap.teams?.[name]?.pnlIfWins ?? (periodKey ? snap.inPlayPnl?.[periodKey] : null),
+      snap.teams?.[name]?.pnlIfWins
+      ?? (periodKey ? (snap.inPlayPnl?.[periodKey] ?? snap.preMatchPnl?.[periodKey]) : null),
     )
     if (direct != null) byName[name] = direct
   }

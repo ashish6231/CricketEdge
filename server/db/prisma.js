@@ -14,12 +14,12 @@ if (connectionUrl.startsWith('mysql://')) {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ''),
-    connectionLimit: Math.max(1,Math.min(50,parseInt(process.env.DB_POOL_SIZE,10)||4)),
+    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 10)),
     connectTimeout: 15000,
     acquireTimeout: 15000,
-    // MariaDB expresses idleTimeout in seconds, unlike connect/acquireTimeout.
-    idleTimeout: 300,
-    minDelayValidation: 10000,
+    // Recycle idle connections before host wait_timeout drops the socket.
+    idleTimeout: 45,
+    minDelayValidation: 2000,
   });
 } else {
   pool = mariadb.createPool({

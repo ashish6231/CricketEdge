@@ -2,7 +2,7 @@ const { isEndedMatch: ended, isLiveStatus } = require('../shared/matchStatus');
 
 /** Refresh list cards independently of cricket IDs and open match detail rooms. */
 function createTossSnapshotRefresher({fetchSnapshot,ingestSnapshot,now=Date.now,activeRefreshMs=10000,
-  upcomingRefreshMs=60000,endedRefreshMs=300000} = {}) {
+  upcomingRefreshMs=60000,endedRefreshMs=24*60*60*1000} = {}) {
   const attempts = new Map(), pending = new Map();
   async function refresh(matches, {subscribedIds=[],watchingFeed=false} = {}) {
     const subscribed = new Set([...subscribedIds].map(String));
@@ -13,8 +13,9 @@ function createTossSnapshotRefresher({fetchSnapshot,ingestSnapshot,now=Date.now,
     let backgroundCount = 0;
     const due = [...targets].filter(([id,match]) => {
       if (!id || pending.has(id)) return false;
-      const interval = subscribed.has(id) || match.inPlay || isLiveStatus(match.status)
-        ? activeRefreshMs : ended(match) ? endedRefreshMs : upcomingRefreshMs;
+      const interval = ended(match)
+        ? endedRefreshMs
+        : (subscribed.has(id) || match.inPlay || isLiveStatus(match.status) ? activeRefreshMs : upcomingRefreshMs);
       if (attempts.has(id) && now()-attempts.get(id) < interval) return false;
       if (ended(match) && !subscribed.has(id) && ++backgroundCount>2) return false;
       return true;

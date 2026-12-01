@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  getMatchRuleDirection,
   lockMatchStartPrediction,
   getMatchStartExitAdvice,
   predictMatchStart,
@@ -154,19 +155,19 @@ test('Cricket abstains pre-match when In-play P/L has no values yet', () => {
 
 
 test('empty frozen start volumes cannot be replaced by later trade flow', () => {
- const snap={teamNames:[teamA,teamB],preMatchVolume:{team1:{back:0,lay:0},team2:{back:0,lay:0}},teams:{[teamA]:{trades:[{type:'back',size:10000,price:1.01,updatedAt:999}]},[teamB]:{trades:[]}}}
- assert.equal(predictMatchStart(snap),null)
+  const snap = { teamNames: [teamA, teamB], preMatchVolume: { team1: { back: 0, lay: 0 }, team2: { back: 0, lay: 0 } }, teams: { [teamA]: { trades: [{ type: 'back', size: 10000, price: 1.01, updatedAt: 999 }] }, [teamB]: { trades: [] } } }
+  assert.equal(predictMatchStart(snap), null)
 })
 
 
 test('normal match-start and backend agree for every retained match and league', async () => {
-  const {readFileSync} = await import('node:fs')
-  const {createRequire} = await import('node:module')
+  const { readFileSync } = await import('node:fs')
+  const { createRequire } = await import('node:module')
   const require = createRequire(import.meta.url)
-  const {predictMatchWinner} = require('../../../server/utils/matchWinnerPredictor.js')
+  const { predictMatchWinner } = require('../../../server/utils/matchWinnerPredictor.js')
   const records = JSON.parse(readFileSync(new URL('../../../server/data/match_dataset.json', import.meta.url))).records
   for (const r of records) {
-    const snapshot = {...r.snapshot, competitionName: r.competitionName}
+    const snapshot = { ...r.snapshot, competitionName: r.competitionName }
     const backend = predictMatchWinner(snapshot), frontend = predictMatchStart(snapshot)
     assert.equal(frontend?.winnerName, backend?.winner, `Different picks: ${r.matchId}`)
     assert.equal(frontend?.algorithmId, backend?.algorithmId)
@@ -175,10 +176,10 @@ test('normal match-start and backend agree for every retained match and league',
 })
 
 test('an obsolete algorithm lock is discarded while the current algorithm stays locked', () => {
-  const current = {winnerName: teamA, predictorVersion: 'normal-v3', algorithmId: 'league-a'}
-  const obsolete = {winnerName: teamB, predictorVersion: 'historical-v2', algorithmId: 'league-b'}
+  const current = { winnerName: teamA, predictorVersion: 'normal-v3', algorithmId: 'league-a' }
+  const obsolete = { winnerName: teamB, predictorVersion: 'historical-v2', algorithmId: 'league-b' }
   assert.equal(lockMatchStartPrediction(current, obsolete).winnerName, teamA)
-  assert.equal(lockMatchStartPrediction({...current, winnerName: teamB}, current).winnerName, teamA)
+  assert.equal(lockMatchStartPrediction({ ...current, winnerName: teamB }, current).winnerName, teamA)
 })
 
 test('a changed league profile invalidates a previous prediction lock', () => {
@@ -226,7 +227,7 @@ test('general Cricket ignores pre-match ledger when In-play P/L is live and refr
   assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Australia' }, { inPlay: true }).winnerName, 'England')
 })
 
-test('International Twenty20 Matches selects higher In-play P/L with Profit ruleDirection', () => {
+test('International Twenty20 and Unofficial International Matches select higher In-play P/L with Profit ruleDirection', () => {
   const pred = predictMatchStart({
     sport: 'cricket',
     competitionName: 'International Twenty20 Matches',
@@ -237,4 +238,17 @@ test('International Twenty20 Matches selects higher In-play P/L with Profit rule
   assert.equal(pred.winnerName, 'India')
   assert.equal(pred.ruleDirection, 'profit')
   assert.match(pred.signals[0].sublabel, /Higher In-play P\/L/)
+
+  const unofficialSnap = {
+    sport: 'cricket',
+    competitionName: 'Unofficial International Matches',
+    teamNames: ['India A', 'Australia A'],
+    inPlay: true,
+    inPlayPnl: { team1: -1100, team2: 2600 },
+  }
+  assert.equal(getMatchRuleDirection(unofficialSnap), 'profit')
+  const unofficialPred = predictMatchStart(unofficialSnap)
+  assert.equal(unofficialPred.winnerName, 'Australia A')
+  assert.equal(unofficialPred.ruleDirection, 'profit')
+  assert.match(unofficialPred.signals[0].sublabel, /Higher In-play P\/L/)
 })

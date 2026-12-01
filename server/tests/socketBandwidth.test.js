@@ -158,10 +158,19 @@ test('unchanged bundle poll does not block an immediately following P/L snapshot
   assert.equal(immediateMatchFetches.length, 1);
   assert.equal(socket.sent.length, 1);
 
-  // Ended match should not trigger an immediate upstream fetch on subscribe
+  // Ended match with cached snapshot should not trigger an immediate upstream fetch on subscribe
   cricketMatches = [{ matchId: 'ended-1', status: 'ended', inPlay: false }];
   await socket.receive('match:subscribe', { matchId: 'ended-1', sport: 'cricket' });
   assert.equal(immediateMatchFetches.length, 1);
+
+  // Cold-cache ended match (cricket: null) triggers one immediate fetch without odds so first open shows data
+  bundleBuilder = async id => ({ matchId: id, cricket: null, toss: null, session: null, crex: null });
+  cricketMatches = [{ matchId: 'ended-cold', status: 'ended', inPlay: false }];
+  await socket.receive('match:subscribe', { matchId: 'ended-cold', sport: 'cricket' });
+  assert.equal(immediateMatchFetches.length, 2);
+  assert.equal(immediateMatchFetches[1].matchId, 'ended-cold');
+  assert.equal(immediateMatchFetches[1].opts.skipOdds, true);
+  assert.equal(immediateMatchFetches[1].opts.coldEnded, true);
 });
 
 test('throttled bundle updates schedule a trailing flush instead of dropping fresh P/L', async (t) => {

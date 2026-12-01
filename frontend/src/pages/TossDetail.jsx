@@ -5,7 +5,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { isSubscriptionRequiredError, requiresPaidMatchAccess } from '../utils/matchAccess'
-import { predictTossByBets } from '../utils/tossBetsPredictor'
+import { getTossRuleDirection, predictTossWinner } from '../utils/tossBetsPredictor'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle } from '../socket'
 import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
@@ -78,17 +78,31 @@ export default function TossDetail({ isEmbedded = false }) {
       return false
     }
 
-    sync=createTossSnapshotSync({matchId,fetchSnapshot:getTossSnapshot,onSummary:setMarketInfo,
-      onSnapshot:snapshot=>{
+    let latestSnap = null
+    let latestInfo = location.state?.matchData || null
+    let stopTimersIfClosed = () => {}
+
+    sync = createTossSnapshotSync({
+      matchId,
+      fetchSnapshot: getTossSnapshot,
+      onSummary: info => {
+        latestInfo = info
+        setMarketInfo(info)
+        stopTimersIfClosed()
+      },
+      onSnapshot: snapshot => {
+        latestSnap = snapshot
         setSnap(snapshot)
         setLoadError('')
         setLoading(false)
-        resolved=true
-      },onError:handleRequestError})
+        resolved = true
+        stopTimersIfClosed()
+      },
+      onError: handleRequestError,
+    })
     const onTossFeed=payload=>{sync.refreshFromFeed(payload)}
     const onBundle = bundle => {
-      receivedBundle = true
-      handleBundle(bundle)
+      if (handleBundle(bundle)) receivedBundle = true
     }
     const onGenericBundle = bundle => {
       if (String(bundle?.matchId) === String(matchId)) onBundle(bundle)
@@ -96,6 +110,8 @@ export default function TossDetail({ isEmbedded = false }) {
     const cached = getMatchBundle(matchId)
     if (hasTossSnapshot(cached)) handleBundle(cached)
     sync.refresh(location.state?.matchData?.tossLoad)
+
+    const isTossResolvedClosed = () => Boolean(resolved && latestSnap && getTossMarketStatus(latestSnap, latestInfo).closed)
 
     const loadFromHttp = async () => {
       try {
@@ -116,16 +132,24 @@ export default function TossDetail({ isEmbedded = false }) {
     const fallbackTimer = setTimeout(() => {
       if (!cancelled && (!receivedBundle || !resolved) && !document.hidden) loadFromHttp()
     }, 6000)
-    // Keep checking this open detail even when list/socket notifications stop
-    // or the amount stays unchanged while a toss result arrives separately.
-    const refreshOpenMarket=()=>{if(!cancelled && !document.hidden)sync.refreshNow()}
-    const refreshTimer=setInterval(refreshOpenMarket,15000)
-    document.addEventListener('visibilitychange',refreshOpenMarket)
+    // Keep checking this open detail only while toss is open/pending; stop once closed & resolved.
+    const refreshOpenMarket = () => {
+      if (cancelled || document.hidden || isTossResolvedClosed()) return
+      sync.refreshNow()
+    }
+    const refreshTimer = setInterval(refreshOpenMarket, 15000)
+    stopTimersIfClosed = () => {
+      if (!isTossResolvedClosed()) return
+      clearInterval(refreshTimer)
+      document.removeEventListener('visibilitychange', refreshOpenMarket)
+      unsubscribeMatch(matchId)
+    }
+    document.addEventListener('visibilitychange', refreshOpenMarket)
     socket.on(`match:bundle:${matchId}`, onBundle)
     socket.on('match:bundle', onGenericBundle)
     socket.on('toss:matches', onTossFeed)
 
-    subscribeMatch(matchId, 'toss')
+    if (!isTossResolvedClosed()) subscribeMatch(matchId, 'toss')
 
     const loadingTimeout = setTimeout(() => {
       if (!cancelled && !resolved) {
@@ -186,11 +210,12 @@ export default function TossDetail({ isEmbedded = false }) {
 // Shared by the dedicated toss page and Match Detail's toss section.
 export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBack }) {
   const [statusNow, setStatusNow] = useState(Date.now)
+  const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
   useEffect(() => {
+    if (marketStatus.closed) return
     const timer = setInterval(() => setStatusNow(Date.now()), 30000)
     return () => clearInterval(timer)
-  }, [])
-  const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
+  }, [marketStatus.closed])
   const t1 = snap.teamNames?.[0] || 'Team 1'
   const t2 = snap.teamNames?.[1] || 'Team 2'
   const competition = [
@@ -199,14 +224,22 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
     matchInfo?.competitionName,
     matchInfo?.seriesName,
   ].find(value => value && String(value).trim().toLowerCase() !== 'other') || ''
-  const prediction = predictTossByBets(snap, competition)
+  const ruleSnapshot = snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }
+  const prediction = predictTossWinner(ruleSnapshot, competition)
+  const isTossCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snap?.status || matchInfo?.status || '').trim())
+  const pendingPredictionMessage = !prediction?.winnerName && !marketStatus.closed && !isTossCancelled
+    ? 'Prediction shows when Total PL updates'
+    : ''
+  const pendingRuleDirection = !isTossCancelled ? getTossRuleDirection(ruleSnapshot, competition) : null
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
 
   const workbench = (
     <MarketWorkbench
-      snapshot={snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }}
+      snapshot={ruleSnapshot}
       prediction={prediction}
       predictionLabel={marketStatus.closed ? 'Rule-selected team (not the result)' : 'Predicted toss winner'}
+      pendingPredictionMessage={pendingPredictionMessage}
+      pendingRuleDirection={pendingRuleDirection}
       loadLabel="Toss Load"
       isToss={true}
       startTime={snap.startTime ?? matchInfo?.startTime ?? null}

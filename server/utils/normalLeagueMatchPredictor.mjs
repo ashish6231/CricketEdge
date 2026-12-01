@@ -210,27 +210,40 @@ function isWBBLMatchLeague(name, input = null) {
     || (comp.includes('big bash') && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
 }
 
-function readInPlayPnlPair(input) {
+function readPnlValues(input, getPairValues) {
   if (!input || input.error || input._seeded) return null;
   const rawNames = input.teamNames;
   if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
   const { t1, t2 } = splitMatchOutcomes(rawNames);
   if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
-  const pnl = input.inPlayPnl;
-  if (!pnl) return null;
   const status = String(input.status || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
   if (/^(cancelled|canceled|abandoned)$/.test(status)) return null;
   const readPnl = value => value == null || String(value).trim() === '' ? null : Number(value);
   const idx1 = rawNames.indexOf(t1);
   const idx2 = rawNames.indexOf(t2);
-  const p1 = readPnl(pnl[idx1 >= 0 ? `team${idx1 + 1}` : 'team1']);
-  const p2 = readPnl(pnl[idx2 >= 0 ? `team${idx2 + 1}` : 'team2']);
+  const key1 = idx1 >= 0 ? `team${idx1 + 1}` : 'team1';
+  const key2 = idx2 >= 0 ? `team${idx2 + 1}` : 'team2';
+  const rawPair = getPairValues(input, { t1, t2, key1, key2 });
+  if (!rawPair) return null;
+  const p1 = readPnl(rawPair[0]);
+  const p2 = readPnl(rawPair[1]);
   if (!Number.isFinite(p1) || !Number.isFinite(p2) || (p1 === 0 && p2 === 0) || p1 === p2) return null;
   return { rawNames, t1, t2, p1, p2, status };
 }
 
-function predictInPlayPnlRule(input, config) {
-  const pair = readInPlayPnlPair(input);
+function readInPlayPnlPair(input) {
+  if (!input?.inPlayPnl) return null;
+  return readPnlValues(input, (snap, { key1, key2 }) => [snap.inPlayPnl[key1], snap.inPlayPnl[key2]]);
+}
+
+function readTossTotalPlPair(input) {
+  return readPnlValues(input, (snap, { t1, t2, key1, key2 }) => [
+    snap.teams?.[t1]?.pnlIfWins ?? snap.inPlayPnl?.[key1] ?? snap.preMatchPnl?.[key1],
+    snap.teams?.[t2]?.pnlIfWins ?? snap.inPlayPnl?.[key2] ?? snap.preMatchPnl?.[key2],
+  ]);
+}
+
+function predictPnlPairRule(pair, input, config) {
   if (!pair) return null;
   const { rawNames, t1, t2, p1, p2, status } = pair;
   if (config.requireInPlayState) {
@@ -256,12 +269,16 @@ function predictInPlayPnlRule(input, config) {
     confidenceCalibrated: false,
     validation: config.validation || 'rule-based',
     trainingSamples: 0,
-    inputTiming: 'in-play-pnl',
+    inputTiming: config.inputTiming || 'in-play-pnl',
     algorithmId: config.algorithmId,
     algorithmLeague: input?.competitionName || config.defaultLeague,
     profileVersion: config.profileVersion,
     algorithmStrategy: config.algorithmStrategy,
   };
+}
+
+function predictInPlayPnlRule(input, config) {
+  return predictPnlPairRule(readInPlayPnlPair(input), input, config);
 }
 
 function predictILT20PositivePlMatch(input) {
@@ -341,21 +358,26 @@ function predictProviderTotalMatch(input) {
   } : null;
 }
 
-function isInternationalTwenty20MatchLeague(name, input = null) {
+const PROFIT_INPLAY_INTERNATIONAL_LEAGUES = new Set([
+  'International Twenty20 Matches',
+  'Unofficial International Matches',
+]);
+
+function isProfitInPlayInternationalLeague(name, input = null) {
   if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
-  return resolveInternationalMatchLeague(name) === 'International Twenty20 Matches';
+  return PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(resolveInternationalMatchLeague(name));
 }
 
 export function getMatchRuleDirection(input) {
   if (!input || isTennisMatchInput(input)) return null;
-  if (isILT20MatchLeague(input?.competitionName) || isInternationalTwenty20MatchLeague(input?.competitionName, input)) {
+  if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayInternationalLeague(input?.competitionName, input)) {
     return 'profit';
   }
   return 'loss';
 }
 
 function predictInPlayPnl(input) {
-  const isProfit = isInternationalTwenty20MatchLeague(input?.competitionName, input);
+  const isProfit = isProfitInPlayInternationalLeague(input?.competitionName, input);
   return predictInPlayPnlRule(input, {
     direction: isProfit ? 'profit' : 'loss',
     requireInPlayState: true,
@@ -370,4 +392,43 @@ function predictInPlayPnl(input) {
     algorithmStrategy: isProfit ? 'higher-in-play-pnl' : 'lower-in-play-pnl',
     formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
+}
+
+export function getTossPlRuleDirection(input) {
+  if (!input || isTennisMatchInput(input)) return null;
+  const internationalLeague = resolveInternationalMatchLeague(input?.competitionName);
+  if (internationalLeague === 'International Twenty20 Matches') {
+    return 'loss';
+  }
+  if (internationalLeague === 'One Day Internationals' && !isWomensMatch(input)) {
+    return 'profit';
+  }
+  return getMatchRuleDirection(input);
+}
+
+/**
+ * Predict toss winner using league Profit/Loss P/L rules over precalculated
+ * provider P/L (Total PL); International Twenty20 Matches uses Loss while
+ * One Day Internationals uses Profit.
+ */
+export function predictTossByPl(input) {
+  const direction = getTossPlRuleDirection(input);
+  if (!direction) return null;
+  const isProfit = direction === 'profit';
+  const prediction = predictPnlPairRule(readTossTotalPlPair(input), input, {
+    direction,
+    requireInPlayState: false,
+    tier: isProfit ? 'TOSS_HIGHER_TOTAL_PL' : 'TOSS_LOWER_TOTAL_PL',
+    ruleFamily: isProfit ? 'toss-higher-total-pl' : 'toss-lower-total-pl',
+    evidenceKey: 'totalPlEvidence',
+    confidence: isProfit ? 'Toss Total PL Profit rule' : 'Toss Total PL Loss rule',
+    validation: 'rule-based',
+    inputTiming: 'precalculated-total-pl',
+    algorithmId: isProfit ? 'toss-higher-total-pl-v1' : 'toss-lower-total-pl-v1',
+    defaultLeague: 'All leagues',
+    profileVersion: 'toss-total-pl-v1',
+    algorithmStrategy: isProfit ? 'higher-total-pl-profit' : 'lower-total-pl-loss',
+    formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} Total PL (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
+  return prediction ? { ...prediction, winnerName: prediction.winner, direction: prediction.ruleDirection } : null;
 }

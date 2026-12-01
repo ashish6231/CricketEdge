@@ -37,3 +37,21 @@ test('completed list cards warm gradually while upcoming cards retain a slower c
   time=10000;await worker.refresh(matches,{watchingFeed:true});assert.deepEqual(fetched,['soon','a','b','c']);
   time=60000;await worker.refresh(matches,{watchingFeed:true});assert.equal(fetched.at(-1),'soon');
 });
+
+test('subscribed completed toss matches do not re-poll every 10s once fetched', async () => {
+  let time = 0;
+  const fetched = [];
+  const worker = createTossSnapshotRefresher({
+    now: () => time,
+    fetchSnapshot: async id => { fetched.push(id); return {}; },
+    ingestSnapshot: async () => {},
+  });
+  const matches = [{ id: 'ended-toss', status: 'completed', inPlay: false }];
+  await worker.refresh(matches, { subscribedIds: ['ended-toss'] });
+  assert.deepEqual(fetched, ['ended-toss']);
+  time = 15000;
+  await worker.refresh(matches, { subscribedIds: ['ended-toss'] });
+  time = 60000;
+  await worker.refresh(matches, { subscribedIds: ['ended-toss'] });
+  assert.deepEqual(fetched, ['ended-toss']);
+});

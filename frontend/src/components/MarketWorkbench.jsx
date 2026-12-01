@@ -3,7 +3,6 @@ import { BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import MatchPredictionCard from './MatchPredictionCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
-import BookieExposureCard from './BookieExposureCard'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
@@ -72,7 +71,7 @@ const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : 'â
 /**
  * Shared match/toss market workbench:
  * - MatchDetail (!isToss): full previous UI (prediction banner, Load bar, Market overview with Bookie P/L & Bookie vs Takers P/L, Period data, Market Graphs)
- * - Toss (isToss): Bets prediction banner, Toss Load bar, Bookie exposure strip, clean Market overview without extra P/L or Period data, Toss Market Graphs
+ * - Toss (isToss): Match-style P/L prediction banner, Toss Load bar, Bookie exposure strip, Market overview with Total PL, Toss Market Graphs
  */
 export default function MarketWorkbench({
   snapshot,
@@ -340,13 +339,13 @@ export default function MarketWorkbench({
         label={predictionLabel}
         pendingMessage={pendingPredictionMessage}
         pendingRuleDirection={pendingRuleDirection}
+        ariaLabel={isToss ? 'Toss winner prediction' : 'Match winner prediction'}
       />
       <TotalBetLoadBars markets={[{
         label: loadLabel,
         team1: { name: t1, amount: marketProviderTotals[0] },
         team2: { name: t2, amount: marketProviderTotals[1] },
       }]} />
-      {isToss && <BookieExposureCard snapshot={effectiveSnapshot} outcomes={outcomes} />}
 
       <section className="match-v2-card" aria-labelledby={isToss ? 'toss-market-heading' : 'match-market-heading'}>
         <header className="match-v2-section-head">
@@ -368,11 +367,16 @@ export default function MarketWorkbench({
                 <div><small>Lay</small><strong>{formatOdds(side.odds?.lay)}</strong></div>
               </div>
               {isToss ? (
-                <div className="match-market-team-stats has-three">
-                  <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
-                  <div className="is-back"><small>Back volume</small><strong aria-label={`${side.name} back volume`} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
-                  <div className="is-lay"><small>Lay volume</small><strong aria-label={`${side.name} lay volume`} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
-                </div>
+                <>
+                  <div className="match-market-team-stats">
+                    <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
+                    <div><small>Total PL</small><strong className={pnlCls(side.pl)}>{fmtRs(side.pl)}</strong></div>
+                  </div>
+                  <div className="match-market-team-stats match-market-team-volumes">
+                    <div className="is-back"><small>Back volume</small><strong aria-label={`${side.name} back volume`} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
+                    <div className="is-lay"><small>Lay volume</small><strong aria-label={`${side.name} lay volume`} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="match-market-team-stats">

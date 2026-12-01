@@ -55,7 +55,26 @@ export default function MainLayout() {
   useEffect(() => {
     let cancelled = false
     let lastRefreshAt = 0
+    let retryTimer = null
+    let retryAttempt = 0
     const AUTH_REFRESH_MIN_MS = 60 * 1000
+
+    const clearRetry = () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer)
+        retryTimer = null
+      }
+    }
+
+    const scheduleRecovery = () => {
+      clearRetry()
+      if (cancelled || !localStorage.getItem('auth_token')) return
+      const delay = Math.min(15000, 2000 * (2 ** retryAttempt))
+      retryAttempt = Math.min(retryAttempt + 1, 3)
+      retryTimer = setTimeout(() => {
+        if (!cancelled && localStorage.getItem('auth_token')) refresh(true)
+      }, delay)
+    }
 
     const refresh = (force = false) => {
       const now = Date.now()
@@ -66,29 +85,36 @@ export default function MainLayout() {
       if (pendingToken) {
         localStorage.setItem('auth_token', pendingToken)
         sessionStorage.removeItem('pending_token')
+        updateSocketAuth(pendingToken)
       }
 
-      // On slow networks: if token exists, mark authReady immediately with optimistic login
-      // so the page renders without waiting for the server round-trip
+      // If token exists, show logged-in state immediately while confirming with server.
       const hasToken = !!localStorage.getItem('auth_token')
       if (hasToken && force) {
         setIsLoggedIn(true)
-        // authReady stays false until server confirms — but we show content optimistically
       }
 
       getAuthStatus().then(data => {
         if (cancelled) return
         if (data.softFail) {
-          if (localStorage.getItem('auth_token')) setIsLoggedIn(true)
+          if (localStorage.getItem('auth_token')) {
+            setIsLoggedIn(true)
+            scheduleRecovery()
+          }
           setAuthReady(true)
           return
         }
+        clearRetry()
+        retryAttempt = 0
         setAuthUser(data.user || null)
         setIsLoggedIn(data.isLoggedIn || false)
         setAuthReady(true)
       }).catch(() => {
         if (!cancelled) {
-          if (localStorage.getItem('auth_token')) setIsLoggedIn(true)
+          if (localStorage.getItem('auth_token')) {
+            setIsLoggedIn(true)
+            scheduleRecovery()
+          }
           setAuthReady(true)
         }
       })
@@ -100,6 +126,7 @@ export default function MainLayout() {
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       cancelled = true
+      clearRetry()
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])

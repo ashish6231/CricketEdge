@@ -6,5 +6,5 @@ export function isSubscriptionRequiredError(error) {
 }
 
 export function requiresPaidMatchAccess({ authReady, isLoggedIn, isFreeMode, user, match, feature = 'cricket' }) {
-  return Boolean(authReady && isLoggedIn && isFreeMode === false && match && !isMatchEnded(match) && !hasFeatureAccess(user, feature))
+  return Boolean(authReady && isLoggedIn && user && isFreeMode === false && match && !isMatchEnded(match) && !hasFeatureAccess(user, feature))
 }

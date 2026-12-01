@@ -13,6 +13,9 @@ const prisma = require('../../db/prisma');
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
+const { isEndedMatch } = require('../../shared/matchStatus');
+const ENDED_REDIS_TTL_SECONDS = 6 * 60 * 60;
+const bundleTtlSeconds = (matchInfo, snapshot) => (isEndedMatch(matchInfo) || isEndedMatch(snapshot) ? ENDED_REDIS_TTL_SECONDS : 120);
 
 // In-memory caches for fast normalization & merging
 let _cricketMatches = [];
@@ -268,32 +271,40 @@ async function processIngestJob(job) {
     const matchInfo = _tossMatches.find(match => String(match.matchId || match.id) === mid)
       || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
-    const changed = fingerprint(_tossSnapshots.get(mid) || null) !== fingerprint(snapshot);
+    const prevToss = _tossSnapshots.get(mid) || null;
+    const changed = !prevToss || fingerprint(prevToss) !== fingerprint(snapshot);
+    const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _tossSnapshots.set(mid, snapshot);
-    await redis.set(`match:${mid}:toss`, JSON.stringify(snapshot), 'EX', 120);
+    if (!changed) {
+      await redis.expire?.(`match:${mid}:toss`, ttl);
+      await redis.expire?.(`match:${mid}:bundle`, ttl);
+      return;
+    }
+    await redis.set(`match:${mid}:toss`, JSON.stringify(snapshot), 'EX', ttl);
 
     const bundle = getMatchBundle(mid);
-    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', 120);
+    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
     await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
     await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
-    if (changed) {
-      _tossMatchesUpdatedAt = new Date().toISOString();
-      await redis.publish('toss:matches', '{}');
-    }
+    _tossMatchesUpdatedAt = new Date().toISOString();
+    await redis.publish('toss:matches', '{}');
   }
 
   else if (type === 'session:trades' && matchId && data) {
     const mid = String(matchId);
     const compactData = compactSessionPayload(data);
     const nextFingerprint = fingerprint(compactData);
+    const matchInfo = _sessionMatches.find(match => String(match.matchId || match.id) === mid)
+      || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
+    const ttl = bundleTtlSeconds(matchInfo, null);
     if (_sessionTradeFingerprints.get(mid) === nextFingerprint) return;
     _sessionTradeFingerprints.set(mid, nextFingerprint);
     _sessionTrades.set(mid, compactData);
-    await redis.set(`match:${mid}:session`, JSON.stringify(compactData), 'EX', 120);
+    await redis.set(`match:${mid}:session`, JSON.stringify(compactData), 'EX', ttl);
 
     if (notifySubscribers) {
       const bundle = getMatchBundle(mid);
-      await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', 120);
+      await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
       await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
       await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
     }
@@ -303,7 +314,14 @@ async function processIngestJob(job) {
     const mid = String(matchId);
     const matchInfo = _tennisMatches.find(match => String(match.matchId || match.id) === mid);
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'tennis',matchInfo});
+    const prevTennis = _cricketSnapshots.get(mid) || null;
+    const changed = !prevTennis || fingerprint(prevTennis) !== fingerprint(snapshot);
+    const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
+    if (!changed) {
+      await redis.expire?.(`match:${mid}:bundle`, ttl);
+      return;
+    }
 
     // MatchDetail consumes the shared `cricket` snapshot field for all sports.
     const bundle = {
@@ -314,7 +332,7 @@ async function processIngestJob(job) {
       crex: null,
       updatedAt: Date.now(),
     };
-    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', 120);
+    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
     await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
     await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
   }
@@ -323,7 +341,14 @@ async function processIngestJob(job) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
+    const prevCricket = _cricketSnapshots.get(mid) || null;
+    const changed = !prevCricket || fingerprint(prevCricket) !== fingerprint(snapshot);
+    const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
+    if (!changed) {
+      await redis.expire?.(`match:${mid}:bundle`, ttl);
+      return;
+    }
 
     // Save live odds key in Redis (Architecture: match:{id}:odds keys with short TTL)
     if (data.runners || data.teams) {
@@ -343,8 +368,8 @@ async function processIngestJob(job) {
       updatedAt: Date.now(),
     };
 
-    // Store in Redis (120s TTL)
-    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', 120);
+    // Store in Redis (longer TTL for ended matches so cold opens stay instant)
+    await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
 
     // Publish to specific match channel & bundle channel
     await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));

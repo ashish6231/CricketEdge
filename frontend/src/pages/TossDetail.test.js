@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps Bookie P/L, Period data, and Bookie vs Takers', async (t) => {
+test('Toss uses Match-style P/L predictor and shows Total PL without outcome exposure strip while MatchDetail keeps Bookie P/L, Period data, and Bookie vs Takers', async (t) => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const cacheDir = await mkdtemp(join(tmpdir(), 'cricedge-vite-toss-'))
   t.after(() => rm(cacheDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
@@ -29,11 +29,10 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
 
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
-    assert.match(detailHtml, /If Alpha wins/)
-    assert.match(detailHtml, /If Beta wins/)
-    assert.ok(detailHtml.indexOf('bookie-exposure-strip') > detailHtml.indexOf('Toss Load'))
-    assert.ok(detailHtml.indexOf('bookie-exposure-strip') < detailHtml.indexOf('Market overview'))
-    assert.doesNotMatch(detailHtml, /bookie-exposure-card|bookie-exposure-embedded|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|match-v2-prediction|Predicted toss winner|Toss Prediction Algorithm/i)
+    assert.match(detailHtml, /Total PL/)
+    assert.match(detailHtml, /Prediction shows when Total PL updates/)
+    assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
+    assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
     assert.match(detailHtml, /Price, Exchange Available and Traded/)
@@ -44,6 +43,11 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
         competitionName: 'WBBL',
         totalMatched: 1685.17,
         deepMetrics: { totals: { team1: 5678, team2: 1234 } },
+        inPlayPnl: { team1: -263.61, team2: 301.15 },
+        teams: {
+          'Melbourne Renegades W': { pnlIfWins: -263.61, trades: [] },
+          'Brisbane Heat W': { pnlIfWins: 301.15, trades: [] },
+        },
         runners: [
           {
             runnerName: 'Melbourne Renegades W',
@@ -70,32 +74,45 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
       isEmbedded: false,
     }))
     assert.match(standalone, /Predicted toss winner/)
+    assert.match(standalone, /match-pnl-rule-icon is-loss/)
     assert.match(standalone, /<h2>Melbourne Renegades W<\/h2>/)
-    assert.match(standalone, /If Melbourne Renegades W wins/)
-    assert.match(standalone, /-£263\.61/)
-    assert.match(standalone, /If Brisbane Heat W wins/)
-    assert.match(standalone, /\+£301\.15/)
+    assert.match(standalone, /Total PL/)
+    assert.match(standalone, /−€263\.61/)
+    assert.match(standalone, /\+€301\.15/)
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
-    assert.doesNotMatch(standalone, /Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
+    assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    const ilt20Lower = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+    const ilt20Profit = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: {
         teamNames: ['MI Emirates', 'Desert Vipers'],
         competitionName: 'Other',
         deepMetrics: { totals: { team1: 5000, team2: 1200 } },
+        teams: {
+          'MI Emirates': { pnlIfWins: 420.5, trades: [] },
+          'Desert Vipers': { pnlIfWins: -180.25, trades: [] },
+        },
       },
       matchInfo: { competitionName: 'International League T20' },
       isEmbedded: true,
     }))
-    assert.match(ilt20Lower, /<h2>Desert Vipers<\/h2>/)
+    assert.match(ilt20Profit, /match-pnl-rule-icon is-profit/)
+    assert.match(ilt20Profit, /<h2>MI Emirates<\/h2>/)
 
-    const mismatchHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: { ...comparison, totalMatched: 11000 },
+    const t20iLoss = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['Australia', 'England'],
+        competitionName: 'International Twenty20 Matches',
+        teams: {
+          Australia: { pnlIfWins: 550, trades: [] },
+          England: { pnlIfWins: -510, trades: [] },
+        },
+      },
       isEmbedded: true,
     }))
-    assert.match(mismatchHtml, /Snapshot check failed/)
+    assert.match(t20iLoss, /match-pnl-rule-icon is-loss/)
+    assert.match(t20iLoss, /<h2>England<\/h2>/)
 
     // MatchDetail (isToss: false) retains full previous UI: Period data, Bookie P/L, and Bookie vs Takers P/L
     const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')

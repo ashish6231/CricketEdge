@@ -10,10 +10,20 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
-/** In-memory auth cache — cuts Neon hits from 3s frontend polls. */
+/** In-memory auth cache — cuts DB hits from frontend & socket auth checks. */
 const AUTH_CACHE_TTL_MS = 45 * 1000;
-const authCache = new Map(); // token -> { expiresAt, result }
+const STALE_AUTH_TTL_MS = 15 * 60 * 1000;
+const authCache = new Map(); // token -> { expiresAt, userId, result }
+const staleAuthCache = new Map(); // token -> { expiresAt, userId, result }
 const pendingAuth = new Map();
+
+function pruneExpiredCache(cache) {
+  if (cache.size <= 500) return;
+  const now = Date.now();
+  for (const [k, v] of cache) {
+    if (now > v.expiresAt) cache.delete(k);
+  }
+}
 
 function getCachedAuth(token) {
   const entry = authCache.get(token);
@@ -25,24 +35,48 @@ function getCachedAuth(token) {
   return entry.result;
 }
 
+function getStaleCachedAuth(token) {
+  const entry = staleAuthCache.get(token);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    staleAuthCache.delete(token);
+    return null;
+  }
+  return entry.result;
+}
+
 function setCachedAuth(token, result) {
-  authCache.set(token, { expiresAt: Date.now() + AUTH_CACHE_TTL_MS, result });
-  // opportunistic cleanup
-  if (authCache.size > 500) {
-    const now = Date.now();
-    for (const [k, v] of authCache) {
-      if (now > v.expiresAt) authCache.delete(k);
-    }
+  const userId = result?.user?.userId ?? null;
+  authCache.set(token, { expiresAt: Date.now() + AUTH_CACHE_TTL_MS, userId, result });
+  pruneExpiredCache(authCache);
+  if (result?.user) {
+    staleAuthCache.set(token, { expiresAt: Date.now() + STALE_AUTH_TTL_MS, userId, result });
+    pruneExpiredCache(staleAuthCache);
+  } else {
+    staleAuthCache.delete(token);
   }
 }
 
 /** Invalidate after login / logout / password change / session replace. */
 function invalidateAuthCache(token) {
-  if (token) authCache.delete(token);
+  if (!token) return;
+  authCache.delete(token);
+  staleAuthCache.delete(token);
+}
+
+function invalidateUserAuthCache(userId) {
+  if (userId == null) return;
+  for (const [k, v] of authCache) {
+    if (v?.userId === userId) authCache.delete(k);
+  }
+  for (const [k, v] of staleAuthCache) {
+    if (v?.userId === userId) staleAuthCache.delete(k);
+  }
 }
 
 function clearAuthCache() {
   authCache.clear();
+  staleAuthCache.clear();
 }
 
 function generateToken(user) {
@@ -56,10 +90,34 @@ function generateToken(user) {
 async function resolveBearerUser(token) {
   const cached = getCachedAuth(token);
   if (cached) return cached;
-  if(pendingAuth.has(token))return pendingAuth.get(token);
-  const pending=resolveUncachedBearerUser(token).finally(()=>pendingAuth.delete(token));
-  pendingAuth.set(token,pending);
+  if (pendingAuth.has(token)) return pendingAuth.get(token);
+  const pending = resolveUncachedBearerUser(token).finally(() => pendingAuth.delete(token));
+  pendingAuth.set(token, pending);
   return pending;
+}
+
+async function findAuthUserWithRetry(userId) {
+  const query = {
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      status: true,
+      activeToken: true,
+      subPlanSlug: true,
+      subStatus: true,
+      subExpiresAt: true,
+      telegramId: true,
+      telegramUsername: true,
+    },
+  };
+  try {
+    return await prisma.user.findUnique(query);
+  } catch (firstErr) {
+    await new Promise(resolve => setTimeout(resolve, 150));
+    return await prisma.user.findUnique(query);
+  }
 }
 
 async function resolveUncachedBearerUser(token) {
@@ -73,23 +131,11 @@ async function resolveUncachedBearerUser(token) {
 
   let user;
   try {
-    user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        status: true,
-        activeToken: true,
-        subPlanSlug: true,
-        subStatus: true,
-        subExpiresAt: true,
-        telegramId: true,
-        telegramUsername: true,
-      },
-    });
+    user = await findAuthUserWithRetry(decoded.userId);
   } catch (dbErr) {
     console.error('⚠️ DB error during resolveBearerUser:', dbErr.message);
+    const stale = getStaleCachedAuth(token);
+    if (stale?.user) return stale;
     // Transient DB error: return 503 instead of 401 so client does not wipe user session!
     return { errorStatus: 503, errorBody: { success: false, message: 'Auth service temporarily unavailable', code: 'AUTH_UNAVAILABLE' } };
   }
@@ -159,13 +205,18 @@ async function optionalAuth(req, res, next) {
 
   const token = authHeader.split(' ')[1];
   try {
-    const result = await withTimeout(resolveBearerUser(token), 4000);
+    const result = await withTimeout(resolveBearerUser(token), 6000);
     if (result.user) {
       req.user = result.user;
       return next();
     }
     return res.status(result.errorStatus).json(result.errorBody);
   } catch {
+    const stale = getStaleCachedAuth(token);
+    if (stale?.user) {
+      req.user = stale.user;
+      return next();
+    }
     // DB slow/unavailable — don't block public match lists
     return next();
   }
@@ -297,6 +348,7 @@ module.exports = {
   assertTelegramMembership,
   sanitizeUserRecord,
   invalidateAuthCache,
+  invalidateUserAuthCache,
   clearAuthCache,
   resolveBearerUser,
   JWT_SECRET,

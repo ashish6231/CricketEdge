@@ -236,15 +236,34 @@ function init(io) {
 
         if (sport === 'session') {
           try {
-            const tllWorker = require('./scraper-tennisliveload');
-            tllWorker.triggerImmediateSessionFetch?.(matchId);
+            const sessionInfo = (dataCache.getSessionMatches?.() || []).find(match => String(match.matchId || match.id) === String(matchId));
+            const cricketInfo = (dataCache.getCricketMatches?.() || []).find(match => String(match.matchId || match.id) === String(matchId));
+            const endedSession = isEndedMatch(sessionInfo || cricketInfo);
+            if (!endedSession || !bundle?.session) {
+              const tllWorker = require('./scraper-tennisliveload');
+              tllWorker.triggerImmediateSessionFetch?.(matchId, { coldEnded: endedSession });
+            }
+          } catch {}
+        } else if (sport === 'tennis' && !roomAlreadyActive && process.env.INGESTION_ENABLED !== 'false') {
+          try {
+            const info = (dataCache.getTennisMatches?.() || []).find(match => String(match.matchId || match.id) === String(matchId));
+            const endedTennis = isEndedMatch(info);
+            if (!endedTennis || !bundle?.cricket) {
+              const tllWorker = require('./scraper-tennisliveload');
+              tllWorker.triggerImmediateTennisFetch?.(matchId, { coldEnded: endedTennis });
+            }
           } catch {}
         } else if (sport === 'cricket' && !roomAlreadyActive && process.env.INGESTION_ENABLED !== 'false') {
           try {
             const info = (dataCache.getCricketMatches?.() || []).find(match => String(match.matchId) === String(matchId));
-            if (!isEndedMatch(info)) {
+            const endedCricket = isEndedMatch(info);
+            if (!endedCricket || !bundle?.cricket) {
               const tllWorker = require('./scraper-tennisliveload');
-              tllWorker.triggerImmediateMatchFetch?.(matchId, { notifySubscribers: true });
+              tllWorker.triggerImmediateMatchFetch?.(matchId, {
+                notifySubscribers: true,
+                skipOdds: endedCricket,
+                coldEnded: endedCricket,
+              });
             }
           } catch {}
         }

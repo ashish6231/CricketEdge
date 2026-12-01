@@ -99,14 +99,20 @@ export default function SessionDetail() {
   }), [sessions])
   const statusText = String(matchMeta?.status || '').toLowerCase()
   const isLive = Boolean(matchMeta?.inPlay) || /live|in.?play/.test(statusText)
-  const isEnded = /ended|complete|finished|result/.test(statusText)
+  const isEnded = /ended|complete|finished|result|cancel|abandon/.test(statusText)
+
+  useEffect(() => {
+    if (!matchId || !isEnded || !data) return
+    const timer = setTimeout(() => { unsubscribeMatch(matchId) }, 3000)
+    return () => clearTimeout(timer)
+  }, [matchId, isEnded, data])
   const matchName = data?.matchName || matchMeta?.matchName || (matchMeta?.teamNames || []).join(' v ') || 'Session Markets'
   const fallbackNames = matchName.split(/\s+v(?:s)?\.?\s+/i)
   const t1 = matchMeta?.teamNames?.[0] || fallbackNames[0]?.trim() || ''
   const t2 = matchMeta?.teamNames?.[1] || fallbackNames[1]?.trim() || ''
 
   if (authReady && !isLoggedIn) return <LoginRequiredGate description="Sign in and subscribe to view session markets." />
-  if (authReady && !hasFeatureAccess(user, 'session')) return <SubscriptionRequiredGate featureLabel="Cricket session" onBack={() => navigate('/session')} />
+  if (authReady && user && !hasFeatureAccess(user, 'session')) return <SubscriptionRequiredGate featureLabel="Cricket session" onBack={() => navigate('/session')} />
 
   if (loading) return <div className="flex h-[80vh] items-center justify-center"><LoaderCircle className="h-8 w-8 animate-spin text-primary" /></div>
 

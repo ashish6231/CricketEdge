@@ -93,11 +93,13 @@ async function refreshSessionDetails(sessionMatches, subscribedMatchIds, queue) 
     const lastAttempt = _sessionDetailLastAttempt.get(matchId) || 0;
     const subscribed = subscribedMatchIds.has(matchId);
     const live = isLiveMatch(match);
-    const refreshMs = subscribed
-      ? Math.max(SESSION_SUBSCRIBED_REFRESH_MS, _pollInterval)
-      : live
-        ? SESSION_LIVE_IDLE_REFRESH_MS
-        : (isEndedMatch(match) ? SESSION_ENDED_REFRESH_MS : SESSION_UPCOMING_REFRESH_MS);
+    const refreshMs = isEndedMatch(match)
+      ? SESSION_ENDED_REFRESH_MS
+      : subscribed
+        ? Math.max(SESSION_SUBSCRIBED_REFRESH_MS, _pollInterval)
+        : live
+          ? SESSION_LIVE_IDLE_REFRESH_MS
+          : SESSION_UPCOMING_REFRESH_MS;
 
     if (now - lastAttempt < refreshMs) continue;
     const target = { matchId, match, lastAttempt, refreshMs };
@@ -187,7 +189,9 @@ async function runPollCycle() {
     }
     // 2. Fetch snapshots for active matches (both live and upcoming) + subscribed matches
     let clientsCount = 0;
-    let subscribedMatchIds = new Set();
+    let subscribedCricketIds = new Set();
+    let subscribedSessionIds = new Set();
+    let subscribedTossIds = new Set();
     let subscribedTennisMatchIds = new Set();
     let watchingCricketFeed = false;
     let watchingTossFeed = false;
@@ -195,7 +199,12 @@ async function runPollCycle() {
       const socketService = require('../socketService');
       await socketService.refreshClusterDemand?.();
       if (typeof socketService.getActiveSubscribedMatchIds === 'function') {
-        subscribedMatchIds = new Set(socketService.getActiveSubscribedMatchIds());
+        subscribedCricketIds = new Set(socketService.getActiveSubscribedMatchIds('cricket'));
+        subscribedSessionIds = new Set([
+          ...subscribedCricketIds,
+          ...socketService.getActiveSubscribedMatchIds('session'),
+        ]);
+        subscribedTossIds = new Set(socketService.getActiveSubscribedMatchIds('toss'));
         subscribedTennisMatchIds = new Set(socketService.getActiveSubscribedMatchIds('tennis'));
       }
       clientsCount = socketService.getConnectedClientsCount?.() || 0;
@@ -203,18 +212,30 @@ async function runPollCycle() {
       watchingTossFeed = socketService.hasActiveFeedSubscribers?.('toss') || false;
     } catch {}
 
+    const normalizer = require('../normalizer/normalizer');
+    const getBundleCached = id => normalizer.getMatchBundle?.(String(id)) || null;
+    const hasAnySubscribed = subscribedCricketIds.size > 0 || subscribedSessionIds.size > 0
+      || subscribedTossIds.size > 0 || subscribedTennisMatchIds.size > 0;
+
     // Pre-kickoff observations must survive even when nobody has opened the
     // match page. Use the existing session only for these background captures.
-    const idle = clientsCount === 0 && subscribedMatchIds.size === 0;
+    const idle = clientsCount === 0 && !hasAnySubscribed;
 
     const activeCricket = (Array.isArray(cricket) ? cricket : [])
-      .filter(m => (!isEndedMatch(m) || subscribedMatchIds.has(String(m.id || m.matchId)))
-        && (!idle || (_completePreMatchCaptures.get(String(m.id||m.matchId))!==providerStartTime(m)
-          && shouldCapturePreMatch(m,{includeStarted:true}))));
+      .filter(m => {
+        const mid = String(m.id || m.matchId || '');
+        const sub = subscribedCricketIds.has(mid);
+        const ended = isEndedMatch(m);
+        if (ended && (!sub || Boolean(getBundleCached(mid)?.cricket))) return false;
+        return !idle || (_completePreMatchCaptures.get(mid) !== providerStartTime(m)
+          && shouldCapturePreMatch(m, { includeStarted: true }));
+      });
 
-    for (const subMid of subscribedMatchIds) {
-      if (!activeCricket.some(m => String(m.id || m.matchId) === String(subMid))) {
-        activeCricket.push({ id: subMid, matchId: subMid });
+    for (const subMid of subscribedCricketIds) {
+      const mid = String(subMid);
+      if (!activeCricket.some(m => String(m.id || m.matchId) === mid)) {
+        const cachedSnap = getBundleCached(mid)?.cricket;
+        if (!isEndedMatch(cachedSnap)) activeCricket.push({ id: subMid, matchId: subMid });
       }
     }
 
@@ -224,12 +245,19 @@ async function runPollCycle() {
       const batch = activeCricket.slice(i, i + BATCH_SIZE);
       await Promise.all(batch.map(async (m) => {
         const mid = m.id || m.matchId;
-        const isLiveOrSub = m.inPlay || m.status === 'live' || m.status === 'in-play' || subscribedMatchIds.has(String(mid));
-        const capturePending=_completePreMatchCaptures.get(String(mid))!==providerStartTime(m)
-          && shouldCapturePreMatch(m,{includeStarted:true});
-        const policy=snapshotPollingPolicy(m,{subscribed:subscribedMatchIds.has(String(mid)),
-          liveIdleMs:watchingCricketFeed ? LIVE_FEED_SNAPSHOT_REFRESH_MS : LIVE_IDLE_SNAPSHOT_REFRESH_MS,
-          upcomingMs:UPCOMING_SNAPSHOT_REFRESH_MS,capturePending});
+        const cachedCricket = getBundleCached(mid)?.cricket;
+        const ended = isEndedMatch(m) || isEndedMatch(cachedCricket);
+        const isLiveOrSub = !ended && (m.inPlay || m.status === 'live' || m.status === 'in-play' || subscribedCricketIds.has(String(mid)));
+        const capturePending = !ended
+          && _completePreMatchCaptures.get(String(mid)) !== providerStartTime(m)
+          && shouldCapturePreMatch(m, { includeStarted: true });
+        const policy = snapshotPollingPolicy(ended ? { ...m, status: m.status || cachedCricket?.status } : m, {
+          subscribed: subscribedCricketIds.has(String(mid)),
+          hasSnapshot: Boolean(cachedCricket),
+          liveIdleMs: watchingCricketFeed ? LIVE_FEED_SNAPSHOT_REFRESH_MS : LIVE_IDLE_SNAPSHOT_REFRESH_MS,
+          upcomingMs: UPCOMING_SNAPSHOT_REFRESH_MS,
+          capturePending,
+        });
 
         const now = Date.now();
         const lastSnapshotFetch = _upcomingSnapshotLastAttempt.get(String(mid)) || 0;
@@ -262,11 +290,18 @@ async function runPollCycle() {
     // Tennis detail snapshots are polled like cricket: fast while subscribed,
     // slower for live matches in the background, and less often before start.
     const activeTennis = (Array.isArray(tennisMatches) ? tennisMatches : [])
-      .filter(match => subscribedTennisMatchIds.has(String(match.id || match.matchId))
-        || (!idle && !isEndedMatch(match)));
+      .filter(match => {
+        const mid = String(match.id || match.matchId || '');
+        if (isEndedMatch(match)) {
+          return subscribedTennisMatchIds.has(mid) && !getBundleCached(mid)?.cricket;
+        }
+        return subscribedTennisMatchIds.has(mid) || !idle;
+      });
     for (const matchId of subscribedTennisMatchIds) {
-      if (!activeTennis.some(match => String(match.id || match.matchId) === String(matchId))) {
-        activeTennis.push({ id: matchId, matchId });
+      const mid = String(matchId);
+      if (!activeTennis.some(match => String(match.id || match.matchId) === mid)) {
+        const cachedSnap = getBundleCached(mid)?.cricket;
+        if (!isEndedMatch(cachedSnap)) activeTennis.push({ id: matchId, matchId });
       }
     }
 
@@ -278,6 +313,7 @@ async function runPollCycle() {
         const subscribed = subscribedTennisMatchIds.has(mid);
         const policy = snapshotPollingPolicy(match, {
           subscribed,
+          hasSnapshot: Boolean(getBundleCached(mid)?.cricket),
           liveIdleMs: LIVE_IDLE_SNAPSHOT_REFRESH_MS,
           upcomingMs: UPCOMING_SNAPSHOT_REFRESH_MS,
         });
@@ -285,26 +321,15 @@ async function runPollCycle() {
         if (now - (_tennisSnapshotLastAttempt.get(mid) || 0) < policy.refreshMs) return;
         if (_pendingTennisFetches.has(mid)) return;
         _tennisSnapshotLastAttempt.set(mid, now);
-        _pendingTennisFetches.add(mid);
-        try {
-          const snapshot = await adapter.getTennisSnapshot(mid);
-          if (snapshot && !snapshot.error) {
-            feedHealth.recordResult('tennis', snapshot);
-            await queue.add('ingest', {
-              source: 'tll',
-              type: 'tennis:snapshot',
-              matchId: mid,
-              data: snapshot,
-            });
-          }
-        } catch {} finally {
-          setTimeout(() => _pendingTennisFetches.delete(mid), 3000);
-        }
+        await triggerImmediateTennisFetch(mid);
       }));
     }
 
-    await tossSnapshotRefresher.refresh(toss,{subscribedIds:subscribedMatchIds,watchingFeed:watchingTossFeed});
-    await refreshSessionDetails(sessionMatches, subscribedMatchIds, queue);
+    await tossSnapshotRefresher.refresh(toss, {
+      subscribedIds: new Set([...subscribedCricketIds, ...subscribedTossIds]),
+      watchingFeed: watchingTossFeed,
+    });
+    await refreshSessionDetails(sessionMatches, subscribedSessionIds, queue);
     // Include detail snapshot polls in feed freshness, not just match-list calls.
     feedHealth.persist().catch(() => {});
     // Only prune with complete lists, otherwise a failed request would look like "no matches".
@@ -390,19 +415,30 @@ if (require.main === module) {
   start().catch(console.error);
 }
 
-const _pendingDirectFetches = new Set();
-const _pendingDirectSessionFetches = new Set();
-const _pendingTennisFetches = new Set();
+const _pendingDirectFetches = new Map();
+const _pendingDirectSessionFetches = new Map();
+const _pendingTennisFetches = new Map();
+const _coldEndedFetchAt = new Map();
+const COLD_ENDED_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
 
-function triggerImmediateTennisFetch(matchId) {
-  if (!matchId) return;
+function canAttemptColdEndedFetch(key, isColdEnded) {
+  if (!isColdEnded) return true;
+  const lastAt = _coldEndedFetchAt.get(key) || 0;
+  if (Date.now() - lastAt < COLD_ENDED_RETRY_COOLDOWN_MS) return false;
+  _coldEndedFetchAt.set(key, Date.now());
+  return true;
+}
+
+function triggerImmediateTennisFetch(matchId, options = {}) {
+  if (!matchId) return Promise.resolve(null);
   const mid = String(matchId);
-  if (_pendingTennisFetches.has(mid)) return;
-  _pendingTennisFetches.add(mid);
+  if (_pendingTennisFetches.has(mid)) return _pendingTennisFetches.get(mid);
+  if (!canAttemptColdEndedFetch(`tennis:${mid}`, options.coldEnded)) return Promise.resolve(null);
 
-  adapter.getTennisSnapshot(mid)
+  const work = adapter.getTennisSnapshot(mid)
     .then(snapshot => {
       if (snapshot && !snapshot.error) {
+        feedHealth.recordResult('tennis', snapshot);
         return getIngestQueue().add('ingest', {
           source: 'tll',
           type: 'tennis:snapshot',
@@ -412,20 +448,24 @@ function triggerImmediateTennisFetch(matchId) {
       }
       return null;
     })
-    .catch(() => {})
+    .catch(() => null)
     .finally(() => {
-      setTimeout(() => _pendingTennisFetches.delete(mid), 3000);
+      setTimeout(() => {
+        if (_pendingTennisFetches.get(mid) === work) _pendingTennisFetches.delete(mid);
+      }, 3000);
     });
+  _pendingTennisFetches.set(mid, work);
+  return work;
 }
 
 function triggerImmediateSessionFetch(matchId, options = {}) {
-  if (!matchId) return;
+  if (!matchId) return Promise.resolve(null);
   const mid = String(matchId);
-  if (_pendingDirectSessionFetches.has(mid)) return;
-  _pendingDirectSessionFetches.add(mid);
+  if (_pendingDirectSessionFetches.has(mid)) return _pendingDirectSessionFetches.get(mid);
+  if (!canAttemptColdEndedFetch(`session:${mid}`, options.coldEnded)) return Promise.resolve(null);
 
   const queue = getIngestQueue();
-  adapter.getSessionTrades(mid)
+  const work = adapter.getSessionTrades(mid)
     .then(trades => {
       if (trades && !trades.error) {
         _sessionDetailLastAttempt.set(mid, Date.now());
@@ -439,54 +479,65 @@ function triggerImmediateSessionFetch(matchId, options = {}) {
       }
       return null;
     })
-    .catch(() => {})
+    .catch(() => null)
     .finally(() => {
-      setTimeout(() => _pendingDirectSessionFetches.delete(mid), 10 * 1000);
+      setTimeout(() => {
+        if (_pendingDirectSessionFetches.get(mid) === work) _pendingDirectSessionFetches.delete(mid);
+      }, 10 * 1000);
     });
+  _pendingDirectSessionFetches.set(mid, work);
+  return work;
 }
 
 function triggerImmediateMatchFetch(matchId, options = {}) {
-  if (!matchId) return;
+  if (!matchId) return Promise.resolve(null);
   const mid = String(matchId);
-  if (_pendingDirectFetches.has(mid)) return;
-  _pendingDirectFetches.add(mid);
+  if (_pendingDirectFetches.has(mid)) return _pendingDirectFetches.get(mid);
+  if (!canAttemptColdEndedFetch(`cricket:${mid}`, options.coldEnded)) return Promise.resolve(null);
 
   const queue = getIngestQueue();
-
-  Promise.all([
+  const work = Promise.all([
     Promise.all([
       adapter.getSnapshot(mid),
-      adapter.getOdds(mid).catch(() => null),
+      options.skipOdds ? Promise.resolve(null) : adapter.getOdds(mid).catch(() => null),
     ]).then(([rawSnapshot, liveOdds]) => {
       const snapshot = mergeLiveOdds(rawSnapshot, liveOdds);
       if (snapshot && !snapshot.error) {
         feedHealth.recordResult('cricket', snapshot);
-        queue.add('ingest', {
+        return queue.add('ingest', {
           source: 'tll',
           type: 'cricket:snapshot',
           matchId: mid,
           data: snapshot,
-        }).catch(() => {});
+        }).catch(() => null);
       }
-    }).catch(() => {}),
+      return null;
+    }).catch(() => null),
 
-    adapter.getTossSnapshot(mid).then(tossSnap => {
-      if (tossSnap && !tossSnap.error) {
-        feedHealth.recordResult('toss', tossSnap);
-        queue.add('ingest', {
-          source: 'tll',
-          type: 'toss:snapshot',
-          matchId: mid,
-          data: tossSnap,
-        }).catch(() => {});
-      }
-    }).catch(() => {}),
+    options.skipToss
+      ? Promise.resolve(null)
+      : adapter.getTossSnapshot(mid).then(tossSnap => {
+          if (tossSnap && !tossSnap.error) {
+            feedHealth.recordResult('toss', tossSnap);
+            return queue.add('ingest', {
+              source: 'tll',
+              type: 'toss:snapshot',
+              matchId: mid,
+              data: tossSnap,
+            }).catch(() => null);
+          }
+          return null;
+        }).catch(() => null),
+
+    options.skipSession ? Promise.resolve(null) : triggerImmediateSessionFetch(mid, options),
   ]).finally(() => {
     feedHealth.persist().catch(() => {});
-    setTimeout(() => _pendingDirectFetches.delete(mid), 3000);
+    setTimeout(() => {
+      if (_pendingDirectFetches.get(mid) === work) _pendingDirectFetches.delete(mid);
+    }, 3000);
   });
-
-  triggerImmediateSessionFetch(mid, options);
+  _pendingDirectFetches.set(mid, work);
+  return work;
 }
 
 module.exports = {

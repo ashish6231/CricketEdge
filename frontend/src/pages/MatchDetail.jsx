@@ -183,15 +183,16 @@ export default function MatchDetail({ sport }) {
 
     const handleBundle = (bundle) => {
       if (cancelled || !bundle) return
-      receivedBundle = true
       // Update cache with latest data
-      if (bundle.matchId) setMatchBundle(bundle.matchId, bundle)
+      if (bundle.matchId && bundle.cricket && !bundle.cricket.error) setMatchBundle(bundle.matchId, bundle)
       if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
+        receivedBundle = true
         setRequiresLogin(true)
         setLoading(false)
         return
       }
       if (isSubscriptionRequiredError(bundle) && !isFreeMode) {
+        receivedBundle = true
         setRequiresPro(true)
         setLoading(false)
         return
@@ -199,8 +200,10 @@ export default function MatchDetail({ sport }) {
 
       const data = bundle?.cricket
       if (isLoginRequiredError(data)) {
+        receivedBundle = true
         setRequiresLogin(true)
       } else if (data && !data.error) {
+        receivedBundle = true
         setRequiresPro(false)
         setRequiresLogin(false)
         setSnapshot(data)
@@ -209,12 +212,13 @@ export default function MatchDetail({ sport }) {
         setLastUpdated(now)
         window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: now } }))
       } else if (!snapshot && data?.error) {
+        receivedBundle = true
         setFetchError(data.error)
       }
 
       if (bundle?.toss && !bundle.toss.error) {
         setTossSnapshot(bundle.toss)
-      } else if (bundle?.toss === null) {
+      } else if (bundle?.toss === null && data) {
         setTossSnapshot(null)
       }
 
@@ -225,7 +229,7 @@ export default function MatchDetail({ sport }) {
       } else if (data?.crex) {
         handleCrex(data.crex)
       }
-      setLoading(false)
+      if (data) setLoading(false)
     }
 
     const handleCrex = (crex) => {
@@ -246,7 +250,6 @@ export default function MatchDetail({ sport }) {
 
     const onSpecificBundle = (bundle) => {
       if (String(bundle?.matchId) === String(matchId) && isCompleteMatchBundle(bundle)) {
-        receivedBundle = true
         handleBundle(bundle)
       }
     }
@@ -260,8 +263,8 @@ export default function MatchDetail({ sport }) {
 
     subscribeMatch(matchId, sport)
 
-    // Socket normally supplies the initial bundle. Use HTTP only as a delayed
-    // fallback so opening MatchDetail does not download the same large payload twice.
+    // Socket normally supplies the initial bundle. Use HTTP if socket hasn't delivered
+    // a populated snapshot yet (e.g. cold-cache ended match on first open).
     const bundleFallbackTimer = setTimeout(() => {
       if (cancelled || receivedBundle || document.hidden) return
       const requestBundle = sport === 'tennis'
@@ -274,7 +277,7 @@ export default function MatchDetail({ sport }) {
         .catch(error => {
           if (!cancelled && !receivedBundle) handleBundle(error)
         })
-    }, 6000)
+    }, 2500)
 
     // Safety timeout — agar 8s mein data nahi aaya toh loading hatao
     const loadingTimeout = setTimeout(() => {
@@ -293,6 +296,12 @@ export default function MatchDetail({ sport }) {
   }, [matchId, sport, isLoggedIn, isFreeMode, subscriptionBlocked])
 
   const matchEnded = isMatchEnded(snapshot)
+
+  useEffect(() => {
+    if (!matchId || !matchEnded || !snapshot || snapshot._seeded) return
+    const timer = setTimeout(() => { unsubscribeMatch(matchId) }, 3000)
+    return () => clearTimeout(timer)
+  }, [matchId, matchEnded, snapshot])
 
   useEffect(() => {
     setLiveOdds(null)

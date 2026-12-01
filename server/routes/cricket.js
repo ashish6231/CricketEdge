@@ -633,7 +633,18 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   }
   const isEnded = isEndedMatch(matchInfo);
   if (!isEnded && !assertFeatureAccess(req, res, 'tennis')) return;
-  const data = await dataCache.getTennisSnapshot(matchId);
+  let data = await dataCache.getTennisSnapshot(matchId);
+  if (!data && process.env.INGESTION_ENABLED !== 'false') {
+    try {
+      const fetchWork = require('../services/scraper-tennisliveload').triggerImmediateTennisFetch?.(matchId, {
+        coldEnded: isEnded,
+      });
+      if (fetchWork && typeof fetchWork.then === 'function') {
+        await Promise.race([fetchWork, new Promise(resolve => setTimeout(resolve, 3500))]);
+        data = await dataCache.getTennisSnapshot(matchId);
+      }
+    } catch { }
+  }
   if (!data) return upstreamUnavailable(res, { error: 'No data returned from upstream' });
   if (data?.error) return upstreamUnavailable(res, data);
 
