@@ -10,7 +10,7 @@ import {
   createMensProviderTotalProfile,
 } from './providerTotalMatchPredictor.mjs';
 
-export const PREDICTOR_VERSION = 'match-v18-smat-loss-pnl';
+export const PREDICTOR_VERSION = 'match-v20-cricket-inplay-only';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const slugId = league => `match-${league.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-independent-v1`;
@@ -322,35 +322,52 @@ function predictProviderTotalMatch(input) {
       leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
     } : null;
   }
-  const algorithm = getInputMatchAlgorithm(input);
-  const bypassInPlayPnl = isTennisMatchInput(input);
-  const livePick = bypassInPlayPnl ? null : predictInPlayPnl(input);
-  if (livePick) return {
+  const isTennis = isTennisMatchInput(input);
+  if (isTennis) {
+    const algorithm = getInputMatchAlgorithm(input);
+    const prediction = algorithm?.predict(input);
+    return prediction ? {
+      ...prediction, predictorVersion: PREDICTOR_VERSION,
+      leagueRegistered: algorithm.leagueRegistered !== false,
+      modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+    } : null;
+  }
+  const livePick = predictInPlayPnl(input);
+  const leagueAlgo = livePick ? getLeagueMatchAlgorithm(input?.competitionName) : null;
+  return livePick ? {
     ...livePick, predictorVersion: PREDICTOR_VERSION,
-    leagueRegistered: getLeagueMatchAlgorithm(input?.competitionName)?.leagueRegistered !== false,
-    modelScope: 'rules', mode: DEFAULT_MATCH_MODE
-  };
-  const prediction = algorithm?.predict(input);
-  return prediction ? {
-    ...prediction, predictorVersion: PREDICTOR_VERSION,
-    leagueRegistered: algorithm.leagueRegistered !== false,
+    leagueRegistered: Boolean(leagueAlgo && leagueAlgo.leagueRegistered !== false),
     modelScope: 'rules', mode: DEFAULT_MATCH_MODE
   } : null;
 }
 
+function isInternationalTwenty20MatchLeague(name, input = null) {
+  if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
+  return resolveInternationalMatchLeague(name) === 'International Twenty20 Matches';
+}
+
+export function getMatchRuleDirection(input) {
+  if (!input || isTennisMatchInput(input)) return null;
+  if (isILT20MatchLeague(input?.competitionName) || isInternationalTwenty20MatchLeague(input?.competitionName, input)) {
+    return 'profit';
+  }
+  return 'loss';
+}
+
 function predictInPlayPnl(input) {
+  const isProfit = isInternationalTwenty20MatchLeague(input?.competitionName, input);
   return predictInPlayPnlRule(input, {
-    direction: 'loss',
+    direction: isProfit ? 'profit' : 'loss',
     requireInPlayState: true,
-    tier: 'IN_PLAY_LOWER_PNL',
-    ruleFamily: 'in-play-lower-pnl',
+    tier: isProfit ? 'IN_PLAY_HIGHER_PNL' : 'IN_PLAY_LOWER_PNL',
+    ruleFamily: isProfit ? 'in-play-higher-pnl' : 'in-play-lower-pnl',
     evidenceKey: 'inPlayPnlEvidence',
-    confidence: 'In-play P/L Loss rule; accuracy unvalidated',
+    confidence: isProfit ? 'In-play P/L Profit rule; accuracy unvalidated' : 'In-play P/L Loss rule; accuracy unvalidated',
     validation: undefined,
-    algorithmId: 'match-inplay-lower-pnl-v2',
+    algorithmId: isProfit ? 'match-inplay-higher-pnl-v2' : 'match-inplay-lower-pnl-v2',
     defaultLeague: 'All leagues',
-    profileVersion: 'in-play-lower-pnl-v2',
-    algorithmStrategy: 'lower-in-play-pnl',
-    formatReason: (winner, p1, p2) => `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    profileVersion: isProfit ? 'in-play-higher-pnl-v2' : 'in-play-lower-pnl-v2',
+    algorithmStrategy: isProfit ? 'higher-in-play-pnl' : 'lower-in-play-pnl',
+    formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
 }

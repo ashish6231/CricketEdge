@@ -242,6 +242,22 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
       prediction: { winnerName: 'Jannik Sinner' },
     }))
     assert.doesNotMatch(plainCardHtml, /match-pnl-rule-icon|match-pnl-rule-tag/)
+
+    const pendingCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
+      prediction: null,
+      pendingMessage: 'Prediction shows when match starts',
+      pendingRuleDirection: 'profit',
+    }))
+    assert.match(pendingCardHtml, /Prediction shows when match starts/)
+    assert.match(pendingCardHtml, /match-v2-prediction is-pending/)
+    assert.match(pendingCardHtml, /match-pnl-rule-icon is-profit/)
+
+    const pendingLossHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
+      prediction: null,
+      pendingMessage: 'Prediction shows when match starts',
+      pendingRuleDirection: 'loss',
+    }))
+    assert.match(pendingLossHtml, /match-pnl-rule-icon is-loss/)
   } finally {
     await vite.close()
   }

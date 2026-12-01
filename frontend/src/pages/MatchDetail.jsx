@@ -12,7 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { predictMatchStart, lockMatchStartPrediction, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
+import { getMatchRuleDirection, predictMatchStart, lockMatchStartPrediction, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -634,6 +634,13 @@ export default function MatchDetail({ sport }) {
   const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence || liveStartPred?.wbblPlEvidence
     ? liveStartPred
     : lockedStartPred || liveStartPred
+  const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot?.status || '').trim())
+  const pendingPredictionMessage = sport === 'cricket' && !matchStartPred?.winnerName && !isMatchCancelled
+    ? 'Prediction shows when match starts'
+    : ''
+  const pendingRuleDirection = sport === 'cricket' && !isMatchCancelled
+    ? getMatchRuleDirection(predictionSnapshot || snapshot)
+    : null
   const predictionProviderTotals = matchStartPred?.providerTotalEvidence
     ? [matchStartPred.providerTotalEvidence.team1, matchStartPred.providerTotalEvidence.team2]
     : preMatchFields?.providerTotals || [null, null]
@@ -736,6 +743,8 @@ export default function MatchDetail({ sport }) {
             snapshot={snapshot}
             prediction={matchStartPred}
             predictionLabel="Predicted winner"
+            pendingPredictionMessage={pendingPredictionMessage}
+            pendingRuleDirection={pendingRuleDirection}
             loadLabel="Match Load"
             liveOdds={liveOdds}
             startTime={matchStartTime}

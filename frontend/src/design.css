@@ -5448,6 +5448,18 @@ input[type="search"]::-webkit-search-cancel-button {
   overflow-wrap: anywhere;
 }
 
+.match-v2-prediction.is-pending .match-v2-pick>svg {
+  color: #6a7b8e;
+}
+
+.match-v2-prediction-pending {
+  margin: 2px 0 0;
+  color: #41566d;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
 .match-v2-prediction-badges {
   display: flex;
   align-items: center;

@@ -37,21 +37,14 @@ const smatBengalRajasthan = {
   inPlayPnl: { team1: 8634.0109, team2: -8603.1355 },
 };
 
-test('Syed Mushtaq Ali Trophy and its aliases resolve to pre-match Total Vol when In-play P/L is unavailable', () => {
+test('Syed Mushtaq Ali Trophy abstains pre-match until In-play P/L values are available', () => {
   for (const name of ['Syed Mushtaq Ali Trophy', 'Syed Mustaq Ali Trophy', 'Syed Mushtaq Ali Trophy 2026', 'SMAT']) {
     assert.equal(isSyedMushtaqAliTrophy(name), true, name);
-    const algorithm = getLeagueMatchAlgorithm(name);
-    assert.equal(algorithm.league, 'Syed Mushtaq Ali Trophy');
-    assert.equal(algorithm.algorithmId, 'match-syed-mushtaq-ali-trophy-total-vol-v1');
-    assert.equal(algorithm.profile.strategy, 'higher-prematch-total-vol');
-    assert.equal(algorithm.leagueRegistered, undefined);
-    const pred = predictMatchWinner({ ...smatUttarakhandMumbai, competitionName: name, inPlayPnl: {}, status: 'upcoming' });
-    assert.equal(pred.winner, 'Mumbai');
-    assert.equal(pred.leagueRegistered, true);
+    assert.equal(predictMatchWinner({ ...smatUttarakhandMumbai, competitionName: name, inPlayPnl: {}, status: 'upcoming' }), null);
   }
 });
 
-test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entry points and falls back to Total Vol pre-match', () => {
+test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entry points and abstains without In-play P/L', () => {
   for (const predict of [predictMatchWinner, predictNormalLeagueMatch]) {
     const mumbaiPick = predict(smatUttarakhandMumbai);
     assert.equal(mumbaiPick.winner, 'Mumbai');
@@ -66,7 +59,6 @@ test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entr
       direction: 'loss',
     });
 
-    // Even when preMatchVolume.total favors Team A, negative / lower In-play P/L selects Team B (or vice versa)
     const liveLossPick = predict({
       competitionName: 'Syed Mushtaq Ali Trophy',
       teamNames: ['Team A', 'Team B'],
@@ -94,16 +86,15 @@ test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entr
     assert.equal(rajasthanPick.winner, 'Rajasthan');
     assert.equal(rajasthanPick.ruleDirection, 'loss');
 
-    // Without live In-play P/L (pre-match), falls back to higher preMatchVolume.total
-    const preMatchFallback = predict({
+    // Without live In-play P/L (pre-match), abstains until match starts
+    const preMatchPending = predict({
       ...smatUttarakhandMumbai,
       status: 'upcoming',
       inPlay: false,
       useInPlayPnl: false,
       inPlayPnl: { team1: 0, team2: 0 },
     });
-    assert.equal(preMatchFallback.winner, 'Mumbai');
-    assert.equal(preMatchFallback.algorithmStrategy, 'higher-prematch-total-vol');
+    assert.equal(preMatchPending, null);
   }
 });
 

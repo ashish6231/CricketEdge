@@ -1,5 +1,5 @@
-import { predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
-export { PREDICTOR_VERSION }
+import { getMatchRuleDirection, predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
+export { getMatchRuleDirection, PREDICTOR_VERSION }
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
 
@@ -174,7 +174,11 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       v1: prediction.wbblPlEvidence.team1.toFixed(2),
       v2: prediction.wbblPlEvidence.team2.toFixed(2),
     }] : prediction.inPlayPnlEvidence ? [{
-      label: 'In-play P/L', sublabel: 'Lower In-play P/L selects the winner (Loss rule)', active: true,
+      label: 'In-play P/L',
+      sublabel: prediction.ruleDirection === 'profit'
+        ? 'Higher In-play P/L selects the winner (Profit rule)'
+        : 'Lower In-play P/L selects the winner (Loss rule)',
+      active: true,
       v1: prediction.inPlayPnlEvidence.team1.toFixed(2),
       v2: prediction.inPlayPnlEvidence.team2.toFixed(2),
     }] : prediction.preMatchTotalVolumeEvidence ? [{
