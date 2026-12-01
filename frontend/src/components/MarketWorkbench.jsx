@@ -78,6 +78,8 @@ export default function MarketWorkbench({
   snapshot,
   prediction = null,
   predictionLabel = 'Predicted winner',
+  pendingPredictionMessage = '',
+  pendingRuleDirection = null,
   loadLabel = 'Match Load',
   isToss = false,
   liveOdds = null,
@@ -333,7 +335,12 @@ export default function MarketWorkbench({
 
   return (
     <div className="match-v2-shell">
-      <MatchPredictionCard prediction={prediction} label={predictionLabel} />
+      <MatchPredictionCard
+        prediction={prediction}
+        label={predictionLabel}
+        pendingMessage={pendingPredictionMessage}
+        pendingRuleDirection={pendingRuleDirection}
+      />
       <TotalBetLoadBars markets={[{
         label: loadLabel,
         team1: { name: t1, amount: marketProviderTotals[0] },

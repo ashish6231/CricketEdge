@@ -69,12 +69,14 @@ test('refreshes high-risk no-bet metadata on an older same-team session lock', (
   assert.deepEqual(updated.preOdds, { t1: 1.75, t2: 2.48 })
 })
 
-test('flags heavy underdog fade before entry', () => {
+test('flags heavy underdog fade before entry when In-play P/L picks the underdog', () => {
   const snap = {
     teamNames: [teamA, teamB],
     teams: { [teamA]: { trades: [] }, [teamB]: { trades: [] } },
     preMatchVolume: { team1: { back: 5000, lay: 0 }, team2: { back: 100, lay: 0 } },
     preMatchTotalBets: { team1: 5000, team2: 100 },
+    inPlay: true,
+    inPlayPnl: { team1: -1000, team2: 1000 },
     marketSignals: {
       moreBettedTeam: teamB,
       prediction: { prediction: 'No Prediction' },
@@ -125,34 +127,29 @@ test('does not warn for ordinary live movement that stays with the locked pick',
   assert.equal(advice, null)
 })
 
-test('India vs England uses higher frozen provider total only', async () => {
-  const { readFileSync } = await import('node:fs')
-  const records = JSON.parse(readFileSync(new URL('../../../server/data/match_dataset.json', import.meta.url))).records
-  const record = records.find(row => String(row.matchId) === '36147996')
-  assert.ok(record, 'retained India Legends vs England Legends record is missing')
-  const prediction = predictMatchStart({ ...record.snapshot, startTime: record.startTime })
-  assert.equal(prediction.winnerName, 'England Legends')
-  assert.equal(record.snapshot.marketSignals.prediction.prediction, 'England Legends')
-  assert.equal(prediction.algorithmDisagreesMarket, false)
+test('Tennis uses higher frozen provider total even without In-play P/L', () => {
+  const prediction = predictMatchStart({
+    sport: 'tennis',
+    competitionName: 'ATP Tour',
+    teamNames: [teamA, teamB],
+    preMatchTotalBets: { team1: 100, team2: 300 },
+  })
+  assert.equal(prediction.winnerName, teamB)
   assert.equal(prediction.providerTotalEvidence.selection, 'higher')
-  assert.equal(Math.round(prediction.providerTotalEvidence.team2 / (prediction.providerTotalEvidence.team1 + prediction.providerTotalEvidence.team2) * 100), 75)
-  assert.equal(prediction.providerTotalEvidence.signalCount, 1)
   assert.equal(prediction.signals.length, 1)
-  assert.equal(prediction.risk.tier, 'medium')
-  assert.equal(prediction.risk.avoidEntry, undefined)
-  assert.equal(prediction.preOdds.t1, null, 'in-play India trades must not be used as pre-match odds')
 })
 
-test('a registered league rule is medium risk unless a concrete danger condition exists', () => {
+test('Cricket abstains pre-match when In-play P/L has no values yet', () => {
   const prediction = predictMatchStart({
+    sport: 'cricket',
     competitionName: 'World Championship of Legends T20',
     teamNames: [teamA, teamB],
     preMatchVolume: { team1: { back: 100, lay: 10 }, team2: { back: 40, lay: 80 } },
     preMatchTotalBets: { team1: 80, team2: 160 },
     preMatchPnl: { team1: 25, team2: -40 },
+    inPlayPnl: { team1: 0, team2: 0 },
   })
-  assert.equal(prediction.winnerName, teamB)
-  assert.equal(prediction.risk.tier, 'medium')
+  assert.equal(prediction, null)
 })
 
 
@@ -191,7 +188,7 @@ test('a changed league profile invalidates a previous prediction lock', () => {
   assert.equal(lockMatchStartPrediction({ ...current, winnerName: teamB }, current).winnerName, teamA)
 })
 
-test('lower In-play P/L (Loss rule) overrides pre-match totals while live, when flagged, and after completion', () => {
+test('lower In-play P/L (Loss rule) predicts while live, when flagged, and after completion; cancelled abstains', () => {
   const base = {
     competitionName: 'European Cricket Series',
     teamNames: ['Brescia Lions', 'Roma Gladiators'],
@@ -203,7 +200,7 @@ test('lower In-play P/L (Loss rule) overrides pre-match totals while live, when 
   assert.equal(livePick.ruleDirection, 'loss')
   assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'ended' }).winnerName, 'Brescia Lions')
   assert.equal(predictMatchStart({ ...base, inPlay: false, useInPlayPnl: true }).winnerName, 'Brescia Lions')
-  assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'cancelled' }).winnerName, 'Brescia Lions')
+  assert.equal(predictMatchStart({ ...base, inPlay: false, status: 'cancelled' }), null)
 })
 
 test('general Cricket ignores pre-match ledger when In-play P/L is live and refreshes stale locks', () => {
@@ -227,4 +224,17 @@ test('general Cricket ignores pre-match ledger when In-play P/L is live and refr
   assert.equal(prediction.inPlayPnlEvidence.team2, -1000)
   assert.equal(prediction.signals[0].label, 'In-play P/L')
   assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Australia' }, { inPlay: true }).winnerName, 'England')
+})
+
+test('International Twenty20 Matches selects higher In-play P/L with Profit ruleDirection', () => {
+  const pred = predictMatchStart({
+    sport: 'cricket',
+    competitionName: 'International Twenty20 Matches',
+    teamNames: ['India', 'England'],
+    inPlay: true,
+    inPlayPnl: { team1: 4200, team2: -1900 },
+  })
+  assert.equal(pred.winnerName, 'India')
+  assert.equal(pred.ruleDirection, 'profit')
+  assert.match(pred.signals[0].sublabel, /Higher In-play P\/L/)
 })

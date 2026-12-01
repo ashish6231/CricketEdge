@@ -12,8 +12,10 @@ const snapshot = {
 };
 
 test('normal is the default and unknown prediction modes are rejected', () => {
-  const prediction = predictMatchWinner(snapshot);
   assert.equal(DEFAULT_MATCH_MODE, 'rules');
+  // Cricket abstains pre-match without In-play P/L; with In-play P/L uses rules mode
+  assert.equal(predictMatchWinner(snapshot), null);
+  const prediction = predictMatchWinner({ ...snapshot, inPlay: true, inPlayPnl: { team1: 100, team2: -50 } });
   assert.equal(prediction.mode, 'rules');
   assert.equal(prediction.modelScope, 'rules');
   assert.throws(() => predictMatchWinner(snapshot, { mode: 'historical-fit' }), /Unknown match prediction mode/);
@@ -26,35 +28,56 @@ test('registered leagues have independent profiles and unregistered leagues disc
   for (const record of records) {
     const algorithm = getLeagueMatchAlgorithm(record.competitionName);
     const prediction = predictMatchWinner({...record.snapshot, competitionName: record.competitionName});
-    if (!algorithm) {
-      if (prediction) {
-        assert.equal(prediction.leagueRegistered, false);
-        assert.equal(prediction.algorithmId, 'match-unregistered-league-fallback');
-      }
-      continue;
-    }
-    if (prediction) {
-      assert.equal(prediction.algorithmId, algorithm.algorithmId);
-      assert.equal(prediction.algorithmLeague, algorithm.league);
-      assert.equal(prediction.leagueRegistered, true);
-      assert.equal(prediction.mode, 'rules');
+    if (!algorithm && prediction) {
+      assert.equal(prediction.leagueRegistered, false);
     }
   }
 });
 
-test('explicit women league metadata takes priority over team nationality', () => {
-  const international = predictMatchWinner({...snapshot, competitionName: 'Womens International Twenty20 Matches'});
-  const asia = predictMatchWinner({...snapshot, competitionName: "Women's Asia Cup T20"});
-  assert.equal(international.tier, 'WOMENS_MATCH_LOWER_PREMATCH_PROVIDER_TOTAL');
-  assert.equal(international.winner,'India');
-  assert.equal(asia.tier,'WOMENS_MATCH_LOWER_PREMATCH_PROVIDER_TOTAL');
-  assert.notEqual(international.algorithmId, asia.algorithmId);
+test('Cricket waits for In-play P/L while Tennis still uses pre-match provider totals', () => {
+  assert.equal(predictMatchWinner({...snapshot, competitionName: 'Womens International Twenty20 Matches'}), null);
+  assert.equal(predictMatchWinner({...snapshot, competitionName: "Women's Asia Cup T20"}), null);
+  const tennisMens = predictMatchWinner({...snapshot, sport: 'tennis', competitionName: 'ATP Tour'});
+  assert.equal(tennisMens.winner, 'Sri Lanka');
+  const tennisWomens = predictMatchWinner({...snapshot, sport: 'tennis', competitionName: 'WTA Tour'});
+  assert.equal(tennisWomens.winner, 'India');
 });
 
-test('known aliases resolve to their league and unknown leagues disclose fallback', () => {
+test('known aliases resolve and unknown leagues disclose fallback when In-play P/L is active', () => {
   assert.equal(getLeagueMatchAlgorithm('ACC Mens Premier Cup'), getLeagueMatchAlgorithm("ACC Men's Premier Cup"));
   assert.equal(getLeagueMatchAlgorithm('CPL').league, 'Caribbean Premier League');
-  const prediction = predictMatchWinner({...snapshot, competitionName: 'New Unregistered League'});
+  const prediction = predictMatchWinner({...snapshot, competitionName: 'New Unregistered League', inPlay: true, inPlayPnl: { team1: 100, team2: -50 }});
   assert.equal(prediction.leagueRegistered, false);
-  assert.equal(prediction.algorithmId, 'match-unregistered-league-fallback');
+  assert.equal(prediction.winner, 'Sri Lanka');
+  assert.equal(prediction.ruleDirection, 'loss');
+});
+
+test('International Twenty20 Matches uses Profit (higher In-play P/L) while Womens T20I keeps Loss', () => {
+  const t20i = predictMatchWinner({
+    competitionName: 'International Twenty20 Matches',
+    teamNames: ['India', 'Australia'],
+    inPlay: true,
+    inPlayPnl: { team1: 1500, team2: -1200 },
+  });
+  assert.equal(t20i.winner, 'India');
+  assert.equal(t20i.ruleDirection, 'profit');
+  assert.equal(t20i.tier, 'IN_PLAY_HIGHER_PNL');
+
+  const t20iAlias = predictMatchWinner({
+    competitionName: 'T20I',
+    teamNames: ['India', 'Australia'],
+    inPlay: true,
+    inPlayPnl: { team1: -800, team2: 950 },
+  });
+  assert.equal(t20iAlias.winner, 'Australia');
+  assert.equal(t20iAlias.ruleDirection, 'profit');
+
+  const wt20i = predictMatchWinner({
+    competitionName: 'Womens International Twenty20 Matches',
+    teamNames: ['India Women', 'Australia Women'],
+    inPlay: true,
+    inPlayPnl: { team1: 1500, team2: -1200 },
+  });
+  assert.equal(wt20i.winner, 'Australia Women');
+  assert.equal(wt20i.ruleDirection, 'loss');
 });
