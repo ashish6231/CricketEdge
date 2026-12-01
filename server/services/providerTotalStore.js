@@ -4,10 +4,39 @@ const { freezePreMatchProviderTotals, getExplicitPreMatchProviderTotals, provide
 const { capturePreMatchExposure } = require('../utils/preMatchExposure.mjs');
 const { isTerminalOrLiveStatus } = require('../shared/matchStatus');
 
+// Redis-backed durable storage for provider totals so pre-match data survives
+// server restarts (e.g. Railway deployments). Falls back to in-memory mock on
+// localhost when REDIS_URL is not set.
+const REDIS_KEY_PREFIX = 'providerTotal:';
+const REDIS_TTL_SECONDS = 48 * 60 * 60; // 48 hours
+let _redisClient = null;
+function getRedisStorageClient() {
+  if (_redisClient) return _redisClient;
+  try {
+    const { getCacheRedisClient } = require('../shared/redis');
+    _redisClient = getCacheRedisClient();
+  } catch { _redisClient = null; }
+  return _redisClient;
+}
+async function redisRead(key) {
+  const client = getRedisStorageClient();
+  if (!client) return null;
+  try {
+    const raw = await client.get(`${REDIS_KEY_PREFIX}${key}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+async function redisWrite(key, value) {
+  const client = getRedisStorageClient();
+  if (!client) return;
+  try { await client.set(`${REDIS_KEY_PREFIX}${key}`, JSON.stringify(value), 'EX', REDIS_TTL_SECONDS); }
+  catch (err) { console.warn('[ProviderTotalStore] Redis write failed:', err.message); }
+}
+
 function createProviderTotalStore({ filePath = null } = {}) {
   const cached = new Map(), pending = new Map();
   let fileRows, writeChain = Promise.resolve();
-  const read = async key => {
+  const readFile = async key => {
     if (!filePath) return null;
     if (!fileRows) {
       try { fileRows = JSON.parse(await fs.readFile(filePath, 'utf8')); }
@@ -15,10 +44,10 @@ function createProviderTotalStore({ filePath = null } = {}) {
     }
     return fileRows[key] || null;
   };
-  const write = async (key, value) => {
+  const writeFile = async (key, value) => {
     if (!filePath) return;
     const work = writeChain.catch(() => {}).then(async () => {
-      await read(key);
+      await readFile(key);
       const next = {...fileRows, [key]:value};
       await fs.mkdir(path.dirname(filePath), {recursive:true});
       const tmp = `${filePath}.${process.pid}.tmp`;
@@ -28,6 +57,17 @@ function createProviderTotalStore({ filePath = null } = {}) {
     });
     writeChain = work;
     return work;
+  };
+  // Redis is the primary durable store (survives Railway restarts). File is the
+  // local dev fallback when Redis is not configured.
+  const readDurable = async key => {
+    const fromRedis = await redisRead(key);
+    if (fromRedis) return fromRedis;
+    return readFile(key);
+  };
+  const writeDurable = async (key, value) => {
+    await redisWrite(key, value);     // async, non-blocking on failure
+    await writeFile(key, value);      // local file fallback
   };
   let lastPruneAt = 0;
   // Active keys re-read storage every minute (moving retryAt forward), so an old
@@ -46,8 +86,10 @@ function createProviderTotalStore({ filePath = null } = {}) {
     // Serialize capture and restore operations for each market independently.
     const work = (pending.get(key) || Promise.resolve()).catch(() => {}).then(async () => {
       let state = cached.get(key);
-      if (!state || (filePath && !state.dirty && now >= state.retryAt)) {
-        try { state = {value:filePath ? await read(key) : state?.value || null,retryAt:now+60000,dirty:false}; }
+      // Refresh from durable storage every minute so we pick up data written
+      // by another process (e.g. after a Railway restart).
+      if (!state || (!state.dirty && now >= state.retryAt)) {
+        try { state = {value: await readDurable(key),retryAt:now+60000,dirty:false}; }
         catch { state = {value:state?.value || null,retryAt:now+60000,dirty:false}; }
         cached.set(key, state);
       }
@@ -69,7 +111,7 @@ function createProviderTotalStore({ filePath = null } = {}) {
       if (unchanged) value.preMatchProviderTotalsCapturedAt = state.value.preMatchProviderTotalsCapturedAt;
       if (!unchanged || state.dirty) {
         if (!state.dirty || now >= state.retryAt) {
-          try { await write(key, value); state = {value,retryAt:now+60000,dirty:false}; }
+          try { await writeDurable(key, value); state = {value,retryAt:now+60000,dirty:false}; }
           catch { state = {value,retryAt:now+60000,dirty:true}; console.warn('[Provider totals] Durable save unavailable; keeping captured totals in memory.'); }
         } else state = {...state,value};
         cached.set(key, state);
@@ -82,5 +124,8 @@ function createProviderTotalStore({ filePath = null } = {}) {
   return {attach,cacheSize:()=>cached.size};
 }
 let defaultStore;
-function getDefaultProviderTotalStore() { return defaultStore ||= createProviderTotalStore(); }
+const DEFAULT_FILE = path.join(__dirname, '../data/provider_totals.json');
+function getDefaultProviderTotalStore() {
+  return defaultStore ||= createProviderTotalStore({ filePath: DEFAULT_FILE });
+}
 module.exports = {createProviderTotalStore,getDefaultProviderTotalStore};

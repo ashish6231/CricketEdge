@@ -222,6 +222,24 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
       sessionTrades: sessionMarketTrades,
     }))
     assert.doesNotMatch(tossIgnoresSessionsHtml, /aria-label="Recorded market"/)
+
+    const { default: MatchPredictionCard } = await vite.ssrLoadModule('/src/components/MatchPredictionCard.jsx')
+    const profitCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
+      prediction: { winnerName: 'Desert Vipers', ruleDirection: 'profit' },
+    }))
+    assert.match(profitCardHtml, /match-pnl-rule-tag is-profit/)
+    assert.match(profitCardHtml, />Profit</)
+
+    const lossCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
+      prediction: { winnerName: 'Brisbane Heat W', ruleDirection: 'loss' },
+    }))
+    assert.match(lossCardHtml, /match-pnl-rule-tag is-loss/)
+    assert.match(lossCardHtml, />Loss</)
+
+    const plainCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
+      prediction: { winnerName: 'Jannik Sinner' },
+    }))
+    assert.doesNotMatch(plainCardHtml, /match-pnl-rule-tag/)
   } finally {
     await vite.close()
   }

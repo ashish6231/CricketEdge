@@ -185,19 +185,15 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
     moreBetted: publicTeam, apiMoreBetted: m.moreBetted,
     publicOverridden, msDisagreesPublic, extremeDogFade, algorithmDisagreesMarket,
     signals: prediction.ilt20PlEvidence ? [{
-      label: 'Bookie P/L by result', sublabel: 'Higher positive Pre-match Bookie Exposure selects the ILT20 winner', active: true,
+      label: 'In-play P/L', sublabel: 'Higher In-play P/L selects the ILT20 winner (Profit rule)', active: true,
       v1: prediction.ilt20PlEvidence.team1.toFixed(2),
       v2: prediction.ilt20PlEvidence.team2.toFixed(2),
     }] : prediction.wbblPlEvidence ? [{
-      label: 'Pre-match Bookie Exposure odd wise', sublabel: 'More negative or smaller Pre-match Bookie Exposure selects the WBBL winner', active: true,
+      label: 'In-play P/L', sublabel: 'Lower In-play P/L selects the WBBL winner (Loss rule)', active: true,
       v1: prediction.wbblPlEvidence.team1.toFixed(2),
       v2: prediction.wbblPlEvidence.team2.toFixed(2),
-    }] : prediction.preMatchBookieExposureEvidence ? [{
-      label: 'Pre-match Bookie Exposure odd wise', sublabel: 'Lower Pre-match Bookie Exposure selects the winner', active: true,
-      v1: prediction.preMatchBookieExposureEvidence.team1.toFixed(2),
-      v2: prediction.preMatchBookieExposureEvidence.team2.toFixed(2),
     }] : prediction.inPlayPnlEvidence ? [{
-      label: 'In-play P/L', sublabel: 'Higher current P/L selects the live pick', active: true,
+      label: 'In-play P/L', sublabel: 'Lower In-play P/L selects the winner (Loss rule)', active: true,
       v1: prediction.inPlayPnlEvidence.team1.toFixed(2),
       v2: prediction.inPlayPnlEvidence.team2.toFixed(2),
     }] : prediction.preMatchTotalVolumeEvidence ? [{
@@ -239,7 +235,7 @@ const REASON_PRIORITY = {
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
   if (!current?.winnerName) return locked
-  if (!locked?.winnerName || current.ilt20PlEvidence || current.wbblPlEvidence || current.preMatchBookieExposureEvidence) {
+  if (!locked?.winnerName || current.ilt20PlEvidence || current.wbblPlEvidence || current.inPlayPnlEvidence) {
     return { ...current, lockedAt: current.lockedAt || 'match_open' }
   }
   // Discard a lock from a previous algorithm, keeping ordinary polling stable.
