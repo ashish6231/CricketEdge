@@ -227,19 +227,21 @@ test('Toss uses Bets predictor and Bookie exposure strip while MatchDetail keeps
     const profitCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
       prediction: { winnerName: 'Desert Vipers', ruleDirection: 'profit' },
     }))
-    assert.match(profitCardHtml, /match-pnl-rule-tag is-profit/)
-    assert.match(profitCardHtml, />Profit</)
+    assert.match(profitCardHtml, /match-pnl-rule-icon is-profit/)
+    assert.match(profitCardHtml, /lucide-arrow-up/)
+    assert.doesNotMatch(profitCardHtml, /match-pnl-rule-tag|>(Profit|Loss)</)
 
     const lossCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
       prediction: { winnerName: 'Brisbane Heat W', ruleDirection: 'loss' },
     }))
-    assert.match(lossCardHtml, /match-pnl-rule-tag is-loss/)
-    assert.match(lossCardHtml, />Loss</)
+    assert.match(lossCardHtml, /match-pnl-rule-icon is-loss/)
+    assert.match(lossCardHtml, /lucide-arrow-down/)
+    assert.doesNotMatch(lossCardHtml, /match-pnl-rule-tag|>(Profit|Loss)</)
 
     const plainCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
       prediction: { winnerName: 'Jannik Sinner' },
     }))
-    assert.doesNotMatch(plainCardHtml, /match-pnl-rule-tag/)
+    assert.doesNotMatch(plainCardHtml, /match-pnl-rule-icon|match-pnl-rule-tag/)
   } finally {
     await vite.close()
   }

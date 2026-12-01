@@ -5425,26 +5425,18 @@ input[type="search"]::-webkit-search-cancel-button {
   font-weight: 500;
 }
 
-.match-v2-pick small>span.match-pnl-rule-tag {
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  line-height: 1.4;
+.match-v2-pick small>span.match-pnl-rule-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
-.match-v2-pick small>span.match-pnl-rule-tag.is-profit {
-  background: #e6f6ef;
-  color: #137456;
-  border: 1px solid #b5e3cd;
+.match-v2-pick small>span.match-pnl-rule-icon.is-profit {
+  color: #16a34a;
 }
 
-.match-v2-pick small>span.match-pnl-rule-tag.is-loss {
-  background: #fdecec;
-  color: #b92b2b;
-  border: 1px solid #f5c2c2;
+.match-v2-pick small>span.match-pnl-rule-icon.is-loss {
+  color: #dc2626;
 }
 
 .match-v2-pick h2 {
