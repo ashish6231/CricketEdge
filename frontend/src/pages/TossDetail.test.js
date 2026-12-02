@@ -84,21 +84,35 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     assert.match(standalone, /1,234\.00/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    const ilt20Profit = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+    const ilt20LesserMatched = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: {
         teamNames: ['MI Emirates', 'Desert Vipers'],
         competitionName: 'Other',
         deepMetrics: { totals: { team1: 5000, team2: 1200 } },
         teams: {
-          'MI Emirates': { pnlIfWins: 420.5, trades: [] },
-          'Desert Vipers': { pnlIfWins: -180.25, trades: [] },
+          'MI Emirates': { pnlIfWins: 420.5, trades: [{ type: 'back', price: 2, size: 964.29, updatedAt: 10 }] },
+          'Desert Vipers': { pnlIfWins: -180.25, trades: [{ type: 'back', price: 2, size: 653.38, updatedAt: 10 }] },
         },
       },
       matchInfo: { competitionName: 'International League T20' },
       isEmbedded: true,
     }))
-    assert.match(ilt20Profit, /match-pnl-rule-icon is-profit/)
-    assert.match(ilt20Profit, /<h2>MI Emirates<\/h2>/)
+    assert.doesNotMatch(ilt20LesserMatched, /match-pnl-rule-icon/)
+    assert.match(ilt20LesserMatched, /<h2>Desert Vipers<\/h2>/)
+
+    const ilt20DominantProfit = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['Abu Dhabi Knight Riders', 'MI Emirates'],
+        competitionName: 'International League T20',
+        teams: {
+          'Abu Dhabi Knight Riders': { pnlIfWins: 110.91, trades: [{ type: 'back', price: 2, size: 944.53, updatedAt: 10 }] },
+          'MI Emirates': { pnlIfWins: -93.55, trades: [{ type: 'back', price: 2, size: 81.42, updatedAt: 10 }] },
+        },
+      },
+      isEmbedded: true,
+    }))
+    assert.match(ilt20DominantProfit, /match-pnl-rule-icon is-profit/)
+    assert.match(ilt20DominantProfit, /<h2>Abu Dhabi Knight Riders<\/h2>/)
 
     const t20iLoad = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: {
