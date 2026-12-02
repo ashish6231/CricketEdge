@@ -229,7 +229,11 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
   const isTossCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snap?.status || matchInfo?.status || '').trim())
   const tossRule = !isTossCancelled ? getTossBetsRule(ruleSnapshot, competition) : null
   const pendingPredictionMessage = !prediction?.winnerName && !marketStatus.closed && !isTossCancelled
-    ? (tossRule?.mode === 'load' ? 'Prediction shows when Toss Load updates' : 'Prediction shows when Total PL updates')
+    ? (tossRule?.mode === 'load'
+      ? 'Prediction shows when Toss Load updates'
+      : tossRule?.mode === 'matched'
+        ? 'Prediction shows when Total matched updates'
+        : 'Prediction shows when Total PL updates')
     : ''
   const pendingRuleDirection = !isTossCancelled ? getTossRuleDirection(ruleSnapshot, competition) : null
   const snapshotTime = formatTossTime(marketStatus.sourceTime)

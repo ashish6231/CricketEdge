@@ -195,7 +195,7 @@ export function predictNormalLeagueMatch(input) {
   return predictProviderTotalMatch(input);
 }
 
-function isILT20MatchLeague(name) {
+export function isILT20MatchLeague(name) {
   const comp = String(name || '').trim().toLowerCase();
   if (!comp || comp.includes('development')) return false;
   return comp.includes('international league t20') || /\bilt20\b/.test(comp);
@@ -403,7 +403,7 @@ export function isHigherLoadTossLeague(input) {
 }
 
 export function getTossPlRuleDirection(input) {
-  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input)) return null;
+  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
   const internationalLeague = resolveInternationalMatchLeague(input?.competitionName);
   if (internationalLeague === 'One Day Internationals' && !isWomensMatch(input)) {
     return 'profit';

@@ -6,19 +6,75 @@ const snap = (competitionName, p1, p2, extra = {}) => ({
   teamNames: ['Alpha', 'Beta'],
   competitionName,
   teams: {
-    Alpha: { pnlIfWins: p1 },
-    Beta: { pnlIfWins: p2 },
+    Alpha: { pnlIfWins: p1, ...(extra.alphaTrades ? { trades: extra.alphaTrades } : {}) },
+    Beta: { pnlIfWins: p2, ...(extra.betaTrades ? { trades: extra.betaTrades } : {}) },
   },
   inPlayPnl: { team1: p1, team2: p2 },
   preMatchPnl: { team1: p1, team2: p2 },
   ...extra,
 });
 
-test('predictTossWinner picks higher Total PL with profit ruleDirection for ILT20, Unofficial Internationals, and One Day Internationals', () => {
+const trade = (size, type = 'back', price = 2) => ({ type, price, size, updatedAt: 1000 });
+
+test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, and >85% matched with positive PL', () => {
+  for (const comp of ['ILT20', 'International League T20', 'DP World ILT20']) {
+    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), null, comp);
+    assert.equal(getTossBetsRule(snap(comp, 500, -200))?.mode, 'matched', comp);
+
+    // 1) Normal (<85%, not 50-50): lesser Total matched wins
+    const lesserMatched = predictTossWinner(snap(comp, 717, -627, {
+      alphaTrades: [trade(1190)],
+      betaTrades: [trade(1406)],
+    }));
+    assert.equal(lesserMatched?.winnerName, 'Alpha', comp);
+    assert.equal(lesserMatched?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
+    assert.equal(lesserMatched?.ruleDirection, null, comp);
+
+    // 2) 50%-50% (including UI-rounded 49.6% vs 50.4%): lesser PL wins
+    const fiftyFifty = predictTossWinner(snap(comp, 50.55, 89.58, {
+      alphaTrades: [trade(1822.16)],
+      betaTrades: [trade(1853.14)],
+    }));
+    assert.equal(fiftyFifty?.winnerName, 'Alpha', comp);
+    assert.equal(fiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_LOWER_PL', comp);
+    assert.equal(fiftyFifty?.ruleDirection, 'loss', comp);
+
+    const exactFiftyFifty = predictTossWinner(snap(comp, 200, -150, {
+      alphaTrades: [trade(1000)],
+      betaTrades: [trade(1000)],
+    }));
+    assert.equal(exactFiftyFifty?.winnerName, 'Beta', comp);
+    assert.equal(exactFiftyFifty?.ruleDirection, 'loss', comp);
+
+    // 3) >85% Total matched AND positive PL: that team wins
+    const over85Profit = predictTossWinner(snap(comp, 110.91, -93.55, {
+      alphaTrades: [trade(944.53)],
+      betaTrades: [trade(81.42)],
+    }));
+    assert.equal(over85Profit?.winnerName, 'Alpha', comp);
+    assert.equal(over85Profit?.tier, 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT', comp);
+    assert.equal(over85Profit?.ruleDirection, 'profit', comp);
+
+    // 4) >85% Total matched but PL is NOT positive -> falls back to lesser Total matched
+    const over85NegativePl = predictTossWinner(snap(comp, -110, 95, {
+      alphaTrades: [trade(944.53)],
+      betaTrades: [trade(81.42)],
+    }));
+    assert.equal(over85NegativePl?.winnerName, 'Beta', comp);
+    assert.equal(over85NegativePl?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
+
+    // 5) Missing matched data or cancelled -> abstains
+    assert.equal(predictTossWinner(snap(comp, 500, -200)), null, comp);
+    assert.equal(predictTossWinner(snap(comp, 110, -90, {
+      alphaTrades: [trade(944.53)],
+      betaTrades: [trade(81.42)],
+      status: 'cancelled',
+    })), null, comp);
+  }
+});
+
+test('predictTossWinner picks higher Total PL with profit ruleDirection for Unofficial Internationals and One Day Internationals', () => {
   for (const comp of [
-    'ILT20',
-    'International League T20',
-    'DP World ILT20',
     'Unofficial International Matches',
     'One Day Internationals',
     'ODI',
@@ -91,7 +147,7 @@ test('predictTossWinner picks lower Total PL with loss ruleDirection for other C
 test('predictTossWinner falls back to inPlayPnl or preMatchPnl when pnlIfWins is absent and abstains on missing, zero, or cancelled', () => {
   assert.equal(predictTossWinner({
     teamNames: ['Alpha', 'Beta'],
-    competitionName: 'ILT20',
+    competitionName: 'One Day Internationals',
     inPlayPnl: { team1: 120, team2: -40 },
   })?.winnerName, 'Alpha');
 
@@ -104,6 +160,6 @@ test('predictTossWinner falls back to inPlayPnl or preMatchPnl when pnlIfWins is
   assert.equal(predictTossWinner(snap('Caribbean Premier League', 300, 300)), null);
   assert.equal(predictTossWinner(snap('Caribbean Premier League', 0, 0)), null);
   assert.equal(predictTossWinner({ teamNames: ['Alpha', 'Beta'], competitionName: 'Caribbean Premier League' }), null);
-  assert.equal(predictTossWinner(snap('ILT20', 500, -200, { status: 'cancelled' })), null);
-  assert.equal(getTossRuleDirection({ competitionName: 'ILT20', status: 'abandoned' }), null);
+  assert.equal(predictTossWinner(snap('One Day Internationals', 500, -200, { status: 'cancelled' })), null);
+  assert.equal(getTossRuleDirection({ competitionName: 'One Day Internationals', status: 'abandoned' }), null);
 });
