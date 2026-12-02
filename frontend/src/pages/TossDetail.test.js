@@ -74,7 +74,7 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       isEmbedded: false,
     }))
     assert.match(standalone, /Predicted toss winner/)
-    assert.match(standalone, /match-pnl-rule-icon is-loss/)
+    assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
     assert.match(standalone, /<h2>Melbourne Renegades W<\/h2>/)
     assert.match(standalone, /Total PL/)
     assert.match(standalone, /−€263\.61/)
@@ -100,7 +100,22 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     assert.match(ilt20Profit, /match-pnl-rule-icon is-profit/)
     assert.match(ilt20Profit, /<h2>MI Emirates<\/h2>/)
 
-    const t20iLoss = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+    const t20iLoad = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['Australia', 'England'],
+        competitionName: 'International Twenty20 Matches',
+        deepMetrics: { totals: { team1: 1200, team2: 5400 } },
+        teams: {
+          Australia: { pnlIfWins: 550, trades: [] },
+          England: { pnlIfWins: -510, trades: [] },
+        },
+      },
+      isEmbedded: true,
+    }))
+    assert.doesNotMatch(t20iLoad, /match-pnl-rule-icon/)
+    assert.match(t20iLoad, /<h2>England<\/h2>/)
+
+    const t20iPendingLoad = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: {
         teamNames: ['Australia', 'England'],
         competitionName: 'International Twenty20 Matches',
@@ -111,8 +126,8 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       },
       isEmbedded: true,
     }))
-    assert.match(t20iLoss, /match-pnl-rule-icon is-loss/)
-    assert.match(t20iLoss, /<h2>England<\/h2>/)
+    assert.match(t20iPendingLoad, /Prediction shows when Toss Load updates/)
+    assert.doesNotMatch(t20iPendingLoad, /match-pnl-rule-icon/)
 
     // MatchDetail (isToss: false) retains full previous UI: Period data, Bookie P/L, and Bookie vs Takers P/L
     const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')

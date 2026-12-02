@@ -394,12 +394,17 @@ function predictInPlayPnl(input) {
   });
 }
 
+export function isHigherLoadTossLeague(input) {
+  if (!input || isTennisMatchInput(input)) return false;
+  const name = input?.competitionName;
+  if (isWBBLMatchLeague(name, input)) return true;
+  if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
+  return resolveInternationalMatchLeague(name) === 'International Twenty20 Matches';
+}
+
 export function getTossPlRuleDirection(input) {
-  if (!input || isTennisMatchInput(input)) return null;
+  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input)) return null;
   const internationalLeague = resolveInternationalMatchLeague(input?.competitionName);
-  if (internationalLeague === 'International Twenty20 Matches') {
-    return 'loss';
-  }
   if (internationalLeague === 'One Day Internationals' && !isWomensMatch(input)) {
     return 'profit';
   }
@@ -408,8 +413,7 @@ export function getTossPlRuleDirection(input) {
 
 /**
  * Predict toss winner using league Profit/Loss P/L rules over precalculated
- * provider P/L (Total PL); International Twenty20 Matches uses Loss while
- * One Day Internationals uses Profit.
+ * provider P/L (Total PL); WBBL and International Twenty20 Matches use Higher Load.
  */
 export function predictTossByPl(input) {
   const direction = getTossPlRuleDirection(input);

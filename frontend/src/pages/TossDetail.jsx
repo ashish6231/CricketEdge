@@ -5,7 +5,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { isSubscriptionRequiredError, requiresPaidMatchAccess } from '../utils/matchAccess'
-import { getTossRuleDirection, predictTossWinner } from '../utils/tossBetsPredictor'
+import { getTossBetsRule, getTossRuleDirection, predictTossWinner } from '../utils/tossBetsPredictor'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle } from '../socket'
 import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
@@ -227,8 +227,9 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
   const ruleSnapshot = snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }
   const prediction = predictTossWinner(ruleSnapshot, competition)
   const isTossCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snap?.status || matchInfo?.status || '').trim())
+  const tossRule = !isTossCancelled ? getTossBetsRule(ruleSnapshot, competition) : null
   const pendingPredictionMessage = !prediction?.winnerName && !marketStatus.closed && !isTossCancelled
-    ? 'Prediction shows when Total PL updates'
+    ? (tossRule?.mode === 'load' ? 'Prediction shows when Toss Load updates' : 'Prediction shows when Total PL updates')
     : ''
   const pendingRuleDirection = !isTossCancelled ? getTossRuleDirection(ruleSnapshot, competition) : null
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
