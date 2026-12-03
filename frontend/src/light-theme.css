@@ -397,6 +397,33 @@
 :root[data-theme="light"] .site-header .site-account-trigger { background: #ffffff10; color: #ffffff; border-color: #ffffff2e; }
 :root[data-theme] .site-header .site-login-button { min-height: 34px; padding: 7px 13px; }
 :root[data-theme="light"] .site-header .site-login-button { background: #eff6ff; color: #1d4ed8; }
+:root[data-theme] .site-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+:root[data-theme="light"] .site-theme-toggle {
+  border-color: var(--ui-border, #dce4ee);
+  background: var(--ui-surface, #ffffff);
+  color: var(--color-text-secondary, #46516a);
+}
+:root[data-theme="light"] .site-theme-toggle:hover {
+  border-color: var(--color-border-light, #b8c1dc);
+  color: var(--color-text-primary, #172033);
+}
+@media (max-width: 767px) {
+  :root[data-theme] .site-theme-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+}
 
 :root[data-theme="light"] .sports-workspace { background: #eef1f8; }
 :root[data-theme] .league-sidebar { width: 210px; }

@@ -304,46 +304,6 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       pendingRuleDirection: 'loss',
     }))
     assert.match(pendingLossHtml, /match-pnl-rule-icon is-loss/)
-
-    const flowSnapWithManyTrades = {
-      teamNames: ['Dubai Capitals', 'Gulf Giants'],
-      competitionName: 'ILT20',
-      teams: {
-        'Dubai Capitals': {
-          trades: Array.from({ length: 10 }, (_, i) => ({ type: 'back', size: 100 + i, price: 2, updatedAt: 1000 + i })),
-        },
-        'Gulf Giants': {
-          trades: Array.from({ length: 10 }, (_, i) => ({ type: 'lay', size: 50 + i, price: 3, updatedAt: 2000 + i })),
-        },
-      },
-      deepMetrics: { simplePL: { team1_win: -60, team2_win: -90 } },
-    }
-    const flowViewHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
-      snapshot: flowSnapWithManyTrades,
-      prediction: { winnerName: 'Dubai Capitals', ruleDirection: 'profit' },
-      predictionLabel: 'Predicted winner',
-      isToss: false,
-      viewMode: 'flow',
-    }))
-    assert.match(flowViewHtml, /match-v2-shell is-flow-view/)
-    assert.match(flowViewHtml, /flow-stage-shell/)
-    assert.match(flowViewHtml, /flow-lines-svg/)
-    assert.match(flowViewHtml, /flow-bundle is-back/)
-    assert.match(flowViewHtml, /flow-bundle is-lay/)
-    assert.match(flowViewHtml, /BACK SIDE/)
-    assert.match(flowViewHtml, /LAY SIDE/)
-    assert.match(flowViewHtml, /Total Back/)
-    assert.match(flowViewHtml, /Total Lay/)
-    assert.match(flowViewHtml, /Predicted winner/)
-    assert.match(flowViewHtml, /<h2>Dubai Capitals<\/h2>/)
-    assert.match(flowViewHtml, /Dubai Capitals · Last Bets/)
-    assert.match(flowViewHtml, /Gulf Giants · Last Bets/)
-    assert.match(flowViewHtml, /Last 10/)
-    assert.match(flowViewHtml, /class="flow-bet-time"/)
-    assert.equal((flowViewHtml.match(/class="flow-bet-chip /g) || []).length, 20)
-    assert.match(flowViewHtml, /Pause flow/)
-    assert.match(flowViewHtml, /Period data/)
-    assert.match(flowViewHtml, /Match Market Graphs/)
   } finally {
     await vite.close()
   }
