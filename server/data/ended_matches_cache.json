@@ -12383,14 +12383,14 @@
         "name": "Australia",
         "money": 37310504,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "England",
         "money": 37310505,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "totalMatched": 74621009
@@ -12467,14 +12467,14 @@
         "name": "Abu Dhabi Knight Riders",
         "money": 12857964,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Desert Vipers",
         "money": 12857964,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "totalMatched": 25715928

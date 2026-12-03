@@ -1,0 +1,1409 @@
+/* ── Color-scheme cascade sync (Modern Web Guidance) ───────────────────── */
+:root {
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* ── Dark Mode Tokens & Cohesive Surface System ────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #3b82f6;
+  --color-primary-light: #60a5fa;
+  --color-bg-dark: #070b14;
+  --color-bg-card: #0f172a;
+  --color-bg-card-hover: #162033;
+  --color-border: #24324a;
+  --color-border-light: #334155;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-back: #38bdf8;
+  --color-lay: #fb7185;
+  --color-profit: #4ade80;
+  --color-loss: #f87171;
+
+  --ui-bg: #070b14;
+  --ui-surface: #0f172a;
+  --ui-raised: #162033;
+  --ui-border: #24324a;
+  --ui-muted: #94a3b8;
+  --ui-accent: #3b82f6;
+  scrollbar-color: #334155 #0b1120;
+}
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] .site-main,
+:root[data-theme="dark"] .sports-workspace,
+:root[data-theme="dark"] .sports-content {
+  background: #070b14;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .hub-results {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(34, 197, 94, 0.08) 0, transparent 26%),
+    radial-gradient(circle at 88% 0%, rgba(244, 63, 94, 0.08) 0, transparent 26%),
+    #070b14;
+  color: #f1f5f9;
+}
+
+/* ── Topbar & Navigation ───────────────────────────────────────────────── */
+:root[data-theme="dark"] .site-header {
+  background: linear-gradient(90deg, #0b161c 0%, #0f172a 45%, #1c101b 100%);
+  border-bottom-color: #24324a;
+  box-shadow: 0 4px 18px rgba(2, 6, 23, 0.55);
+}
+
+:root[data-theme="dark"] .site-header .site-brand-name {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .site-header .site-brand-name .text-primary {
+  color: #60a5fa;
+}
+
+:root[data-theme="dark"] .site-header .site-nav a {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .site-header .site-nav a:hover {
+  color: #f8fafc;
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .site-header .site-nav a.is-active {
+  color: #ffffff;
+  background: #2563eb;
+  border-color: #3b82f6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="dark"] .site-view-tabs {
+  background: #0b1120;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .site-view-tab {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .site-view-tab:hover {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .site-view-tab[aria-selected="true"] {
+  background: #1e293b;
+  border-color: #334155;
+  color: #60a5fa;
+}
+
+:root[data-theme="dark"] .site-view-tab.is-flow[aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.24));
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .site-theme-toggle {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .site-theme-toggle:hover {
+  border-color: #3b82f6;
+  background: #17233a;
+}
+
+:root[data-theme="dark"] .site-telegram-link {
+  background: #0c1f35;
+  border-color: #1e3a5f;
+  color: #38bdf8;
+}
+
+:root[data-theme="dark"] .site-telegram-link:hover {
+  background: #102a47;
+  border-color: #38bdf8;
+}
+
+:root[data-theme="dark"] .site-header .site-admin-link {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .site-header .site-account-trigger {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .site-account-menu {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #e2e8f0;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.7);
+}
+
+:root[data-theme="dark"] .site-account-menu a:hover,
+:root[data-theme="dark"] .site-account-menu button:hover {
+  background: #162033;
+}
+
+:root[data-theme="dark"] .site-header .site-login-button {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #3b82f6;
+}
+
+:root[data-theme="dark"] .site-trial-banner {
+  color: #93c5fd;
+  background: #0c1b33;
+  border-color: #1e3a8a;
+}
+
+/* ── League Sidebar ────────────────────────────────────────────────────── */
+:root[data-theme="dark"] .league-sidebar {
+  background: #0b1120;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .league-sidebar > div:first-child {
+  background: linear-gradient(110deg, #0f172a, #162033);
+  border-bottom: 1px solid #24324a;
+}
+
+:root[data-theme="dark"] .league-sidebar > div:first-child .text-white,
+:root[data-theme="dark"] .league-sidebar > div:first-child [class*="text-[11px]"] {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .league-sidebar > div:first-child [class*="text-[9px]"] {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .league-search {
+  border-color: #24324a;
+  background: #0f172a;
+}
+
+:root[data-theme="dark"] .league-search input {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .league-list > button {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .league-list > button:hover {
+  background: #162033;
+}
+
+:root[data-theme="dark"] .league-list > button[class*="border-emerald"],
+:root[data-theme="dark"] .league-list > button[class*="border-amber-500"],
+:root[data-theme="dark"] .league-list > button[class*="border-[#10b981]"] {
+  background: rgba(37, 99, 235, 0.16);
+  border-left-color: #3b82f6;
+}
+
+:root[data-theme="dark"] .league-list [class*="text-[11px]"] {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .league-list [class*="text-[9px]"] {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .league-sidebar > div:last-child {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #94a3b8;
+}
+
+/* ── Sports Hub & Match Cards ──────────────────────────────────────────── */
+:root[data-theme="dark"] .hub-header {
+  background: linear-gradient(120deg, #0b1426 0%, #111827 50%, #0b1b1e 100%);
+  border-bottom-color: #24324a;
+}
+
+:root[data-theme="dark"] .hub-search {
+  border-color: #24324a;
+  background: #0f172a;
+}
+
+:root[data-theme="dark"] .hub-search input {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .hub-league-trigger {
+  border-color: #1e3a8a;
+  background: #0f2042;
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .hub-filter-row button {
+  border: 1px solid #24324a;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .hub-filter-row button:hover {
+  background: #162033;
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .hub-filter-row button.is-active {
+  color: #ffffff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+:root[data-theme="dark"] .hub-filter-row button:nth-child(2).is-active {
+  background: #e11d48;
+  border-color: #e11d48;
+}
+
+:root[data-theme="dark"] .hub-filter-row button:nth-child(3).is-active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+:root[data-theme="dark"] .hub-filter-row button:nth-child(4).is-active {
+  background: #334155;
+  border-color: #475569;
+}
+
+:root[data-theme="dark"] .hub-filter-row button.is-active small {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="dark"] .match-card,
+:root[data-theme="dark"] .glass-card {
+  border-color: #24324a;
+  background: #0f172a;
+  color: #f1f5f9;
+  box-shadow: 0 4px 16px rgba(2, 6, 23, 0.35);
+}
+
+:root[data-theme="dark"] .match-card {
+  border-left: 3px solid #3b82f6;
+}
+
+:root[data-theme="dark"] .match-card:hover {
+  border-color: #3b82f6;
+  background: #131f36;
+  box-shadow: 0 10px 26px rgba(30, 58, 138, 0.25);
+}
+
+:root[data-theme="dark"] .match-league,
+:root[data-theme="dark"] .match-schedule,
+:root[data-theme="dark"] .match-flow-label {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-status.is-live {
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.2);
+}
+
+:root[data-theme="dark"] .match-status.is-completed {
+  color: #cbd5e1;
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-status.is-upcoming {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.22);
+}
+
+:root[data-theme="dark"] .team-monogram-0 {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+:root[data-theme="dark"] .team-monogram-1 {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fb7185;
+  border: 1px solid rgba(251, 113, 133, 0.35);
+}
+
+:root[data-theme="dark"] .match-team-name strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-team-0 .match-team-name strong,
+:root[data-theme="dark"] .match-team-0 .match-odds strong {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .match-team-1 .match-team-name strong,
+:root[data-theme="dark"] .match-team-1 .match-odds strong {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .match-team-name > span {
+  background: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .match-odds strong {
+  background: #162033;
+  color: #e2e8f0;
+  border: 1px solid #24324a;
+}
+
+:root[data-theme="dark"] .match-team-0 .match-odds strong {
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+:root[data-theme="dark"] .match-team-1 .match-odds strong {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+:root[data-theme="dark"] .match-flow {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-flow .match-flow-team-1 {
+  background: #22c55e;
+}
+
+:root[data-theme="dark"] .match-flow .match-flow-team-2 {
+  background: #ef4444;
+}
+
+:root[data-theme="dark"] .match-card-bottom {
+  border-color: #1e293b;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-access {
+  color: #60a5fa;
+}
+
+/* ── Toss List & Exchange Market Cards ─────────────────────────────────── */
+:root[data-theme="dark"] .toss-market-row {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .toss-market-row:hover {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.08) 0%, #0f172a 50%, rgba(244, 63, 94, 0.08) 100%);
+  border-left-color: #6366f1;
+}
+
+:root[data-theme="dark"] .toss-card-time,
+:root[data-theme="dark"] .toss-card-league {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .toss-card-title {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .market-team-green {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+}
+
+:root[data-theme="dark"] .market-team-green :is(.market-team-name, .market-team-value, .market-team-odds) {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .market-team-green .market-team-percent {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+:root[data-theme="dark"] .market-team-red {
+  background: rgba(244, 63, 94, 0.1);
+  border: 1px solid rgba(251, 113, 133, 0.28);
+}
+
+:root[data-theme="dark"] .market-team-red :is(.market-team-name, .market-team-value, .market-team-odds) {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .market-team-red .market-team-percent {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.2);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+}
+
+:root[data-theme="dark"] .toss-exchange-card,
+:root[data-theme="dark"] .toss-prediction-card,
+:root[data-theme="dark"] .toss-comparison-card,
+:root[data-theme="dark"] .toss-panel,
+:root[data-theme="dark"] .toss-market-evidence {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .toss-exchange-card:hover {
+  border-color: #3b82f6;
+}
+
+:root[data-theme="dark"] .toss-exchange-meta,
+:root[data-theme="dark"] .toss-exchange-header,
+:root[data-theme="dark"] .toss-prediction-card .toss-prediction-note,
+:root[data-theme="dark"] .toss-comparison-heading h2,
+:root[data-theme="dark"] .toss-panel-heading h2,
+:root[data-theme="dark"] .toss-market-evidence h3,
+:root[data-theme="dark"] .toss-exchange-header h3,
+:root[data-theme="dark"] .toss-exchange-team h4 {
+  color: #f1f5f9;
+  background: transparent;
+}
+
+:root[data-theme="dark"] .toss-detail-back {
+  background: #162033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .toss-detail-heading h1 {
+  color: #f8fafc;
+}
+
+/* ── Match Detail Header, Toolbar & Prediction Cards ───────────────────── */
+:root[data-theme="dark"] .detail-page > .sticky {
+  background: #0b1120;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-detail-toolbar {
+  border-bottom-color: #24324a;
+  background: #0b1120;
+  box-shadow: 0 3px 10px rgba(2, 6, 23, 0.45);
+}
+
+:root[data-theme="dark"] .match-detail-back {
+  border-color: #334155;
+  background: #162033;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .match-detail-back:hover {
+  color: #93c5fd;
+  border-color: #3b82f6;
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-detail-tabs {
+  border-color: #24324a;
+  background: #111a2e;
+}
+
+:root[data-theme="dark"] .match-detail-tab {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-detail-tab:hover {
+  color: #f1f5f9;
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-detail-tab.is-active {
+  color: #ffffff;
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+:root[data-theme="dark"] .match-page-heading h1 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .league-prediction-card {
+  border-color: #1e3a8a;
+  border-left-color: #3b82f6;
+  background: linear-gradient(135deg, #0f172a 0%, #111d38 100%);
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .league-prediction-label,
+:root[data-theme="dark"] .league-prediction-meta,
+:root[data-theme="dark"] .league-confidence span,
+:root[data-theme="dark"] .league-evidence summary span:last-child {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .league-prediction-label svg {
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .league-prediction-main h3 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .league-confidence {
+  border-color: #1e3a8a;
+  background: rgba(30, 58, 138, 0.35);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .league-risk-line {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(225, 29, 72, 0.14);
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .league-prediction-reason {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .league-prediction-meta span + span::before {
+  color: #475569;
+}
+
+:root[data-theme="dark"] .league-evidence {
+  border-top-color: #1e293b;
+}
+
+:root[data-theme="dark"] .league-evidence summary {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .league-evidence-grid {
+  border-color: #24324a;
+  background: #0b1120;
+}
+
+:root[data-theme="dark"] .league-evidence-grid > div {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .league-evidence-grid > div + div {
+  border-top-color: #1e293b;
+}
+
+:root[data-theme="dark"] .league-evidence-grid span:nth-child(2) {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .league-evidence-grid span:nth-child(3) {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .league-evidence-grid .league-evidence-head {
+  background: #111a2e;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .league-exit-advice.is-danger {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(225, 29, 72, 0.14);
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .league-exit-advice.is-warning {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .match-v2-prediction,
+:root[data-theme="dark"] .match-v2-card {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-v2-pick h2,
+:root[data-theme="dark"] .match-v2-section-head h2,
+:root[data-theme="dark"] .match-v2-prediction-copy > strong {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .match-v2-pick small,
+:root[data-theme="dark"] .match-v2-section-head p,
+:root[data-theme="dark"] .match-v2-prediction-copy > p,
+:root[data-theme="dark"] .match-v2-prediction-toggle small {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-v2-prediction-copy > div span {
+  background: #162033;
+  border-color: #24324a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .match-v2-prediction-pending {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #cbd5e1;
+}
+
+/* ── Market Workbench, Teams, Tables & Period Data ─────────────────────── */
+:root[data-theme="dark"] .total-bet-load {
+  background: #0b1120;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .total-bet-load h3 {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .total-bet-load-track {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-market-team {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-market-team-name > span {
+  background: #162033;
+  color: #e2e8f0;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-market-team.team-1 .match-market-team-name > span {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .match-market-team.team-2 .match-market-team-name > span {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .match-market-team-name h3 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .match-market-team-odds > div,
+:root[data-theme="dark"] .match-market-team-stats > div {
+  background: #131c31;
+  border-color: #24324a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .match-market-team-odds > div:first-child {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+:root[data-theme="dark"] .match-market-team-odds > div + div {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+:root[data-theme="dark"] .match-market-team-volumes > div:first-child {
+  background: rgba(14, 165, 233, 0.14);
+}
+
+:root[data-theme="dark"] .match-market-team-volumes > div:last-child {
+  background: rgba(244, 63, 94, 0.14);
+}
+
+:root[data-theme="dark"] .match-market-team-stats strong,
+:root[data-theme="dark"] .match-market-team-matched strong,
+:root[data-theme="dark"] .match-market-team-odds strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-market-team-stats strong.text-profit,
+:root[data-theme="dark"] .match-v2-table-row > strong.text-profit,
+:root[data-theme="dark"] .match-counterparty-row .text-profit {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .match-market-team-stats strong.text-loss,
+:root[data-theme="dark"] .match-v2-table-row > strong.text-loss,
+:root[data-theme="dark"] .match-counterparty-row .text-loss {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .match-market-team-bar {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .match-v2-table {
+  background: #0f172a;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-v2-table-head {
+  background: #162033;
+  color: #cbd5e1;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-v2-table-head strong,
+:root[data-theme="dark"] .match-v2-table-row > strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-v2-table-row {
+  border-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .match-v2-table-row.is-emphasis {
+  background: #132138;
+}
+
+:root[data-theme="dark"] .match-v2-odds > span {
+  background: rgba(14, 165, 233, 0.16);
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .match-v2-odds > span + span {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .match-v2-tabs {
+  background: #111a2e;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-v2-tabs button {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-v2-tabs button[aria-selected="true"] {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .match-counterparty-box,
+:root[data-theme="dark"] .match-depth-panel {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .match-counterparty-row.is-head,
+:root[data-theme="dark"] .match-depth-toolbar,
+:root[data-theme="dark"] .match-data-table thead,
+:root[data-theme="dark"] .match-data-table thead th {
+  background: #162033;
+  color: #cbd5e1;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-depth-summary strong,
+:root[data-theme="dark"] .match-depth-toolbar h2 {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-data-table {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .match-data-table th,
+:root[data-theme="dark"] .match-data-table td {
+  border-color: #1e293b;
+}
+
+/* ── Bookie Period Data Tables ─────────────────────────────────────────── */
+:root[data-theme="dark"] .bookie-period-section {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .bookie-period-heading h3 {
+  color: #c7d2fe;
+}
+
+:root[data-theme="dark"] .bookie-period-heading p,
+:root[data-theme="dark"] .bookie-period-note,
+:root[data-theme="dark"] .bookie-period-card header span,
+:root[data-theme="dark"] .bookie-period-card th:first-child {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .bookie-period-card {
+  background: #0f172a;
+  border-color: #24324a;
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.4);
+}
+
+:root[data-theme="dark"] .bookie-period-card header {
+  background: linear-gradient(90deg, #162033, #1a2440);
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .bookie-period-card :is(th, td) {
+  border-bottom-color: #1e293b;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .bookie-period-card .team-tone-0 {
+  color: #4ade80;
+  background-color: rgba(34, 197, 94, 0.12);
+}
+
+:root[data-theme="dark"] .bookie-period-card .team-tone-1 {
+  color: #fb7185;
+  background-color: rgba(244, 63, 94, 0.12);
+}
+
+:root[data-theme="dark"] .bookie-period-card .team-tone-2 {
+  color: #fbbf24;
+  background-color: rgba(245, 158, 11, 0.12);
+}
+
+:root[data-theme="dark"] .bookie-period-card td.text-profit {
+  color: #4ade80 !important;
+  font-weight: 750;
+}
+
+:root[data-theme="dark"] .bookie-period-card td.text-loss {
+  color: #fb7185 !important;
+  font-weight: 750;
+}
+
+:root[data-theme="dark"] .bookie-formula {
+  background: #0f1b33;
+  border-color: #1e3a8a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .bookie-formula summary {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .bookie-formula p {
+  color: #cbd5e1;
+}
+
+/* ── Selection Volume / Betfair Market Graphs ──────────────────────────── */
+:root[data-theme="dark"] .bf-market-banner {
+  background: #162033;
+  border: 1px solid #24324a;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .bf-market-banner strong {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .selection-volume,
+:root[data-theme="dark"] .selection-volume--bf-split,
+:root[data-theme="dark"] .bf-card-head,
+:root[data-theme="dark"] .bf-ladder-scroll,
+:root[data-theme="dark"] .bf-ladder-table tbody th,
+:root[data-theme="dark"] .bf-ladder-table tbody .bf-cell-traded {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .bf-sel-bar h3 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .bf-peak-tag {
+  color: #93c5fd;
+  background: rgba(37, 99, 235, 0.18);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+:root[data-theme="dark"] .selection-volume__switch,
+:root[data-theme="dark"] .bf-pill-switch,
+:root[data-theme="dark"] .bf-pill-switch--sub {
+  background: #162033;
+}
+
+:root[data-theme="dark"] .selection-volume__switch button,
+:root[data-theme="dark"] .bf-pill-switch button {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .selection-volume__switch button[aria-pressed="true"],
+:root[data-theme="dark"] .bf-pill-switch button[aria-pressed="true"] {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .selection-volume__summary,
+:root[data-theme="dark"] .selection-volume__empty,
+:root[data-theme="dark"] .bf-matched-strip,
+:root[data-theme="dark"] .bf-right-head,
+:root[data-theme="dark"] .bf-footnote {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .bf-matched-strip strong,
+:root[data-theme="dark"] .bf-kv-list dd {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .bf-kv-list dt {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .bf-txt-back,
+:root[data-theme="dark"] .bf-tooltip__back,
+:root[data-theme="dark"] .selection-volume__summary .selection-volume__back,
+:root[data-theme="dark"] .selection-volume__summary .selection-volume__back dt {
+  color: #38bdf8;
+}
+
+:root[data-theme="dark"] .bf-txt-lay,
+:root[data-theme="dark"] .bf-tooltip__lay,
+:root[data-theme="dark"] .selection-volume__summary .selection-volume__lay,
+:root[data-theme="dark"] .selection-volume__summary .selection-volume__lay dt {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .bf-chart-frame {
+  background: #0b1120;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .bf-split-left,
+:root[data-theme="dark"] .selection-volume__scroll {
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .bf-ladder-table thead th,
+:root[data-theme="dark"] .selection-volume__table thead th {
+  background: #162033;
+  color: #e2e8f0;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .bf-ladder-table tbody th,
+:root[data-theme="dark"] .bf-ladder-table tbody td,
+:root[data-theme="dark"] .selection-volume__table th,
+:root[data-theme="dark"] .selection-volume__table td {
+  border-color: #1e293b;
+}
+
+:root[data-theme="dark"] .bf-ladder-table tbody .bf-cell-back,
+:root[data-theme="dark"] .selection-volume__table tbody .selection-volume__back-cell {
+  background: rgba(14, 165, 233, 0.24);
+  color: #bae6fd;
+}
+
+:root[data-theme="dark"] .bf-ladder-table tbody .bf-cell-lay,
+:root[data-theme="dark"] .selection-volume__table tbody .selection-volume__lay-cell {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fecdd3;
+}
+
+:root[data-theme="dark"] .bf-mobile-back {
+  background: #162033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .bf-tooltip {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.65);
+}
+
+:root[data-theme="dark"] .bf-tooltip__time {
+  color: #94a3b8;
+  border-bottom-color: #24324a;
+}
+
+/* ── Session Workspace ─────────────────────────────────────────────────── */
+:root[data-theme="dark"] .session-card,
+:root[data-theme="dark"] .session-sel-btn,
+:root[data-theme="dark"] .session-compare-card,
+:root[data-theme="dark"] .session-stepper,
+:root[data-theme="dark"] .session-stepper input,
+:root[data-theme="dark"] .session-score-btn,
+:root[data-theme="dark"] .session-team-role,
+:root[data-theme="dark"] .session-chart-tooltip {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .session-kpi-bar,
+:root[data-theme="dark"] .session-innings-tabs,
+:root[data-theme="dark"] .session-load-wrap,
+:root[data-theme="dark"] .session-curve-box,
+:root[data-theme="dark"] .session-team-tab,
+:root[data-theme="dark"] .session-chart-box,
+:root[data-theme="dark"] .session-stepper button {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .session-kpi-cell + .session-kpi-cell,
+:root[data-theme="dark"] .session-stepper input {
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .session-innings-tab {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .session-innings-tab.is-active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .session-sel-btn:hover,
+:root[data-theme="dark"] .session-sel-btn.is-active,
+:root[data-theme="dark"] .session-score-btn.is-active,
+:root[data-theme="dark"] .session-team-tab:hover,
+:root[data-theme="dark"] .session-team-tab[aria-selected="true"] {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .session-team-tab[aria-selected="true"] .session-team-role {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .session-load-track,
+:root[data-theme="dark"] .session-stepper button:hover {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .session-compare-card.is-favored {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+:root[data-theme="dark"] .session-compare-card.is-risk {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(244, 63, 94, 0.14);
+}
+
+/* ── Forms, Inputs, Admin, Auth & Payment Modals ───────────────────────── */
+:root[data-theme="dark"] .match-depth-controls select,
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background-color: #0b1120;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .admin-heading-icon {
+  background: rgba(37, 99, 235, 0.18);
+  border-color: #1e3a8a;
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .admin-navigation,
+:root[data-theme="dark"] .admin-content .md-panel,
+:root[data-theme="dark"] .payment-checkout,
+:root[data-theme="dark"] .admin-review-dialog {
+  background: #0f172a;
+  border-color: #24324a;
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .admin-navigation button {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .admin-navigation button:hover {
+  background: #162033;
+}
+
+:root[data-theme="dark"] .admin-navigation button.is-active,
+:root[data-theme="dark"] .ui-button-primary,
+:root[data-theme="dark"] .admin-content .md-button-primary,
+:root[data-theme="dark"] .auth-page form > button {
+  color: #ffffff !important;
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+:root[data-theme="dark"] .ui-button-secondary {
+  color: #93c5fd;
+  background: #162033;
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .ui-button-secondary:hover {
+  background: #1e293b;
+  border-color: #3b82f6;
+}
+
+:root[data-theme="dark"] .skeleton-block {
+  background: #162033;
+}
+
+/* ── Tailwind Light-Class Mapping in Dark Mode ─────────────────────────── */
+:root[data-theme="dark"] :is(.bg-white, .bg-slate-50) {
+  background-color: #0f172a;
+}
+
+:root[data-theme="dark"] :is(.bg-slate-100, .bg-slate-200) {
+  background-color: #162033;
+}
+
+:root[data-theme="dark"] :is(.border-slate-200, .border-slate-300) {
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800) {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600) {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .text-slate-500 {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100) {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+:root[data-theme="dark"] :is(.bg-rose-50, .bg-rose-100) {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+:root[data-theme="dark"] :is(.bg-amber-50, .bg-amber-100) {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+:root[data-theme="dark"] :is(.text-emerald-700, .text-emerald-800) {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] :is(.text-rose-700, .text-rose-800) {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] :is(.text-amber-900, .text-amber-800, .text-amber-700) {
+  color: #fbbf24;
+}
+
+/* ── Recharts Dark Mode ────────────────────────────────────────────────── */
+:root[data-theme="dark"] :is(.recharts-cartesian-axis-tick-value, .recharts-text) {
+  fill: #94a3b8;
+}
+
+:root[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #1e293b;
+}
+
+:root[data-theme="dark"] .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+/* ── Animated Flow Stage in Dark Mode ──────────────────────────────────── */
+:root[data-theme="dark"] .flow-stage-shell {
+  border-color: #1e293b;
+  background:
+    radial-gradient(circle at 14% 20%, rgba(56, 189, 248, 0.12), transparent 38%),
+    radial-gradient(circle at 86% 20%, rgba(251, 113, 133, 0.12), transparent 38%),
+    radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.1), transparent 44%),
+    #090f1d;
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.65);
+}
+
+:root[data-theme="dark"] .flow-stage-topbar {
+  border-bottom-color: #1e293b;
+}
+
+:root[data-theme="dark"] .flow-live-badge {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .flow-stage-totals,
+:root[data-theme="dark"] .flow-bet-chip-time,
+:root[data-theme="dark"] .flow-bet-empty,
+:root[data-theme="dark"] .flow-hub-core-head span,
+:root[data-theme="dark"] .flow-prediction-head span,
+:root[data-theme="dark"] .flow-team-stats small {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .flow-stage-totals strong,
+:root[data-theme="dark"] .flow-team-title h3,
+:root[data-theme="dark"] .flow-port-value strong,
+:root[data-theme="dark"] .flow-team-stats strong,
+:root[data-theme="dark"] .flow-hub-core-head strong,
+:root[data-theme="dark"] .flow-bet-col-head > span:first-child,
+:root[data-theme="dark"] .flow-prediction-winner strong {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .flow-control-btn {
+  background: #111827;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .flow-control-btn:hover {
+  background: #1e293b;
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .flow-team-column,
+:root[data-theme="dark"] .flow-hub-core-card,
+:root[data-theme="dark"] .flow-bet-col,
+:root[data-theme="dark"] .flow-bet-ticker {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .flow-bet-col-head {
+  border-bottom-color: #1e293b;
+}
+
+:root[data-theme="dark"] .flow-bet-col.is-team-1 .flow-bet-col-badge {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .flow-bet-col.is-team-2 .flow-bet-col-badge {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .flow-team-column.is-predicted {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.28), 0 10px 28px rgba(34, 197, 94, 0.15);
+}
+
+:root[data-theme="dark"] .flow-team-column.is-team-1 .flow-team-badge {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+:root[data-theme="dark"] .flow-team-column.is-team-2 .flow-team-badge {
+  background: rgba(248, 113, 113, 0.18);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+:root[data-theme="dark"] .flow-predicted-pill {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .flow-port-card.is-back {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+:root[data-theme="dark"] .flow-port-card.is-lay {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border-color: rgba(251, 113, 133, 0.3);
+}
+
+:root[data-theme="dark"] .flow-port-card.is-back .flow-port-label,
+:root[data-theme="dark"] .flow-hub-split-labels .is-back {
+  color: #38bdf8;
+}
+
+:root[data-theme="dark"] .flow-port-card.is-lay .flow-port-label,
+:root[data-theme="dark"] .flow-hub-split-labels .is-lay {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .flow-port-odds {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .flow-team-stats {
+  border-top-color: #1e293b;
+}
+
+:root[data-theme="dark"] .flow-bet-chip.is-back {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+
+:root[data-theme="dark"] .flow-bet-chip.is-lay {
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.25);
+  color: #fecdd3;
+}
+
+:root[data-theme="dark"] .flow-hub-split-bar {
+  background: #1e293b;
+}
+
+:root[data-theme="dark"] .flow-prediction-core {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* ── Mobile Floating Nav Dock in Dark Mode ─────────────────────────────── */
+@media (max-width: 767px) {
+  :root[data-theme="dark"] .site-header .site-nav {
+    border-color: #24324a;
+    background: #0f172a;
+    box-shadow: 0 8px 26px rgba(2, 6, 23, 0.72);
+  }
+
+  :root[data-theme="dark"] .site-header .site-nav a {
+    color: #94a3b8;
+  }
+
+  :root[data-theme="dark"] .site-header .site-nav a:hover {
+    color: #f8fafc;
+    background: #162033;
+  }
+
+  :root[data-theme="dark"] .site-header .site-nav a:nth-child(1).is-active {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.35);
+    background: rgba(34, 197, 94, 0.16);
+  }
+
+  :root[data-theme="dark"] .site-header .site-nav a:nth-child(2).is-active {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(245, 158, 11, 0.16);
+  }
+
+  :root[data-theme="dark"] .site-header .site-nav a:nth-child(3).is-active {
+    color: #93c5fd;
+    border-color: rgba(96, 165, 250, 0.35);
+    background: rgba(37, 99, 235, 0.2);
+  }
+
+  :root[data-theme="dark"] .toss-market-list .toss-market-row {
+    border-color: #24324a;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45);
+  }
+
+  :root[data-theme="dark"] .toss-card-time {
+    color: #94a3b8;
+  }
+}

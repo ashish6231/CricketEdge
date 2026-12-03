@@ -3,6 +3,8 @@ import { BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import MatchPredictionCard from './MatchPredictionCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
+import AnimatedMarketFlow from './AnimatedMarketFlow'
+import { MATCH_VIEW_MODES, useMatchViewMode } from '../utils/matchViewMode'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
@@ -91,7 +93,11 @@ export default function MarketWorkbench({
   sessionTrades = [],
   initialMarketType = 'match_odds',
   initialMetricsPeriod = 'pre',
+  viewMode = null,
 }) {
+  const [storedViewMode] = useMatchViewMode()
+  const activeViewMode = viewMode || storedViewMode
+  const isFlowView = activeViewMode === MATCH_VIEW_MODES.FLOW
   const [metricsPeriod, setMetricsPeriod] = useState(initialMetricsPeriod)
   const [marketType, setMarketType] = useState(initialMarketType)
 
@@ -333,14 +339,41 @@ export default function MarketWorkbench({
   }
 
   return (
-    <div className="match-v2-shell">
-      <MatchPredictionCard
-        prediction={prediction}
-        label={predictionLabel}
-        pendingMessage={pendingPredictionMessage}
-        pendingRuleDirection={pendingRuleDirection}
-        ariaLabel={isToss ? 'Toss winner prediction' : 'Match winner prediction'}
-      />
+    <div className={`match-v2-shell${isFlowView ? ' is-flow-view' : ''}`}>
+      {isFlowView ? (
+        <AnimatedMarketFlow
+          snapshot={effectiveSnapshot}
+          t1={t1}
+          t2={t2}
+          isToss={isToss}
+          prediction={prediction}
+          predictionLabel={predictionLabel}
+          pendingPredictionMessage={pendingPredictionMessage}
+          pendingRuleDirection={pendingRuleDirection}
+          t1Odds={t1Odds}
+          t2Odds={t2Odds}
+          pl1={pl1}
+          pl2={pl2}
+          am1={am1}
+          am2={am2}
+          marketProviderTotals={marketProviderTotals}
+          marketMoney1={marketMoney1}
+          marketMoney2={marketMoney2}
+          marketMoneyTotal={marketMoneyTotal}
+          marketMoneyPct1={marketMoneyPct1}
+          marketMoneyPct2={marketMoneyPct2}
+          t1Trades={t1Trades}
+          t2Trades={t2Trades}
+        />
+      ) : (
+        <MatchPredictionCard
+          prediction={prediction}
+          label={predictionLabel}
+          pendingMessage={pendingPredictionMessage}
+          pendingRuleDirection={pendingRuleDirection}
+          ariaLabel={isToss ? 'Toss winner prediction' : 'Match winner prediction'}
+        />
+      )}
       <TotalBetLoadBars markets={[{
         label: loadLabel,
         team1: { name: t1, amount: marketProviderTotals[0] },
