@@ -1,0 +1,777 @@
+/* ── Topbar View Switcher & Theme Toggle ─────────────────────────────── */
+.site-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ui-border, #dce4ee);
+  border-radius: 10px;
+  background: var(--ui-raised, #edf2f7);
+  flex-shrink: 0;
+}
+
+.site-view-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary, #46516a);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.site-view-tab:hover {
+  color: var(--color-text-primary, #172033);
+}
+
+.site-view-tab[aria-selected="true"] {
+  background: var(--ui-surface, #ffffff);
+  color: #0f766e;
+  border-color: var(--ui-border, #dce4ee);
+}
+
+.site-view-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 1px;
+  border-block-end: 2px solid currentColor;
+  border-radius: 999px;
+}
+
+.site-view-tab.is-flow[aria-selected="true"] {
+  color: #1d4ed8;
+}
+
+.site-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ui-border, #dce4ee);
+  border-radius: 10px;
+  background: var(--ui-surface, #ffffff);
+  color: var(--color-text-secondary, #46516a);
+  flex-shrink: 0;
+}
+
+.site-theme-toggle:hover {
+  border-color: var(--color-border-light, #b8c1dc);
+  color: var(--color-text-primary, #172033);
+}
+
+@media (max-width: 767px) {
+  .site-view-tabs {
+    padding: 2px;
+  }
+
+  .site-view-tab {
+    min-height: 28px;
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
+
+  .site-view-tab-label-long {
+    display: none;
+  }
+
+  .site-theme-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-view-tab-label-short {
+    display: none;
+  }
+}
+
+/* ── Flow View Shell Enhancements (MatchDetail / TossDetail) ─────────── */
+.match-v2-shell.is-flow-view .match-v2-card {
+  position: relative;
+  border-color: rgba(37, 99, 235, 0.24);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.match-v2-shell.is-flow-view .match-v2-card:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+/* ── Animated Multi-Line Back & Lay Flow Stage ───────────────────────── */
+.flow-stage-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 14% 20%, rgba(14, 165, 233, 0.09), transparent 36%),
+    radial-gradient(circle at 86% 20%, rgba(244, 63, 94, 0.08), transparent 36%),
+    radial-gradient(circle at 50% 80%, rgba(37, 99, 235, 0.07), transparent 42%),
+    #ffffff;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.07);
+}
+
+.flow-stage-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.flow-stage-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.flow-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.flow-stage-totals {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.flow-stage-totals strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.flow-stage-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flow-control-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.flow-control-btn:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.flow-stage-canvas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28% 11% 22% 11% 28%;
+  align-items: center;
+  gap: 0;
+  min-height: 270px;
+}
+
+.flow-slot-t1 {
+  grid-column: 1;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.flow-center-hub {
+  grid-column: 3;
+  min-width: 0;
+  align-self: center;
+}
+
+.flow-slot-t2 {
+  grid-column: 5;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.flow-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.flow-port-dot.is-back {
+  fill: #0ea5e9;
+}
+
+.flow-port-dot.is-lay {
+  fill: #f43f5e;
+}
+
+.flow-track-base {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.16;
+}
+
+.flow-bundle.is-back .flow-track-base {
+  stroke: #0284c7;
+}
+
+.flow-bundle.is-lay .flow-track-base {
+  stroke: #e11d48;
+}
+
+.flow-stream-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 10 12;
+  opacity: 0.85;
+}
+
+.flow-stream-line.lane-0 {
+  stroke-dasharray: 6 14;
+  opacity: 0.58;
+}
+
+.flow-stream-line.lane-2 {
+  stroke-dasharray: 8 16;
+  opacity: 0.62;
+}
+
+.flow-bundle.is-back .flow-stream-line {
+  stroke: #0ea5e9;
+}
+
+.flow-bundle.is-lay .flow-stream-line {
+  stroke: #f43f5e;
+}
+
+.flow-bundle.is-active .flow-stream-line {
+  opacity: 1;
+}
+
+.flow-particle.is-back circle {
+  fill: #0ea5e9;
+}
+
+.flow-particle.is-lay circle {
+  fill: #f43f5e;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-stream-line.dir-out {
+    animation: flow-dash-out 2.1s linear infinite;
+  }
+  .flow-stream-line.dir-in {
+    animation: flow-dash-in 2.4s linear infinite;
+  }
+  .flow-stream-line.lane-0.dir-out {
+    animation-duration: 1.7s;
+  }
+  .flow-stream-line.lane-2.dir-out {
+    animation-duration: 2.6s;
+  }
+  .flow-stream-line.lane-0.dir-in {
+    animation-duration: 1.9s;
+  }
+  .flow-stream-line.lane-2.dir-in {
+    animation-duration: 2.8s;
+  }
+  .flow-stage-shell.is-paused .flow-stream-line {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes flow-dash-out {
+  from { stroke-dashoffset: 44; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes flow-dash-in {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 48; }
+}
+
+/* ── Team Columns & Back/Lay Ports ───────────────────────────────────── */
+.flow-team-column,
+.flow-center-hub {
+  position: relative;
+  z-index: 2;
+}
+
+.flow-team-column {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d7e0ea;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.flow-team-column.is-predicted {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.22), 0 8px 24px rgba(22, 163, 74, 0.12);
+}
+
+.flow-team-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-team-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.flow-team-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 850;
+  flex-shrink: 0;
+}
+
+.flow-team-column.is-team-1 .flow-team-badge {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.flow-team-column.is-team-2 .flow-team-badge {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.flow-team-title h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.flow-team-sub {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-predicted-pill {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #15803d;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flow-port-card {
+  position: relative;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid;
+  transition: transform 180ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.flow-port-card.is-back {
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+  border-color: #bae6fd;
+}
+
+.flow-port-card.is-lay {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+  border-color: #fecdd3;
+}
+
+.flow-port-card.is-back.is-pulsing {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.25), 0 8px 18px rgba(14, 165, 233, 0.16);
+}
+
+.flow-port-card.is-lay.is-pulsing {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.25), 0 8px 18px rgba(244, 63, 94, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-port-card.is-pulsing {
+    transform: translateY(-1px);
+  }
+}
+
+.flow-port-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-port-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+.flow-port-card.is-back .flow-port-label {
+  color: #0369a1;
+}
+
+.flow-port-card.is-lay .flow-port-label {
+  color: #be123c;
+}
+
+.flow-port-odds {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.05);
+  color: #1e293b;
+}
+
+.flow-port-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-port-value strong {
+  font-size: 16px;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.flow-port-value small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.flow-port-meter {
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.flow-port-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms ease;
+}
+
+.flow-port-card.is-back .flow-port-meter span {
+  background: linear-gradient(90deg, #38bdf8, #0284c7);
+}
+
+.flow-port-card.is-lay .flow-port-meter span {
+  background: linear-gradient(90deg, #fb7185, #e11d48);
+}
+
+.flow-team-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.flow-team-stats small {
+  display: block;
+  color: #64748b;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.flow-team-stats strong {
+  display: block;
+  margin-top: 1px;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Center Exchange Hub ─────────────────────────────────────────────── */
+.flow-center-hub {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.flow-hub-prediction .match-v2-prediction {
+  margin: 0;
+}
+
+.flow-hub-core-card {
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.flow-hub-core-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-hub-core-head span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.flow-hub-core-head strong {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-hub-split-bar {
+  display: flex;
+  height: 8px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.flow-hub-split-bar .is-back {
+  background: linear-gradient(90deg, #0ea5e9, #0284c7);
+  transition: width 320ms ease;
+}
+
+.flow-hub-split-bar .is-lay {
+  background: linear-gradient(90deg, #f43f5e, #e11d48);
+  transition: width 320ms ease;
+}
+
+.flow-hub-split-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-hub-split-labels .is-back {
+  color: #0369a1;
+}
+
+.flow-hub-split-labels .is-lay {
+  color: #be123c;
+}
+
+.flow-bet-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.flow-bet-ticker {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dbe4ef;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.96);
+}
+
+.flow-bet-ticker-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.flow-bet-ticker-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-bet-ticker-count {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  font-size: 9.5px;
+  font-weight: 750;
+}
+
+.flow-bet-ticker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
+}
+
+.flow-bet-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-bet-chip strong {
+  margin-left: auto;
+  font-weight: 850;
+}
+
+.flow-bet-odds {
+  opacity: 0.85;
+  font-weight: 700;
+}
+
+.flow-bet-chip.is-back {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0c4a6e;
+}
+
+.flow-bet-chip.is-lay {
+  background: rgba(244, 63, 94, 0.1);
+  color: #881337;
+}
+
+.flow-bet-side {
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+}
+
+.flow-bet-time {
+  font-size: 10px;
+  font-weight: 650;
+  opacity: 0.78;
+  white-space: nowrap;
+}
+
+.flow-bet-team {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.flow-bet-chip strong {
+  font-weight: 850;
+}
+
+.flow-bet-chip small {
+  opacity: 0.8;
+  font-weight: 700;
+}
+
+.flow-bet-ticker-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+@media (max-width: 960px) {
+  .flow-stage-canvas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .flow-slot-t1,
+  .flow-center-hub,
+  .flow-slot-t2 {
+    grid-column: 1;
+  }
+
+  .flow-lines-svg {
+    display: none;
+  }
+
+  .flow-center-hub {
+    order: -1;
+  }
+
+  .flow-bet-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,9 +1,11 @@
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom'
-import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot } from 'lucide-react'
+import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot, LayoutGrid, Moon, Sun, Waves } from 'lucide-react'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { getAuthStatus, logout, getSignupStatus, getTelegramSettings, checkTelegramStatus } from '../api'
 import { getPlanLabel, hasProAccess, isActiveTrial, isPaidPro, getTrialMinutesLeft, formatTrialTimeLeft, getExpiryReminder } from '../lib/subscriptionAccess'
 import { guestPathAfterLogout, resolveSiteName, splitSiteName, resolveSiteMode, isFreeMode } from '../utils/publicAuth'
+import { useColorTheme } from '../utils/theme'
+import { MATCH_VIEW_MODES, useMatchViewMode } from '../utils/matchViewMode'
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const TelegramGateModal = lazy(() => import('./TelegramGateModal'))
 import PageLoading from './PageLoading'
@@ -25,6 +27,8 @@ export default function MainLayout() {
   const toast = useToast()
   const location = useLocation()
   const navigate  = useNavigate()
+  const { isDark, toggleTheme } = useColorTheme()
+  const [matchViewMode, setMatchViewMode] = useMatchViewMode()
   const [mobileMenu, setMobileMenu] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('auth_token'))
   const [authUser, setAuthUser]     = useState(null)
@@ -505,6 +509,42 @@ export default function MainLayout() {
 
           {/* Right side */}
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <div className="site-view-tabs" role="tablist" aria-label="Match detail view">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={matchViewMode === MATCH_VIEW_MODES.CLASSIC}
+                onClick={() => setMatchViewMode(MATCH_VIEW_MODES.CLASSIC)}
+                className="site-view-tab"
+                title="Standard market workbench view"
+              >
+                <LayoutGrid size={13} aria-hidden="true" />
+                <span className="site-view-tab-label-long">Classic</span>
+                <span className="site-view-tab-label-short">Std</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={matchViewMode === MATCH_VIEW_MODES.FLOW}
+                onClick={() => setMatchViewMode(MATCH_VIEW_MODES.FLOW)}
+                className="site-view-tab is-flow"
+                title="Animated Back and Lay flow view in Match Detail"
+              >
+                <Waves size={13} aria-hidden="true" />
+                <span className="site-view-tab-label-long">Flow View</span>
+                <span className="site-view-tab-label-short">Flow</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="site-theme-toggle"
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            </button>
 
             <TelegramLink className="site-telegram-link" aria-label="Join our official Telegram channel (opens in a new tab)">
               <TelegramIcon size={17} />
@@ -619,7 +659,7 @@ export default function MainLayout() {
       {/* Content */}
       <main id="main-content" tabIndex={-1} className="site-main flex-1 w-full">
         <Suspense fallback={<PageLoading />}>
-          <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu }} />
+          <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu, matchViewMode, setMatchViewMode }} />
         </Suspense>
       </main>
 
