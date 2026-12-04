@@ -683,7 +683,7 @@
 
 /* ── 4. Match Cards: 21st.dev Bento + Spotlight + Border Beam ────────────── */
 :root[data-theme] .match-grid {
-  gap: 12px !important;
+  gap: 14px !important;
 }
 
 :root[data-theme] .match-card {
@@ -691,6 +691,7 @@
   overflow: hidden;
   padding: 16px 17px;
   border-radius: 20px;
+  border-style: solid;
   border-width: 1px !important;
   border-left-width: 1px !important;
   transition:
@@ -702,14 +703,14 @@
 
 :root[data-theme="light"] .match-card {
   background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
-  border-color: #e2e8f0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 22px -6px rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme="dark"] .match-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.9) 0%, rgba(12, 19, 34, 0.96) 100%);
-  border-color: rgba(51, 65, 85, 0.52);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.42);
+  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  border-color: rgba(100, 116, 139, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
 }
 
 /* Spotlight Glow Layer */
@@ -768,13 +769,13 @@
   }
 
   :root[data-theme="light"] :is(.match-card, .toss-exchange-card, .session-card):hover {
-    border-color: #cbd5e1;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 30px -6px rgba(15, 23, 42, 0.10);
+    border-color: rgba(15, 23, 42, 0.48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 14px 28px -6px rgba(15, 23, 42, 0.12);
   }
 
   :root[data-theme="dark"] :is(.match-card, .toss-exchange-card, .session-card):hover {
-    border-color: rgba(96, 165, 250, 0.48);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 34px rgba(2, 6, 23, 0.62);
+    border-color: rgba(96, 165, 250, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 32px rgba(2, 6, 23, 0.58);
   }
 }
 
@@ -977,14 +978,14 @@
 
 :root[data-theme="light"] .toss-exchange-card {
   background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
-  border: 1px solid #e2e8f0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 22px -6px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme="dark"] .toss-exchange-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.9) 0%, rgba(12, 19, 34, 0.96) 100%);
-  border: 1px solid rgba(51, 65, 85, 0.52);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.42);
+  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  border: 1px solid rgba(100, 116, 139, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
 }
 
 /* Session Bento Cards (Light & Dark Theme Aware) */
@@ -1004,14 +1005,28 @@
 
 :root[data-theme="light"] .session-card {
   background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
-  border-color: #e2e8f0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 22px -6px rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme="dark"] .session-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.9) 0%, rgba(12, 19, 34, 0.96) 100%);
-  border-color: rgba(51, 65, 85, 0.52);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.42);
+  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  border-color: rgba(100, 116, 139, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
+}
+
+/* Omit the separation border on Live In-Play Match/Toss/Session cards */
+:root[data-theme] :is(
+  .match-card:has(.match-status.is-live),
+  .toss-exchange-card:has(.toss-status-pill.is-live),
+  .session-card.is-live
+),
+:root[data-theme] :is(
+  .match-card:has(.match-status.is-live),
+  .toss-exchange-card:has(.toss-status-pill.is-live),
+  .session-card.is-live
+):hover {
+  border-color: transparent !important;
 }
 
 :root[data-theme] .session-metric-tile {
@@ -1509,36 +1524,38 @@
   border-radius: 18px !important;
 }
 
+:root[data-theme] :is(.glass-card, .subscription-plan-card) {
+  border-width: 1px !important;
+  border-style: solid;
+}
+
+:root[data-theme="light"] :is(.glass-card, .subscription-plan-card) {
+  border-color: rgba(15, 23, 42, 0.28);
+}
+
+:root[data-theme="dark"] :is(.glass-card, .subscription-plan-card) {
+  border-color: rgba(100, 116, 139, 0.4);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.42);
+}
+
 :root[data-theme] .site-account-menu {
   border-radius: 16px;
   backdrop-filter: blur(18px) saturate(170%);
   -webkit-backdrop-filter: blur(18px) saturate(170%);
-  animation: motionPopIn 200ms var(--spring-ease) both;
+  animation: motionPopIn 150ms var(--spring-ease) both;
 }
 
 :root[data-theme] .site-dialog-backdrop > div,
 :root[data-theme] [role="dialog"].rounded-2xl {
-  animation: motionPopIn 220ms var(--spring-ease) both;
+  animation: motionPopIn 160ms var(--spring-ease) both;
 }
 
-/* Staggered Card Entrance */
+/* Crisp Card Entrance (no sluggish stagger blocking) */
 :root[data-theme] .match-grid > *,
 :root[data-theme] .toss-market-list > *,
 :root[data-theme] .subscription-plan-grid > * {
-  animation: motionCardIn 320ms var(--spring-ease) both;
+  animation: motionCardIn 150ms var(--spring-ease) both;
 }
-
-:root[data-theme] .match-grid > *:nth-child(2),
-:root[data-theme] .toss-market-list > *:nth-child(2),
-:root[data-theme] .subscription-plan-grid > *:nth-child(2) { animation-delay: 25ms; }
-:root[data-theme] .match-grid > *:nth-child(3),
-:root[data-theme] .toss-market-list > *:nth-child(3) { animation-delay: 50ms; }
-:root[data-theme] .match-grid > *:nth-child(4),
-:root[data-theme] .toss-market-list > *:nth-child(4) { animation-delay: 75ms; }
-:root[data-theme] .match-grid > *:nth-child(5),
-:root[data-theme] .toss-market-list > *:nth-child(5) { animation-delay: 100ms; }
-:root[data-theme] .match-grid > *:nth-child(6),
-:root[data-theme] .toss-market-list > *:nth-child(6) { animation-delay: 125ms; }
 
 /* ── 7. Mobile Glass Dock & Compact Responsive Alignment ─────────────────── */
 @media (max-width: 767px) {
@@ -2944,14 +2961,18 @@
 
 :root[data-theme="light"] :is(.admin-stat-card, .admin-card, .admin-user-card, .admin-settings-card, .admin-plan-card) {
   background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
-  border-color: #dbe3f0;
-  box-shadow: inset 0 1px 0 #ffffff, 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px -6px rgba(15, 23, 42, 0.08);
 }
 
 :root[data-theme="dark"] :is(.admin-stat-card, .admin-card, .admin-user-card, .admin-settings-card, .admin-plan-card) {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.9) 0%, rgba(12, 19, 34, 0.96) 100%);
-  border-color: rgba(51, 65, 85, 0.56);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(2, 6, 23, 0.42);
+  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgba(100, 116, 139, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(2, 6, 23, 0.44);
 }
 
 /* Spotlight layer on Admin Cards */
@@ -3005,13 +3026,13 @@
   }
 
   :root[data-theme="light"] :is(.admin-stat-card, .admin-user-card, .admin-plan-card):hover {
-    border-color: #cbd5e1;
-    box-shadow: inset 0 1px 0 #ffffff, 0 12px 26px -6px rgba(15, 23, 42, 0.1);
+    border-color: rgba(15, 23, 42, 0.48);
+    box-shadow: inset 0 1px 0 #ffffff, 0 12px 24px -6px rgba(15, 23, 42, 0.11);
   }
 
   :root[data-theme="dark"] :is(.admin-stat-card, .admin-user-card, .admin-plan-card):hover {
-    border-color: rgba(96, 165, 250, 0.42);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 30px rgba(2, 6, 23, 0.6);
+    border-color: rgba(96, 165, 250, 0.46);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 28px rgba(2, 6, 23, 0.58);
   }
 }
 

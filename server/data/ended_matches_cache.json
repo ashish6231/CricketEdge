@@ -12839,6 +12839,27 @@
     "runners": [],
     "totalMatched": 263628
   },
+  "36391077": {
+    "matchLoad": {
+      "team1": {
+        "name": "Sharjah Warriors",
+        "money": 21410851,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Desert Vipers",
+        "money": 70050210,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 91461061
+    },
+    "runners": [],
+    "totalMatched": 91461061
+  },
   "36391167": {
     "matchLoad": {
       "team1": {

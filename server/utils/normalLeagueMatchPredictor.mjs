@@ -360,6 +360,7 @@ function predictProviderTotalMatch(input) {
 
 const PROFIT_INPLAY_INTERNATIONAL_LEAGUES = new Set([
   'International Twenty20 Matches',
+  'One Day Internationals',
   'Unofficial International Matches',
 ]);
 
@@ -404,10 +405,6 @@ export function isHigherLoadTossLeague(input) {
 
 export function getTossPlRuleDirection(input) {
   if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
-  const internationalLeague = resolveInternationalMatchLeague(input?.competitionName);
-  if (internationalLeague === 'One Day Internationals' && !isWomensMatch(input)) {
-    return 'profit';
-  }
   return getMatchRuleDirection(input);
 }
 

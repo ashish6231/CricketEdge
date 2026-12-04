@@ -6,6 +6,7 @@ let socket = null;
 const activeFeeds = new Set();
 const requestedFeeds = new Set();
 const feedCache = new Map();
+const staleFeedCache = new Map();
 
 // Global prefetch cache — stores match bundles pushed by server on connect
 // MatchDetail reads from this for instant zero-wait rendering
@@ -105,7 +106,10 @@ export function getSocket() {
   });
 
   for (const feed of ['cricket', 'toss', 'tennis', 'session']) {
-    socket.on(`${feed}:matches`, payload => feedCache.set(feed, payload));
+    socket.on(`${feed}:matches`, payload => {
+      feedCache.set(feed, payload);
+      staleFeedCache.set(feed, payload);
+    });
   }
   socket.on('feed:delta', delta => {
     if (!activeFeeds.has(delta?.feed)) return;
@@ -242,6 +246,10 @@ export function requestCricketFeed() { requestFeed('cricket'); }
 export function requestTossFeed() { requestFeed('toss'); }
 export function requestTennisFeed() { requestFeed('tennis'); }
 export function requestSessionFeed() { requestFeed('session'); }
+
+export function getCachedFeed(feed) {
+  return feedCache.get(feed) || staleFeedCache.get(feed) || null;
+}
 
 export function releaseFeed(feed) {
   if (!['cricket', 'toss', 'tennis', 'session'].includes(feed)) return;

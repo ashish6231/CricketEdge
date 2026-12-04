@@ -1,11 +1,12 @@
 import PageLoading from '../components/PageLoading'
 import LeagueSidebar from '../components/LeagueSidebar'
-import { lazy, useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Activity, ChevronRight, Lock, BarChart3 } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
-const SessionDetail = lazy(() => import('./SessionDetail'))
-import { getSocket, releaseFeed, requestSessionFeed } from '../socket'
+import { routeLoaders } from '../lib/routePrefetch'
+const SessionDetail = lazy(routeLoaders.sessionDetail)
+import { getCachedFeed, getSocket, releaseFeed, requestSessionFeed } from '../socket'
 import { getSessionMatches } from '../api'
 import { isMatchEnded } from '../utils/matchTiming'
 import {
@@ -47,15 +48,36 @@ const fmtDateTime = (ts) => {
   return `${date} • ${time}`
 }
 
+function groupSessionMatches(matches) {
+  const grouped = {}
+  matches.forEach(m => {
+    const comp = m.competitionName || 'Other'
+    if (!grouped[comp]) grouped[comp] = []
+    grouped[comp].push(m)
+  })
+  Object.keys(grouped).forEach(comp => {
+    grouped[comp].sort(sortSessionMatches)
+  })
+  return grouped
+}
+
 export default function SessionPage() {
   const navigate = useNavigate()
   const { matchId } = useParams()
   const { user, mobileMenu, setMobileMenu } = useOutletContext()
   const isPro = hasFeatureAccess(user, 'session')
-  const [loading, setLoading] = useState(true)
+  const initialGrouped = useMemo(() => {
+    const cached = getCachedFeed('session')
+    return cached?.matches?.length ? groupSessionMatches(cached.matches) : null
+  }, [])
+  const [loading, setLoading] = useState(() => !initialGrouped)
   const [loadError, setLoadError] = useState('')
-  const [competitions, setCompetitions] = useState({})
-  const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || ALL_COMPETITIONS)
+  const [competitions, setCompetitions] = useState(() => initialGrouped || {})
+  const [selectedComp, setSelectedComp] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY) || ALL_COMPETITIONS
+    if (!initialGrouped) return saved
+    return (saved === ALL_COMPETITIONS || initialGrouped[saved]) ? saved : ALL_COMPETITIONS
+  })
   const [leagueQuery, setLeagueQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState(() => readHubStatus('session', { defaultStatus: 'live' }))
   const scrollRef = useRef(null)
@@ -77,15 +99,7 @@ export default function SessionPage() {
       if (cancelled) return
       if (!payload?.matches) return
       setLoadError('')
-      const grouped = {}
-      payload.matches.forEach(m => {
-        const comp = m.competitionName || 'Other'
-        if (!grouped[comp]) grouped[comp] = []
-        grouped[comp].push(m)
-      })
-      Object.keys(grouped).forEach(comp => {
-        grouped[comp].sort(sortSessionMatches)
-      })
+      const grouped = groupSessionMatches(payload.matches)
       setCompetitions(grouped)
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved === ALL_COMPETITIONS || (saved && grouped[saved])) setSelectedComp(saved)
@@ -158,9 +172,12 @@ export default function SessionPage() {
     return 'locked'
   }
 
-  if (loading) return <PageLoading label="Loading session markets" />
+  const allMatches = useMemo(
+    () => Object.values(competitions).flat().sort(sortSessionMatches),
+    [competitions],
+  )
 
-  const allMatches = Object.values(competitions).flat().sort(sortSessionMatches)
+  if (loading && !allMatches.length) return <PageLoading label="Loading session markets" />
   const currentMatches = selectedComp === ALL_COMPETITIONS
     ? allMatches
     : (competitions[selectedComp] || [])

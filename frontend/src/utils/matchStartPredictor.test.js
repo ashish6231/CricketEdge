@@ -207,8 +207,8 @@ test('lower In-play P/L (Loss rule) predicts while live, when flagged, and after
 test('general Cricket ignores pre-match ledger when In-play P/L is live and refreshes stale locks', () => {
   const snapshot = {
     sport: 'cricket',
-    competitionName: 'One Day Internationals',
-    teamNames: ['Australia', 'England'],
+    competitionName: 'Caribbean Premier League',
+    teamNames: ['Guyana Amazon Warriors', 'Trinbago Knight Riders'],
     preMatchExposure: {
       team1: { backStake: 77.6, layStake: 0, backExposure: 77.6, layExposure: 0 },
       team2: { backStake: 100, layStake: 100, backExposure: 15.78, layExposure: 0 },
@@ -219,15 +219,15 @@ test('general Cricket ignores pre-match ledger when In-play P/L is live and refr
   }
 
   const prediction = predictMatchStart(snapshot)
-  assert.equal(prediction.winnerName, 'England')
+  assert.equal(prediction.winnerName, 'Trinbago Knight Riders')
   assert.equal(prediction.ruleDirection, 'loss')
   assert.equal(prediction.inPlayPnlEvidence.team1, 500)
   assert.equal(prediction.inPlayPnlEvidence.team2, -1000)
   assert.equal(prediction.signals[0].label, 'In-play P/L')
-  assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Australia' }, { inPlay: true }).winnerName, 'England')
+  assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Guyana Amazon Warriors' }, { inPlay: true }).winnerName, 'Trinbago Knight Riders')
 })
 
-test('International Twenty20 and Unofficial International Matches select higher In-play P/L with Profit ruleDirection', () => {
+test('International Twenty20, One Day Internationals, and Unofficial International Matches select higher/positive In-play P/L with Profit ruleDirection', () => {
   const pred = predictMatchStart({
     sport: 'cricket',
     competitionName: 'International Twenty20 Matches',
@@ -238,6 +238,19 @@ test('International Twenty20 and Unofficial International Matches select higher 
   assert.equal(pred.winnerName, 'India')
   assert.equal(pred.ruleDirection, 'profit')
   assert.match(pred.signals[0].sublabel, /Higher In-play P\/L/)
+
+  const odiSnap = {
+    sport: 'cricket',
+    competitionName: 'One Day Internationals',
+    teamNames: ['Australia', 'England'],
+    inPlay: true,
+    inPlayPnl: { team1: 500, team2: -1000 },
+  }
+  assert.equal(getMatchRuleDirection(odiSnap), 'profit')
+  const odiPred = predictMatchStart(odiSnap)
+  assert.equal(odiPred.winnerName, 'Australia')
+  assert.equal(odiPred.ruleDirection, 'profit')
+  assert.match(odiPred.signals[0].sublabel, /Higher In-play P\/L/)
 
   const unofficialSnap = {
     sport: 'cricket',

@@ -3,14 +3,15 @@ import { lazy, useEffect } from 'react'
 import MainLayout from './components/MainLayout'
 import { ToastProvider } from './components/ToastProvider'
 import PageLoading from './components/PageLoading'
+import { routeLoaders, warmCoreRoutes } from './lib/routePrefetch'
 
-const CricketPage = lazy(() => import('./pages/CricketPage'))
-const SessionPage = lazy(() => import('./pages/SessionPage'))
-const TossPage = lazy(() => import('./pages/TossPage'))
-const TennisPage = lazy(() => import('./pages/TennisPage'))
-const AdminPage = lazy(() => import('./pages/AdminPage'))
-const ProfilePage = lazy(() => import('./pages/ProfilePage'))
-const SubscriptionPage = lazy(() => import('./pages/SubscriptionPage'))
+const CricketPage = lazy(routeLoaders['/cricket'])
+const SessionPage = lazy(routeLoaders['/session'])
+const TossPage = lazy(routeLoaders['/toss'])
+const TennisPage = lazy(routeLoaders['/tennis'])
+const AdminPage = lazy(routeLoaders['/admin'])
+const ProfilePage = lazy(routeLoaders['/profile'])
+const SubscriptionPage = lazy(routeLoaders['/subscription'])
 
 function AppShell() {
   return <MainLayout />
@@ -50,6 +51,8 @@ function AdminRoute({ children }) {
 }
 
 function App() {
+  useEffect(() => warmCoreRoutes(), [])
+
   return (
     <ToastProvider>
       <BrowserRouter>

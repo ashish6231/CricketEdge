@@ -1,18 +1,19 @@
-import { lazy, useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { LoaderCircle, Activity, ChevronRight, Lock, CircleDot } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import { getTennisMatches } from '../api'
-import { getSocket, releaseFeed, requestTennisFeed } from '../socket'
+import { getCachedFeed, getSocket, releaseFeed, requestTennisFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
+import { routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
 } from '../lib/useHubRestore'
 
-const MatchDetail = lazy(() => import('./MatchDetail'))
+const MatchDetail = lazy(routeLoaders.detail)
 
 const STORAGE_KEY = 'tennis_selected_comp'
 
@@ -24,18 +25,38 @@ const fmtDateTime = (ts) => {
   return `${date} • ${time}`
 }
 
+function groupTennisMatches(data) {
+  const matches = Array.isArray(data?.matches) ? data.matches : (Array.isArray(data) ? data : [])
+  const grouped = {}
+  matches.forEach(m => {
+    const comp = m.competitionName || 'Other'
+    if (!grouped[comp]) grouped[comp] = []
+    grouped[comp].push(m)
+  })
+  return grouped
+}
+
 export default function TennisPage() {
   const navigate = useNavigate()
   const { isLoggedIn, authReady, user, mobileMenu, setMobileMenu } = useOutletContext()
   const isPro = hasFeatureAccess(user, 'tennis')
   const { matchId } = useParams()
-  const [loading, setLoading] = useState(true)
+  const initialGrouped = useMemo(() => {
+    const cached = getCachedFeed('tennis')
+    const grouped = cached ? groupTennisMatches(cached) : null
+    return grouped && Object.keys(grouped).length > 0 ? grouped : null
+  }, [])
+  const [loading, setLoading] = useState(() => !initialGrouped)
   const [searchQuery, setSearchQuery] = useState(() => readHubSearch('tennis'))
   const [leagueQuery, setLeagueQuery] = useState('')
   const [matchStatus, setMatchStatus] = useState(() => readHubStatus('tennis', { defaultStatus: 'all' }))
   const [loadError, setLoadError] = useState('')
-  const [competitions, setCompetitions] = useState({})
-  const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const [competitions, setCompetitions] = useState(() => initialGrouped || {})
+  const [selectedComp, setSelectedComp] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY) || 'ALL'
+    if (!initialGrouped) return saved
+    return (saved === 'ALL' || initialGrouped[saved]) ? saved : 'ALL'
+  })
   const scrollRef = useRef(null)
 
   useHubScrollRestore({
@@ -48,13 +69,7 @@ export default function TennisPage() {
 
   const processMatches = (data) => {
     setLoadError('')
-    const matches = Array.isArray(data?.matches) ? data.matches : (Array.isArray(data) ? data : [])
-    const grouped = {}
-    matches.forEach(m => {
-      const comp = m.competitionName || 'Other'
-      if (!grouped[comp]) grouped[comp] = []
-      grouped[comp].push(m)
-    })
+    const grouped = groupTennisMatches(data)
     setCompetitions(grouped)
     const saved = localStorage.getItem(STORAGE_KEY)
     setSelectedComp(saved && (saved === 'ALL' || grouped[saved]) ? saved : 'ALL')
@@ -69,7 +84,7 @@ export default function TennisPage() {
     const fallbackTimer = setTimeout(() => {
       if (cancelled || receivedFeed || document.hidden) return
       getTennisMatches().then(data => { if (!cancelled && !receivedFeed) processMatches(data) }).catch(error => { if (!cancelled && !receivedFeed) { setLoadError(error?.detail || 'Tennis data is temporarily unavailable. Please try again.'); setLoading(false) } })
-    }, 6000)
+    }, 250)
 
     const onTennisUpdate = (payload) => {
       receivedFeed = true

@@ -12,12 +12,13 @@ import LeagueSidebar from '../components/LeagueSidebar'
 import { getSocket, releaseFeed, requestCricketFeed } from '../socket'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
+import { routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
 } from '../lib/useHubRestore'
 
-const MatchDetail = lazy(() => import('./MatchDetail'))
+const MatchDetail = lazy(routeLoaders.detail)
 
 const STORAGE_KEY = 'cricket_selected_comp'
 

@@ -361,7 +361,7 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
 /**
  * Dedicated Live & Ball-by-Ball Commentary Tab
  */
-export function CrexLiveTab({ crexData, t1, t2 }) {
+export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2 }) {
   if (!crexData) return null
 
   const sc = crexData.scorecard || {}
@@ -552,4 +552,4 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
       </div>
     </div>
   )
-}
+})
