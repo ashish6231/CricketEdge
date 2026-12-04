@@ -172,10 +172,10 @@ export default function SessionPage() {
     : currentMatches.filter(match => getSessionStatus(match) === statusFilter)
 
   return (
-    <div className="flex h-[calc(100vh-57px)] overflow-hidden">
+    <div className="sports-workspace flex overflow-hidden">
 
       {/* Sidebar */}
-      <div className="hidden md:flex w-60 border-r border-border flex-col overflow-y-auto flex-shrink-0" style={{ background: '#0a0a0a' }}>
+      <div className="league-sidebar hidden md:flex w-60 border-r border-border flex-col overflow-y-auto flex-shrink-0" style={{ background: '#0a0a0a' }}>
         <div className="px-3 py-2.5 text-xs font-black uppercase tracking-wider text-text-muted border-b border-border flex items-center gap-1">
           <BarChart3 size={12} className="text-[#f59e0b]" /> Session
         </div>
@@ -249,21 +249,22 @@ export default function SessionPage() {
         </div>
       </div>
 
-      {/* Mobile comp selector */}
-      <div className="md:hidden absolute top-14 left-0 right-0 z-30 p-3 border-b border-border" style={{ background: '#0a0a0a' }}>
-        <select
-          value={selectedComp || ''}
-          onChange={e => handleCompSelect(e.target.value)}
-          className="w-full rounded-lg px-3 py-2 text-sm text-white"
-          style={{ background: '#111', border: '1px solid #2c2c2e' }}
-        >
-          <option value={ALL_COMPETITIONS}>All Competitions</option>
-          {Object.keys(competitions).map(comp => <option key={comp} value={comp}>{comp}</option>)}
-        </select>
-      </div>
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+        {/* Mobile comp selector */}
+        <div className="md:hidden shrink-0 p-3 border-b border-border" style={{ background: '#0a0a0a' }}>
+          <select
+            value={selectedComp || ''}
+            onChange={e => handleCompSelect(e.target.value)}
+            className="w-full rounded-lg px-3 py-2 text-sm text-white"
+            style={{ background: '#111', border: '1px solid #2c2c2e' }}
+          >
+            <option value={ALL_COMPETITIONS}>All Competitions</option>
+            {Object.keys(competitions).map(comp => <option key={comp} value={comp}>{comp}</option>)}
+          </select>
+        </div>
 
-      {/* Main content */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto md:pt-0 pt-14">
+        {/* Main content */}
+        <div ref={scrollRef} className="sports-content flex-1 min-w-0 overflow-y-auto">
         {matchId ? (
           <SessionDetail />
         ) : (
@@ -376,6 +377,7 @@ export default function SessionPage() {
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   )

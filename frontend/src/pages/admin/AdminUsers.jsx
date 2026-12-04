@@ -26,7 +26,29 @@ const PLAN_CFG = {
   free: { label: 'Free', color: '#8e8e93', bg: 'rgba(142,142,147,0.10)' },
 }
 const PAID_PLANS = ['lite', 'pro']
-const PLAN_OPTIONS = PAID_PLANS.map(value => ({ value, label: PLAN_CFG[value].label.replace('⭐ ', '') }))
+const PLAN_OPTIONS = [
+  ...PAID_PLANS.map(value => ({ value, label: PLAN_CFG[value].label.replace('⭐ ', '') })),
+  { value: 'trial', label: PLAN_CFG.trial.label },
+]
+const TRIAL_UNIT_MINUTES = { minutes: 1, hours: 60, days: 1440 }
+const BASE_TRIAL_DURATIONS = [
+  { minutes: 30, label: '30m' },
+  { minutes: 60, label: '1h' },
+  { minutes: 120, label: '2h' },
+  { minutes: 360, label: '6h' },
+  { minutes: 720, label: '12h' },
+  { minutes: 1440, label: '1d' },
+  { minutes: 4320, label: '3d' },
+  { minutes: 10080, label: '7d' },
+  { minutes: 21600, label: '15d' },
+  { minutes: 43200, label: '30d' },
+]
+
+function formatTrialMinutesOption(minutes) {
+  if (minutes % 1440 === 0) return `${minutes / 1440}d`
+  if (minutes % 60 === 0) return `${minutes / 60}h`
+  return `${minutes}m`
+}
 
 const Chip = ({ cfg }) => (
   <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ color: cfg.color, background: cfg.bg }}>
@@ -87,9 +109,11 @@ export default function AdminUsers({ isSuperAdmin }) {
   const [acting, setActing] = useState(null)
   const [expanded, setExpanded] = useState(null)
   const [proMonths, setProMonths] = useState({})
+  const [trialMinutes, setTrialMinutes] = useState({})
   const [planGrants, setPlanGrants] = useState({})
   const [bulkGranting, setBulkGranting] = useState(false)
   const [trialEnabled, setTrialEnabled] = useState(true)
+  const [defaultTrialMinutes, setDefaultTrialMinutes] = useState(30)
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createForm, setCreateForm] = useState({ name: '', email: '', password: '' })
@@ -110,7 +134,12 @@ export default function AdminUsers({ isSuperAdmin }) {
 
   useEffect(() => {
     adminGetSettings()
-      .then((res) => setTrialEnabled(hydrateTrialForm(res.data).enabled))
+      .then((res) => {
+        const cfg = hydrateTrialForm(res.data)
+        setTrialEnabled(cfg.enabled)
+        const mins = Math.max(1, Math.round(cfg.value * (TRIAL_UNIT_MINUTES[cfg.unit] || 1)))
+        setDefaultTrialMinutes(mins)
+      })
       .catch(() => {})
   }, [])
 
@@ -383,7 +412,7 @@ export default function AdminUsers({ isSuperAdmin }) {
                 {isOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)}></div>
-                    <div className="absolute right-4 top-14 z-50 w-52 rounded-2xl border border-[#2c2c2e] p-1 shadow-2xl backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-200"
+                    <div className="absolute right-4 top-14 z-50 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#2c2c2e] p-1 shadow-2xl backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-200"
                       style={{ background: 'rgba(20,20,20,0.85)', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
 
                       <div className="px-3 py-2 text-[10px] font-bold tracking-wider uppercase text-[#555] border-b border-[#2c2c2e] mb-1">
@@ -418,25 +447,69 @@ export default function AdminUsers({ isSuperAdmin }) {
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<Gift size={14} />} label="Grant Free Trial"
                             onClick={() => grantTrial(u.id, true)} />
                         )}
-                        <div className="px-2 py-1">
-                            <div className="flex items-center justify-between gap-2 mb-1.5 px-1">
-                              <span className="text-[11px] text-[#888] font-semibold">Plan & duration</span>
-                              <select value={planGrants[u.id] || (PAID_PLANS.includes(effectivePlan) ? effectivePlan : 'lite')}
-                                onChange={e => setPlanGrants(p => ({ ...p, [u.id]: e.target.value }))}
-                                className="bg-[#1a1a1a] border border-[#333] rounded-lg px-1.5 py-0.5 text-[11px] outline-none text-[#ebebf5]">
-                                {PLAN_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                              </select>
-                              <select value={proMonths[u.id] || 1}
-                                onChange={e => setProMonths(p => ({ ...p, [u.id]: +e.target.value }))}
-                                className="bg-[#1a1a1a] border border-[#333] rounded-lg px-1.5 py-0.5 text-[11px] outline-none text-[#ebebf5]">
-                                {[1, 2, 3, 6, 12].map(m => <option key={m} value={m}>{m}mo</option>)}
-                              </select>
+                        {(() => {
+                          const defaultSelectedPlan = PAID_PLANS.includes(effectivePlan) || effectivePlan === 'trial' ? effectivePlan : 'lite'
+                          const selectedPlan = planGrants[u.id] || defaultSelectedPlan
+                          const isTrialSelected = selectedPlan === 'trial'
+                          const trialOptions = BASE_TRIAL_DURATIONS.some(opt => opt.minutes === defaultTrialMinutes)
+                            ? BASE_TRIAL_DURATIONS
+                            : [...BASE_TRIAL_DURATIONS, { minutes: defaultTrialMinutes, label: formatTrialMinutesOption(defaultTrialMinutes) }]
+                                .sort((a, b) => a.minutes - b.minutes)
+                          const selectedTrialMins = trialMinutes[u.id] ?? defaultTrialMinutes
+                          const selectedMonths = proMonths[u.id] || 1
+
+                          return (
+                            <div className="px-2 py-1.5">
+                              <div className="text-[11px] text-[#888] font-semibold mb-1.5 px-1">Plan & duration</div>
+                              <div className="flex items-center gap-1.5 mb-1.5">
+                                <select
+                                  aria-label="Subscription plan"
+                                  value={selectedPlan}
+                                  onChange={e => setPlanGrants(p => ({ ...p, [u.id]: e.target.value }))}
+                                  className="flex-1 min-w-0 bg-[#1a1a1a] border border-[#333] rounded-lg px-2 py-1 text-[11px] outline-none text-[#ebebf5]">
+                                  {PLAN_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                                </select>
+                                {isTrialSelected ? (
+                                  <select
+                                    aria-label="Trial duration"
+                                    value={selectedTrialMins}
+                                    onChange={e => setTrialMinutes(p => ({ ...p, [u.id]: +e.target.value }))}
+                                    className="shrink-0 bg-[#1a1a1a] border border-[#333] rounded-lg px-2 py-1 text-[11px] outline-none text-[#ebebf5]">
+                                    {trialOptions.map(opt => <option key={opt.minutes} value={opt.minutes}>{opt.label}</option>)}
+                                  </select>
+                                ) : (
+                                  <select
+                                    aria-label="Plan duration"
+                                    value={selectedMonths}
+                                    onChange={e => setProMonths(p => ({ ...p, [u.id]: +e.target.value }))}
+                                    className="shrink-0 bg-[#1a1a1a] border border-[#333] rounded-lg px-2 py-1 text-[11px] outline-none text-[#ebebf5]">
+                                    {[1, 2, 3, 6, 12].map(m => <option key={m} value={m}>{m}mo</option>)}
+                                  </select>
+                                )}
+                              </div>
+                              <ActionMenuItem
+                                disabled={isActing}
+                                loading={isActing}
+                                color={isTrialSelected ? '#10b981' : '#f59e0b'}
+                                icon={isTrialSelected ? <Gift size={14} /> : <Crown size={14} />}
+                                label={
+                                  isTrialSelected
+                                    ? (effectivePlan === 'trial' ? 'Update trial' : 'Grant trial')
+                                    : (PAID_PLANS.includes(effectivePlan) ? 'Change / extend plan' : 'Grant selected plan')
+                                }
+                                onClick={async () => {
+                                  const ok = isTrialSelected
+                                    ? await act(u.id, adminUpdateUserPlan, u.id, 'trial', 'Admin trial grant', undefined, selectedTrialMins)
+                                    : await act(u.id, adminUpdateUserPlan, u.id, selectedPlan, 'Admin grant', selectedMonths)
+                                  if (ok) toast.success(isTrialSelected ? 'Trial granted' : 'Plan updated')
+                                }}
+                              />
                             </div>
-                            <ActionMenuItem disabled={isActing} loading={isActing} color="#f59e0b" icon={<Crown size={14} />} label={PAID_PLANS.includes(effectivePlan) ? 'Change / extend plan' : 'Grant selected plan'}
-                              onClick={() => act(u.id, adminUpdateUserPlan, u.id, planGrants[u.id] || (PAID_PLANS.includes(effectivePlan) ? effectivePlan : 'lite'), 'Admin grant', proMonths[u.id] || 1)} />
-                          </div>
-                        {PAID_PLANS.includes(effectivePlan) && (
-                          <ActionMenuItem disabled={isActing} loading={isActing} color="#8e8e93" icon={<X size={14} />} label="Revoke paid plan"
+                          )
+                        })()}
+                        {(PAID_PLANS.includes(effectivePlan) || effectivePlan === 'trial') && (
+                          <ActionMenuItem disabled={isActing} loading={isActing} color="#8e8e93" icon={<X size={14} />}
+                            label={effectivePlan === 'trial' ? 'Revoke trial' : 'Revoke paid plan'}
                             onClick={() => act(u.id, adminUpdateUserPlan, u.id, 'free', 'Admin revoke')} />
                         )}
                       </>)}

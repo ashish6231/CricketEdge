@@ -22,13 +22,21 @@
   scrollbar-color: #bac9d9 transparent;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html {
   scroll-behavior: auto;
 }
 
 body {
   background: var(--color-bg-dark);
-  min-height: 100vh;
+  height: 100dvh;
   color: var(--color-text-primary);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }

@@ -297,11 +297,11 @@ export async function adminUpdateUserRole(id, role) {
   })
 }
 
-export async function adminUpdateUserPlan(id, planSlug, reason, durationMonths) {
+export async function adminUpdateUserPlan(id, planSlug, reason, durationMonths, durationMinutes) {
   return fetchAPI(`/admin/users/${id}/plan`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ planSlug, reason, durationMonths }),
+    body: JSON.stringify({ planSlug, reason, durationMonths, durationMinutes }),
   })
 }
 
