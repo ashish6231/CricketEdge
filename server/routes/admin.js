@@ -1,5 +1,5 @@
 const { pagination } = require('../lib/pagination');
-const { userSearchFilters } = require('../lib/prismaSearch');
+const { userSearchWhere } = require('../lib/prismaSearch');
 const { publicCache } = require('../lib/readCache');
 const { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } = require('../shared/accountEmail.mjs');
 const express = require('express');
@@ -12,6 +12,7 @@ const { grantTrialIfEligible, grantTrialToAllEligible, grantTrialToNewUser, getT
 const { validateTrialSetting, validateTrialDuration, TRIAL_SETTING_KEYS } = require('../lib/trialConfig');
 const { sanitizeUserRecord, clearAuthCache } = require('../middleware/auth');
 const { validateAdminPasswordChange } = require('../lib/adminUserPassword');
+const { resolveAdminPlanUpdate } = require('../lib/adminUserPlan');
 const socketService = require('../services/socketService');
 const trialKeys = new Set(Object.values(TRIAL_SETTING_KEYS));
 const {
@@ -61,7 +62,8 @@ function lapsedProWhere(extra = {}) {
 async function fetchLapsedUsers({ page = 1, limit = 20, search = '', status = '' }) {
   const {page:safePage,limit:safeLimit,skip} = pagination({page,limit});
   const extra = {};
-  if (search) extra.OR = userSearchFilters(search);
+  const searchWhere = userSearchWhere(search);
+  if (searchWhere) Object.assign(extra, searchWhere);
   if (['active', 'banned', 'suspended'].includes(status)) extra.status = status;
   const where = lapsedProWhere(extra);
 
@@ -153,7 +155,8 @@ router.get('/users', requireAdmin, async (req, res) => {
     const { page = 1, limit = 20, search = '', role = '', status = '', plan = '' } = req.query;
     const {page:safePage,limit:safeLimit,skip} = pagination({page,limit});
     const where = {};
-    if (search) where.OR = userSearchFilters(search);
+    const searchWhere = userSearchWhere(search);
+    if (searchWhere) Object.assign(where, searchWhere);
     if (['user', 'admin', 'superadmin'].includes(role)) where.role = role;
     if (['active', 'banned', 'suspended'].includes(status)) where.status = status;
     if (plan === 'paid') where.subPlanSlug = { in: [...PAID_PLAN_SLUGS] };
@@ -510,41 +513,32 @@ router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
-    const { planSlug, reason, durationMonths } = req.body || {};
-    const allowedPlanSlugs = ['free', ...PAID_PLAN_SLUGS];
-    if (!allowedPlanSlugs.includes(planSlug))
-      return res.status(400).json({ success: false, message: `planSlug must be one of: ${allowedPlanSlugs.join(', ')}` });
+    const { planSlug, reason, durationMonths, durationMinutes } = req.body || {};
 
     const before = await prisma.user.findUnique({ where: { id: userId }, select: { subPlanSlug: true, subExpiresAt: true, role: true } });
     if (!before) return res.status(404).json({ success: false, message: 'User not found' });
     if (before.role !== 'user') return res.status(403).json({ success: false, message: 'Cannot modify an admin or superadmin' });
 
     const now = new Date();
-    const months = durationMonths == null ? 1 : Number(durationMonths);
-    if (!Number.isInteger(months) || months < 1 || months > 120) return res.status(400).json({ success: false, message: 'Duration must be 1 to 120 months' });
-    let expiresAt = null;
-    if (planSlug !== 'free') {
-      const base = before.subPlanSlug === planSlug && before.subExpiresAt && new Date(before.subExpiresAt) > now ? new Date(before.subExpiresAt) : now;
-      expiresAt = new Date(base);
-      expiresAt.setMonth(expiresAt.getMonth() + months);
-    }
+    const resolved = resolveAdminPlanUpdate({ planSlug, durationMonths, durationMinutes, before, now });
+    if (!resolved.ok) return res.status(resolved.status).json({ success: false, message: resolved.message });
 
-    const plan = await prisma.subscriptionPlan.findFirst({ where: { slug: planSlug } });
+    const plan = await prisma.subscriptionPlan.findFirst({ where: { slug: resolved.lookupPlanSlug } });
     if (!plan) return res.status(400).json({ success: false, message: 'Plan is not available yet. Run the plan seed first.' });
 
     const subData = {
-      planId: plan.id, planSlug, amount: 0,
-      startedAt: now, expiresAt: planSlug !== 'free' ? expiresAt : new Date('2099-12-31'),
-      billingCycle: months === 12 ? 'yearly' : 'monthly', paymentStatus: 'completed',
-      paymentMethod: 'wallet', paidAt: now, status: 'active', cancelReason: ''
+      planId: plan.id, planSlug: resolved.planSlug, amount: 0,
+      startedAt: now, expiresAt: resolved.expiresAt || new Date('2099-12-31'),
+      billingCycle: resolved.billingCycle, paymentStatus: 'completed',
+      paymentMethod: resolved.paymentMethod, paidAt: now, status: 'active', cancelReason: ''
     };
 
     const user = await prisma.$transaction(async tx => {
       await tx.userSubscription.updateMany({ where: { userId, status: 'active' }, data: { status: 'expired', cancelledAt: now, cancelReason: 'Plan changed by admin' } });
-      if (planSlug !== 'free') await tx.userSubscription.create({ data: { userId, ...subData } });
+      if (resolved.createSubscription) await tx.userSubscription.create({ data: { userId, ...subData } });
       return tx.user.update({
         where: { id: userId },
-        data: { subPlanId: plan.id, subPlanSlug: planSlug, subStatus: 'active', subStartedAt: now, subExpiresAt: expiresAt, subAutoRenew: false,
+        data: { subPlanId: plan.id, subPlanSlug: resolved.planSlug, subStatus: 'active', subStartedAt: now, subExpiresAt: resolved.expiresAt, subAutoRenew: false,
           queuedPlanId: null, queuedPlanSlug: null, queuedBillingCycle: null, queuedAmount: null, queuedStatus: null, queuedPurchasedAt: null }
       });
     });
@@ -769,8 +763,9 @@ router.get('/subscription-logs', requireAdmin, async (req, res) => {
     if (paymentStatus) where.paymentStatus = paymentStatus;
     if (planSlug) where.planSlug = planSlug;
     if (status) where.status = status;
-    if (search) {
-      where.user = { OR: userSearchFilters(search) };
+    const searchWhere = userSearchWhere(search);
+    if (searchWhere) {
+      where.user = searchWhere;
     }
 
     const [logs, total] = await Promise.all([

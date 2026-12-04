@@ -454,7 +454,7 @@ export default function MainLayout() {
   }, [onTrial, isFree])
 
   return (
-    <div className={`app-shell flex min-h-screen ${onTrial && !isFree ? 'has-trial-banner' : ''}`} style={{ '--trial-banner-height': `${trialBannerHeight}px` }}>
+    <div className={`app-shell flex flex-col h-dvh overflow-hidden ${onTrial && !isFree ? 'has-trial-banner' : ''}`} style={{ '--trial-banner-height': `${trialBannerHeight}px` }}>
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* Top accent */}
 
@@ -628,7 +628,7 @@ export default function MainLayout() {
       )}
 
       {/* Content */}
-      <main id="main-content" tabIndex={-1} className="site-main flex-1 w-full">
+      <main id="main-content" tabIndex={-1} className="site-main flex-1 min-h-0 min-w-0 w-full">
         <Suspense fallback={<PageLoading />}>
           <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu }} />
         </Suspense>

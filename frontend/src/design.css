@@ -91,6 +91,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .app-shell {
   background: var(--ui-bg);
   min-width: 0;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .has-trial-banner {
@@ -1020,7 +1022,16 @@ input[type="search"]::-webkit-search-cancel-button {
 .site-main {
   padding-top: var(--site-content-offset);
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
   outline: none;
+}
+
+.site-main:has(> .sports-workspace) {
+  overflow: hidden;
 }
 
 .site-trial-banner {
@@ -1094,14 +1105,18 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .sports-workspace {
-  height: calc(100dvh - var(--site-content-offset));
+  height: 100%;
+  width: 100%;
+  min-height: 0;
   background: var(--ui-bg);
 }
 
 .league-sidebar {
   width: 250px;
+  min-height: 0;
   border-right: 1px solid var(--ui-border);
   background: #ffffff;
+  overscroll-behavior: contain;
 }
 
 .league-sidebar>div:first-child {
@@ -1154,6 +1169,8 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .league-list {
   padding: 0 10px 15px;
+  min-height: 0;
+  overscroll-behavior: contain;
 }
 
 .league-list>button {
@@ -1190,6 +1207,9 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .sports-content {
   min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
   background: var(--ui-bg);
 }
 

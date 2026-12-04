@@ -32,7 +32,10 @@ if (connectionUrl.startsWith('mysql://')) {
   });
 }
 
-const adapter = new PrismaMariaDb(pool);
+// MariaDB 11.8+ binary prepared statements (`execute`) fail on Prisma's
+// `LIKE CONCAT('%', ?, '%')` with errno 1267 (utf8mb4_unicode_ci vs utf8mb4_bin).
+// Using the text protocol (`query`) avoids that prepared-statement collation bug.
+const adapter = new PrismaMariaDb(pool, { useTextProtocol: true });
 
 let prisma = new PrismaClient({
   adapter,

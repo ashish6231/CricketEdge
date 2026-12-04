@@ -472,7 +472,7 @@
 :root[data-theme] .hub-results { padding: 11px 14px 18px; }
 :root[data-theme] .hub-results > .space-y-6,
 :root[data-theme] .hub-results.space-y-6 { gap: 15px; }
-:root[data-theme] .match-grid { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)) !important; gap: 8px; }
+:root[data-theme] .match-grid { grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)) !important; gap: 8px; }
 
 :root[data-theme] .match-card { padding: 9px 10px; border-left-width: 3px; border-radius: 8px; }
 :root[data-theme="light"] .match-card { border-color: #ccd3e5; border-left: 3px solid #3b82f6; background: #ffffff; box-shadow: 0 2px 8px #1720330a; color: #172033; }
@@ -576,7 +576,7 @@
   :root[data-theme] .site-nav a svg { width: 17px; height: 17px; }
   :root[data-theme="light"] .site-nav a.is-active { color: #1d4ed8; background: #eaf2ff; box-shadow: none; }
   :root[data-theme] .site-main { padding-bottom: 52px; }
-  :root[data-theme] .sports-workspace { height: calc(100dvh - var(--site-content-offset) - 52px); }
+  :root[data-theme] .sports-workspace { height: 100%; }
   :root[data-theme] .hub-header { padding: 7px 8px; gap: 6px; }
   :root[data-theme] .hub-controls { min-width: 0; gap: 5px; }
   :root[data-theme] .hub-search { min-height: 34px; padding: 5px 8px; }
@@ -1026,5 +1026,5 @@
   :root[data-theme="light"] .site-header .site-nav a:nth-child(2).is-active { color: #92400e; border-color: #fcd34d; background: #fef3c7; }
   :root[data-theme="light"] .site-header .site-nav a:nth-child(3).is-active { color: #1e40af; border-color: #93c5fd; background: #dbeafe; }
   :root[data-theme] .site-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  :root[data-theme] .sports-workspace { height: calc(100dvh - var(--site-content-offset) - 76px - env(safe-area-inset-bottom)); }
+  :root[data-theme] .sports-workspace { height: 100%; }
 }

@@ -9,4 +9,9 @@ function userSearchFilters(rawSearch) {
   ];
 }
 
-module.exports = { userSearchFilters };
+function userSearchWhere(rawSearch) {
+  const filters = userSearchFilters(rawSearch);
+  return filters.length ? { OR: filters } : null;
+}
+
+module.exports = { userSearchFilters, userSearchWhere };
