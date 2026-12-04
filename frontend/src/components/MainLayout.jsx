@@ -453,8 +453,17 @@ export default function MainLayout() {
     return () => observer.disconnect()
   }, [onTrial, isFree])
 
+  const handleSpotlightMove = (event) => {
+    if (event.pointerType === 'touch') return
+    const card = event.target?.closest?.('.match-card, .toss-exchange-card, .subscription-plan-card, .session-card, .auth-card, .login-gate-card, .admin-stat-card, .admin-card, .admin-user-card, .admin-settings-card, .admin-plan-card, .admin-payment-request')
+    if (!card) return
+    const rect = card.getBoundingClientRect()
+    card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
+    card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
+  }
+
   return (
-    <div className={`app-shell flex flex-col h-dvh overflow-hidden ${onTrial && !isFree ? 'has-trial-banner' : ''}`} style={{ '--trial-banner-height': `${trialBannerHeight}px` }}>
+    <div onPointerMove={handleSpotlightMove} className={`app-shell flex flex-col h-dvh overflow-hidden ${onTrial && !isFree ? 'has-trial-banner' : ''}`} style={{ '--trial-banner-height': `${trialBannerHeight}px` }}>
       <a href="#main-content" className="skip-link">Skip to content</a>
       {/* Top accent */}
 
@@ -465,7 +474,7 @@ export default function MainLayout() {
           {isSportsPage && (
             <button
               type="button"
-              className="md:hidden text-text-muted hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors shrink-0"
+              className="site-drawer-toggle md:hidden inline-flex items-center justify-center p-1.5 rounded-lg transition-colors shrink-0"
               onClick={() => setMobileMenu((m) => !m)}
               aria-label="Toggle leagues drawer"
               aria-expanded={mobileMenu}

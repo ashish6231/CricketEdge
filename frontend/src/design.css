@@ -1116,7 +1116,8 @@ input[type="search"]::-webkit-search-cancel-button {
   min-height: 0;
   border-right: 1px solid var(--ui-border);
   background: #ffffff;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
 }
 
 .league-sidebar>div:first-child {
@@ -1170,7 +1171,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .league-list {
   padding: 0 10px 15px;
   min-height: 0;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
 }
 
 .league-list>button {
@@ -3311,18 +3313,18 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 [data-league-drawer] {
-  background: #ffffff !important;
-  border-color: var(--ui-border) !important;
+  background: #ffffff;
+  border-color: var(--ui-border);
 }
 
 [data-league-drawer]>div:first-child {
-  padding: 20px 16px;
+  padding: 12px 14px;
   background: transparent;
   border-color: var(--ui-border);
 }
 
 [data-league-drawer] .league-search {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 [data-league-drawer] button[aria-label="Close leagues"] {

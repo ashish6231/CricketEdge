@@ -27,7 +27,8 @@ body,
 #root {
   height: 100%;
   overflow: hidden;
-  overscroll-behavior: none;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: none;
 }
 
 html {

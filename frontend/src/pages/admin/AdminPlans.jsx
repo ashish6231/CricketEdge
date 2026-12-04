@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LoaderCircle, CheckCircle, Edit2, X, Check } from 'lucide-react'
+import { LoaderCircle, CheckCircle, Edit2, X, Check, Crown } from 'lucide-react'
 import { adminGetPlans, adminUpdatePlan } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 
@@ -9,7 +9,7 @@ export default function AdminPlans({ isSuperAdmin }) {
   const toast = useToast()
   const [plans, setPlans]   = useState([])
   const [loading, setLoading] = useState(true)
-  const [editing, setEditing] = useState(null) // plan id being edited
+  const [editing, setEditing] = useState(null)
   const [form, setForm]     = useState({})
   const [saving, setSaving] = useState(false)
 
@@ -57,14 +57,16 @@ export default function AdminPlans({ isSuperAdmin }) {
   if (loading) return <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-primary" /></div>
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 md:grid-cols-2">
       {plans.map(plan => (
-        <div key={plan.id} className="glass-card rounded-2xl p-5">
+        <div key={plan.id} className={`admin-plan-card ${plan.slug === 'pro' ? 'is-featured' : ''}`}>
           {editing === plan.id ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-white capitalize">{plan.slug} Plan — Edit</span>
-                <button onClick={() => setEditing(null)}><X size={16} className="text-text-muted" /></button>
+                <span className="font-bold text-text-primary capitalize">{plan.slug} Plan — Edit</span>
+                <button type="button" onClick={() => setEditing(null)} className="admin-icon-btn">
+                  <X size={16} />
+                </button>
               </div>
               {[
                 { label: 'Name', key: 'name' },
@@ -73,59 +75,83 @@ export default function AdminPlans({ isSuperAdmin }) {
                 { label: 'Yearly Price (₹)', key: 'yearlyPrice', type: 'number' },
               ].map(f => (
                 <div key={f.key}>
-                  <label className="text-xs text-[#8e8e93] block mb-1">{f.label}</label>
-                  <input type={f.type || 'text'} value={form[f.key]}
+                  <label className="admin-field-label block mb-1">{f.label}</label>
+                  <input
+                    type={f.type || 'text'}
+                    value={form[f.key]}
                     onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
-                    className="w-full rounded-xl px-3 py-2 text-sm outline-none text-white"
-                    style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }} />
+                    className="admin-field-input"
+                  />
                 </div>
               ))}
               <div>
-                <label className="text-xs text-[#8e8e93] block mb-1">Features (one per line)</label>
-                <textarea rows={5} value={form.features}
+                <label className="admin-field-label block mb-1">Features (one per line)</label>
+                <textarea
+                  rows={5}
+                  value={form.features}
                   onChange={e => setForm(p => ({ ...p, features: e.target.value }))}
-                  className="w-full rounded-xl px-3 py-2 text-sm outline-none text-white resize-none"
-                  style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }} />
+                  className="admin-textarea resize-none"
+                />
               </div>
               <div className="flex items-center gap-2">
-                <input type="checkbox" id="isActive" checked={form.isActive}
+                <input
+                  type="checkbox"
+                  id={`isActive-${plan.id}`}
+                  checked={form.isActive}
                   onChange={e => setForm(p => ({ ...p, isActive: e.target.checked }))}
-                  className="accent-green-500" />
-                <label htmlFor="isActive" className="text-sm text-white">Active</label>
+                  className="accent-emerald-500"
+                />
+                <label htmlFor={`isActive-${plan.id}`} className="text-sm font-medium text-text-primary">Active</label>
               </div>
-              <button onClick={save} disabled={saving}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg,#dc2626,#10b981)' }}>
+              <button type="button" onClick={save} disabled={saving} className="admin-btn-primary">
                 {saving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
                 Save Changes
               </button>
             </div>
           ) : (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <span className="font-black text-lg text-text-primary">{plan.name}</span>
-                  <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-bold ${plan.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {plan.isActive ? 'Active' : 'Inactive'}
+            <div className="flex flex-col h-full">
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className={`admin-settings-icon ${plan.slug === 'pro' ? 'is-amber' : 'is-blue'}`}>
+                    <Crown size={15} />
                   </span>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-black text-base text-text-primary">{plan.name}</span>
+                      <span
+                        className="admin-pill"
+                        style={
+                          plan.isActive
+                            ? { color: '#10b981', background: 'rgba(16,185,129,0.12)' }
+                            : { color: '#64748b', background: 'rgba(100,116,139,0.12)' }
+                        }
+                      >
+                        {plan.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
                 {isSuperAdmin && (
-                  <button onClick={() => startEdit(plan)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-                    style={{ background: 'rgba(220,38,38,0.08)', color: '#dc2626' }}>
+                  <button type="button" onClick={() => startEdit(plan)} className="admin-btn-secondary px-3 py-1.5 text-xs">
                     <Edit2 size={12} /> Edit
                   </button>
                 )}
               </div>
-              <p className="text-sm text-text-muted mb-3">{plan.description}</p>
-              <div className="flex gap-4 mb-4 text-sm">
-                <div><span className="text-text-muted">Monthly</span> <span className="font-bold">₹{fmt(plan.price)}</span></div>
-                <div><span className="text-text-muted">Yearly</span> <span className="font-bold">₹{fmt(plan.yearlyPrice)}</span></div>
+              <p className="text-xs text-text-muted mb-4 leading-relaxed">{plan.description}</p>
+              <div className="grid grid-cols-2 gap-2.5 mb-4">
+                <div className="admin-telemetry-tile py-2.5 px-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">Monthly</span>
+                  <span className="font-black font-mono text-lg text-text-primary">₹{fmt(plan.price)}</span>
+                </div>
+                <div className="admin-telemetry-tile py-2.5 px-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">Yearly</span>
+                  <span className="font-black font-mono text-lg text-text-primary">₹{fmt(plan.yearlyPrice)}</span>
+                </div>
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5 mt-auto">
                 {plan.features?.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm">
-                    <CheckCircle size={13} className="text-profit flex-shrink-0" />
+                  <div key={i} className="flex items-center gap-2 text-xs">
+                    <CheckCircle size={13} className="text-emerald-500 shrink-0" />
                     <span className="text-text-secondary">{f}</span>
                   </div>
                 ))}

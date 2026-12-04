@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
-import { Shield, LayoutDashboard, Users, CreditCard, Tag, Settings, ScrollText, LoaderCircle, Crown, UserMinus, Receipt, ShieldCheck, QrCode } from 'lucide-react'
+import { Shield, LayoutDashboard, Users, CreditCard, Tag, Settings, ScrollText, LoaderCircle, Crown, UserMinus, Receipt, ShieldCheck, QrCode, Sparkles } from 'lucide-react'
 import AdminDashboard from './admin/AdminDashboard'
 import AdminUsers from './admin/AdminUsers'
 import AdminProUsers from './admin/AdminProUsers'
@@ -43,6 +43,8 @@ export default function AdminPage() {
   const setTab = useCallback(value => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next }, { replace: true }), [setSearchParams])
   const isSuperAdmin = user?.role === 'superadmin'
   const tabs = ALL_TABS.filter(t => isSuperAdmin || !t.superadminOnly)
+  const activeTabMeta = tabs.find(item => item.id === tab) || tabs[0]
+  const ActiveIcon = activeTabMeta?.icon || LayoutDashboard
 
   useEffect(() => {
     if (!isLoggedIn || (user && !['admin', 'superadmin'].includes(user.role))) {
@@ -66,58 +68,102 @@ export default function AdminPage() {
 
   return (
     <div className="admin-workspace fade-in">
-      {/* Header */}
-      <div className="admin-workspace-heading">
-        <div className="admin-heading-icon">
-          <Shield size={18} />
+      {/* 21st.dev Bento Command Header */}
+      <header className="admin-workspace-heading">
+        <div className="admin-heading-left">
+          <div className="admin-heading-icon">
+            <Shield size={20} />
+          </div>
+          <div>
+            <div className="admin-eyebrow-row">
+              <span className="admin-eyebrow-pill">
+                <Sparkles size={10} />
+                Workspace
+              </span>
+              <span className={`admin-role-pill ${isSuperAdmin ? 'is-superadmin' : 'is-admin'}`}>
+                {user?.role}
+              </span>
+            </div>
+            <h1>Administration</h1>
+            <p className="admin-heading-email">{user?.email}</p>
+          </div>
         </div>
-        <div>
-          <p className="ui-eyebrow">WORKSPACE</p><h1>Administration</h1>
-          <p className="text-xs text-text-muted capitalize">{user?.role} · {user?.email}</p>
+        <div className="admin-heading-meta">
+          <div className="admin-section-badge">
+            <ActiveIcon size={14} />
+            <span>{activeTabMeta?.label}</span>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Tabs */}
+      {/* Body */}
       <div className="admin-workspace-body">
-      <label className="admin-mobile-navigation" htmlFor="admin-section-select"><span>Workspace section</span>
-        <select id="admin-section-select" aria-label="Workspace section" value={tab} onChange={event => setTab(event.target.value)}>
-          {TAB_GROUPS.map(group => <optgroup key={group.label} label={group.label}>{group.ids.map(id => tabs.find(item => item.id === id)).filter(Boolean).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>)}
-        </select>
-      </label>
-      <nav className="admin-navigation" aria-label="Administration">
-        {TAB_GROUPS.map(group => {
-          const items = group.ids.map(id => tabs.find(item => item.id === id)).filter(Boolean)
-          return items.length > 0 && <div className="admin-nav-group" key={group.label}><p>{group.label}</p>{items.map(t => {
-          const Icon = t.icon
-          const active = tab === t.id
-          return (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={active ? 'is-active' : ''}
-              aria-current={active ? 'page' : undefined}
-            >
-              <Icon size={17} />
-              {t.label}
-            </button>
-          )
-        })}</div>})}
-      </nav>
+        <label className="admin-mobile-navigation" htmlFor="admin-section-select">
+          <span>Workspace section</span>
+          <select id="admin-section-select" aria-label="Workspace section" value={tab} onChange={event => setTab(event.target.value)}>
+            {TAB_GROUPS.map(group => (
+              <optgroup key={group.label} label={group.label}>
+                {group.ids.map(id => tabs.find(item => item.id === id)).filter(Boolean).map(item => (
+                  <option key={item.id} value={item.id}>{item.label}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
 
-      <section className="admin-content" aria-label={tabs.find(item => item.id === tab)?.label || 'Dashboard'}>
-      <div className="admin-section-heading"><span>Admin workspace</span><span>/</span><strong>{tabs.find(item => item.id === tab)?.label}</strong></div>
+        <nav className="admin-navigation" aria-label="Administration">
+          {TAB_GROUPS.map(group => {
+            const items = group.ids.map(id => tabs.find(item => item.id === id)).filter(Boolean)
+            return items.length > 0 && (
+              <div className="admin-nav-group" key={group.label}>
+                <p>{group.label}</p>
+                {items.map(t => {
+                  const Icon = t.icon
+                  const active = tab === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTab(t.id)}
+                      className={active ? 'is-active' : ''}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <span className="admin-nav-icon">
+                        <Icon size={15} />
+                      </span>
+                      <span className="admin-nav-label">{t.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </nav>
 
-      {/* Tab Content */}
-      {tab === 'dashboard' && <AdminDashboard isSuperAdmin={isSuperAdmin} />}
-      {tab === 'users'     && <AdminUsers isSuperAdmin={isSuperAdmin} />}
-      {tab === 'pro_users'    && <AdminProUsers isSuperAdmin={isSuperAdmin} />}
-      {tab === 'lapsed_users' && <AdminLapsedUsers isSuperAdmin={isSuperAdmin} />}
-      {tab === 'sub_logs'    && <AdminSubscriptionLogs />}
-      {tab === 'admins'      && isSuperAdmin && <AdminAdmins />}
-      {tab === 'plans'     && <AdminPlans isSuperAdmin={isSuperAdmin} />}
-      {tab === 'payments'  && isSuperAdmin && <AdminPaymentRequests />}
-      {tab === 'coupons'   && <AdminCoupons />}
-      {tab === 'settings'  && <AdminSettings isSuperAdmin={isSuperAdmin} />}
-      {tab === 'audit'     && <AdminAuditLogs />}
-      </section>
+        <section className="admin-content" aria-label={activeTabMeta?.label || 'Dashboard'}>
+          <div className="admin-section-heading">
+            <span className="admin-breadcrumb-root">Admin workspace</span>
+            <span className="admin-breadcrumb-sep">/</span>
+            <strong className="admin-breadcrumb-current">
+              <ActiveIcon size={13} />
+              <span>{activeTabMeta?.label}</span>
+            </strong>
+          </div>
+
+          <div key={tab} className="admin-tab-stage">
+            {tab === 'dashboard'    && <AdminDashboard isSuperAdmin={isSuperAdmin} />}
+            {tab === 'users'        && <AdminUsers isSuperAdmin={isSuperAdmin} />}
+            {tab === 'pro_users'    && <AdminProUsers isSuperAdmin={isSuperAdmin} />}
+            {tab === 'lapsed_users' && <AdminLapsedUsers isSuperAdmin={isSuperAdmin} />}
+            {tab === 'sub_logs'     && <AdminSubscriptionLogs />}
+            {tab === 'admins'       && isSuperAdmin && <AdminAdmins />}
+            {tab === 'plans'        && <AdminPlans isSuperAdmin={isSuperAdmin} />}
+            {tab === 'payments'     && isSuperAdmin && <AdminPaymentRequests />}
+            {tab === 'coupons'      && <AdminCoupons />}
+            {tab === 'settings'     && <AdminSettings isSuperAdmin={isSuperAdmin} />}
+            {tab === 'audit'        && <AdminAuditLogs />}
+          </div>
+        </section>
       </div>
     </div>
   )

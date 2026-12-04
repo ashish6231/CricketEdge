@@ -4,11 +4,11 @@ import useDebouncedValue from '../lib/useDebouncedValue'
 import useVisibilityClock from '../lib/useVisibilityClock'
 import { lazy, useEffect, useRef, useState, useMemo, memo, useCallback } from 'react'
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { LoaderCircle, ChevronRight, Trophy, Lock, X } from 'lucide-react'
+import { ChevronRight, Trophy, Lock } from 'lucide-react'
 import { getCricketMatches } from '../api'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import SportHubHeader from '../components/SportHubHeader'
-import LeagueSearch from '../components/LeagueSearch'
+import LeagueSidebar from '../components/LeagueSidebar'
 import { getSocket, releaseFeed, requestCricketFeed } from '../socket'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
@@ -182,7 +182,6 @@ export default function CricketPage() {
     }
   }, [searchParams])
   const [leagueQuery, setLeagueQuery] = useState('')
-  const debouncedLeague = useDebouncedValue(leagueQuery)
   const [allMatches, setAllMatches] = useState(() => {
     // Restore cached matches list from sessionStorage for instant render
     try {
@@ -498,176 +497,36 @@ export default function CricketPage() {
     )
   }
 
-  // Reusable leagues list for both desktop permanent sidebar and mobile drawer
-  const renderLeaguesList = () => {
-    if (loading && !allMatches.length) {
-      return (
-        <div className="flex-1 flex flex-col items-center justify-center p-4 text-slate-500 gap-2">
-          <LoaderCircle className="h-4 w-4 animate-spin text-amber-500" />
-          <span className="text-[10px] font-medium font-mono">Loading leagues...</span>
-        </div>
-      )
-    }
-
-    return (
-      <div className="league-list flex-1 overflow-y-auto py-0.5">
-        {/* All Matches Option */}
-        <button
-          type="button"
-          onClick={() => handleCompSelect('ALL')}
-          className={`w-full text-left px-3 py-2 transition-all border-l-[3px] flex items-center justify-between gap-1.5 border-b border-[#1b2234]/30 ${
-            selectedComp === 'ALL' && !hasSearch
-              ? 'border-amber-500 bg-amber-500/15 text-white font-bold'
-              : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2 truncate min-w-0">
-            <Trophy size={13} className={selectedComp === 'ALL' && !hasSearch ? 'text-amber-400 shrink-0' : 'text-slate-400 shrink-0'} />
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold truncate">All Matches</div>
-              <div className="text-[9px] text-slate-500 font-mono truncate">All active tournaments</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            {liveCount > 0 && (
-              <span className="flex items-center gap-0.5 text-[8px] font-extrabold text-rose-400 bg-rose-500/15 border border-rose-500/30 px-1 py-0.2 rounded-full">
-                <span className="h-1 w-1 rounded-full bg-rose-500 animate-pulse" />
-                {liveCount}
-              </span>
-            )}
-            <span className="text-[9px] font-mono text-slate-400 bg-[#060810] px-1.5 py-0.2 rounded border border-[#1b2234]">
-              {allMatches.length}
-            </span>
-          </div>
-        </button>
-
-        {/* Tournament items */}
-        {Object.entries(competitions).filter(([comp]) => comp.toLowerCase().includes(debouncedLeague.toLowerCase())).map(([comp, compMatches]) => {
-          const compLiveCount = compMatches.filter((m) => isLiveMatch(m)).length
-          const isSelected = selectedComp === comp && !hasSearch
-          const hasToss = compMatches.some((m) => tossMatchIds.has(m.matchId) || m.hasToss)
-
-          return (
-            <button
-              key={comp}
-              type="button"
-              onClick={() => handleCompSelect(comp)}
-              className={`w-full text-left px-3 py-2 transition-all border-l-[3px] flex items-center justify-between gap-1.5 border-b border-[#1b2234]/25 ${
-                isSelected
-                  ? 'border-emerald-500 bg-emerald-500/15 text-white font-bold'
-                  : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <div className="min-w-0 flex-1">
-                <div className={`text-[11px] truncate leading-tight ${isSelected ? 'text-emerald-300 font-bold' : 'text-slate-200 font-medium'}`}>
-                  {comp}
-                </div>
-                <div className="text-[9px] text-slate-500 mt-0.5 flex items-center gap-1 font-mono">
-                  <span>{compMatches.length} matches</span>
-                  {compLiveCount > 0 && (
-                    <>
-                      <span>•</span>
-                      <span className="text-rose-400 font-bold flex items-center gap-0.5">
-                        <span className="h-1 w-1 rounded-full bg-rose-500 animate-pulse" />
-                        {compLiveCount} live
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              {hasToss && (
-                <span className="text-[8px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1 rounded shrink-0">
-                  T
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
-    )
-  }
-
   return (
     <div className="sports-workspace flex overflow-hidden">
-      {/* ── Desktop Permanent Leagues Sidebar (Compact & sleeker on big screens) ── */}
-      <aside className="league-sidebar hidden md:flex h-full flex-col shrink-0">
-        <div className="px-3 py-2.5 border-b border-[#1b2234] flex items-center justify-between bg-[#0a0d18] shrink-0">
-          <div className="flex items-center gap-1.5">
-            <Trophy size={19} className="text-primary" />
-            <div>
-              <div className="text-[11px] font-black uppercase tracking-wider text-white">Cricket Leagues</div>
-              <div className="text-[9px] text-slate-400 font-mono">
-                {Object.keys(competitions).length} available leagues
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        {renderLeaguesList()}
-
-        <div className="p-2 border-t border-[#1b2234] bg-[#0a0d18] text-center text-[9px] text-slate-500 shrink-0">
-          Click any league to filter matches
-        </div>
-      </aside>
-
-      {/* ── Mobile Sliding Leagues Drawer (Hidden on big screens, drawer on mobile) ── */}
-      <div
-        className={`md:hidden fixed inset-0 z-50 flex pointer-events-none transition-all duration-300 ${
-          sidebarOpen ? 'pointer-events-auto' : ''
-        }`}
-        aria-hidden={!sidebarOpen}
-        inert={!sidebarOpen}
-      >
-        {/* Backdrop overlay */}
-        <div
-          className={`absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity duration-300 ease-out ${
-            sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-          }`}
-          onClick={closeSidebar}
-        />
-
-        {/* Sliding Drawer Panel */}
-        <aside
-          data-league-drawer role="dialog" aria-modal={sidebarOpen || undefined} aria-label="Cricket leagues"
-          className={`relative w-64 max-w-[80vw] h-full bg-[#080b14] border-r border-[#1b2234] flex flex-col pointer-events-auto shadow-2xl shadow-black/95 transition-transform duration-300 select-none ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-          style={{
-            transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-        >
-          {/* Header */}
-          <div className="px-3 py-2.5 border-b border-[#1b2234] flex items-center justify-between bg-[#0a0d18] shrink-0">
-            <div className="flex items-center gap-1.5">
-              <Trophy size={19} className="text-primary" />
-              <div>
-                <div className="text-[11px] font-black uppercase tracking-wider text-white">Cricket Leagues</div>
-                <div className="text-[9px] text-slate-400 font-mono">
-                  {Object.keys(competitions).length} available leagues
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={closeSidebar}
-              className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
-              title="Close leagues sidebar"
-              aria-label="Close leagues"
-            >
-              <X size={15} />
-            </button>
-          </div>
-
-          <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        {renderLeaguesList()}
-
-          {/* Footer */}
-          <div className="p-2 border-t border-[#1b2234] bg-[#0a0d18] text-center text-[9px] text-slate-500 shrink-0">
-            Click any league to filter • Closes automatically
-          </div>
-        </aside>
-      </div>
+      <LeagueSidebar
+        title="Cricket Leagues"
+        ariaLabel="Cricket leagues"
+        icon={Trophy}
+        allLabel="All Matches"
+        allSubtitle="All active tournaments"
+        competitions={competitions}
+        selectedComp={selectedComp}
+        allKey="ALL"
+        hasSearch={hasSearch}
+        allMatchesCount={allMatches.length}
+        liveCount={liveCount}
+        isLiveMatch={isLiveMatch}
+        getLeagueBadge={(_comp, compMatches) => (
+          compMatches.some((m) => tossMatchIds.has(m.matchId) || m.hasToss) ? (
+            <span className="text-[8px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1 rounded shrink-0">
+              T
+            </span>
+          ) : null
+        )}
+        leagueQuery={leagueQuery}
+        onLeagueQueryChange={setLeagueQuery}
+        loading={loading && !allMatches.length}
+        onSelect={handleCompSelect}
+        drawerOpen={sidebarOpen}
+        onCloseDrawer={closeSidebar}
+        footerText="Click any league to filter matches"
+      />
 
       {/* ── Main Content Area ── */}
       <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">

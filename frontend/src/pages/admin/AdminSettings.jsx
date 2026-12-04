@@ -41,7 +41,7 @@ import {
 
 export default function AdminSettings({ isSuperAdmin }) {
   const toast = useToast()
-  const [settings, setSettings] = useState([])
+  const [, setSettings] = useState([])
   const [loading, setLoading]   = useState(true)
   const [trialEnabled, setTrialEnabled] = useState(true)
   const [trialValue, setTrialValue] = useState(30)
@@ -184,54 +184,35 @@ export default function AdminSettings({ isSuperAdmin }) {
   const isExpiringSoon = scraperStatus && parseFloat(scraperStatus.hoursLeft) < 3
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {!isSuperAdmin && (
-        <div className="text-xs text-amber-300 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2">
-          <AlertTriangle size={14} className="text-amber-400 flex-shrink-0" />
+        <div className="admin-notice-bar is-amber flex items-center gap-2">
+          <AlertTriangle size={14} className="shrink-0" />
           <span>Only superadmins have permission to edit system settings.</span>
         </div>
       )}
 
-      {/* ──────────────────────────────────────────────────────────── */}
       {/* 1. WEBSITE ACCESS MODE (FREE vs PAID) */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl overflow-hidden transition-all"
-        style={{ background: '#111111', border: '1px solid #1e1e1e' }}
-      >
-        <div
-          className="px-5 py-3.5 flex items-center justify-between border-b"
-          style={{
-            background: siteMode === 'free'
-              ? 'linear-gradient(90deg, rgba(16,185,129,0.12) 0%, rgba(16,185,129,0.02) 100%)'
-              : 'linear-gradient(90deg, rgba(220,38,38,0.12) 0%, rgba(220,38,38,0.02) 100%)',
-            borderColor: '#1e1e1e'
-          }}
-        >
+      <div className="admin-settings-card">
+        <div className={`admin-settings-head ${siteMode === 'free' ? 'is-emerald' : 'is-amber'}`}>
           <div className="flex items-center gap-2.5">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-white"
-              style={{
-                background: siteMode === 'free'
-                  ? 'linear-gradient(135deg, #059669, #10b981)'
-                  : 'linear-gradient(135deg, #dc2626, #f59e0b)'
-              }}
-            >
-              <Globe size={14} />
+            <div className={`admin-settings-icon ${siteMode === 'free' ? 'is-emerald' : 'is-amber'}`}>
+              <Globe size={15} />
             </div>
             <div>
-              <h2 className="font-bold text-white text-sm">Website Access Mode</h2>
-              <p className="text-[11px] text-[#666]">Control whether users need a paid subscription or free access to live matches</p>
+              <h2 className="font-bold text-text-primary text-sm">Website Access Mode</h2>
+              <p className="text-[11px] text-text-muted">Control whether users need a paid subscription or free access to live matches</p>
             </div>
           </div>
           <span
-            className={`text-xs font-bold px-3 py-1 rounded-full ${
+            className="admin-pill"
+            style={
               siteMode === 'free'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-            }`}
+                ? { background: 'rgba(16,185,129,0.14)', color: '#10b981' }
+                : { background: 'rgba(245,158,11,0.14)', color: '#d97706' }
+            }
           >
-            {siteMode === 'free' ? '🎉 FREE MODE' : '⭐ PAID MODE'}
+            {siteMode === 'free' ? 'FREE MODE' : 'PAID MODE'}
           </span>
         </div>
 
@@ -243,17 +224,7 @@ export default function AdminSettings({ isSuperAdmin }) {
               return (
                 <label
                   key={option.value}
-                  className={`flex cursor-pointer flex-col rounded-xl p-4 transition-all ${
-                    !isSuperAdmin || siteModeSaving ? 'cursor-not-allowed opacity-60' : ''
-                  }`}
-                  style={{
-                    background: selected
-                      ? (isFree ? 'rgba(16,185,129,0.08)' : 'rgba(220,38,38,0.08)')
-                      : '#161616',
-                    border: selected
-                      ? (isFree ? '1px solid #10b981' : '1px solid #dc2626')
-                      : '1px solid #222222',
-                  }}
+                  className={`admin-choice-card ${selected ? (isFree ? 'is-selected-emerald' : 'is-selected-blue') : ''} ${!isSuperAdmin || siteModeSaving ? 'is-disabled' : ''}`}
                 >
                   <span className="flex items-center gap-2.5">
                     <input
@@ -263,11 +234,11 @@ export default function AdminSettings({ isSuperAdmin }) {
                       checked={selected}
                       onChange={e => setSiteMode(e.target.value)}
                       disabled={!isSuperAdmin || siteModeSaving}
-                      className={isFree ? 'accent-emerald-500' : 'accent-red-500'}
+                      className={isFree ? 'accent-emerald-500' : 'accent-blue-600'}
                     />
-                    <span className="text-sm font-bold text-white">{option.label}</span>
+                    <span className="text-sm font-bold text-text-primary">{option.label}</span>
                   </span>
-                  <span className="mt-2 pl-6 text-xs text-[#888] leading-relaxed">
+                  <span className="mt-2 pl-6 text-xs text-text-muted leading-relaxed">
                     {option.description}
                   </span>
                 </label>
@@ -275,15 +246,7 @@ export default function AdminSettings({ isSuperAdmin }) {
             })}
           </div>
 
-          <div
-            className="p-3 rounded-xl text-xs flex items-center gap-2.5"
-            style={{
-              background: siteMode === 'free' ? 'rgba(16,185,129,0.07)' : 'rgba(245,158,11,0.07)',
-              border: siteMode === 'free' ? '1px solid rgba(16,185,129,0.2)' : '1px solid rgba(245,158,11,0.2)',
-              color: siteMode === 'free' ? '#34d399' : '#fbbf24',
-            }}
-          >
-            <span>{siteMode === 'free' ? '🔓' : '🔒'}</span>
+          <div className={`admin-notice-bar ${siteMode === 'free' ? 'is-emerald' : 'is-amber'}`}>
             <span>{formatSiteModeMessage(siteMode)}</span>
           </div>
 
@@ -293,8 +256,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 type="button"
                 onClick={saveSiteMode}
                 disabled={siteModeSaving || !SITE_MODES.includes(siteMode)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 transition-all"
-                style={{ background: 'linear-gradient(135deg, #dc2626, #10b981)' }}
+                className="admin-btn-primary"
               >
                 {siteModeSaving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
                 Save Website Mode
@@ -304,72 +266,49 @@ export default function AdminSettings({ isSuperAdmin }) {
         </div>
       </div>
 
-      {/* ──────────────────────────────────────────────────────────── */}
       {/* 2. UPSTREAM SCRAPER SESSION & EXPIRY COUNTDOWN CARD */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl overflow-hidden transition-all"
-        style={{ background: '#111111', border: '1px solid #1e1e1e' }}
-      >
-        {/* Top Header Bar */}
-        <div
-          className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b"
-          style={{
-            background: 'linear-gradient(90deg, rgba(220,38,38,0.08) 0%, rgba(16,185,129,0.08) 100%)',
-            borderColor: '#1e1e1e'
-          }}
-        >
+      <div className="admin-settings-card">
+        <div className="admin-settings-head is-blue">
           <div className="flex items-center gap-2.5">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center text-white"
-              style={{ background: 'linear-gradient(135deg, #dc2626, #10b981)' }}
-            >
-              <Server size={14} />
+            <div className="admin-settings-icon is-blue">
+              <Server size={15} />
             </div>
             <div>
-              <h2 className="font-bold text-white text-sm">Upstream Scraper Session & Expiry</h2>
-              <p className="text-[11px] text-[#666]">tennisliveload.com live Betfair feed connection</p>
+              <h2 className="font-bold text-text-primary text-sm">Upstream Scraper Session & Expiry</h2>
+              <p className="text-[11px] text-text-muted">tennisliveload.com live Betfair feed connection</p>
             </div>
           </div>
 
           {scraperStatus && (
-            <div className="flex items-center gap-2">
+            <span
+              className="admin-pill"
+              style={
+                scraperStatus.isConnected
+                  ? { background: 'rgba(16,185,129,0.14)', color: '#10b981' }
+                  : { background: 'rgba(239,68,68,0.14)', color: '#ef4444' }
+              }
+            >
               <span
-                className="px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2"
-                style={
-                  scraperStatus.isConnected
-                    ? { background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)' }
-                    : { background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }
-                }
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    scraperStatus.isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
-                  }`}
-                />
-                {scraperStatus.isConnected ? 'LIVE & CONNECTED' : 'EXPIRED (HTTP 401)'}
-              </span>
-            </div>
+                className={`w-2 h-2 rounded-full ${
+                  scraperStatus.isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                }`}
+              />
+              {scraperStatus.isConnected ? 'LIVE & CONNECTED' : 'EXPIRED (HTTP 401)'}
+            </span>
           )}
         </div>
 
-        {/* Card Body */}
         <div className="p-5 space-y-5">
-          {/* Main 3 Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {/* Metric 1: Time Left */}
-            <div
-              className="rounded-xl p-4 flex flex-col justify-between"
-              style={{ background: '#161616', border: '1px solid #222222' }}
-            >
+            <div className="admin-telemetry-tile">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#888] flex items-center gap-1.5">
-                  <Clock size={13} className="text-[#666]" /> Time Remaining
+                <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
+                  <Clock size={13} className="text-text-muted" /> Time Remaining
                 </span>
                 <span
-                  className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
+                  className="admin-pill text-[10px]"
                   style={{
-                    background: scraperStatus?.isConnected ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                    background: scraperStatus?.isConnected ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)',
                     color: scraperStatus?.isConnected ? '#10b981' : '#ef4444',
                   }}
                 >
@@ -378,12 +317,12 @@ export default function AdminSettings({ isSuperAdmin }) {
               </div>
               <div className="mt-3">
                 <div
-                  className="text-3xl font-black tracking-tight"
+                  className="text-3xl font-black font-mono tracking-tight"
                   style={{ color: isExpiringSoon ? '#ef4444' : '#10b981' }}
                 >
                   {scraperStatus ? `${scraperStatus.hoursLeft}h` : '—'}
                 </div>
-                <div className="text-[11px] text-[#777] mt-1">
+                <div className="text-[11px] text-text-muted mt-1">
                   {scraperStatus?.expiryTimestamp
                     ? `Expires: ${new Date(scraperStatus.expiryTimestamp).toLocaleDateString('en-IN', {
                         timeZone: 'Asia/Kolkata',
@@ -399,75 +338,51 @@ export default function AdminSettings({ isSuperAdmin }) {
               </div>
             </div>
 
-            {/* Metric 2: Storage Source */}
-            <div
-              className="rounded-xl p-4 flex flex-col justify-between"
-              style={{ background: '#161616', border: '1px solid #222222' }}
-            >
+            <div className="admin-telemetry-tile">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#888] flex items-center gap-1.5">
-                  <Database size={13} className="text-[#666]" /> Cookie Storage
+                <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
+                  <Database size={13} className="text-text-muted" /> Cookie Storage
                 </span>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                <span className="admin-pill text-[10px]" style={{ color: '#10b981', background: 'rgba(16,185,129,0.12)' }}>
                   MariaDB DB
                 </span>
               </div>
               <div className="mt-3">
-                <div className="text-2xl font-black text-white tracking-tight">
+                <div className="text-xl font-black text-text-primary tracking-tight">
                   Single Source
                 </div>
-                <div className="text-[11px] text-[#777] mt-1">
+                <div className="text-[11px] text-text-muted mt-1">
                   Persisted across all deploys & restarts (Zero .env dependency)
                 </div>
               </div>
             </div>
 
-            {/* Metric 3: Self-Healing 401 Recovery */}
-            <div
-              className="rounded-xl p-4 flex flex-col justify-between"
-              style={{ background: '#161616', border: '1px solid #222222' }}
-            >
+            <div className="admin-telemetry-tile">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#888] flex items-center gap-1.5">
-                  <ShieldCheck size={13} className="text-[#666]" /> 401 Auto-Recovery
+                <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
+                  <ShieldCheck size={13} className="text-text-muted" /> 401 Auto-Recovery
                 </span>
-                <span
-                  className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
-                  style={{
-                    background: 'rgba(16,185,129,0.15)',
-                    color: '#10b981',
-                    border: '1px solid rgba(16,185,129,0.3)',
-                  }}
-                >
+                <span className="admin-pill text-[10px]" style={{ color: '#10b981', background: 'rgba(16,185,129,0.12)' }}>
                   Enabled
                 </span>
               </div>
               <div className="mt-3">
-                <div className="text-2xl font-black text-emerald-400 tracking-tight">
+                <div className="text-xl font-black text-emerald-500 tracking-tight">
                   Instant Healing
                 </div>
-                <div className="text-[11px] text-[#777] mt-1">
+                <div className="text-[11px] text-text-muted mt-1">
                   Automatic login & retry when 401 occurs
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Action Row */}
           {isSuperAdmin && (
-            <div
-              className="pt-3 flex flex-wrap items-center gap-3"
-              style={{ borderTop: '1px solid #1e1e1e' }}
-            >
+            <div className="pt-3 flex flex-wrap items-center gap-2.5 border-t border-border/60">
               <button
                 type="button"
                 onClick={() => setShowCookieInput(!showCookieInput)}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all"
-                style={{
-                  background: showCookieInput ? '#2a2a2a' : '#181818',
-                  color: '#fff',
-                  border: '1px solid #282828',
-                }}
+                className="admin-btn-secondary"
               >
                 <Key size={13} className="text-primary" />
                 {showCookieInput ? 'Close Input Drawer' : 'Paste New Cookie (Manual)'}
@@ -477,8 +392,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 type="button"
                 onClick={loadScraper}
                 disabled={scraperLoading}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium text-[#aaa] hover:text-white transition-all"
-                style={{ background: '#161616', border: '1px solid #222222' }}
+                className="admin-btn-secondary"
               >
                 <RefreshCw size={13} className={scraperLoading ? 'animate-spin' : ''} />
                 Refresh Status
@@ -488,12 +402,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 type="button"
                 onClick={handleEmergencyLogin}
                 disabled={emergencyLoading}
-                className="ml-auto flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-                style={{
-                  background: 'rgba(16,185,129,0.12)',
-                  color: '#10b981',
-                  border: '1px solid rgba(16,185,129,0.3)',
-                }}
+                className="admin-btn-emerald sm:ml-auto"
               >
                 {emergencyLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Zap size={13} />}
                 Auto-Login & Refresh Session Now
@@ -501,34 +410,25 @@ export default function AdminSettings({ isSuperAdmin }) {
             </div>
           )}
 
-          {/* Paste Cookie Input Drawer */}
           {showCookieInput && (
-            <div
-              className="p-4 rounded-xl space-y-3 mt-2"
-              style={{ background: '#181818', border: '1px solid #2c2c2e' }}
-            >
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-white">
-                  Paste <span className="font-mono text-[#10b981]">cricket_live_load_session</span> Cookie:
+            <div className="admin-sub-box p-4 space-y-3 mt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-text-primary">
+                  Paste <span className="font-mono text-emerald-500">cricket_live_load_session</span> Cookie:
                 </label>
-                <span className="text-[11px] text-[#777]">Saves to MariaDB DB, disk & memory</span>
+                <span className="text-[11px] text-text-muted">Saves to MariaDB DB, disk & memory</span>
               </div>
               <textarea
                 value={newCookieInput}
                 onChange={e => setNewCookieInput(e.target.value)}
                 placeholder="cricket_live_load_session=Fe26.2*1*..."
-                className="w-full text-xs font-mono p-3 rounded-xl outline-none resize-none h-24"
-                style={{
-                  background: '#121212',
-                  border: '1px solid #282828',
-                  color: '#eee',
-                }}
+                className="admin-textarea font-mono h-24 resize-none"
               />
-              <div className="flex justify-end gap-2.5">
+              <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowCookieInput(false)}
-                  className="px-4 py-2 rounded-xl text-xs text-[#888] hover:text-white transition-colors"
+                  className="admin-btn-secondary"
                 >
                   Cancel
                 </button>
@@ -536,8 +436,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                   type="button"
                   onClick={handleSaveCookie}
                   disabled={cookieSaving || !newCookieInput.trim()}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg, #dc2626, #10b981)' }}
+                  className="admin-btn-primary"
                 >
                   {cookieSaving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
                   Save to DB & Production
@@ -548,20 +447,14 @@ export default function AdminSettings({ isSuperAdmin }) {
         </div>
       </div>
 
-      {/* ──────────────────────────────────────────────────────────── */}
-      {/* 2. SIGNUP MODE CARD */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl overflow-hidden"
-        style={{ background: '#111111', border: '1px solid #1e1e1e' }}
-      >
-        <div
-          className="px-5 py-3.5 flex items-center justify-between border-b"
-          style={{ borderColor: '#1e1e1e' }}
-        >
-          <div className="flex items-center gap-2">
-            <UserPlus size={16} className="text-primary" />
-            <h2 className="font-bold text-white text-sm">Signup & Registration Mode</h2>
+      {/* 3. SIGNUP MODE CARD */}
+      <div className="admin-settings-card">
+        <div className="admin-settings-head">
+          <div className="flex items-center gap-2.5">
+            <div className="admin-settings-icon is-blue">
+              <UserPlus size={15} />
+            </div>
+            <h2 className="font-bold text-text-primary text-sm">Signup & Registration Mode</h2>
           </div>
         </div>
         <div className="p-5 space-y-4">
@@ -571,13 +464,7 @@ export default function AdminSettings({ isSuperAdmin }) {
               return (
                 <label
                   key={option.value}
-                  className={`flex cursor-pointer flex-col rounded-xl p-3.5 transition-all ${
-                    !isSuperAdmin || signupModeSaving ? 'cursor-not-allowed opacity-60' : ''
-                  }`}
-                  style={{
-                    background: selected ? '#1c1616' : '#161616',
-                    border: selected ? '1px solid #dc2626' : '1px solid #222222',
-                  }}
+                  className={`admin-choice-card ${selected ? 'is-selected-blue' : ''} ${!isSuperAdmin || signupModeSaving ? 'is-disabled' : ''}`}
                 >
                   <span className="flex items-center gap-2.5">
                     <input
@@ -587,11 +474,11 @@ export default function AdminSettings({ isSuperAdmin }) {
                       checked={selected}
                       onChange={e => setSignupMode(e.target.value)}
                       disabled={!isSuperAdmin || signupModeSaving}
-                      className="accent-red-500"
+                      className="accent-blue-600"
                     />
-                    <span className="text-sm font-semibold text-white">{option.label}</span>
+                    <span className="text-sm font-semibold text-text-primary">{option.label}</span>
                   </span>
-                  <span className="mt-1.5 pl-6 text-xs text-[#777] leading-relaxed">
+                  <span className="mt-1.5 pl-6 text-xs text-text-muted leading-relaxed">
                     {option.description}
                   </span>
                 </label>
@@ -599,18 +486,17 @@ export default function AdminSettings({ isSuperAdmin }) {
             })}
           </div>
 
-          <p className="text-xs text-[#777]">
+          <p className="text-xs text-text-muted">
             {formatSignupModeMessage(signupMode)}
           </p>
 
           {isSuperAdmin && (
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={saveSignupMode}
                 disabled={signupModeSaving || !SIGNUP_MODES.includes(signupMode)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 transition-all"
-                style={{ background: 'linear-gradient(135deg, #dc2626, #10b981)' }}
+                className="admin-btn-primary"
               >
                 {signupModeSaving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
                 Save Signup Mode
@@ -620,20 +506,14 @@ export default function AdminSettings({ isSuperAdmin }) {
         </div>
       </div>
 
-      {/* ──────────────────────────────────────────────────────────── */}
-      {/* 3. FREE TRIAL SETTINGS CARD */}
-      {/* ──────────────────────────────────────────────────────────── */}
-      <div
-        className="rounded-2xl overflow-hidden"
-        style={{ background: '#111111', border: '1px solid #1e1e1e' }}
-      >
-        <div
-          className="px-5 py-3.5 flex items-center justify-between border-b"
-          style={{ borderColor: '#1e1e1e' }}
-        >
-          <div className="flex items-center gap-2">
-            <Gift size={16} className="text-primary" />
-            <h2 className="font-bold text-white text-sm">Free Trial Configuration</h2>
+      {/* 4. FREE TRIAL SETTINGS CARD */}
+      <div className="admin-settings-card">
+        <div className="admin-settings-head">
+          <div className="flex items-center gap-2.5">
+            <div className="admin-settings-icon is-emerald">
+              <Gift size={15} />
+            </div>
+            <h2 className="font-bold text-text-primary text-sm">Free Trial Configuration</h2>
           </div>
         </div>
         <div className="p-5 space-y-4">
@@ -643,14 +523,14 @@ export default function AdminSettings({ isSuperAdmin }) {
               checked={trialEnabled}
               onChange={e => setTrialEnabled(e.target.checked)}
               disabled={!isSuperAdmin || trialSaving}
-              className="accent-green-500 w-4 h-4 rounded"
+              className="accent-emerald-500 w-4 h-4 rounded"
             />
-            <span className="text-sm font-semibold text-white">Enable automatic free trial for new users</span>
+            <span className="text-sm font-semibold text-text-primary">Enable automatic free trial for new users</span>
           </label>
 
           {trialEnabled && (
             <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-medium text-[#888] block">Trial Duration</label>
+              <label className="admin-field-label block">Trial Duration</label>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -658,40 +538,35 @@ export default function AdminSettings({ isSuperAdmin }) {
                   value={trialValue}
                   onChange={e => setTrialValue(e.target.value)}
                   disabled={!isSuperAdmin || trialSaving}
-                  className="w-24 rounded-xl px-3 py-2 text-sm outline-none text-white disabled:opacity-50"
-                  style={{ background: '#181818', border: '1px solid #282828' }}
+                  className="admin-field-input w-24"
                 />
                 <select
                   value={trialUnit}
                   onChange={e => setTrialUnit(e.target.value)}
                   disabled={!isSuperAdmin || trialSaving}
-                  className="rounded-xl px-3 py-2 text-sm outline-none text-white disabled:opacity-50"
-                  style={{ background: '#181818', border: '1px solid #282828' }}
+                  className="admin-select"
                 >
                   {TRIAL_UNITS.map(unit => (
-                    <option key={unit} value={unit} style={{ background: '#181818', color: '#fff' }}>
-                      {unit}
-                    </option>
+                    <option key={unit} value={unit}>{unit}</option>
                   ))}
                 </select>
               </div>
             </div>
           )}
 
-          <p className="text-xs text-[#777]">
+          <p className="text-xs text-text-muted">
             {trialEnabled
               ? 'Applies only to newly granted trials. Active trials keep their current end time.'
               : 'Free trial is off. Signup, login auto-grant, and admin Grant trial are all blocked. Active trials keep running until they expire.'}
           </p>
 
           {isSuperAdmin && (
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={saveTrial}
                 disabled={trialSaving}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white disabled:opacity-50 transition-all"
-                style={{ background: 'linear-gradient(135deg, #dc2626, #10b981)' }}
+                className="admin-btn-primary"
               >
                 {trialSaving ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
                 Save Trial Settings
@@ -701,57 +576,47 @@ export default function AdminSettings({ isSuperAdmin }) {
         </div>
       </div>
 
-
-
-      {/* ──────────────────────────────────────────────────────────── */}
       {/* CONFIRMATION MODAL: Auto-Login & Session Refresh */}
-      {/* ──────────────────────────────────────────────────────────── */}
       {showConfirmLoginModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div
-            className="w-full max-w-md rounded-2xl p-6 space-y-5 border border-[#2a2a2a] shadow-2xl relative"
-            style={{ background: '#141414' }}
-          >
-            {/* Modal Header */}
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex-shrink-0">
-                <AlertTriangle size={24} />
+        <div className="admin-modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirm Auto-Login and Refresh">
+          <div className="admin-modal-card max-w-md space-y-5">
+            <div className="flex items-start gap-3.5">
+              <div className="admin-modal-icon is-amber shrink-0">
+                <AlertTriangle size={20} />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-white tracking-tight">
+                <h3 className="text-base font-bold text-text-primary tracking-tight">
                   Confirm Auto-Login & Refresh
                 </h3>
-                <p className="text-xs text-[#888] leading-relaxed">
+                <p className="text-xs text-text-muted leading-relaxed">
                   Are you sure you want to trigger a new session login?
                 </p>
               </div>
             </div>
 
-            {/* Warning / Context Box */}
-            <div className="p-3.5 rounded-xl bg-[#1c1c1c] border border-[#282828] text-xs space-y-2">
-              <div className="flex items-center justify-between text-[#aaa]">
+            <div className="admin-sub-box p-3.5 text-xs space-y-2">
+              <div className="flex items-center justify-between text-text-secondary">
                 <span>Upstream Account:</span>
-                <span className="font-mono text-white text-[11px]">cricketloaduser56@gmail.com</span>
+                <span className="font-mono text-text-primary text-[11px]">cricketloaduser56@gmail.com</span>
               </div>
-              <div className="flex items-center justify-between text-[#aaa]">
+              <div className="flex items-center justify-between text-text-secondary">
                 <span>Target Service:</span>
-                <span className="text-[#10b981] font-semibold">tennisliveload.com</span>
+                <span className="text-emerald-500 font-semibold">tennisliveload.com</span>
               </div>
-              <div className="pt-2 border-t border-[#262626] text-[11px] text-amber-400/90 leading-normal flex items-start gap-1.5">
-                <span>⚠️</span>
+              <div className="pt-2 border-t border-border/60 text-[11px] text-amber-500 leading-normal flex items-start gap-1.5">
+                <AlertTriangle size={13} className="shrink-0 mt-0.5" />
                 <span>
                   <strong>Daily Limit Warning:</strong> Upstream allows max 2 logins per 24 hours. A fresh session will revoke the previous cookie.
                 </span>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setShowConfirmLoginModal(false)}
                 disabled={emergencyLoading}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#aaa] hover:text-white bg-[#1e1e1e] hover:bg-[#282828] transition-colors border border-[#2e2e2e]"
+                className="admin-btn-secondary"
               >
                 Cancel (Keep Current)
               </button>
@@ -759,10 +624,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 type="button"
                 onClick={executeAutoLogin}
                 disabled={emergencyLoading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition-all disabled:opacity-50 shadow-lg shadow-emerald-950/40"
-                style={{
-                  background: 'linear-gradient(135deg, #10b981, #059669)',
-                }}
+                className="admin-btn-emerald"
               >
                 {emergencyLoading ? (
                   <>
