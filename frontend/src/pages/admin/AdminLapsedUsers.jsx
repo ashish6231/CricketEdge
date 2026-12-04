@@ -30,15 +30,19 @@ const STATUS_CFG = {
 }
 
 const Chip = ({ cfg }) => (
-  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ color: cfg.color, background: cfg.bg }}>
+  <span className="admin-pill" style={{ color: cfg.color, background: cfg.bg }}>
     {cfg.icon && cfg.icon}{cfg.label}
   </span>
 )
 
 const ActionMenuItem = ({ onClick, disabled, color, icon, label, loading }) => (
-  <button onClick={onClick} disabled={disabled || loading}
-    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all hover:bg-white/5 disabled:opacity-40"
-    style={{ color }}>
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled || loading}
+    className="admin-popover-item"
+    style={{ color }}
+  >
     <div className="flex items-center gap-2.5">
       {icon} <span>{label}</span>
     </div>
@@ -101,24 +105,23 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
     }
   }
 
-  const filterSelect = "px-3 py-2 rounded-xl text-xs font-semibold outline-none text-text-secondary"
-  const filterStyle  = { background: '#1a1a1a', border: '1px solid #2c2c2e', color: '#ebebf5' }
-
   return (
     <div className="space-y-4">
 
-      <div className="rounded-xl px-3 py-2 text-xs text-[#888]" style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.15)' }}>
+      <div className="admin-notice-bar is-amber">
         Former Lite and Pro subscribers who no longer have an active subscription.
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <div className="flex items-center gap-2 flex-1 min-w-48 rounded-xl px-3 py-2" style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-          <Search size={13} className="text-text-muted flex-shrink-0" />
-          <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}
+      <div className="admin-toolbar">
+        <div className="admin-search-box">
+          <Search size={14} className="text-text-muted shrink-0" />
+          <input
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1) }}
             placeholder="Search former subscribers…"
-            className="bg-transparent text-sm outline-none w-full text-text-primary placeholder:text-[#555]" />
+          />
         </div>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className={filterSelect} style={filterStyle}>
+        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className="admin-select">
           <option value="">All Status</option>
           <option value="active">Active</option>
           <option value="banned">Banned</option>
@@ -127,22 +130,22 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
       </div>
 
       {!loading && pagination.total > 0 && (
-        <div className="flex items-center gap-3 text-xs text-text-muted px-1">
-          <span className="font-bold text-[#a855f7] text-sm">{pagination.total}</span> former subscribers
-          <span className="text-[#2c2c2e]">·</span>
+        <div className="admin-count-bar">
+          <span className="font-bold text-purple-500 text-sm">{pagination.total}</span> former subscribers
+          <span>·</span>
           page <span className="font-semibold text-text-primary">{pagination.page}</span> of <span className="font-semibold text-text-primary">{pagination.pages}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-[#a855f7]" /></div>
+        <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-purple-500" /></div>
       ) : users.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-[#555] gap-2">
-          <UserMinus size={32} className="opacity-20" />
+        <div className="admin-empty-box">
+          <UserMinus size={32} className="opacity-25" />
           <p className="text-sm">No former subscribers found.</p>
         </div>
       ) : (
-        <div className="space-y-2 relative">
+        <div className="space-y-2.5 relative">
           {users.map(u => {
             const statusCfg = STATUS_CFG[u.status || 'active']
             const isOpen    = expanded === u.id
@@ -152,36 +155,40 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
             const expiredLabel = getExpiredLabel(expiredAt)
 
             return (
-              <div key={u.id} className={`relative rounded-2xl ${isOpen ? 'z-50' : 'z-0'}`} style={{ background: '#111', border: '1px solid #1e1e1e' }}>
+              <div key={u.id} className={`admin-user-card ${isOpen ? 'is-menu-open' : ''}`}>
 
                 <div className="flex items-center gap-3 px-4 py-3">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-black flex-shrink-0"
-                    style={{ background: 'linear-gradient(135deg, #a855f755, #a855f722)', border: '1.5px solid #a855f744' }}>
+                  <div
+                    className="admin-avatar w-9 h-9"
+                    style={{ background: 'linear-gradient(135deg, #a855f738, #a855f716)', borderColor: '#a855f744', color: '#a855f7' }}
+                  >
                     {u.name?.[0]?.toUpperCase() || '?'}
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-text-primary text-sm truncate">{u.name}</span>
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                        style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
+                      <span className="admin-pill" style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
                         {expiredLabel}
                       </span>
                     </div>
-                    <div className="text-xs text-[#555] truncate mt-0.5">{u.email}</div>
+                    <div className="text-xs text-text-muted truncate mt-0.5">{u.email}</div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <Chip cfg={statusCfg} />
-                    <button onClick={() => setExpanded(isOpen ? null : u.id)}
-                      className="p-1.5 rounded-xl transition-all hover:bg-white/10 active:scale-95"
-                      style={{ background: isOpen ? 'rgba(255,255,255,0.1)' : 'transparent' }}>
-                      <MoreVertical size={16} className="text-text-muted" />
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(isOpen ? null : u.id)}
+                      aria-label={`Manage ${u.name}`}
+                      className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
+                    >
+                      <MoreVertical size={16} />
                     </button>
                   </div>
                 </div>
 
-                <div className="px-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#555]">
+                <div className="px-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-muted">
                   <span>Ended {fmtDate(expiredAt)}</span>
                   {lastSub && (
                     <>
@@ -194,17 +201,19 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
                       <History size={10} /> {u.proPurchaseCount} purchases
                     </span>
                   )}
-                  <button onClick={() => toggleHistory(u.id)}
-                    className="flex items-center gap-1 font-semibold transition-colors hover:text-[#a855f7]"
-                    style={{ color: historyOpen === u.id ? '#a855f7' : '#666' }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleHistory(u.id)}
+                    className={`admin-inline-toggle ${historyOpen === u.id ? 'is-open' : ''}`}
+                  >
                     {historyOpen === u.id ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
                     Subscription logs
                   </button>
                 </div>
 
                 {historyOpen === u.id && (
-                  <div className="mx-4 mb-3 rounded-xl overflow-hidden" style={{ background: '#0a0a0a', border: '1px solid #1e1e1e' }}>
-                    <div className="px-3 py-2 text-[10px] font-bold tracking-wider uppercase text-[#555]" style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <div className="mx-4 mb-3 admin-sub-box overflow-hidden">
+                    <div className="px-3.5 py-2 text-[10px] font-bold tracking-wider uppercase text-text-muted border-b border-border/60">
                       All subscription records
                     </div>
                     <SubscriptionLogTimeline
@@ -217,13 +226,9 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
 
                 {isOpen && (
                   <>
-                    <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)}></div>
-                    <div className="absolute right-4 top-14 z-50 w-52 rounded-2xl border border-[#2c2c2e] p-1 shadow-2xl backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-200"
-                      style={{ background: 'rgba(20,20,20,0.85)', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
-
-                      <div className="px-3 py-2 text-[10px] font-bold tracking-wider uppercase text-[#555] border-b border-[#2c2c2e] mb-1">
-                        Manage User
-                      </div>
+                    <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)} />
+                    <div className="admin-popover-menu">
+                      <div className="admin-popover-title">Manage User</div>
 
                       {(u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
@@ -242,21 +247,35 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
 
                       {u.role === 'user' && (
                         <>
-                          <div className="h-px bg-[#2c2c2e] my-1"></div>
+                          <div className="admin-popover-divider" />
                           <div className="px-2 py-1">
-                            <select aria-label="Subscription plan" value={planGrants[u.id] || 'lite'} onChange={e => setPlanGrants(previous => ({ ...previous, [u.id]: e.target.value }))} className="mb-2 w-full bg-[#1a1a1a] border border-[#333] rounded-lg p-1.5 text-[11px] text-[#ebebf5]">
-                              <option value="lite">CricEdge Lite</option><option value="pro">CricEdge Pro</option>
+                            <select
+                              aria-label="Subscription plan"
+                              value={planGrants[u.id] || 'lite'}
+                              onChange={e => setPlanGrants(previous => ({ ...previous, [u.id]: e.target.value }))}
+                              className="admin-mini-select mb-2 w-full"
+                            >
+                              <option value="lite">CricEdge Lite</option>
+                              <option value="pro">CricEdge Pro</option>
                             </select>
                             <div className="flex items-center justify-between gap-2 mb-1.5 px-1">
-                              <span className="text-[11px] text-[#888] font-semibold">Grant Duration</span>
-                              <select value={proMonths[u.id] || 1}
+                              <span className="text-[11px] text-text-muted font-semibold">Grant Duration</span>
+                              <select
+                                value={proMonths[u.id] || 1}
                                 onChange={e => setProMonths(p => ({ ...p, [u.id]: +e.target.value }))}
-                                className="bg-[#1a1a1a] border border-[#333] rounded-lg px-1.5 py-0.5 text-[11px] outline-none text-[#ebebf5]">
+                                className="admin-mini-select"
+                              >
                                 {[1, 2, 3, 6, 12].map(m => <option key={m} value={m}>{m}mo</option>)}
                               </select>
                             </div>
-                            <ActionMenuItem disabled={isActing} loading={isActing} color="#f59e0b" icon={<Crown size={14} />} label="Activate selected plan"
-                              onClick={() => act(u.id, adminUpdateUserPlan, u.id, planGrants[u.id] || 'lite', 'Admin re-activation', proMonths[u.id] || 1)} />
+                            <ActionMenuItem
+                              disabled={isActing}
+                              loading={isActing}
+                              color="#f59e0b"
+                              icon={<Crown size={14} />}
+                              label="Activate selected plan"
+                              onClick={() => act(u.id, adminUpdateUserPlan, u.id, planGrants[u.id] || 'lite', 'Admin re-activation', proMonths[u.id] || 1)}
+                            />
                           </div>
                         </>
                       )}
@@ -271,21 +290,15 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
       )}
 
       {pagination.pages > 1 && (
-        <div className="flex items-center justify-between pt-1">
+        <div className="admin-pagination">
           <span className="text-xs text-text-muted">{pagination.total} former subscribers</span>
-          <div className="flex items-center gap-1">
-            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}
-              className="p-2 rounded-xl disabled:opacity-30 transition-opacity"
-              style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-              <ChevronLeft size={14} className="text-text-secondary" />
+          <div className="admin-pagination-controls">
+            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="admin-page-btn">
+              <ChevronLeft size={14} />
             </button>
-            <span className="px-3 py-1.5 rounded-xl text-xs font-bold text-text-primary" style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-              {page} / {pagination.pages}
-            </span>
-            <button disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)}
-              className="p-2 rounded-xl disabled:opacity-30 transition-opacity"
-              style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-              <ChevronRight size={14} className="text-text-secondary" />
+            <span className="admin-page-indicator">{page} / {pagination.pages}</span>
+            <button type="button" disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)} className="admin-page-btn">
+              <ChevronRight size={14} />
             </button>
           </div>
         </div>

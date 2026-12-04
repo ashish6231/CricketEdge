@@ -235,14 +235,26 @@ export default function MatchDetail({ sport }) {
     const handleCrex = (crex) => {
       if (cancelled || !crex) return
       const prev = crexDataRef.current
-      // Never replace a live full scorecard with a stale/partial one
-      // A full scorecard has team1/team2 objects; a partial one (odds-only) does not
+      // Never replace a live full scorecard with a stale/partial one,
+      // but preserve/merge fresh runningBall, odds, statusText, or ballFeeds updates.
       const newHasScorecard = Boolean(crex?.scorecard?.team1 || crex?.scorecard?.team2)
       const prevHasScorecard = Boolean(prev?.scorecard?.team1 || prev?.scorecard?.team2)
-      // Skip update if prev has full scorecard but new is partial/lightweight (seed data or transient gap)
-      if (prevHasScorecard && !newHasScorecard) return
-      crexDataRef.current = crex
-      setCrexData(crex)
+      const merged = prevHasScorecard && !newHasScorecard
+        ? {
+            ...prev,
+            status: crex.status || prev.status,
+            statusText: crex.statusText || prev.statusText,
+            runningBall: crex.runningBall || prev.runningBall,
+            odds: crex.odds ? { ...prev.odds, ...crex.odds } : prev.odds,
+            ballFeeds: Array.isArray(crex.ballFeeds) && crex.ballFeeds.length > 0 ? crex.ballFeeds : prev.ballFeeds,
+            scorecard: {
+              ...prev.scorecard,
+              runningBall: crex.runningBall || crex.scorecard?.runningBall || prev.scorecard?.runningBall,
+            },
+          }
+        : crex
+      crexDataRef.current = merged
+      setCrexData(merged)
     }
 
     // WebSocket Room Subscription

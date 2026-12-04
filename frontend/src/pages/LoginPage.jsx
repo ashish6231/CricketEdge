@@ -1,7 +1,7 @@
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../server/shared/accountEmail.mjs'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Lock, Mail, Eye, EyeOff, User, LoaderCircle, AlertTriangle, X } from 'lucide-react'
+import { Lock, Mail, Eye, EyeOff, User, LoaderCircle, AlertTriangle, X, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react'
 import { login, register, getSignupStatus } from '../api'
 import { resolveAllowSignups, shouldNavigateAfterAuth, resolveSiteName, splitSiteName } from '../utils/publicAuth'
 
@@ -115,186 +115,245 @@ export default function LoginPage({ onLoginSuccess, isModal = false, onClose, si
   }
 
   const shellClass = isModal
-    ? 'relative flex flex-col items-center px-4 py-6 rounded-2xl'
-    : 'min-h-screen flex flex-col items-center justify-center px-4'
+    ? 'auth-shell is-modal'
+    : 'auth-shell min-h-screen flex flex-col items-center justify-center px-4 py-8'
 
   return (
     <div className={`auth-page ${shellClass}`}>
-      
-      {!isModal && (
-        <div className="fixed top-0 left-0 right-0 h-[2px]" style={{ background: '#10b981' }} />
-      )}
-
-      <div className="w-full max-w-[320px] relative">
+      <div className="auth-card">
         {isModal && onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close login"
-            className="absolute -top-1 right-0 z-10 p-1.5 rounded-lg text-[#8e8e93] hover:text-white hover:bg-[#1c1c1e]"
+            className="auth-close-btn"
           >
             <X size={16} />
           </button>
         )}
-        
-       
 
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-6">
-          <picture><source type="image/avif" srcSet="/brand-96.avif" /><img src="/brand-96.webp" width="64" height="64" decoding="async" alt="CricEdge" className="w-16 h-16 rounded-2xl object-contain mb-2 border border-white/10 shadow-lg" /></picture>
-          <h1 className="text-xl font-bold text-white tracking-tight">
-            {(() => {
-              const { prefix, suffix } = splitSiteName(siteName)
-              return suffix ? <>{prefix}<span className="text-[#10b981]">{suffix}</span></> : prefix
-            })()}
-          </h1>
-          <p className="auth-description">{tab === 'login' ? 'Welcome back. Sign in to your match workspace.' : 'Create an account to follow your favourite matches.'}</p>
-        </div>
-
-        {/* Card */}
-        <div className="rounded-xl p-5" style={{ background: '#111111', border: '1px solid #2c2c2e' }}>
-          
-          {/* Tabs */}
-          <div className="flex gap-1 p-1 rounded-lg mb-4 bg-[#0a0a0a] border border-[#2c2c2e]">
-            {['login', 'signup'].map(t => (
-              <button key={t} type="button" aria-pressed={tab === t} onClick={() => switchTab(t)}
-                className="flex-1 py-1.5 rounded-md text-[13px] font-semibold transition-colors capitalize"
-                style={tab === t
-                  ? { background: '#1c1c1e', color: '#fff', border: '1px solid #2c2c2e' }
-                  : { color: '#8e8e93' }
-                }>
-                {t === 'login' ? 'Login' : 'Sign Up'}
-              </button>
-            ))}
+        {/* Brand & Telemetry Header */}
+        <div className="auth-header">
+          <div className="auth-brand-row">
+            <div className="auth-logo-wrap">
+              <picture>
+                <source type="image/avif" srcSet="/brand-96.avif" />
+                <img
+                  src="/brand-96.webp"
+                  width="56"
+                  height="56"
+                  decoding="async"
+                  alt="CricEdge"
+                  className="auth-logo-img"
+                />
+              </picture>
+            </div>
+            <div className={`auth-status-pill ${serverReady ? 'is-ready' : 'is-waking'}`}>
+              <span className="auth-status-dot" />
+              <span>{serverReady ? 'Live Auth Ready' : 'Waking Server…'}</span>
+            </div>
           </div>
 
-          {/* Alerts */}
-          {Boolean(sessionReplacedMsg) && (
-            <div className="flex items-center gap-2 rounded-lg px-3 py-2 mb-4 text-[11px] text-orange-400 bg-orange-500/10 border border-orange-500/20">
-              <AlertTriangle size={14} className="flex-shrink-0" /> {sessionReplacedMsg}
-            </div>
-          )}
-          {signupsDisabledRedirect && (
-            <div className="flex items-center gap-2 rounded-lg px-3 py-2 mb-4 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20">
-              <AlertTriangle size={14} className="flex-shrink-0" /> New signups are currently disabled
-            </div>
-          )}
-          {error && (
-            <div className="flex items-center gap-2 rounded-lg px-3 py-2 mb-4 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20">
-              <AlertTriangle size={14} className="flex-shrink-0" /> {error}
-            </div>
-          )}
+          <h1 className="auth-title">
+            {(() => {
+              const { prefix, suffix } = splitSiteName(siteName)
+              return suffix ? <>{prefix}<span className="auth-title-accent">{suffix}</span></> : prefix
+            })()}
+          </h1>
+          <p className="auth-description">
+            {tab === 'login'
+              ? 'Welcome back. Sign in to your live match & analytics workspace.'
+              : 'Create your CricEdge account to unlock live odds, toss & session feeds.'}
+          </p>
+        </div>
 
-          {tab === 'signup' && !allowSignups ? (
-            <div className="text-center py-2">
-              <p className="text-[13px] text-[#8e8e93] mb-1">Signups are currently closed.</p>
-              <p className="text-[12px] text-[#8e8e93] mb-4">
-                Contact{' '}
-                <a
-                  href={TELEGRAM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold hover:underline"
-                  style={{ color: '#229ED9' }}
-                >
-                  @cricedgeonline
-                </a>
-                {' '}on Telegram for a new account.
-              </p>
-              <a
-                href={TELEGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block w-full py-2 rounded-lg text-[13px] font-semibold text-white"
-                style={{ background: '#167d73' }}
-              >
-                New Account
-              </a>
-              <p className="text-center text-[12px] text-[#8e8e93] mt-4">
-                Already have an account?{' '}
-                <button type="button" onClick={() => switchTab('login')} className="text-[#10b981] font-semibold hover:underline">
-                  Sign In
-                </button>
-              </p>
-            </div>
-          ) : (
-            <>
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {/* Name — signup only */}
-            {tab === 'signup' && (
-              <div>
-                <label htmlFor="auth-name" className="text-[11px] text-[#8e8e93] block mb-1 font-medium">Full Name</label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#636366]" />
-                  <input id="auth-name" name="name" autoComplete="name" type="text" value={name} onChange={e => setName(e.target.value)}
-                    placeholder="Rahul Sharma" required disabled={loading}
-                    className="w-full rounded-lg pl-9 pr-3 py-2 text-[13px] outline-none text-white placeholder-[#636366] bg-[#0a0a0a] focus:border-[#10b981]"
-                    style={{ border: '1px solid #2c2c2e' }} />
-                </div>
-              </div>
-            )}
-
-            {/* Email */}
-            <div>
-              <label htmlFor="auth-email" className="text-[11px] text-[#8e8e93] block mb-1 font-medium">{tab === 'signup' ? 'Gmail Address' : 'Email Address'}</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#636366]" />
-                <input id="auth-email" name="email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder={tab === 'signup' ? 'yourname@gmail.com' : 'your@email.com'} required disabled={loading}
-                  className="w-full rounded-lg pl-9 pr-3 py-2 text-[13px] outline-none text-white placeholder-[#636366] bg-[#0a0a0a] focus:border-[#10b981]"
-                  style={{ border: '1px solid #2c2c2e' }} />
-              </div>
-            </div>
-
-            {tab === 'signup' && <p className="text-[11px] text-[#8e8e93]">Only @gmail.com email addresses are allowed.</p>}
-
-            {/* Password */}
-            <div>
-              <label htmlFor="auth-password" className="text-[11px] text-[#8e8e93] block mb-1 font-medium">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#636366]" />
-                <input id="auth-password" name="password" autoComplete={tab === 'signup' ? 'new-password' : 'current-password'} type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••" required disabled={loading} minLength={6}
-                  className="w-full rounded-lg pl-9 pr-9 py-2 text-[13px] outline-none text-white placeholder-[#636366] bg-[#0a0a0a] focus:border-[#10b981]"
-                  style={{ border: '1px solid #2c2c2e' }} />
-                <button type="button" onClick={() => setShowPass(p => !p)}
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e93] hover:text-white">
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" disabled={loading || !serverReady}
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-lg font-bold text-[13px] text-white disabled:opacity-70 mt-4 bg-[#10b981] hover:bg-[#059669] transition-colors">
-              {loading
-                ? <><LoaderCircle size={14} className="animate-spin" /> {tab === 'login' ? 'Signing in...' : 'Creating...'}</>
-                : !serverReady
-                ? <><LoaderCircle size={14} className="animate-spin" /> Connecting to server...</>
-                : <>{tab === 'login' ? 'Sign In' : 'Sign Up'}</>
-              }
+        {/* 21st.dev Recessed Segmented Pill Tabs */}
+        <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+          {['login', 'signup'].map(t => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              aria-pressed={tab === t}
+              onClick={() => switchTab(t)}
+              className={`auth-tab-btn ${tab === t ? 'is-active' : ''}`}
+            >
+              {t === 'login' ? 'Sign In' : 'Sign Up'}
             </button>
-          </form>
+          ))}
+        </div>
 
-          {tab === 'login' && (
-            <p className="text-center text-[12px] text-[#8e8e93] mt-4">
-              Don't have an account?{' '}
-              <button type="button" onClick={() => switchTab('signup')} className="text-[#10b981] font-semibold hover:underline">
-                Sign Up
-              </button>
+        {/* Alerts */}
+        {Boolean(sessionReplacedMsg) && (
+          <div className="auth-alert is-warning" role="alert">
+            <AlertTriangle size={14} className="shrink-0" />
+            <span>{sessionReplacedMsg}</span>
+          </div>
+        )}
+        {signupsDisabledRedirect && (
+          <div className="auth-alert is-error" role="alert">
+            <AlertTriangle size={14} className="shrink-0" />
+            <span>New signups are currently disabled</span>
+          </div>
+        )}
+        {error && (
+          <div className="auth-alert is-error" role="alert">
+            <AlertTriangle size={14} className="shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {tab === 'signup' && !allowSignups ? (
+          <div className="auth-closed-panel" key="signup-closed">
+            <div className="auth-closed-icon">
+              <Sparkles size={18} />
+            </div>
+            <h2>Registration is Invite-Only</h2>
+            <p className="auth-closed-copy">
+              New public signups are currently closed. Reach out on Telegram to activate a new account.
             </p>
-          )}
-          {tab === 'signup' && (
-            <p className="text-center text-[12px] text-[#8e8e93] mt-4">
+            <a
+              href={TELEGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="auth-telegram-cta"
+            >
+              <span>Message @cricedgeonline</span>
+              <ArrowRight size={15} />
+            </a>
+            <p className="auth-switch-hint">
               Already have an account?{' '}
-              <button type="button" onClick={() => switchTab('login')} className="text-[#10b981] font-semibold hover:underline">
+              <button type="button" onClick={() => switchTab('login')} className="auth-switch-link">
                 Sign In
               </button>
             </p>
-          )}
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div key={tab} className="auth-form-stage">
+            <form onSubmit={handleSubmit} className="auth-form">
+              {tab === 'signup' && (
+                <div className="auth-field">
+                  <label htmlFor="auth-name" className="auth-label">Full Name</label>
+                  <div className="auth-input-shell">
+                    <User className="auth-input-icon" size={15} />
+                    <input
+                      id="auth-name"
+                      name="name"
+                      autoComplete="name"
+                      type="text"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      placeholder="Rahul Sharma"
+                      required
+                      disabled={loading}
+                      className="auth-input"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="auth-field">
+                <label htmlFor="auth-email" className="auth-label">
+                  {tab === 'signup' ? 'Gmail Address' : 'Email Address'}
+                </label>
+                <div className="auth-input-shell">
+                  <Mail className="auth-input-icon" size={15} />
+                  <input
+                    id="auth-email"
+                    name="email"
+                    autoComplete="email"
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder={tab === 'signup' ? 'yourname@gmail.com' : 'your@email.com'}
+                    required
+                    disabled={loading}
+                    className="auth-input"
+                  />
+                </div>
+                {tab === 'signup' && (
+                  <p className="auth-field-hint">Only @gmail.com email addresses are allowed.</p>
+                )}
+              </div>
+
+              <div className="auth-field">
+                <label htmlFor="auth-password" className="auth-label">Password</label>
+                <div className="auth-input-shell">
+                  <Lock className="auth-input-icon" size={15} />
+                  <input
+                    id="auth-password"
+                    name="password"
+                    autoComplete={tab === 'signup' ? 'new-password' : 'current-password'}
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    disabled={loading}
+                    minLength={6}
+                    className="auth-input has-trailing"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(p => !p)}
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
+                    className="auth-eye-btn"
+                  >
+                    {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !serverReady}
+                className="auth-submit-btn"
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle size={15} className="animate-spin" />
+                    <span>{tab === 'login' ? 'Signing in…' : 'Creating account…'}</span>
+                  </>
+                ) : !serverReady ? (
+                  <>
+                    <LoaderCircle size={15} className="animate-spin" />
+                    <span>Connecting to server…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{tab === 'login' ? 'Sign In to Workspace' : 'Create Account'}</span>
+                    <ArrowRight size={15} />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="auth-footer-meta">
+              <div className="auth-security-note">
+                <ShieldCheck size={13} />
+                <span>Single-device protected session</span>
+              </div>
+              <p className="auth-switch-hint">
+                {tab === 'login' ? (
+                  <>
+                    Don't have an account?{' '}
+                    <button type="button" onClick={() => switchTab('signup')} className="auth-switch-link">
+                      Sign Up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <button type="button" onClick={() => switchTab('login')} className="auth-switch-link">
+                      Sign In
+                    </button>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

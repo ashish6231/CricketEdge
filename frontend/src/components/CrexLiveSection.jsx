@@ -31,6 +31,20 @@ export function formatRateBox(val) {
   return str
 }
 
+function resolveRateDisplay(rateVal, decimalVal) {
+  if (rateVal !== null && rateVal !== undefined && rateVal !== '' && rateVal !== '—') {
+    return formatRateBox(rateVal)
+  }
+  const dec = Number(decimalVal)
+  if (Number.isFinite(dec) && dec > 1) {
+    if (dec < 2) {
+      return formatRateBox(Math.round((dec - 1) * 100))
+    }
+    return dec.toFixed(2)
+  }
+  return '—'
+}
+
 /**
  * Brown cricket ball icon with diagonal stitched seam as per user reference
  */
@@ -75,68 +89,44 @@ export function CricketBallIcon({ size = 15, className = '' }) {
 }
 
 /**
- * Exact replica of the reference image rate widget:
- * [Team Name] [Brown Cricket Ball Icon]    [ 04 ]  [ 05 ]
+ * Theme-aware live rate widget:
+ * [Team Name] [Cricket Ball Icon]    [ Back ]  [ Lay ]
  */
 export function MarketRateDisplay({
   team,
   rate,
   rate2,
   back = null,
+  lay = null,
   size = 'md',
   className = '',
 }) {
-  const hasRate = (rate !== null && rate !== undefined && rate !== '') || (rate2 !== null && rate2 !== undefined && rate2 !== '')
+  const hasRate = (rate !== null && rate !== undefined && rate !== '') ||
+    (rate2 !== null && rate2 !== undefined && rate2 !== '') ||
+    (back !== null && back !== undefined && back !== '') ||
+    (lay !== null && lay !== undefined && lay !== '')
   if (!hasRate && !team) return null
 
-  const isSm = size === 'sm'
-  const isLg = size === 'lg'
+  const backBox = resolveRateDisplay(rate, back)
+  const laySource = rate2 != null && rate2 !== '' ? rate2 : rate
+  const layBox = resolveRateDisplay(laySource, lay ?? back)
 
   return (
-    <div className={`flex items-center justify-between gap-2.5 sm:gap-4 ${className}`}>
-      {/* Team Name + Brown Cricket Ball Icon */}
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        {team && (
-          <span
-            className={`font-semibold truncate text-slate-200 ${
-              isSm ? 'text-[11px]' : isLg ? 'text-sm sm:text-base text-white' : 'text-xs sm:text-sm'
-            }`}
-          >
-            {team}
-          </span>
-        )}
-        <CricketBallIcon size={isSm ? 13 : isLg ? 17 : 15} />
+    <div className={`crex-rate-widget is-${size} ${className}`}>
+      <div className="crex-rate-widget-team">
+        <CricketBallIcon size={size === 'sm' ? 13 : size === 'lg' ? 17 : 15} />
+        {team && <span className="crex-rate-widget-name">{team}</span>}
       </div>
 
-      {/* Two white rounded rectangular boxes: [ 04 ] [ 05 ] */}
-      <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-        <span
-          className={`bg-white text-slate-950 font-black text-center font-mono rounded-lg border border-slate-200 shadow-sm leading-tight select-none ${
-            isSm
-              ? 'min-w-[28px] px-1.5 py-0.5 text-[11px]'
-              : isLg
-              ? 'min-w-[44px] px-3.5 py-1 text-base sm:text-lg'
-              : 'min-w-[34px] px-2.5 py-0.5 text-xs sm:text-sm'
-          }`}
-        >
-          {formatRateBox(rate)}
+      <div className="crex-rate-widget-boxes">
+        <span className="crex-rate-widget-box is-back">
+          <small>Back</small>
+          <strong>{backBox}</strong>
         </span>
-        <span
-          className={`bg-white text-slate-950 font-black text-center font-mono rounded-lg border border-slate-200 shadow-sm leading-tight select-none ${
-            isSm
-              ? 'min-w-[28px] px-1.5 py-0.5 text-[11px]'
-              : isLg
-              ? 'min-w-[44px] px-3.5 py-1 text-base sm:text-lg'
-              : 'min-w-[34px] px-2.5 py-0.5 text-xs sm:text-sm'
-          }`}
-        >
-          {formatRateBox(rate2 != null && rate2 !== '' ? rate2 : rate)}
+        <span className="crex-rate-widget-box is-lay">
+          <small>Lay</small>
+          <strong>{layBox}</strong>
         </span>
-        {back && (
-          <span className="text-[10px] text-emerald-400 font-mono font-bold ml-0.5">
-            ({back})
-          </span>
-        )}
       </div>
     </div>
   )
@@ -144,7 +134,6 @@ export function MarketRateDisplay({
 
 /**
  * Format CREX outcome text (e.g. 'Caught Out', 'Over', 'Ball', '4', '6', '1', '2', 'Dot Ball')
- * Matching user reference images media_1788486157922.png ("Over") and media_1788486195891.png ("Caught Out")
  */
 export function formatCrexOutcome(val, isRunning = false) {
   if (isRunning) return 'Ball'
@@ -193,10 +182,7 @@ export function formatCrexOutcome(val, isRunning = false) {
 }
 
 /**
- * Real-time Running Ball Outcome Badge
- * Styles match user reference image media_1788486157922.png ("Over") and media_1788486195891.png ("Caught Out"):
- * Dark navy (#0b1424) container with bold creamy-yellow text (#fae48b / #ecd980).
- * Handles: 'Ball', 'Caught Out', 'Over', '4', '6', '1', '2', '0', 'Wide', 'No Ball'
+ * Real-time Running Ball Outcome Badge (Light & Dark theme aware)
  */
 export function RunningBallBadge({ runningBall, size = 'md', className = '' }) {
   if (!runningBall) return null
@@ -212,27 +198,18 @@ export function RunningBallBadge({ runningBall, size = 'md', className = '' }) {
   if (!outcomeStr || outcomeStr === '—') return null
 
   const isRunning = typeof runningBall === 'object' && (runningBall.isRunning || /^ball/i.test(outcomeStr))
-  const isSm = size === 'sm'
-  const isLg = size === 'lg'
-
   const displayText = formatCrexOutcome(outcomeStr, isRunning)
+  const isWicket = !isRunning && (outcomeStr === 'W' || outcomeStr === 'w' || /wicket|caught|bowled|lbw|run out|stumped/i.test(outcomeStr))
+  const isSix = !isRunning && (outcomeStr === '6' || /^six$/i.test(outcomeStr))
+  const isFour = !isRunning && (outcomeStr === '4' || /^four$/i.test(outcomeStr))
+  const tone = isRunning ? 'running' : isWicket ? 'wicket' : isSix ? 'six' : isFour ? 'four' : 'normal'
 
-  // Exact signature CREX theme:
-  // Dark navy background (#0b1424) with bold creamy-yellow text (#fae48b / #ecd980)
   return (
     <div
-      className={`inline-flex items-center justify-center font-sans font-black select-none leading-none bg-[#0b1424] text-[#fae48b] border border-[#23354d] shadow-md shadow-black/50 ${
-        isSm
-          ? 'px-2 py-0.5 text-[11px] rounded-md tracking-normal'
-          : isLg
-          ? 'px-5 py-2 text-base sm:text-xl rounded-xl tracking-wide'
-          : 'px-3.5 py-1 text-xs sm:text-sm md:text-base rounded-lg tracking-wide'
-      } ${isRunning ? 'animate-pulse' : ''} ${className}`}
+      className={`crex-running-badge is-${size} is-${tone} ${className}`}
       title={`Live Delivery: ${displayText}`}
     >
-      {isRunning && (
-        <span className="w-2 h-2 rounded-full bg-[#fae48b] animate-ping mr-1.5 inline-block" />
-      )}
+      {isRunning && <span className="crex-running-dot" />}
       <span>{displayText}</span>
     </div>
   )
@@ -261,13 +238,16 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
 
   const hasOdds = (co?.rate !== null && co?.rate !== undefined && co?.rate !== '') ||
                   (co?.rate2 !== null && co?.rate2 !== undefined && co?.rate2 !== '') ||
-                  (co?.back !== null && co?.back !== undefined && co?.back !== '')
+                  (co?.back !== null && co?.back !== undefined && co?.back !== '') ||
+                  (co?.lay !== null && co?.lay !== undefined && co?.lay !== '')
   const decimalFromRate = value => {
     const rate = Number(value)
     return Number.isFinite(rate) && rate > 0 ? (1 + rate / 100).toFixed(2) : null
   }
   const decimalBack = co.back || decimalFromRate(co.rate)
   const decimalLay = co.lay || decimalFromRate(co.rate2 != null && co.rate2 !== '' ? co.rate2 : co.rate)
+  const backBoxDisplay = resolveRateDisplay(co.rate, co.back)
+  const layBoxDisplay = resolveRateDisplay(co.rate2 != null && co.rate2 !== '' ? co.rate2 : co.rate, co.lay ?? co.back)
 
   // Active over balls: prioritize currentOverBalls, fallback to latest over from lastovers
   const displayBalls = (runningBall?.currentOverBalls && runningBall.currentOverBalls.length > 0)
@@ -334,7 +314,10 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
         </div>
         <div className={`crex-delivery-result is-${isCompleted ? 'completed' : deliveryTone}`}>
           <span className="crex-section-label">{isCompleted ? 'Result' : isRunning ? 'Live delivery' : 'Last delivery'}</span>
-          <strong>{isCompleted ? matchResultText : outcomeFormatted}</strong>
+          <strong>
+            {!isCompleted && isRunning && <span className="crex-running-dot" />}
+            <span>{isCompleted ? matchResultText : outcomeFormatted}</span>
+          </strong>
         </div>
       </div>}
 
@@ -342,9 +325,9 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
         {hasOdds && <div className="crex-market-rate">
           <div className="crex-rate-main">
             <span className="crex-rate-team"><CricketBallIcon size={12} />{co.rateTeam || sc.team1?.name || t1}</span>
-            <span className="crex-rate-values" aria-label={`CREX back ${formatRateBox(co.rate)}, lay ${formatRateBox(co.rate2 != null && co.rate2 !== '' ? co.rate2 : co.rate)}`}>
-              <span className="crex-rate-box"><small>Back</small><strong>{formatRateBox(co.rate)}</strong></span>
-              <span className="crex-rate-box is-lay"><small>Lay</small><strong>{formatRateBox(co.rate2 != null && co.rate2 !== '' ? co.rate2 : co.rate)}</strong></span>
+            <span className="crex-rate-values" aria-label={`CREX back ${backBoxDisplay}, lay ${layBoxDisplay}`}>
+              <span className="crex-rate-box"><small>Back</small><strong>{backBoxDisplay}</strong></span>
+              <span className="crex-rate-box is-lay"><small>Lay</small><strong>{layBoxDisplay}</strong></span>
             </span>
           </div>
           <div className="crex-rate-footer">
@@ -385,129 +368,110 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
   const co = crexData.odds || {}
   const ballFeeds = crexData.ballFeeds || []
   const runningBall = crexData.runningBall || sc.runningBall || null
+  const hasRunningBall = Boolean(runningBall && (runningBall.outcomeText || runningBall.runs || runningBall.status))
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Left Column (2 cols): Ball-by-Ball Commentary Timeline */}
-      <div className="lg:col-span-2 rounded-2xl border border-[#1e293b] bg-[#0c1018] p-4 shadow-xl space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div className="lg:col-span-2 crex-live-card p-4 space-y-3">
+        <div className="crex-live-card-head">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-            <h3 className="font-bold text-sm md:text-base text-white flex items-center gap-1.5 truncate">
-              <span>🏏</span> Ball-by-Ball Live Commentary
+            <span className="crex-live-beacon" />
+            <h3 className="font-bold text-sm md:text-base text-text-primary flex items-center gap-1.5 truncate">
+              Ball-by-Ball Live Commentary
             </h3>
           </div>
 
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {runningBall && (runningBall.runs || runningBall.status) && (
+          <div className="flex items-center gap-2.5 shrink-0">
+            {hasRunningBall && (
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-400 font-semibold hidden sm:inline">Ball:</span>
+                <span className="text-xs text-text-muted font-semibold hidden sm:inline">Ball:</span>
                 <RunningBallBadge runningBall={runningBall} size="md" />
               </div>
             )}
-            <span className="text-xs font-mono text-slate-400">
+            <span className="crex-live-count-pill">
               {ballFeeds.length} deliveries
             </span>
           </div>
         </div>
 
         {/* Current Active Over Progression Strip */}
-        {runningBall && (runningBall.outcomeText || runningBall.status || runningBall.runs) && (
-          <div className="p-3 rounded-xl bg-[#0b1424] border border-[#23354d] shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-300">
+        {hasRunningBall && (
+          <div className="crex-over-strip">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-text-secondary">
                 This Over{runningBall.over ? ` (${runningBall.over})` : ''}:
               </span>
               {runningBall.currentOverBalls && runningBall.currentOverBalls.length > 0 ? (
-                <div className="flex items-center gap-1">
-                  {runningBall.currentOverBalls.map((b, bIdx) => (
-                    <span
-                      key={bIdx}
-                      className={`w-5 h-5 rounded-full flex items-center justify-center font-mono font-black text-[10px] ${
-                        bIdx === runningBall.currentOverBalls.length - 1 ? 'ring-2 ring-[#fae48b]' : ''
-                      } ${
-                        b === 'W' || b === 'w'
-                          ? 'bg-red-500 text-white'
-                          : b === '6'
-                          ? 'bg-purple-600 text-white'
-                          : b === '4'
-                          ? 'bg-emerald-500 text-slate-950'
-                          : b === '0'
-                          ? 'bg-slate-800 text-slate-400'
-                          : 'bg-slate-700 text-white'
-                      }`}
-                    >
-                      {b}
-                    </span>
-                  ))}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {runningBall.currentOverBalls.map((b, bIdx) => {
+                    const val = String(b)
+                    const isLatest = bIdx === runningBall.currentOverBalls.length - 1
+                    const tone = /^w$/i.test(val)
+                      ? 'wicket'
+                      : val === '6'
+                      ? 'six'
+                      : val === '4'
+                      ? 'four'
+                      : /wd|nb|lb/i.test(val)
+                      ? 'extra'
+                      : val === '0'
+                      ? 'dot'
+                      : 'run'
+                    return (
+                      <span
+                        key={bIdx}
+                        className={`crex-ball is-${tone} ${isLatest ? 'is-latest' : ''}`}
+                      >
+                        {val}
+                      </span>
+                    )
+                  })}
                 </div>
               ) : (
-                <span className="text-slate-400 italic">Between overs</span>
+                <span className="text-xs text-text-muted italic">Between overs</span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              {runningBall.isRunning && (
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#fae48b] opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#fae48b]"></span>
-                </span>
-              )}
-              <span className="text-sm sm:text-base font-black text-[#fae48b] tracking-wider select-none">
-                {formatCrexOutcome(runningBall.outcomeText || runningBall.status || runningBall.runs, runningBall.isRunning)}
-              </span>
-            </div>
+            <RunningBallBadge runningBall={runningBall} size="sm" />
           </div>
         )}
 
         {ballFeeds.length > 0 ? (
-          <div className="space-y-2.5 max-h-[700px] overflow-y-auto pr-1 divide-y divide-white/5">
+          <div className="crex-feed-list">
             {ballFeeds.map((feed, idx) => {
               const isW = feed.isWicket
               const is4 = feed.isFour
               const is6 = feed.isSix
+              const tone = isW ? 'wicket' : is6 ? 'six' : is4 ? 'four' : feed.runs === '0' ? 'dot' : 'run'
               return (
-                <div key={feed.id || idx} className="pt-2.5 flex items-start gap-3 group">
-                  {/* Over & Ball Badge */}
-                  <div className="flex flex-col items-center flex-shrink-0 w-12 text-center">
+                <div key={feed.id || idx} className="crex-feed-row group">
+                  <div className="flex flex-col items-center shrink-0 w-12 text-center gap-1">
                     {feed.over && (
-                      <span className="text-[11px] font-mono font-bold text-slate-400">
+                      <span className="text-[11px] font-mono font-bold text-text-muted">
                         {feed.over}
                       </span>
                     )}
                     {feed.runs !== '' && (
-                      <span
-                        className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center font-mono font-black text-xs ${
-                          isW
-                            ? 'bg-red-500 text-white ring-2 ring-red-400/50'
-                            : is6
-                            ? 'bg-purple-600 text-white ring-2 ring-purple-400/50'
-                            : is4
-                            ? 'bg-emerald-500 text-slate-950 ring-2 ring-emerald-400/50'
-                            : feed.runs === '0'
-                            ? 'bg-slate-800 text-slate-400'
-                            : 'bg-slate-700 text-white'
-                        }`}
-                      >
+                      <span className={`crex-ball is-${tone}`}>
                         {feed.runs}
                       </span>
                     )}
                   </div>
 
-                  {/* Delivery Details */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors">
+                      <span className="text-xs font-bold text-text-primary group-hover:text-primary transition-colors">
                         {feed.bowlerBatter || (isW ? 'WICKET!' : (is4 ? 'FOUR!' : (is6 ? 'SIX!' : 'Delivery')))}
                       </span>
                       {feed.score && (
-                        <span className="text-xs font-mono font-bold text-emerald-400">
+                        <span className="text-xs font-mono font-bold text-emerald-500">
                           {feed.score}
                         </span>
                       )}
                     </div>
                     {feed.commentary && (
-                      <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      <p className="text-xs text-text-secondary mt-1 leading-relaxed">
                         {stripHtml(feed.commentary)}
                       </p>
                     )}
@@ -517,7 +481,7 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
             })}
           </div>
         ) : (
-          <div className="p-8 text-center text-slate-400 text-xs">
+          <div className="p-8 text-center text-text-muted text-xs">
             Live commentary is warming up for this fixture...
           </div>
         )}
@@ -525,28 +489,29 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
 
       {/* Right Column (1 col): Live Rates & Sessions Desk */}
       <div className="space-y-4">
-        {/* Live Market Rate Card */}
-        <div className="rounded-2xl border border-[#1e293b] bg-[#0c1018] p-4 shadow-xl">
-          <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-            <span>📈</span> Live Market Rates
+        <div className="crex-live-card p-4">
+          <h4 className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
+            Live Market Rates
           </h4>
-          <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-inner flex flex-col gap-2.5">
+          <div className="crex-rate-panel">
             <MarketRateDisplay
               team={co?.rateTeam || sc?.team1?.name || t1 || 'Favorite'}
               rate={co?.rate}
               rate2={co?.rate2}
+              back={co?.back}
+              lay={co?.lay}
               size="lg"
             />
             {co?.session_min && co?.session_max && (
-              <div className="mt-1 pt-2 border-t border-white/5 text-xs flex items-center justify-between text-slate-300">
+              <div className="crex-rate-panel-row">
                 <span>Session ({co.session_overs || 6} Ov):</span>
-                <span className="font-mono font-bold text-emerald-400">{co.session_min} - {co.session_max}</span>
+                <span className="font-mono font-bold text-emerald-500">{co.session_min} - {co.session_max}</span>
               </div>
             )}
             {co?.lambi && (
-              <div className="text-xs flex items-center justify-between text-slate-300">
+              <div className="crex-rate-panel-row">
                 <span>Lambi:</span>
-                <span className="font-mono font-bold text-purple-400">{co.lambi} {co.lambi2 ? `- ${co.lambi2}` : ''}</span>
+                <span className="font-mono font-bold text-purple-500">{co.lambi} {co.lambi2 ? `- ${co.lambi2}` : ''}</span>
               </div>
             )}
           </div>
@@ -554,25 +519,25 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
 
         {/* Session Lines Table */}
         {co?.sessionTable && co.sessionTable.length > 0 ? (
-          <div className="rounded-2xl border border-[#1e293b] bg-[#0c1018] p-4 shadow-xl">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <span>⏱️</span> Session Lines Desk
+          <div className="crex-live-card p-4">
+            <h4 className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
+              Session Lines Desk
             </h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+              <table className="crex-session-table">
                 <thead>
-                  <tr className="border-b border-white/10 text-slate-400 text-[10px] uppercase font-bold">
-                    <th className="pb-2">Overs</th>
-                    <th className="pb-2 text-center">Settled</th>
-                    <th className="pb-2 text-right">Min - Max</th>
+                  <tr>
+                    <th>Overs</th>
+                    <th className="text-center">Settled</th>
+                    <th className="text-right">Min - Max</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 font-mono">
+                <tbody>
                   {co.sessionTable.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-white/5 transition-colors">
-                      <td className="py-2 text-white font-bold">{row.over} Ov</td>
-                      <td className="py-2 text-center text-emerald-400 font-bold">{row.settled}</td>
-                      <td className="py-2 text-right text-slate-300 font-semibold">{row.min} - {row.max}</td>
+                    <tr key={idx}>
+                      <td className="font-bold text-text-primary">{row.over} Ov</td>
+                      <td className="text-center text-emerald-500 font-bold">{row.settled}</td>
+                      <td className="text-right text-text-secondary font-semibold">{row.min} - {row.max}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -580,7 +545,7 @@ export function CrexLiveTab({ crexData, t1, t2 }) {
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-[#1e293b] bg-[#0c1018] p-4 text-center text-xs text-slate-400">
+          <div className="crex-live-card p-4 text-center text-xs text-text-muted">
             Session lines will appear as soon as the session opens.
           </div>
         )}

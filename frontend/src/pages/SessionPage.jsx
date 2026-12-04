@@ -1,4 +1,5 @@
 import PageLoading from '../components/PageLoading'
+import LeagueSidebar from '../components/LeagueSidebar'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Activity, ChevronRight, Lock, BarChart3 } from 'lucide-react'
@@ -55,6 +56,7 @@ export default function SessionPage() {
   const [loadError, setLoadError] = useState('')
   const [competitions, setCompetitions] = useState({})
   const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || ALL_COMPETITIONS)
+  const [leagueQuery, setLeagueQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState(() => readHubStatus('session', { defaultStatus: 'live' }))
   const scrollRef = useRef(null)
 
@@ -171,98 +173,32 @@ export default function SessionPage() {
     ? currentMatches
     : currentMatches.filter(match => getSessionStatus(match) === statusFilter)
 
+  const liveCount = allMatches.filter(match => getSessionStatus(match) === 'live').length
+
   return (
     <div className="sports-workspace flex overflow-hidden">
-
-      {/* Sidebar */}
-      <div className="league-sidebar hidden md:flex w-60 border-r border-border flex-col overflow-y-auto flex-shrink-0" style={{ background: '#0a0a0a' }}>
-        <div className="px-3 py-2.5 text-xs font-black uppercase tracking-wider text-text-muted border-b border-border flex items-center gap-1">
-          <BarChart3 size={12} className="text-[#f59e0b]" /> Session
-        </div>
-        <button
-          onClick={() => handleCompSelect(ALL_COMPETITIONS)}
-          className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === ALL_COMPETITIONS ? 'font-semibold' : 'border-transparent text-text-secondary hover:bg-[#f59e0b]/10'}`}
-          style={selectedComp === ALL_COMPETITIONS ? { background: 'rgba(245,158,11,0.07)', color: '#f59e0b', borderColor: '#f59e0b' } : {}}
-        >
-          <div className="font-medium truncate text-xs">All Competitions</div>
-          <div className="text-xs text-text-muted mt-0.5 flex items-center gap-1.5">
-            {allMatches.length} matches
-            {allMatches.some(m => getSessionStatus(m) === 'live') && (
-              <span className="flex items-center gap-0.5" style={{ color: '#f59e0b' }}>
-                <span className="pulse-dot h-1.5 w-1.5 rounded-full inline-block" style={{ background: '#f59e0b' }} />
-                {allMatches.filter(m => getSessionStatus(m) === 'live').length} live
-              </span>
-            )}
-          </div>
-        </button>
-        {Object.entries(competitions).map(([comp, compMatches]) => (
-          <button
-            key={comp}
-            onClick={() => handleCompSelect(comp)}
-            className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === comp ? 'font-semibold' : 'border-transparent text-text-secondary hover:bg-[#f59e0b]/10'}`}
-            style={selectedComp === comp ? { background: 'rgba(245,158,11,0.07)', color: '#f59e0b', borderColor: '#f59e0b' } : {}}
-          >
-            <div className="font-medium truncate text-xs">{comp}</div>
-            <div className="text-xs text-text-muted mt-0.5 flex items-center gap-1.5">
-              {compMatches.length} matches
-              {compMatches.some(m => getSessionStatus(m) === 'live') && (
-                <span className="flex items-center gap-0.5" style={{ color: '#f59e0b' }}>
-                  <span className="pulse-dot h-1.5 w-1.5 rounded-full inline-block" style={{ background: '#f59e0b' }} />
-                  {compMatches.filter(m => getSessionStatus(m) === 'live').length} live
-                </span>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Mobile drawer */}
-      <div className="md:hidden fixed inset-0 z-50 flex pointer-events-none">
-        <div
-          className="absolute inset-0 bg-black/60 transition-opacity duration-300"
-          style={{ opacity: mobileMenu ? 1 : 0, pointerEvents: mobileMenu ? 'auto' : 'none' }}
-          onClick={() => setMobileMenu(false)}
-        />
-        <div
-          className="relative w-72 max-w-[80vw] h-full flex flex-col overflow-y-auto pointer-events-auto"
-          style={{
-            background: '#0a0a0a', borderRight: '1px solid #2c2c2e',
-            transform: mobileMenu ? 'translateX(0)' : 'translateX(-100%)',
-            transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)',
-          }}
-        >
-          <div className="px-3 py-2.5 text-xs font-black uppercase tracking-wider text-text-muted border-b border-border">📊 Session</div>
-          <button onClick={() => { handleCompSelect(ALL_COMPETITIONS); setMobileMenu(false) }}
-            className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === ALL_COMPETITIONS ? 'font-semibold' : 'border-transparent text-text-secondary'}`}
-            style={selectedComp === ALL_COMPETITIONS ? { background: 'rgba(245,158,11,0.07)', color: '#f59e0b', borderColor: '#f59e0b' } : {}}>
-            <div className="font-medium truncate text-xs">All Competitions</div>
-            <div className="text-xs text-text-muted mt-0.5">{allMatches.length} matches</div>
-          </button>
-          {Object.entries(competitions).map(([comp, compMatches]) => (
-            <button key={comp} onClick={() => { handleCompSelect(comp); setMobileMenu(false) }}
-              className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === comp ? 'font-semibold' : 'border-transparent text-text-secondary'}`}
-              style={selectedComp === comp ? { background: 'rgba(245,158,11,0.07)', color: '#f59e0b', borderColor: '#f59e0b' } : {}}>
-              <div className="font-medium truncate text-xs">{comp}</div>
-              <div className="text-xs text-text-muted mt-0.5">{compMatches.length} matches</div>
-            </button>
-          ))}
-        </div>
-      </div>
+      <LeagueSidebar
+        title="Session Leagues"
+        ariaLabel="Session leagues"
+        icon={BarChart3}
+        allLabel="All Competitions"
+        allSubtitle="All active session markets"
+        competitions={competitions}
+        selectedComp={selectedComp}
+        allKey={ALL_COMPETITIONS}
+        allMatchesCount={allMatches.length}
+        liveCount={liveCount}
+        isLiveMatch={match => getSessionStatus(match) === 'live'}
+        leagueQuery={leagueQuery}
+        onLeagueQueryChange={setLeagueQuery}
+        loading={loading && !allMatches.length}
+        onSelect={handleCompSelect}
+        drawerOpen={Boolean(mobileMenu)}
+        onCloseDrawer={() => setMobileMenu(false)}
+        footerText="Click any league to filter sessions"
+      />
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* Mobile comp selector */}
-        <div className="md:hidden shrink-0 p-3 border-b border-border" style={{ background: '#0a0a0a' }}>
-          <select
-            value={selectedComp || ''}
-            onChange={e => handleCompSelect(e.target.value)}
-            className="w-full rounded-lg px-3 py-2 text-sm text-white"
-            style={{ background: '#111', border: '1px solid #2c2c2e' }}
-          >
-            <option value={ALL_COMPETITIONS}>All Competitions</option>
-            {Object.keys(competitions).map(comp => <option key={comp} value={comp}>{comp}</option>)}
-          </select>
-        </div>
-
         {/* Main content */}
         <div ref={scrollRef} className="sports-content flex-1 min-w-0 overflow-y-auto">
         {matchId ? (
@@ -277,7 +213,7 @@ export default function SessionPage() {
                 </div>
                 <p className="text-xs text-[#8e8e93] mb-3">Over-by-over session markets — Yes/No lines & bookie P/L</p>
 
-                <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4" role="tablist" aria-label="Session match status">
+                <div className="hub-filter-row mb-4" role="tablist" aria-label="Session match status">
                   {STATUS_FILTERS.map(({ key, label }) => {
                     const count = key === 'all' ? currentMatches.length : statusCounts[key]
                     const active = statusFilter === key
@@ -288,19 +224,17 @@ export default function SessionPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => handleStatusChange(key)}
-                        className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
-                        style={active
-                          ? { background: '#f59e0b', color: '#111', border: '1px solid #f59e0b' }
-                          : { background: '#111', color: '#8e8e93', border: '1px solid #2c2c2e' }}
+                        className={active ? 'is-active' : ''}
                       >
-                        {label} <span className={active ? 'text-black/60' : 'text-[#636366]'}>{count}</span>
+                        <span>{label}</span>
+                        <small>{count}</small>
                       </button>
                     )
                   })}
                 </div>
 
                 {visibleMatches.length > 0 ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                  <div className="session-card-grid grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
                   {visibleMatches.map(match => {
                     const accessType = getAccessType()
                     const dt = fmtDateTime(match.startTime)
@@ -318,53 +252,50 @@ export default function SessionPage() {
                           })
                           navigate(`/session/match/${match.matchId}`)
                         }}
-                        className="rounded-2xl p-4 transition-all text-left group hover:shadow-lg"
-                        style={{
-                          background: '#111',
-                          border: isLive ? '1px solid rgba(245,158,11,0.35)' : '1px solid #2c2c2e',
-                          boxShadow: isLive ? '0 4px 20px rgba(245,158,11,0.08)' : 'none',
-                        }}
+                        className={`session-card text-left group ${isLive ? 'is-live' : ''}`}
                       >
-                        {dt && <div className="text-[11px] text-[#8e8e93] mb-1 font-medium">{dt}</div>}
-                        {selectedComp === ALL_COMPETITIONS && match.competitionName && (
-                          <div className="text-[10px] text-[#f59e0b] mb-1 font-semibold truncate">{match.competitionName}</div>
-                        )}
-                        <div className="flex items-start justify-between mb-2 gap-2">
-                          <span className="font-bold text-white text-sm leading-snug">{match.matchName}</span>
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <div className="min-w-0">
+                            {dt && <div className="text-[10.5px] text-text-muted font-mono mb-0.5">{dt}</div>}
+                            {selectedComp === ALL_COMPETITIONS && match.competitionName && (
+                              <div className="text-[10px] text-amber-500 font-semibold truncate">{match.competitionName}</div>
+                            )}
+                          </div>
                           {getStatusBadge(match)}
                         </div>
+                        <div className="font-bold text-text-primary text-sm leading-snug mb-3">{match.matchName}</div>
 
                         <div className="flex items-center gap-2 mb-3">
-                          <div className="flex-1 rounded-lg px-2.5 py-2 text-center" style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-                            <div className="text-[9px] text-[#8e8e93] uppercase tracking-wide">Markets</div>
-                            <div className="text-sm font-black text-[#f59e0b]">{Number.isFinite(sessionCount) ? sessionCount : 0}</div>
+                          <div className="session-metric-tile flex-1">
+                            <div className="text-[9px] text-text-muted uppercase tracking-wide">Markets</div>
+                            <div className="text-sm font-black text-amber-500">{Number.isFinite(sessionCount) ? sessionCount : 0}</div>
                           </div>
-                          <div className="flex-1 rounded-lg px-2.5 py-2 text-center" style={{ background: '#1a1a1a', border: '1px solid #2c2c2e' }}>
-                            <div className="text-[9px] text-[#8e8e93] uppercase tracking-wide">Matched</div>
-                            <div className="text-sm font-black text-white">
+                          <div className="session-metric-tile flex-1">
+                            <div className="text-[9px] text-text-muted uppercase tracking-wide">Matched</div>
+                            <div className="text-sm font-black text-text-primary">
                               €{Number.isFinite(totalMatched) ? totalMatched.toLocaleString('en-IN', { maximumFractionDigits: 0 }) : '0'}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between pt-2 border-t border-border/60">
                           {accessType === 'free'
-                            ? <span className="text-xs font-semibold text-[#22c55e]">Free access</span>
+                            ? <span className="match-access">Free access</span>
                             : accessType === 'pro'
-                              ? <span className="text-xs font-semibold text-[#f59e0b]">Plan access</span>
-                              : <span className="text-xs font-semibold flex items-center gap-1 text-[#ef4444]"><Lock size={11} /> Subscription Required</span>
+                              ? <span className="match-access">Plan access</span>
+                              : <span className="text-xs font-semibold flex items-center gap-1 text-loss"><Lock size={11} /> Subscription Required</span>
                           }
-                          <ChevronRight className="h-4 w-4 text-[#8e8e93] group-hover:text-[#f59e0b] transition-colors" />
+                          <ChevronRight className="h-4 w-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                         </div>
                       </button>
                     )
                   })}
                   </div>
                 ) : (
-                  <div className="flex h-[40vh] items-center justify-center text-center flex-col rounded-2xl" style={{ background: '#111', border: '1px solid #2c2c2e' }}>
-                    <Activity className="h-9 w-9 text-[#3a3a3c] mb-3" />
-                    <h3 className="text-base font-bold text-white">No {statusFilter} matches</h3>
-                    <p className="text-[#8e8e93] text-xs mt-1">Is competition mein abhi koi {statusFilter} session match nahi hai</p>
+                  <div className="ui-empty-state">
+                    <Activity className="h-9 w-9 text-text-muted mb-2" />
+                    <h2 className="text-base font-bold text-text-primary">No {statusFilter} matches</h2>
+                    <p className="text-text-muted text-xs mt-1">Is competition mein abhi koi {statusFilter} session match nahi hai</p>
                   </div>
                 )}
               </>

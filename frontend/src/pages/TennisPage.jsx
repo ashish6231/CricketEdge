@@ -1,12 +1,12 @@
 import { lazy, useEffect, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { LoaderCircle, Activity, ChevronRight, Lock, X } from 'lucide-react'
+import { LoaderCircle, Activity, ChevronRight, Lock, CircleDot } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import { getTennisMatches } from '../api'
 import { getSocket, releaseFeed, requestTennisFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
 import SportHubHeader from '../components/SportHubHeader'
-import LeagueSearch from '../components/LeagueSearch'
+import LeagueSidebar from '../components/LeagueSidebar'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
@@ -142,72 +142,32 @@ export default function TennisPage() {
       return 0
     })
 
+  const allMatches = Object.values(competitions).flat()
+  const liveCount = allMatches.filter(isLive).length
+
   return (
     <div className="sports-workspace flex overflow-hidden">
-
-      {/* ── Sidebar ── */}
-      <div className="league-sidebar hidden md:flex flex-col overflow-y-auto shrink-0">
-        <div className="px-3 py-2.5 text-xs font-black uppercase tracking-wider text-text-muted border-b border-border">Tennis leagues</div>
-        <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        <button className="ui-all-leagues" aria-pressed={selectedComp === 'ALL'} onClick={() => { handleCompSelect('ALL'); setMobileMenu(false) }}>All leagues</button>
-        {Object.entries(competitions).filter(([comp]) => comp.toLowerCase().includes(leagueQuery.toLowerCase())).map(([comp, compMatches]) => (
-          <button
-            key={comp}
-            onClick={() => handleCompSelect(comp)}
-            className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === comp ? 'font-semibold' : 'border-transparent text-text-secondary hover:bg-[#10b981]/10'}`}
-            style={selectedComp === comp ? { background: 'rgba(16,185,129,0.07)', color: '#10b981', borderColor: '#10b981' } : {}}
-          >
-            <div className="font-medium truncate text-xs">{comp}</div>
-            <div className="text-xs text-text-muted mt-0.5 flex items-center gap-1.5">
-              {compMatches.length} matches
-              {compMatches.some(isLive) && (
-                <span className="flex items-center gap-0.5" style={{ color: '#10b981' }}>
-                  <span className="pulse-dot h-1.5 w-1.5 rounded-full inline-block" style={{ background: '#10b981' }} />
-                  {compMatches.filter(isLive).length} live
-                </span>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* ── Mobile drawer ── */}
-      <div className="md:hidden fixed inset-0 z-50 flex pointer-events-none" inert={!mobileMenu} aria-hidden={!mobileMenu}>
-        <div
-          className="absolute inset-0 bg-black/60 transition-opacity duration-300"
-          style={{ opacity: mobileMenu ? 1 : 0, pointerEvents: mobileMenu ? 'auto' : 'none' }}
-          onClick={() => setMobileMenu(false)}
-        />
-        <div
-          data-league-drawer role="dialog" aria-modal={mobileMenu || undefined} aria-label="Tennis leagues"
-          className="relative w-72 max-w-[80vw] h-full flex flex-col overflow-y-auto pointer-events-auto"
-          style={{
-            background: '#0a0a0a', borderRight: '1px solid #2c2c2e',
-            transform: mobileMenu ? 'translateX(0)' : 'translateX(-100%)',
-            transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)',
-          }}
-        >
-          <div className="flex items-center justify-between text-xs font-semibold text-text-secondary">Tennis leagues<button aria-label="Close leagues" onClick={() => setMobileMenu(false)}><X size={18} /></button></div>
-        <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        <button className="ui-all-leagues" aria-pressed={selectedComp === 'ALL'} onClick={() => { handleCompSelect('ALL'); setMobileMenu(false) }}>All leagues</button>
-          {Object.entries(competitions).filter(([comp]) => comp.toLowerCase().includes(leagueQuery.toLowerCase())).map(([comp, compMatches]) => (
-            <button key={comp} onClick={() => { handleCompSelect(comp); setMobileMenu(false) }}
-              className={`w-full text-left px-3 py-2.5 text-sm transition-colors border-r-2 ${selectedComp === comp ? 'font-semibold' : 'border-transparent text-text-secondary'}`}
-              style={selectedComp === comp ? { background: 'rgba(16,185,129,0.07)', color: '#10b981', borderColor: '#10b981' } : {}}>
-              <div className="font-medium truncate text-xs">{comp}</div>
-              <div className="text-xs text-text-muted mt-0.5 flex items-center gap-1.5">
-                {compMatches.length} matches
-                {compMatches.some(isLive) && (
-                  <span className="flex items-center gap-0.5" style={{ color: '#10b981' }}>
-                    <span className="pulse-dot h-1.5 w-1.5 rounded-full inline-block" style={{ background: '#10b981' }} />
-                    {compMatches.filter(isLive).length} live
-                  </span>
-                )}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
+      <LeagueSidebar
+        title="Tennis Leagues"
+        ariaLabel="Tennis leagues"
+        icon={CircleDot}
+        allLabel="All Matches"
+        allSubtitle="All active tournaments"
+        competitions={competitions}
+        selectedComp={selectedComp}
+        allKey="ALL"
+        hasSearch={Boolean(searchQuery.trim())}
+        allMatchesCount={allMatches.length}
+        liveCount={liveCount}
+        isLiveMatch={isLive}
+        leagueQuery={leagueQuery}
+        onLeagueQueryChange={setLeagueQuery}
+        loading={loading && !allMatches.length}
+        onSelect={handleCompSelect}
+        drawerOpen={Boolean(mobileMenu)}
+        onCloseDrawer={() => setMobileMenu(false)}
+        footerText="Click any league to filter matches"
+      />
 
       {/* ── Main content ── */}
       <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
@@ -248,7 +208,7 @@ export default function TennisPage() {
                     >
                       <div className="match-card-top"><span className="match-league">{match.competitionName}</span><span className={`match-status ${isLive(match) ? 'is-live' : isEnded(match) ? 'is-completed' : 'is-upcoming'}`}>{isLive(match) ? 'Live' : isEnded(match) ? 'Completed' : 'Upcoming'}</span></div>
                       <div className="match-schedule">{fmtDateTime(match.startTime) || 'Schedule pending'}</div>
-                      <div className="match-teams">{(match.matchName || 'Players to be confirmed').split(' v ').map((name, index) => <div className="match-team" key={index}><span className={`team-monogram team-monogram-${index % 2}`}>{name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span><div className="match-team-name"><strong>{name}</strong></div></div>)}</div>
+                      <div className="match-teams">{(match.matchName || 'Players to be confirmed').split(' v ').map((name, index) => <div className={`match-team match-team-${index % 2}`} key={index}><span className={`team-monogram team-monogram-${index % 2}`}>{name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span><div className="match-team-name"><strong>{name}</strong></div></div>)}</div>
                       <div className="match-card-bottom"><span>€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} volume</span><span className="match-access">{!isEnded(match) && !isPro && <Lock size={12} />}{isEnded(match) ? 'Free access' : isPro ? 'Plan access' : 'Plan required'}</span><ChevronRight size={17} /></div>
                     </button>
                   ))}

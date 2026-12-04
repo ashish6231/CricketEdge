@@ -3,11 +3,11 @@ import useDebouncedValue from '../lib/useDebouncedValue'
 import useVisibilityClock from '../lib/useVisibilityClock'
 import { lazy, useEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
-import { LoaderCircle, Coins, X, Trophy } from 'lucide-react'
+import { Coins } from 'lucide-react'
 import { getSocket, releaseFeed, requestTossFeed } from '../socket'
 import { getTossMatches } from '../api'
 import SportHubHeader from '../components/SportHubHeader'
-import LeagueSearch from '../components/LeagueSearch'
+import LeagueSidebar from '../components/LeagueSidebar'
 import TossMarketCard from '../components/TossMarketCard'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import {
@@ -71,7 +71,6 @@ export default function TossPage() {
   const [loadError, setLoadError] = useState('')
   const [matchStatus, setMatchStatus] = useState(() => readHubStatus('toss', { defaultStatus: 'all' }))
   const [leagueQuery, setLeagueQuery] = useState('')
-  const debouncedLeague = useDebouncedValue(leagueQuery)
   const [allMatches, setAllMatches] = useState([])
   const [competitions, setCompetitions] = useState({})
   const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
@@ -212,94 +211,6 @@ export default function TossPage() {
     return allMatches.filter(match => isMatchLiveByStart(match, now)).length
   }, [allMatches, now])
 
-  const renderLeaguesList = () => {
-    if (loading && !allMatches.length) {
-      return (
-        <div className="flex-1 flex flex-col items-center justify-center p-4 text-slate-500 gap-2">
-          <LoaderCircle className="h-4 w-4 animate-spin text-amber-500" />
-          <span className="text-[10px] font-medium font-mono">Loading leagues...</span>
-        </div>
-      )
-    }
-
-    return (
-      <div className="league-list flex-1 overflow-y-auto py-0.5">
-        {/* All Matches Option */}
-        <button
-          type="button"
-          onClick={() => {
-            handleCompSelect('ALL')
-            if (setMobileMenu) setMobileMenu(false)
-          }}
-          className={`w-full text-left px-3 py-2 transition-all border-l-[3px] flex items-center justify-between gap-1.5 border-b border-[#1b2234]/30 ${
-            selectedComp === 'ALL' && !hasSearch
-              ? 'border-amber-500 bg-amber-500/15 text-white font-bold'
-              : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2 truncate min-w-0">
-            <Trophy size={13} className={selectedComp === 'ALL' && !hasSearch ? 'text-amber-400 shrink-0' : 'text-slate-400 shrink-0'} />
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold truncate">All Matches</div>
-              <div className="text-[9px] text-slate-500 font-mono truncate">All active toss markets</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            {liveCount > 0 && (
-              <span className="flex items-center gap-0.5 text-[8px] font-extrabold text-rose-400 bg-rose-500/15 border border-rose-500/30 px-1 py-0.2 rounded-full">
-                <span className="h-1 w-1 rounded-full bg-rose-500 animate-pulse" />
-                {liveCount}
-              </span>
-            )}
-            <span className="text-[9px] font-mono text-slate-400 bg-[#060810] px-1.5 py-0.2 rounded border border-[#1b2234]">
-              {allMatches.length}
-            </span>
-          </div>
-        </button>
-
-        {/* Categorized League List */}
-        {Object.entries(competitions).filter(([comp]) => comp.toLowerCase().includes(debouncedLeague.toLowerCase())).map(([comp, compMatches]) => {
-          const compLiveCount = compMatches.filter(isLiveMatch).length
-          const isSelected = selectedComp === comp && !hasSearch
-
-          return (
-            <button
-              key={comp}
-              type="button"
-              onClick={() => {
-                handleCompSelect(comp)
-                if (setMobileMenu) setMobileMenu(false)
-              }}
-              className={`w-full text-left px-3 py-2 transition-all border-l-[3px] flex items-start justify-between gap-1.5 border-b border-[#1b2234]/25 ${
-                isSelected
-                  ? 'border-[#10b981] bg-[#10b981]/8 text-white font-bold'
-                  : 'border-transparent text-text-secondary hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <div className="min-w-0 flex-1">
-                <div className={`text-[11px] font-bold leading-tight truncate ${isSelected ? 'text-white' : ''}`}>
-                  {comp}
-                </div>
-                <div className="text-[9px] text-text-muted mt-0.5 flex items-center gap-1 font-mono">
-                  <span>{compMatches.length} matches</span>
-                  {compLiveCount > 0 && (
-                    <>
-                      <span>•</span>
-                      <span className="text-[#10b981] font-semibold flex items-center gap-0.5">
-                        <span className="h-1 w-1 rounded-full bg-[#10b981] inline-block" />
-                        {compLiveCount} live
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-    )
-  }
-
   const renderMatchRow = match => (
     <TossMarketCard key={match.matchId} cardId={`toss-card-${match.matchId}`} match={match}
       isLive={isLiveMatch(match)} isEnded={isEndedMatch(match)}
@@ -338,54 +249,27 @@ export default function TossPage() {
 
   return (
     <div className="sports-workspace flex overflow-hidden">
-      {/* ── Desktop Permanent Sidebar: Toss Leagues ── */}
-      <aside className="league-sidebar hidden md:flex flex-col shrink-0">
-        {/* Header */}
-        <div className="px-3 py-2.5 border-b border-[#1b2234] flex items-center justify-between bg-[#0a0d18] shrink-0">
-          <div className="flex items-center gap-1.5">
-            <Coins size={19} className="text-primary" />
-            <div>
-              <div className="text-[11px] font-black uppercase tracking-wider text-white">Toss Leagues</div>
-              <div className="text-[9px] text-slate-400 font-mono">
-                {Object.keys(competitions).length} available leagues
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        {renderLeaguesList()}
-      </aside>
-
-      {/* ── Mobile League Drawer ── */}
-      <div className="md:hidden fixed inset-0 z-50 flex pointer-events-none" inert={!mobileMenu} aria-hidden={!mobileMenu}>
-        <div
-          className="absolute inset-0 bg-black/70 transition-opacity duration-300"
-          style={{ opacity: mobileMenu ? 1 : 0, pointerEvents: mobileMenu ? 'auto' : 'none' }}
-          onClick={() => setMobileMenu && setMobileMenu(false)}
-        />
-        <div
-          className="relative w-64 max-w-[80vw] h-full flex flex-col pointer-events-auto bg-[#080b14] border-r border-[#1b2234]"
-          data-league-drawer role="dialog" aria-modal={mobileMenu || undefined} aria-label="Toss leagues"
-          style={{
-            transform: mobileMenu ? 'translateX(0)' : 'translateX(-100%)',
-            transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)',
-          }}
-        >
-          <div className="px-3 py-2.5 border-b border-[#1b2234] flex items-center justify-between bg-[#0a0d18] shrink-0">
-            <div className="flex items-center gap-1.5">
-              <Coins size={19} className="text-primary" />
-              <span className="text-[11px] font-black uppercase tracking-widest text-white">Toss Leagues</span>
-            </div>
-            <button aria-label="Close leagues" onClick={() => setMobileMenu && setMobileMenu(false)} className="text-slate-400 hover:text-white p-1">
-              <X size={15} />
-            </button>
-          </div>
-
-          <LeagueSearch value={leagueQuery} onChange={setLeagueQuery} />
-        {renderLeaguesList()}
-        </div>
-      </div>
+      <LeagueSidebar
+        title="Toss Leagues"
+        ariaLabel="Toss leagues"
+        icon={Coins}
+        allLabel="All Matches"
+        allSubtitle="All active toss markets"
+        competitions={competitions}
+        selectedComp={selectedComp}
+        allKey="ALL"
+        hasSearch={hasSearch}
+        allMatchesCount={allMatches.length}
+        liveCount={liveCount}
+        isLiveMatch={isLiveMatch}
+        leagueQuery={leagueQuery}
+        onLeagueQueryChange={setLeagueQuery}
+        loading={loading && !allMatches.length}
+        onSelect={handleCompSelect}
+        drawerOpen={Boolean(mobileMenu)}
+        onCloseDrawer={() => setMobileMenu?.(false)}
+        footerText="Click any league to filter markets"
+      />
 
       {/* ── Main Content Area: Toss Smart Money Table ── */}
       <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">

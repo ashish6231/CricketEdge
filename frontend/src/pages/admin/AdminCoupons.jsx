@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LoaderCircle, Plus, X } from 'lucide-react'
+import { LoaderCircle, Plus, X, Tag } from 'lucide-react'
 import { adminGetCoupons, adminCreateCoupon, adminUpdateCoupon } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 
@@ -65,11 +65,15 @@ export default function AdminCoupons() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-text-muted">{coupons.length} coupon{coupons.length !== 1 ? 's' : ''}</span>
-        <button onClick={() => { setShowForm(!showForm) }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white"
-          style={{ background: 'linear-gradient(135deg,#dc2626,#10b981)' }}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="admin-count-bar">
+          <strong className="text-text-primary">{coupons.length}</strong> coupon{coupons.length !== 1 ? 's' : ''}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowForm(!showForm)}
+          className={showForm ? 'admin-btn-secondary' : 'admin-btn-primary'}
+        >
           {showForm ? <X size={13} /> : <Plus size={13} />}
           {showForm ? 'Cancel' : 'New Coupon'}
         </button>
@@ -77,58 +81,62 @@ export default function AdminCoupons() {
 
       {/* Create Form */}
       {showForm && (
-        <div className="glass-card rounded-2xl p-5 space-y-3">
-          <div className="font-bold text-text-primary">New Coupon</div>
-          <div className="grid grid-cols-2 gap-3">
+        <div className="admin-card p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Tag size={15} className="text-primary" />
+            <span className="font-bold text-sm text-text-primary">Create New Coupon</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { label: 'Code', key: 'code', placeholder: 'SAVE20' },
               { label: 'Description', key: 'description', placeholder: 'Optional' },
             ].map(f => (
               <div key={f.key}>
-                <label className="text-xs text-text-muted block mb-1">{f.label}</label>
-                <input value={form[f.key]} onChange={e => set(f.key, e.target.value)} placeholder={f.placeholder}
-                  className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+                <label className="admin-field-label block mb-1">{f.label}</label>
+                <input
+                  value={form[f.key]}
+                  onChange={e => set(f.key, e.target.value)}
+                  placeholder={f.placeholder}
+                  className="admin-field-input"
+                />
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-text-muted block mb-1">Discount Type</label>
-              <select value={form.discountType} onChange={e => set('discountType', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none bg-white">
+              <label className="admin-field-label block mb-1">Discount Type</label>
+              <select value={form.discountType} onChange={e => set('discountType', e.target.value)} className="admin-select w-full">
                 <option value="percentage">Percentage (%)</option>
                 <option value="fixed">Fixed (₹)</option>
               </select>
             </div>
             <div>
-              <label className="text-xs text-text-muted block mb-1">Discount Value</label>
-              <input type="number" value={form.discountValue} onChange={e => set('discountValue', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+              <label className="admin-field-label block mb-1">Discount Value</label>
+              <input type="number" value={form.discountValue} onChange={e => set('discountValue', e.target.value)} className="admin-field-input" />
             </div>
             <div>
-              <label className="text-xs text-text-muted block mb-1">Max Discount (₹, 0=unlimited)</label>
-              <input type="number" value={form.maxDiscount} onChange={e => set('maxDiscount', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+              <label className="admin-field-label block mb-1">Max Discount (₹, 0=unlimited)</label>
+              <input type="number" value={form.maxDiscount} onChange={e => set('maxDiscount', e.target.value)} className="admin-field-input" />
             </div>
             <div>
-              <label className="text-xs text-text-muted block mb-1">Usage Limit (0=unlimited)</label>
-              <input type="number" value={form.usageLimit} onChange={e => set('usageLimit', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+              <label className="admin-field-label block mb-1">Usage Limit (0=unlimited)</label>
+              <input type="number" value={form.usageLimit} onChange={e => set('usageLimit', e.target.value)} className="admin-field-input" />
             </div>
             <div>
-              <label className="text-xs text-text-muted block mb-1">Valid From</label>
-              <input type="date" value={form.validFrom} onChange={e => set('validFrom', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+              <label className="admin-field-label block mb-1">Valid From</label>
+              <input type="date" value={form.validFrom} onChange={e => set('validFrom', e.target.value)} className="admin-field-input" />
             </div>
             <div>
-              <label className="text-xs text-text-muted block mb-1">Valid Until</label>
-              <input type="date" value={form.validUntil} onChange={e => set('validUntil', e.target.value)}
-                className="w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary bg-white" />
+              <label className="admin-field-label block mb-1">Valid Until</label>
+              <input type="date" value={form.validUntil} onChange={e => set('validUntil', e.target.value)} className="admin-field-input" />
             </div>
           </div>
-          <button onClick={create} disabled={saving || !form.code || !form.discountValue || !form.validFrom || !form.validUntil}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg,#dc2626,#10b981)' }}>
+          <button
+            type="button"
+            onClick={create}
+            disabled={saving || !form.code || !form.discountValue || !form.validFrom || !form.validUntil}
+            className="admin-btn-primary"
+          >
             {saving ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />}
             Create Coupon
           </button>
@@ -136,54 +144,64 @@ export default function AdminCoupons() {
       )}
 
       {/* List */}
-      {loading
-        ? <div className="flex justify-center py-10"><LoaderCircle className="animate-spin text-primary" /></div>
-        : coupons.length === 0
-          ? <div className="text-center text-text-muted py-10 text-sm">No coupons yet</div>
-          : (
-            <div className="glass-card rounded-2xl overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-text-muted text-xs border-b border-border bg-red-50/40">
-                      <th className="px-4 py-3 font-semibold">Code</th>
-                      <th className="px-4 py-3 font-semibold">Discount</th>
-                      <th className="px-4 py-3 font-semibold">Usage</th>
-                      <th className="px-4 py-3 font-semibold">Valid</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {coupons.map(c => (
-                      <tr key={c.id} className="border-b border-border/40 last:border-0 hover:bg-red-50/20">
-                        <td className="px-4 py-3">
-                          <div className="font-mono font-bold text-text-primary">{c.code}</div>
-                          <div className="text-xs text-text-muted">{c.description}</div>
-                        </td>
-                        <td className="px-4 py-3 font-semibold">
-                          {c.discountType === 'percentage' ? `${c.discountValue}%` : `₹${c.discountValue}`}
-                          {c.maxDiscount > 0 && <span className="text-xs text-text-muted ml-1">(max ₹{c.maxDiscount})</span>}
-                        </td>
-                        <td className="px-4 py-3 text-text-muted">
-                          {c.usageCount}/{c.usageLimit || '∞'}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-text-muted">
-                          {fmtDate(c.validFrom)} – {fmtDate(c.validUntil)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <button onClick={() => toggle(c)}
-                            className={`px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${c.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                            {c.isActive ? 'Active' : 'Inactive'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )
-      }
+      {loading ? (
+        <div className="flex justify-center py-10"><LoaderCircle className="animate-spin text-primary" /></div>
+      ) : coupons.length === 0 ? (
+        <div className="admin-empty-box">
+          <Tag size={28} className="opacity-25" />
+          <p className="text-sm">No coupons yet</p>
+        </div>
+      ) : (
+        <div className="admin-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Discount</th>
+                  <th>Usage</th>
+                  <th>Valid</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {coupons.map(c => (
+                  <tr key={c.id}>
+                    <td>
+                      <div className="font-mono font-bold text-text-primary">{c.code}</div>
+                      {c.description && <div className="text-xs text-text-muted">{c.description}</div>}
+                    </td>
+                    <td className="font-semibold font-mono text-text-primary">
+                      {c.discountType === 'percentage' ? `${c.discountValue}%` : `₹${c.discountValue}`}
+                      {c.maxDiscount > 0 && <span className="text-xs text-text-muted font-sans ml-1">(max ₹{c.maxDiscount})</span>}
+                    </td>
+                    <td className="font-mono text-text-secondary">
+                      {c.usageCount}/{c.usageLimit || '∞'}
+                    </td>
+                    <td className="text-xs text-text-muted">
+                      {fmtDate(c.validFrom)} – {fmtDate(c.validUntil)}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => toggle(c)}
+                        className="admin-pill cursor-pointer"
+                        style={
+                          c.isActive
+                            ? { color: '#10b981', background: 'rgba(16,185,129,0.12)' }
+                            : { color: '#64748b', background: 'rgba(100,116,139,0.12)' }
+                        }
+                      >
+                        {c.isActive ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
