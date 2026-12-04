@@ -1,5 +1,5 @@
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom'
-import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot, Moon, Sun } from 'lucide-react'
+import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot, Moon, Sun, RefreshCw } from 'lucide-react'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { getAuthStatus, logout, getSignupStatus, getTelegramSettings, checkTelegramStatus } from '../api'
 import { getPlanLabel, hasProAccess, isActiveTrial, isPaidPro, getTrialMinutesLeft, formatTrialTimeLeft, getExpiryReminder } from '../lib/subscriptionAccess'
@@ -22,6 +22,18 @@ const NAV_ITEMS = [
   { path: '/tennis', label: 'Tennis', icon: CircleDot },
   { path: '/session', label: 'Session', icon: BarChart3 },
 ]
+
+const PTR_THRESHOLD = 58
+
+function isTouchAtScrollTop(target) {
+  if (typeof window !== 'undefined' && window.scrollY > 1) return false
+  let node = target instanceof Element ? target : null
+  while (node && node !== document.body) {
+    if (node.scrollTop > 1) return false
+    node = node.parentElement
+  }
+  return true
+}
 
 export default function MainLayout() {
   const toast = useToast()
@@ -455,6 +467,55 @@ export default function MainLayout() {
   }, [onTrial, isFree])
 
   const spotRafRef = useRef(0)
+  const ptrRef = useRef({ active: false, startX: 0, startY: 0, pulling: false })
+  const [pullDistance, setPullDistance] = useState(0)
+  const [isPullDragging, setIsPullDragging] = useState(false)
+  const [ptrRefreshing, setPtrRefreshing] = useState(false)
+
+  const handlePtrTouchStart = (event) => {
+    if (ptrRefreshing || mobileMenu || loginOpen || telegramGateOpen) return
+    if (event.touches.length !== 1) return
+    const target = event.target
+    if (target?.closest?.('[data-league-drawer], [role="dialog"], .recharts-wrapper, input, textarea, select')) return
+    if (!isTouchAtScrollTop(target)) return
+    const touch = event.touches[0]
+    ptrRef.current = { active: true, startX: touch.clientX, startY: touch.clientY, pulling: false }
+  }
+
+  const handlePtrTouchMove = (event) => {
+    const state = ptrRef.current
+    if (!state.active || ptrRefreshing || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    const dx = touch.clientX - state.startX
+    const dy = touch.clientY - state.startY
+    if (!state.pulling) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return
+      if (dy <= 0 || Math.abs(dx) >= Math.abs(dy) * 0.9 || !isTouchAtScrollTop(event.target)) {
+        state.active = false
+        return
+      }
+      state.pulling = true
+      setIsPullDragging(true)
+    }
+    const clamped = Math.max(0, Math.min(92, (dy - 8) * 0.48))
+    setPullDistance(clamped)
+  }
+
+  const handlePtrTouchEnd = () => {
+    const state = ptrRef.current
+    if (!state.active) return
+    const shouldRefresh = state.pulling && pullDistance >= PTR_THRESHOLD
+    ptrRef.current = { active: false, startX: 0, startY: 0, pulling: false }
+    setIsPullDragging(false)
+    if (shouldRefresh) {
+      setPtrRefreshing(true)
+      setPullDistance(50)
+      window.setTimeout(() => window.location.reload(), 160)
+      return
+    }
+    setPullDistance(0)
+  }
+
   const handleSpotlightMove = (event) => {
     if (event.pointerType === 'touch') return
     const card = event.target?.closest?.('.match-card, .toss-exchange-card, .subscription-plan-card, .session-card, .auth-card, .login-gate-card, .admin-stat-card, .admin-card, .admin-user-card, .admin-settings-card, .admin-plan-card, .admin-payment-request')
@@ -647,8 +708,42 @@ export default function MainLayout() {
         </div>
       )}
 
+      {/* Pull-to-refresh indicator (touch/phone) */}
+      {(pullDistance > 6 || ptrRefreshing) && (
+        <div
+          className={`site-ptr-indicator ${pullDistance >= PTR_THRESHOLD || ptrRefreshing ? 'is-ready' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          <RefreshCw
+            size={15}
+            className={ptrRefreshing ? 'animate-spin' : ''}
+            style={ptrRefreshing ? undefined : { transform: `rotate(${Math.min(270, Math.round(pullDistance * 3.5))}deg)` }}
+          />
+          <span>
+            {ptrRefreshing
+              ? 'Refreshing...'
+              : pullDistance >= PTR_THRESHOLD
+                ? 'Release to refresh'
+                : 'Pull to refresh'}
+          </span>
+        </div>
+      )}
+
       {/* Content */}
-      <main id="main-content" tabIndex={-1} className="site-main flex-1 min-h-0 min-w-0 w-full">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="site-main flex-1 min-h-0 min-w-0 w-full"
+        onTouchStart={handlePtrTouchStart}
+        onTouchMove={handlePtrTouchMove}
+        onTouchEnd={handlePtrTouchEnd}
+        onTouchCancel={handlePtrTouchEnd}
+        style={pullDistance > 0 || ptrRefreshing ? {
+          transform: `translateY(${Math.round(pullDistance * 0.45)}px)`,
+          transition: isPullDragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+        } : undefined}
+      >
         <Suspense fallback={<PageLoading />}>
           <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu }} />
         </Suspense>
