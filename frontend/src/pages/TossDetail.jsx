@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
 import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { isLoginRequiredError } from '../utils/publicAuth'
@@ -208,7 +208,7 @@ export default function TossDetail({ isEmbedded = false }) {
 }
 
 // Shared by the dedicated toss page and Match Detail's toss section.
-export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBack }) {
+export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBack }) {
   const [statusNow, setStatusNow] = useState(Date.now)
   const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
   useEffect(() => {
@@ -281,4 +281,4 @@ export function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBac
       {workbench}
     </div>
   )
-}
+})

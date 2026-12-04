@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { memo, useState, useMemo } from 'react'
 import { BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import MatchPredictionCard from './MatchPredictionCard'
@@ -73,7 +73,7 @@ const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : 'â
  * - MatchDetail (!isToss): full previous UI (prediction banner, Load bar, Market overview with Bookie P/L & Bookie vs Takers P/L, Period data, Market Graphs)
  * - Toss (isToss): Match-style P/L prediction banner, Toss Load bar, Bookie exposure strip, Market overview with Total PL, Toss Market Graphs
  */
-export default function MarketWorkbench({
+function MarketWorkbench({
   snapshot,
   prediction = null,
   predictionLabel = 'Predicted winner',
@@ -564,3 +564,5 @@ export default function MarketWorkbench({
     </div>
   )
 }
+
+export default memo(MarketWorkbench)

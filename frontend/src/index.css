@@ -65,31 +65,31 @@ button:active {
 
 /* ── Animations ── */
 .fade-in {
-  animation: fadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: fadeIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 .slide-up {
-  animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: slideUp 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
 /* staggered children */
-.stagger > * { animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.stagger > *:nth-child(1) { animation-delay: 0.05s; }
-.stagger > *:nth-child(2) { animation-delay: 0.10s; }
-.stagger > *:nth-child(3) { animation-delay: 0.15s; }
-.stagger > *:nth-child(4) { animation-delay: 0.20s; }
-.stagger > *:nth-child(5) { animation-delay: 0.25s; }
-.stagger > *:nth-child(6) { animation-delay: 0.30s; }
+.stagger > * { animation: fadeIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.015s; }
+.stagger > *:nth-child(2) { animation-delay: 0.03s; }
+.stagger > *:nth-child(3) { animation-delay: 0.045s; }
+.stagger > *:nth-child(4) { animation-delay: 0.06s; }
+.stagger > *:nth-child(5) { animation-delay: 0.075s; }
+.stagger > *:nth-child(6) { animation-delay: 0.09s; }
 
 /* number value change flash */
 @keyframes flash {

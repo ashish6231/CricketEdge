@@ -4,18 +4,19 @@ import useVisibilityClock from '../lib/useVisibilityClock'
 import { lazy, useEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Coins } from 'lucide-react'
-import { getSocket, releaseFeed, requestTossFeed } from '../socket'
+import { getCachedFeed, getSocket, releaseFeed, requestTossFeed } from '../socket'
 import { getTossMatches } from '../api'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
 import TossMarketCard from '../components/TossMarketCard'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
+import { routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
 } from '../lib/useHubRestore'
 
-const TossDetail = lazy(() => import('./TossDetail'))
+const TossDetail = lazy(routeLoaders.tossDetail)
 
 const STORAGE_KEY = 'toss_selected_comp'
 
@@ -62,18 +63,51 @@ function getMatchTier(m) {
   return 2                      // Upcoming matches SECOND
 }
 
+function prepareTossFeed(data) {
+  const rawList = Array.isArray(data?.matches)
+    ? data.matches
+    : Array.isArray(data?.matches?.matches)
+    ? data.matches.matches
+    : Array.isArray(data)
+    ? data
+    : []
+  const sorted = rawList.slice().sort((a, b) => {
+    const tierA = getMatchTier(a)
+    const tierB = getMatchTier(b)
+    if (tierA !== tierB) return tierA - tierB
+    if (tierA === 1) return (b.startTime || 0) - (a.startTime || 0)
+    if (tierA === 2) return (a.startTime || 0) - (b.startTime || 0)
+    return (b.startTime || 0) - (a.startTime || 0)
+  })
+  const grouped = {}
+  sorted.forEach((m) => {
+    const comp = m.competitionName || 'Other'
+    if (!grouped[comp]) grouped[comp] = []
+    grouped[comp].push(m)
+  })
+  return { sorted, grouped }
+}
+
 export default function TossPage() {
   const navigate = useNavigate()
   const { mobileMenu, setMobileMenu } = useOutletContext() || {}
   const { matchId } = useParams()
 
-  const [loading, setLoading] = useState(true)
+  const initialCache = useMemo(() => {
+    const cached = getCachedFeed('toss')
+    return cached ? prepareTossFeed(cached) : null
+  }, [])
+  const [loading, setLoading] = useState(() => !initialCache?.sorted?.length)
   const [loadError, setLoadError] = useState('')
   const [matchStatus, setMatchStatus] = useState(() => readHubStatus('toss', { defaultStatus: 'all' }))
   const [leagueQuery, setLeagueQuery] = useState('')
-  const [allMatches, setAllMatches] = useState([])
-  const [competitions, setCompetitions] = useState({})
-  const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const [allMatches, setAllMatches] = useState(() => initialCache?.sorted || [])
+  const [competitions, setCompetitions] = useState(() => initialCache?.grouped || {})
+  const [selectedComp, setSelectedComp] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY) || 'ALL'
+    if (!initialCache?.grouped) return saved
+    return (saved === 'ALL' || initialCache.grouped[saved]) ? saved : 'ALL'
+  })
   const [searchQuery, setSearchQuery] = useState(() => readHubSearch('toss'))
   const debouncedSearch = useDebouncedValue(searchQuery)
   const now = useVisibilityClock()
@@ -90,47 +124,9 @@ export default function TossPage() {
   const processMatches = (data) => {
     if (!data) return
     setLoadError('')
-    const rawList = Array.isArray(data?.matches)
-      ? data.matches
-      : Array.isArray(data?.matches?.matches)
-      ? data.matches.matches
-      : Array.isArray(data)
-      ? data
-      : []
-
-    // Sort: Live (1) → Upcoming (2, soonest start first) → Ended (3, most recently ended first)
-    const sorted = rawList.slice().sort((a, b) => {
-      const tierA = getMatchTier(a)
-      const tierB = getMatchTier(b)
-
-      if (tierA !== tierB) {
-        return tierA - tierB
-      }
-
-      // Live matches (Tier 1): most recent first
-      if (tierA === 1) {
-        return (b.startTime || 0) - (a.startTime || 0)
-      }
-
-      // Upcoming matches (Tier 2): earliest scheduled first (soonest match at top)
-      if (tierA === 2) {
-        return (a.startTime || 0) - (b.startTime || 0)
-      }
-
-      // Ended matches (Tier 3): most recently ended first
-      return (b.startTime || 0) - (a.startTime || 0)
-    })
+    const { sorted, grouped } = prepareTossFeed(data)
 
     setAllMatches(sorted)
-
-    // Group matches by competition
-    const grouped = {}
-    sorted.forEach((m) => {
-      const comp = m.competitionName || 'Other'
-      if (!grouped[comp]) grouped[comp] = []
-      grouped[comp].push(m)
-    })
-
     setCompetitions(grouped)
 
     const saved = localStorage.getItem(STORAGE_KEY)

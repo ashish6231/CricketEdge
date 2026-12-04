@@ -113,11 +113,20 @@ export default function MatchDetail({ sport }) {
   const crexDataRef = useRef(seedCrex)
   const tabRefs = useRef(new Map())
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem(`tab_${matchId}`) || 'simple')
-  const handleTabChange = (key) => {
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set([sessionStorage.getItem(`tab_${matchId}`) || 'simple']))
+  useEffect(() => {
+    const saved = sessionStorage.getItem(`tab_${matchId}`) || 'simple'
+    setActiveTab(saved)
+    setVisitedTabs(new Set([saved]))
+  }, [matchId])
+  const handleTabChange = useCallback((key) => {
     sessionStorage.setItem(`tab_${matchId}`, key)
+    setVisitedTabs(prev => (prev.has(key) ? prev : new Set(prev).add(key)))
     setActiveTab(key)
-    tabRefs.current.get(key)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-  }
+    requestAnimationFrame(() => {
+      tabRefs.current.get(key)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    })
+  }, [matchId])
   const [tossSnapshot, setTossSnapshot] = useState(prefetched?.toss || null)
   const [lockedStartPred, setLockedStartPred] = useState(() => {
     try {
@@ -410,6 +419,17 @@ export default function MatchDetail({ sport }) {
     location.state?.startTime, location.state?.matchData?.startTime, matchId, effectiveInPlay, sport, liveOdds])
 
   const liveStartPred = useMemo(() => predictionSnapshot ? predictMatchStart(predictionSnapshot) : null, [predictionSnapshot])
+  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence || liveStartPred?.wbblPlEvidence
+    ? liveStartPred
+    : lockedStartPred || liveStartPred
+  const predictionProviderTotals = useMemo(
+    () => (
+      matchStartPred?.providerTotalEvidence
+        ? [matchStartPred.providerTotalEvidence.team1, matchStartPred.providerTotalEvidence.team2]
+        : preMatchFields?.providerTotals || [null, null]
+    ),
+    [matchStartPred?.providerTotalEvidence, preMatchFields?.providerTotals],
+  )
 
   useEffect(() => {
     const start = getMatchStartTimestamp({
@@ -652,9 +672,6 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence || liveStartPred?.wbblPlEvidence
-    ? liveStartPred
-    : lockedStartPred || liveStartPred
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot?.status || '').trim())
   const pendingPredictionMessage = sport === 'cricket' && !matchStartPred?.winnerName && !isMatchCancelled
     ? 'Prediction shows when match starts'
@@ -662,9 +679,6 @@ export default function MatchDetail({ sport }) {
   const pendingRuleDirection = sport === 'cricket' && !isMatchCancelled
     ? getMatchRuleDirection(predictionSnapshot || snapshot)
     : null
-  const predictionProviderTotals = matchStartPred?.providerTotalEvidence
-    ? [matchStartPred.providerTotalEvidence.team1, matchStartPred.providerTotalEvidence.team2]
-    : preMatchFields?.providerTotals || [null, null]
 
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
@@ -731,8 +745,8 @@ export default function MatchDetail({ sport }) {
       {sport === 'cricket' && resolvedTab !== 'toss' && <CrexScorecardBanner crexData={crexData} t1={t1} t2={t2} matchInPlay={effectiveInPlay} />}
 
       <div role="tabpanel" aria-labelledby={`match-tab-${resolvedTab}`} tabIndex={0} className="focus:outline-none">
-        {resolvedTab === 'toss' ? (
-          <div className="space-y-4">
+        {(visitedTabs.has('toss') || resolvedTab === 'toss') && sport === 'cricket' && (
+          <div hidden={resolvedTab !== 'toss'} className={resolvedTab === 'toss' ? 'space-y-4' : 'hidden'}>
             {tossSnapshot ? (
               <TossSnapshotDetails snap={tossSnapshot} matchInfo={snapshot} isEmbedded />
             ) : (
@@ -745,37 +759,49 @@ export default function MatchDetail({ sport }) {
               </div>
             )}
           </div>
-        ) : resolvedTab === 'session' ? (
-          <SessionPanel
-            odds={sessionOdds}
-            trades={sessionTrades}
-            markets={sessionMarkets}
-            t1={t1}
-            t2={t2}
-            crexData={crexData}
-            completed={matchEnded}
-            loading={sessionLoading}
-            onRetry={fetchSessionFallback}
-          />
-        ) : resolvedTab === 'crex' && sport === 'cricket' && crexData ? (
-          <CrexLiveTab crexData={crexData} t1={t1} t2={t2} />
-        ) : (
-          <MarketWorkbench
-            snapshot={snapshot}
-            prediction={matchStartPred}
-            predictionLabel="Predicted winner"
-            pendingPredictionMessage={pendingPredictionMessage}
-            pendingRuleDirection={pendingRuleDirection}
-            loadLabel="Match Load"
-            liveOdds={liveOdds}
-            startTime={matchStartTime}
-            preMatchCapture={completePreMatchCapture}
-            preMatchFields={preMatchFields}
-            frozenPreMatchProviderTotals={frozenPreMatchProviderTotals}
-            predictionProviderTotals={predictionProviderTotals}
-            activeSessions={activeSessions}
-            sessionTrades={sessionTrades}
-          />
+        )}
+
+        {(visitedTabs.has('session') || resolvedTab === 'session') && sport === 'cricket' && (
+          <div hidden={resolvedTab !== 'session'} className={resolvedTab === 'session' ? undefined : 'hidden'}>
+            <SessionPanel
+              odds={sessionOdds}
+              trades={sessionTrades}
+              markets={sessionMarkets}
+              t1={t1}
+              t2={t2}
+              crexData={crexData}
+              completed={matchEnded}
+              loading={sessionLoading}
+              onRetry={fetchSessionFallback}
+            />
+          </div>
+        )}
+
+        {(visitedTabs.has('crex') || resolvedTab === 'crex') && sport === 'cricket' && crexData && (
+          <div hidden={resolvedTab !== 'crex'} className={resolvedTab === 'crex' ? undefined : 'hidden'}>
+            <CrexLiveTab crexData={crexData} t1={t1} t2={t2} />
+          </div>
+        )}
+
+        {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
+          <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
+            <MarketWorkbench
+              snapshot={snapshot}
+              prediction={matchStartPred}
+              predictionLabel="Predicted winner"
+              pendingPredictionMessage={pendingPredictionMessage}
+              pendingRuleDirection={pendingRuleDirection}
+              loadLabel="Match Load"
+              liveOdds={liveOdds}
+              startTime={matchStartTime}
+              preMatchCapture={completePreMatchCapture}
+              preMatchFields={preMatchFields}
+              frozenPreMatchProviderTotals={frozenPreMatchProviderTotals}
+              predictionProviderTotals={predictionProviderTotals}
+              activeSessions={activeSessions}
+              sessionTrades={sessionTrades}
+            />
+          </div>
         )}
       </div>
     </div>

@@ -14,6 +14,7 @@ import TelegramLink, { TelegramIcon } from './TelegramLink'
 import { shouldShowAnnouncement, markAnnouncementShown } from '../utils/announcementSession'
 import { getSocket, updateSocketAuth } from '../socket'
 import { useToast } from './ToastProvider'
+import { prefetchRoute } from '../lib/routePrefetch'
 
 const NAV_ITEMS = [
   { path: '/cricket', label: 'Cricket', icon: Activity },
@@ -453,13 +454,18 @@ export default function MainLayout() {
     return () => observer.disconnect()
   }, [onTrial, isFree])
 
+  const spotRafRef = useRef(0)
   const handleSpotlightMove = (event) => {
     if (event.pointerType === 'touch') return
     const card = event.target?.closest?.('.match-card, .toss-exchange-card, .subscription-plan-card, .session-card, .auth-card, .login-gate-card, .admin-stat-card, .admin-card, .admin-user-card, .admin-settings-card, .admin-plan-card, .admin-payment-request')
-    if (!card) return
-    const rect = card.getBoundingClientRect()
-    card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
-    card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
+    if (!card || spotRafRef.current) return
+    const { clientX, clientY } = event
+    spotRafRef.current = requestAnimationFrame(() => {
+      spotRafRef.current = 0
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--spot-x', `${clientX - rect.left}px`)
+      card.style.setProperty('--spot-y', `${clientY - rect.top}px`)
+    })
   }
 
   return (
@@ -500,6 +506,9 @@ export default function MainLayout() {
             <nav className="site-nav" aria-label="Main navigation">
               {NAV_ITEMS.map(item => { const Icon = item.icon; return (
                 <Link key={item.path} to={item.path}
+                  onPointerEnter={() => prefetchRoute(item.path)}
+                  onTouchStart={() => prefetchRoute(item.path)}
+                  onFocus={() => prefetchRoute(item.path)}
                   onClick={() => {
                     if (item.path === '/toss') {
                       try { localStorage.setItem('toss_selected_comp', 'ALL') } catch {}
@@ -535,6 +544,8 @@ export default function MainLayout() {
             {/* Admin button — navbar me */}
             {isAdmin && (
               <Link to="/admin"
+                onPointerEnter={() => prefetchRoute('/admin')}
+                onFocus={() => prefetchRoute('/admin')}
                 className="site-admin-link hidden sm:flex">
                 <Shield size={12} /> Admin
               </Link>
@@ -592,19 +603,19 @@ export default function MainLayout() {
                     </div>
 
                     {/* Profile link */}
-                    <Link to="/profile" onClick={() => setDropdown(false)}
+                    <Link to="/profile" onPointerEnter={() => prefetchRoute('/profile')} onClick={() => setDropdown(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary hover:bg-[#1a1a1a] transition-colors">
                       <User size={14} className="text-text-muted" /> My Profile
                     </Link>
 
                     {/* Subscription */}
-                    <Link to="/subscription" onClick={() => setDropdown(false)}
+                    <Link to="/subscription" onPointerEnter={() => prefetchRoute('/subscription')} onClick={() => setDropdown(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary hover:bg-[#1a1a1a] transition-colors">
                       <Crown size={14} className="text-primary" />
                       {paidPro ? 'Manage Subscription' : onTrial ? 'Choose a plan before trial ends' : 'Explore Lite & Pro'}
                     </Link>
 
-                    {isAdmin && <Link to="/admin" onClick={() => setDropdown(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary"><Shield size={14} /> Admin workspace</Link>}
+                    {isAdmin && <Link to="/admin" onPointerEnter={() => prefetchRoute('/admin')} onClick={() => setDropdown(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary"><Shield size={14} /> Admin workspace</Link>}
 
                     {/* Logout */}
                     <button onClick={handleLogout}
