@@ -1,5 +1,5 @@
 import { memo, useState, useMemo } from 'react'
-import { BarChart3, ChevronDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
@@ -98,12 +98,25 @@ function SelectionOdds({ side }) {
   )
 }
 
-function TeamMarketSummary({ side, marketTotal }) {
+function TeamMarketSummary({ side, marketTotal, ruleDirection }) {
   const share = marketTotal > 0 ? percentage(side.moneyPct) : '—'
+  const RuleArrow = ruleDirection === 'profit' ? ArrowUp : ArrowDown
   return (
     <section className="match-column-summary" aria-label={`${side.name} match odds and volume`}>
       <header className="match-column-heading">
-        <span aria-hidden="true">{initials(side.name)}</span><h3>{side.name}</h3>
+        <span aria-hidden="true">{initials(side.name)}</span>
+        <h3>
+          {side.name}
+          {ruleDirection && (
+            <RuleArrow
+              className={`match-team-rule-arrow is-${ruleDirection}`}
+              size={14}
+              strokeWidth={2.5}
+              role="img"
+              aria-label={ruleDirection === 'profit' ? 'Profit rule' : 'Loss rule'}
+            />
+          )}
+        </h3>
       </header>
       <SelectionOdds side={side} />
       <div className="match-column-results">
@@ -130,6 +143,7 @@ function TeamMarketSummary({ side, marketTotal }) {
  */
 function MarketWorkbench({
   snapshot,
+  matchRuleDirection,
   loadLabel = 'Match Load',
   isToss = false,
   liveOdds = null,
@@ -502,7 +516,7 @@ function MarketWorkbench({
         <div className="match-team-columns">
           {marketSelections.slice(0, 2).map((side, index) => (
             <article className={'match-team-column team-' + index} key={side.name} aria-label={side.name + ' market details'}>
-              <TeamMarketSummary side={side} marketTotal={marketMoneyTotal} />
+              <TeamMarketSummary side={side} marketTotal={marketMoneyTotal} ruleDirection={matchRuleDirection} />
             </article>
           ))}
           <section className="match-column-period" aria-labelledby="match-period-heading">
