@@ -102,7 +102,7 @@ export default function AdminSettings({ isSuperAdmin }) {
     setCookieSaving(true)
     try {
       const res = await adminUpdateScraperCookie(newCookieInput.trim())
-      toast.success('Session cookie updated and saved to DB & disk!')
+      toast.success('Session cookie saved to MariaDB')
       setNewCookieInput('')
       setShowCookieInput(false)
       if (res?.data) setScraperStatus(res.data)
@@ -127,6 +127,7 @@ export default function AdminSettings({ isSuperAdmin }) {
       load({ quiet: true })
     } catch (e) {
       toast.error(e.detail || e.message || 'Auto-login failed')
+      if (e.raw?.data) setScraperStatus(e.raw.data)
     } finally {
       setEmergencyLoading(false)
     }
@@ -182,6 +183,13 @@ export default function AdminSettings({ isSuperAdmin }) {
   }
 
   const isExpiringSoon = scraperStatus && parseFloat(scraperStatus.hoursLeft) < 3
+  const sessionLabel = {
+    active: 'Session loaded',
+    expired: 'Cookie expired',
+    missing: 'Cookie missing',
+    rejected: 'Upstream rejected (HTTP 401)',
+  }[scraperStatus?.sessionState] || (scraperStatus?.isConnected ? 'Session loaded' : 'Disconnected')
+  const retryAt = scraperStatus?.loginRetryAt > Date.now() ? scraperStatus.loginRetryAt : null
 
   return (
     <div className="space-y-5">
@@ -293,7 +301,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                   scraperStatus.isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
                 }`}
               />
-              {scraperStatus.isConnected ? 'LIVE & CONNECTED' : 'EXPIRED (HTTP 401)'}
+              {sessionLabel}
             </span>
           )}
         </div>
@@ -312,7 +320,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                     color: scraperStatus?.isConnected ? '#10b981' : '#ef4444',
                   }}
                 >
-                  {scraperStatus?.isConnected ? 'Active' : 'Expired'}
+                  {scraperStatus?.sessionState === 'expired' ? 'Expired' : 'Stored cookie'}
                 </span>
               </div>
               <div className="mt-3">
@@ -320,7 +328,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                   className="text-3xl font-black font-mono tracking-tight"
                   style={{ color: isExpiringSoon ? '#ef4444' : '#10b981' }}
                 >
-                  {scraperStatus ? `${scraperStatus.hoursLeft}h` : '—'}
+                  {scraperStatus && scraperStatus.hoursLeft !== 'Unknown' ? `${scraperStatus.hoursLeft}h` : '—'}
                 </div>
                 <div className="text-[11px] text-text-muted mt-1">
                   {scraperStatus?.expiryTimestamp
@@ -333,7 +341,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                         hour: '2-digit',
                         minute: '2-digit',
                       })} IST`
-                    : '24-hour cycle'}
+                    : 'Expiry unavailable'}
                 </div>
               </div>
             </div>
@@ -363,15 +371,17 @@ export default function AdminSettings({ isSuperAdmin }) {
                   <ShieldCheck size={13} className="text-text-muted" /> 401 Auto-Recovery
                 </span>
                 <span className="admin-pill text-[10px]" style={{ color: '#10b981', background: 'rgba(16,185,129,0.12)' }}>
-                  Enabled
+                  {retryAt ? 'Paused' : 'Enabled'}
                 </span>
               </div>
               <div className="mt-3">
                 <div className="text-xl font-black text-emerald-500 tracking-tight">
-                  Instant Healing
+                  {retryAt && scraperStatus.loginRateLimited ? 'Upstream login limit reached' : 'Session recovery'}
                 </div>
                 <div className="text-[11px] text-text-muted mt-1">
-                  Automatic login & retry when 401 occurs
+                  {retryAt
+                    ? `Retry after ${new Date(retryAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST`
+                    : 'Checks MariaDB for a newer cookie before attempting login.'}
                 </div>
               </div>
             </div>
@@ -401,7 +411,7 @@ export default function AdminSettings({ isSuperAdmin }) {
               <button
                 type="button"
                 onClick={handleEmergencyLogin}
-                disabled={emergencyLoading}
+                disabled={emergencyLoading || Boolean(retryAt)}
                 className="admin-btn-emerald sm:ml-auto"
               >
                 {emergencyLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Zap size={13} />}

@@ -74,11 +74,8 @@ class TennisLiveLoadAdapter extends SourceAdapter {
   }
 
   async _request(endpoint, params = null, method = 'GET', _isRetry = false) {
-    if (!this.session.getCookies()) {
-      await this.session.loadSavedSession();
-    } else {
-      await this.session.syncFromDbIfStale?.();
-    }
+    const ready = _isRetry ? this.session.isConnected() : await this.session.prepareRequest();
+    if (!ready) return { error: 'HTTP 401', upstreamStatus: 401 };
     const headers = this._getHeaders();
     const usedCookie = headers.Cookie || '';
     const url = `${BASE_URL}${endpoint}`;
@@ -88,11 +85,11 @@ class TennisLiveLoadAdapter extends SourceAdapter {
         ? await this.axiosInstance.get(url, { ...config, params })
         : await this.axiosInstance.post(url, params, config);
 
-      this.session.recordSuccessfulCall();
+      this.session.recordSuccessfulCall(usedCookie);
 
       // LoadxBet rolling cookie renewal on every response if set-cookie header present
       if (resp.headers && resp.headers['set-cookie']) {
-        this.session.saveRefreshedCookies?.(resp.headers['set-cookie']);
+        await this.session.saveRefreshedCookies(resp.headers['set-cookie'], usedCookie);
       }
 
       return resp.data;
@@ -112,17 +109,15 @@ class TennisLiveLoadAdapter extends SourceAdapter {
               return await this._request(endpoint, params, method, true);
             }
 
-            const count = this.session.record401Failure();
-            console.warn(`⚠️  [TLL-Adapter] 401 on ${endpoint} (consecutive failure #${count})`);
-            console.log(`🔄 [TLL-Adapter] 401 encountered! Triggering auto-login for ${endpoint}...`);
+            const count = this.session.record401Failure(usedCookie);
+            if (count === 1) console.warn(`⚠️  [TLL-Adapter] upstream rejected the session at ${endpoint} (HTTP 401)`);
             const ok = await this.session.autoLogin({ reason: `401 on ${endpoint}`, failedCookie: usedCookie });
             if (ok) {
               console.log(`✅ [TLL-Adapter] Auto-login succeeded! Retrying ${endpoint} with fresh cookie...`);
               return await this._request(endpoint, params, method, true);
             }
-            console.warn(`❌ [TLL-Adapter] Auto-login failed during 401 recovery on ${endpoint}.`);
           } else {
-            this.session.record401Failure();
+            this.session.record401Failure(usedCookie);
           }
         }
         return { error: `HTTP ${status}`, upstreamStatus: status };

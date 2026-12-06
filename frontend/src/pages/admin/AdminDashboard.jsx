@@ -100,9 +100,9 @@ export default function AdminDashboard({ isSuperAdmin }) {
         <StatCard
           icon={Clock}
           label="Cookie Expiry"
-          value={scraperStatus ? `${scraperStatus.hoursLeft}h` : '—'}
+          value={scraperStatus && scraperStatus.hoursLeft !== 'Unknown' ? `${scraperStatus.hoursLeft}h` : '—'}
           color={scraperStatus?.isConnected ? '#10b981' : '#ef4444'}
-          sub={scraperStatus?.isConnected ? 'Live' : 'Expired'}
+          sub={scraperStatus?.isConnected ? 'Session loaded' : scraperStatus?.sessionState === 'rejected' ? 'Upstream rejected' : scraperStatus?.sessionState === 'expired' ? 'Expired' : 'Unavailable'}
           livePulse={Boolean(scraperStatus?.isConnected)}
         />
         <StatCard icon={Gift}       label="Trial Users"      value={stats.trialUsers}     color="#7c3aed" />

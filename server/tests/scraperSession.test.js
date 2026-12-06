@@ -132,10 +132,98 @@ test('scraper-tennisliveload/session marks status disconnected on upstream 401 u
   const failedStatus = session.getStatus();
   assert.equal(failedStatus.source, 'MariaDB Database');
   assert.equal(failedStatus.isConnected, false, 'Consecutive 401s must flip isConnected false despite future expiry');
-  assert.equal(failedStatus.hoursLeft, '0');
+  assert.equal(failedStatus.sessionState, 'rejected');
+  assert.ok(Number(failedStatus.hoursLeft) > 0, 'Reported TTL should remain visible after a 401');
+
+  await session.saveSession(expiredUpstreamCookie);
+  assert.equal(session.getStatus().sessionState, 'rejected', 'Saving the same rejected cookie does not revive it');
 
   await session.saveSession(replacementCookie);
   const healedStatus = session.getStatus();
   assert.equal(healedStatus.isConnected, true);
   assert.equal(healedStatus.consecutive401s, 0);
+});
+
+test('parallel recovery honors an upstream 429 across workers and accepts a replacement cookie during the wait', async (t) => {
+  const expiry = Date.now() + 10_000_000;
+  const oldCookie = `cricket_live_load_session=Fe26.2*1*old*iv*cipher*${expiry}*sig`;
+  const freshCookie = `cricket_live_load_session=Fe26.2*1*new*iv*cipher*${expiry + 5000}*sig`;
+  const cookieKey = 'TENNIS_SESSION_COOKIES';
+  const rows = new Map([[cookieKey, { value: { cookie: oldCookie }, updatedAt: new Date() }]]);
+  const settings = {
+    async findUnique({ where: { key } }) { return rows.get(key) || null; },
+    async create({ data }) {
+      if (rows.has(data.key)) throw Object.assign(new Error('duplicate'), { code: 'P2002' });
+      rows.set(data.key, data);
+    },
+    async updateMany({ where, data }) {
+      const row = rows.get(where.key);
+      if (row?.updatedAt.getTime() !== where.updatedAt.getTime()) return { count: 0 };
+      rows.set(where.key, { ...row, ...data });
+      return { count: 1 };
+    },
+  };
+  stub('../db/prisma', { siteSettings: settings });
+  const previousEmail = process.env.TENNIS_EMAIL;
+  const previousPassword = process.env.TENNIS_PASSWORD;
+  process.env.TENNIS_EMAIL = 'session-test@example.test';
+  process.env.TENNIS_PASSWORD = 'mock-test-password';
+  t.after(() => {
+    if (previousEmail === undefined) delete process.env.TENNIS_EMAIL;
+    else process.env.TENNIS_EMAIL = previousEmail;
+    if (previousPassword === undefined) delete process.env.TENNIS_PASSWORD;
+    else process.env.TENNIS_PASSWORD = previousPassword;
+  });
+  const freshModule = rel => {
+    delete require.cache[require.resolve(rel)];
+    return require(rel);
+  };
+  const session = freshModule('../services/scraper-tennisliveload/session');
+  const Adapter = freshModule('../services/scraper-tennisliveload/adapter');
+  const secondWorker = freshModule('../services/scraper-tennisliveload/session');
+  const login = t.mock.method(require('axios'), 'post', async () => ({ status: 429, headers: {} }));
+  await Promise.all([session.loadSavedSession(), secondWorker.loadSavedSession()]);
+
+  const adapter = new Adapter();
+  let requests = 0;
+  adapter.axiosInstance = { async get(_url, { headers }) {
+    requests++;
+    if (headers.Cookie === freshCookie) return { data: [] };
+    throw Object.assign(new Error('rejected'), { response: { status: 401 } });
+  } };
+  secondWorker.record401Failure(oldCookie);
+  await Promise.all([
+    adapter._request('/api/toss/matches'),
+    adapter._request('/api/cricket/matches'),
+    secondWorker.autoLogin({ failedCookie: oldCookie }),
+  ]);
+  assert.equal(login.mock.callCount(), 1, 'Only one worker can claim the upstream login');
+  const requestsBeforeRetry = requests;
+  await adapter._request('/api/tennis/matches');
+  assert.equal(requests, requestsBeforeRetry, 'Do not send the rejected cookie again during cooldown');
+
+  const restarted = freshModule('../services/scraper-tennisliveload/session');
+  await restarted.loadSavedSession();
+  restarted.record401Failure(oldCookie);
+  assert.equal(await restarted.autoLogin({ failedCookie: oldCookie }), false);
+  assert.equal(restarted.getStatus().loginRateLimited, true);
+  assert.ok(restarted.getStatus().loginRetryAt - Date.now() > 23 * 3600000);
+  assert.equal(login.mock.callCount(), 1, 'The stored 429 cooldown survives a restart');
+
+  rows.set(cookieKey, { value: { cookie: freshCookie }, updatedAt: new Date() });
+  const lateCookie = `cricket_live_load_session=Fe26.2*1*late*iv*cipher*${expiry + 10000}*sig`;
+  await session.saveRefreshedCookies(`${lateCookie}; Path=/`, oldCookie);
+  assert.equal(rows.get(cookieKey).value.cookie, freshCookie, 'A worker must not overwrite a replacement it has not synced yet');
+  assert.equal(await session.syncSessionFromDb({ excludeCookie: oldCookie }), true);
+  await session.saveRefreshedCookies(`${oldCookie}; Path=/`, oldCookie);
+  assert.equal(session.getCookies(), freshCookie, 'An old in-flight response must not replace the new DB cookie');
+  assert.deepEqual(await adapter._request('/api/session/matches'), []);
+  assert.equal(login.mock.callCount(), 1);
+});
+
+test('upstream Retry-After seconds and dates are honored', () => {
+  const { getRateLimitRetryAt } = require('../services/scraper-tennisliveload/loginRecovery');
+  const now = Date.parse('2026-12-06T08:00:00Z');
+  assert.equal(getRateLimitRetryAt('120', now), now + 120000);
+  assert.equal(getRateLimitRetryAt('Sun, 06 Dec 2026 10:00:00 GMT', now), now + 7200000);
 });

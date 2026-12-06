@@ -2,16 +2,8 @@
  * services/scraper-tennisliveload/session.js
  * TennisLiveLoad Session Manager
  *
- * Implements:
- * 1. Single Source of Truth: MariaDB Database (`SiteSettings` table) ONLY.
- *    - Strictly removed all reading and writing from/to .env.
- *    - Redeploys will never overwrite DB with stale env cookies.
- * 2. Instant Auto-Login on 401:
- *    - When a 401 occurs, calls https://tennisliveload.com/api/auth/login.
- *    - Captures fresh 24h cricket_live_load_session and persists to DB.
- * 3. Single-Flight Mutex:
- *    - Concurrent requests hitting 401 share 1 single in-flight login promise.
- * 4. Fixed browser fingerprint (User-Agent & headers).
+ * Reuse the session stored in MariaDB and coordinate upstream login recovery
+ * across polling requests, worker replicas and the admin panel.
  */
 
 const fs = require('fs');
@@ -19,9 +11,11 @@ const path = require('path');
 const axios = require('axios');
 const prisma = require('../../db/prisma');
 const { getRedisClient, acquireLock, refreshLock, releaseLock } = require('../../shared/redis');
+const { createLoginRecoveryStore, getRateLimitRetryAt } = require('./loginRecovery');
 
 const COOKIES_FILE = process.env.TLL_COOKIES_FILE || path.join(__dirname, '../../tennis_cookies.json');
 const LOCK_KEY = 'scraper:tll:lock';
+const recoveryStore = createLoginRecoveryStore(prisma.siteSettings);
 const LOCK_TTL_SEC = 30;
 
 const FIXED_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -31,7 +25,8 @@ let _heartbeatTimer = null;
 let _isLockHolder = false;
 let _consecutive401Count = 0;
 let _loginPromise = null;
-let _lastLoginAttemptAt = 0;
+let _recovery = null;
+let _dbSyncPromise = null;
 let _lastLoginError = null;
 let _lastDbSyncAt = 0;
 
@@ -41,7 +36,7 @@ function normalizeSessionCookie(value) {
   if (!cookie) return '';
   const namedCookie = cookie.split(';').map(part => part.trim())
     .find(part => /^cricket_live_load_session=/i.test(part));
-  if (namedCookie) return namedCookie;
+  if (namedCookie) return namedCookie.slice(namedCookie.indexOf('=') + 1).trim() ? namedCookie : '';
   return `cricket_live_load_session=${cookie}`;
 }
 
@@ -75,7 +70,7 @@ function getCookieExpiryTimestamp(cookie = _sessionCookies) {
 
 function isConnected() {
   const cookie = getCookies();
-  if (!cookie) return false;
+  if (!cookie || _consecutive401Count > 0) return false;
   const msLeft = getCookieExpiryMs(cookie);
   return msLeft === -1 || msLeft > 0;
 }
@@ -84,38 +79,47 @@ function isConnected() {
  * Save session ONLY to MariaDB Database (and in-memory + optional redis cache).
  * Strictly NEVER writes to .env!
  */
-async function saveSession(newCookie) {
-  if (!newCookie || typeof newCookie !== 'string') return;
+async function saveSession(newCookie, { previousCookie } = {}) {
+  if (!newCookie || typeof newCookie !== 'string') return false;
   const trimmed = normalizeSessionCookie(newCookie);
-  if (!trimmed) return;
-  _sessionCookies = trimmed;
-  _consecutive401Count = 0;
-  _lastLoginError = null;
-  _lastDbSyncAt = Date.now();
+  if (!trimmed) return false;
 
   const expiryMs = getCookieExpiryTimestamp(trimmed);
 
   // 1. Save to MariaDB (Single Source of Truth)
   try {
-    if (prisma && typeof prisma.siteSettings?.upsert === 'function') {
+    const value = { cookie: trimmed, expiry: expiryMs, updatedAt: new Date().toISOString() };
+    if (previousCookie) {
+      const { ok, row, cookie } = await readSessionRowFromDb({ retries: 0 });
+      if (!ok || cookie !== previousCookie || getCookies() !== previousCookie) return false;
+      const updatedAt = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
+      const { count } = await prisma.siteSettings.updateMany({
+        where: { key: 'TENNIS_SESSION_COOKIES', updatedAt: row.updatedAt },
+        data: { value, updatedAt },
+      });
+      if (count === 0) return false;
+    } else {
       await prisma.siteSettings.upsert({
         where: { key: 'TENNIS_SESSION_COOKIES' },
         create: {
           key: 'TENNIS_SESSION_COOKIES',
-          value: { cookie: trimmed, expiry: expiryMs, updatedAt: new Date().toISOString() },
+          value,
           category: 'scraper',
           description: 'Active tennisliveload.com session cookie',
           isPublic: false,
         },
-        update: {
-          value: { cookie: trimmed, expiry: expiryMs, updatedAt: new Date().toISOString() },
-        },
+        update: { value },
       });
-      console.log('💾 [TLL-Session] cookie persisted to MariaDB Database');
     }
-  } catch (err) {
-    console.warn('⚠️  [TLL-Session] failed to save cookie to DB:', err.message);
+  } catch {
+    _lastLoginError = 'Could not save the session cookie to MariaDB';
+    console.warn(`⚠️  [TLL-Session] ${_lastLoginError}`);
+    return false;
   }
+  if (trimmed !== getCookies()) _consecutive401Count = 0;
+  _sessionCookies = trimmed;
+  _lastLoginError = null;
+  _lastDbSyncAt = Date.now();
 
   // 2. Cache in Redis (if available)
   try {
@@ -131,6 +135,7 @@ async function saveSession(newCookie) {
   const msLeft = getCookieExpiryMs(trimmed);
   const hoursLeft = msLeft > 0 ? (msLeft / (1000 * 60 * 60)).toFixed(1) : 'unknown';
   console.log(`✅ [TLL-Session] session updated (valid for ~${hoursLeft}h)`);
+  return true;
 }
 
 async function readSessionRowFromDb({ retries = 1 } = {}) {
@@ -157,6 +162,7 @@ async function readSessionRowFromDb({ retries = 1 } = {}) {
  */
 async function syncSessionFromDb({ excludeCookie = '' } = {}) {
   const excluded = normalizeSessionCookie(excludeCookie);
+  const previous = getCookies();
   const { ok, cookie } = await readSessionRowFromDb({ retries: 0 });
   if (!ok) return false;
   _lastDbSyncAt = Date.now();
@@ -165,198 +171,158 @@ async function syncSessionFromDb({ excludeCookie = '' } = {}) {
   if (msLeft === 0) return false;
 
   const current = getCookies();
-  if (cookie === current && (!excluded || cookie !== excluded)) return true;
-  if (!excluded || cookie !== excluded) {
+  if (current !== previous) return isConnected() && current !== excluded;
+  if (cookie === excluded) return false;
+  if (cookie !== current) {
     _sessionCookies = cookie;
     _consecutive401Count = 0;
     _lastLoginError = null;
     console.log('🔄 [TLL-Session] synced newer session cookie from MariaDB Database');
-    return true;
   }
-  return false;
+  return isConnected();
 }
 
 async function syncFromDbIfStale(maxAgeMs = 60000) {
+  if (_dbSyncPromise) return _dbSyncPromise;
   if (Date.now() - _lastDbSyncAt < maxAgeMs) return false;
-  return syncSessionFromDb();
+  _lastDbSyncAt = Date.now();
+  _dbSyncPromise = syncSessionFromDb().finally(() => { _dbSyncPromise = null; });
+  return _dbSyncPromise;
 }
 
-/**
- * Load session strictly from MariaDB Database.
- * If expired or missing, triggers auto-login.
- */
 async function loadSavedSession() {
-  const { ok: dbOk, cookie: dbCookie } = await readSessionRowFromDb({ retries: 2 });
-  if (dbOk) _lastDbSyncAt = Date.now();
+  _lastDbSyncAt = Date.now();
+  const { ok: dbOk, cookie } = await readSessionRowFromDb({ retries: 2 });
 
-  // Fallback to local disk file only if DB query returned nothing
-  let fileCookie = null;
-  if (!dbCookie) {
-    try {
-      if (fs.existsSync(COOKIES_FILE)) {
-        const fileData = JSON.parse(fs.readFileSync(COOKIES_FILE, 'utf8'));
-        if (fileData?.cookies) fileCookie = String(fileData.cookies).trim().replace(/^"|"$/g, '');
-      }
-    } catch {}
-  }
-
-  const candidate = normalizeSessionCookie(dbCookie || fileCookie);
-  if (candidate) {
-    const msLeft = getCookieExpiryMs(candidate);
-    if (msLeft === -1 || msLeft > 0) {
-      _sessionCookies = candidate;
+  if (cookie && getCookieExpiryMs(cookie) !== 0) {
+    if (cookie !== getCookies()) {
+      _sessionCookies = cookie;
       _consecutive401Count = 0;
-      if (dbCookie && dbCookie !== candidate) await saveSession(candidate);
-      console.log(`✅ [TLL-Session] loaded valid session from Database (~${(msLeft > 0 ? (msLeft / 3600000).toFixed(1) : 'unknown')}h left)`);
-      return true;
+      console.log('✅ [TLL-Session] loaded stored session from MariaDB');
     }
-    console.warn('⚠️  [TLL-Session] cookie in Database is expired. Triggering auto-login...');
-  } else {
-    console.warn('⚠️  [TLL-Session] no cookie found in Database. Triggering auto-login...');
+    return isConnected();
   }
-
-  // If DB was unreachable and file fallback had nothing valid, avoid unnecessary login churn unless allowed.
-  return await autoLogin({ reason: dbOk ? 'startup_missing_or_expired' : 'startup_db_unavailable' });
+  if (!dbOk) return isConnected();
+  return autoLogin({ reason: 'startup_missing_or_expired', failedCookie: cookie });
 }
 
-/**
- * Automated Login Engine (Mutexed & DB-Coordinated)
- * Triggers when 401 occurs, on startup if expired/missing, or right before expiry.
- */
-async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
-  // If already logging in, wait for existing promise
-  if (_loginPromise) {
-    console.log(`⏳ [TLL-Session] autoLogin already in progress (waiting on same promise, reason: ${reason})...`);
-    return _loginPromise;
+async function prepareRequest() {
+  if (!getCookies()) {
+    if (Date.now() - _lastDbSyncAt >= 10000) return loadSavedSession();
+    return autoLogin({ reason: 'missing_session' });
   }
 
-  const failedNorm = normalizeSessionCookie(failedCookie);
-  const currentNorm = getCookies();
-  if (failedNorm && currentNorm && currentNorm !== failedNorm && isConnected()) {
-    _consecutive401Count = 0;
-    return true;
+  await syncFromDbIfStale(isConnected() ? 60000 : 10000);
+  if (isConnected()) return true;
+  return autoLogin({ reason: 'session_recovery', failedCookie: getCookies() });
+}
+
+async function syncLoginRecoveryStatus() {
+  try {
+    const state = await recoveryStore.read();
+    if (state && (!_recovery || state.retryAt >= _recovery.retryAt)) _recovery = state;
+  } catch {
+    // Keep the last known retry window if MariaDB is temporarily unavailable.
   }
+}
+
+async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
+  if (_loginPromise) return _loginPromise;
+  const failed = normalizeSessionCookie(failedCookie);
+  const current = getCookies();
+  if (failed && current && current !== failed && isConnected()) return true;
 
   const email = process.env.TENNIS_EMAIL;
   const password = process.env.TENNIS_PASSWORD;
-
   if (!email || !password) {
-    console.warn('⚠️  [TLL-Session] cannot auto-login: TENNIS_EMAIL or TENNIS_PASSWORD is not configured in environment.');
     _lastLoginError = 'TENNIS_EMAIL or TENNIS_PASSWORD not configured';
     return false;
   }
-
-  // Anti-hammer: do not call login endpoint more than once every 10 seconds
-  const now = Date.now();
-  if (now - _lastLoginAttemptAt < 10000) {
-    console.warn('⚠️  [TLL-Session] auto-login throttled (<10s since last attempt).');
-    return false;
-  }
-
-  _lastLoginAttemptAt = now;
+  if (_recovery?.retryAt > Date.now()) return false;
 
   _loginPromise = (async () => {
     try {
-      // Cross-process guard: when recovering a failed cookie, check if another process already saved a fresh one.
-      if (failedNorm && await syncSessionFromDb({ excludeCookie: failedNorm })) {
-        console.log('♻️  [TLL-Session] reused fresh cookie already saved in MariaDB by another process.');
-        return true;
-      }
+      if (await syncSessionFromDb({ excludeCookie: failed || current })) return true;
+      const { state, revision } = await recoveryStore.claim();
+      _recovery = state;
+      if (!revision) return false;
 
-      console.log(`🔑 [TLL-Session] executing automated login to tennisliveload.com (reason: ${reason})...`);
+      console.log(`🔑 [TLL-Session] requesting upstream login (${reason})`);
       const baseUrl = (process.env.TENNIS_BASE_URL || 'https://tennisliveload.com').replace(/\/$/, '');
+      const res = await axios.post(`${baseUrl}/api/auth/login`, { email, password }, {
+        headers: {
+          'User-Agent': FIXED_USER_AGENT,
+          'Accept': 'application/json, text/plain, */*',
+          'Referer': `${baseUrl}/login`,
+          'Origin': baseUrl,
+          'Content-Type': 'application/json',
+        },
+        timeout: 15000,
+        validateStatus: () => true,
+      });
 
-      const res = await axios.post(
-        `${baseUrl}/api/auth/login`,
-        { email, password },
-        {
-          headers: {
-            'User-Agent': FIXED_USER_AGENT,
-            'Accept': 'application/json, text/plain, */*',
-            'Referer': `${baseUrl}/login`,
-            'Origin': baseUrl,
-            'Content-Type': 'application/json',
-          },
-          timeout: 15000,
-          validateStatus: () => true,
-        }
-      );
-
+      if (res.status === 429) {
+        const retryAfter = res.headers?.['retry-after'];
+        // Apply the local stop immediately, even if the shared status write is interrupted.
+        _recovery = {
+          ...state,
+          retryAt: Math.max(state.retryAt, getRateLimitRetryAt(retryAfter)),
+          rateLimited: true,
+        };
+        _lastLoginError = 'Upstream login rate limit (HTTP 429)';
+        _recovery = await recoveryStore.saveRateLimit(revision, state, retryAfter);
+        console.warn(`⚠️  [TLL-Session] upstream login rate limited. Retry after ${new Date(_recovery.retryAt).toISOString()}`);
+        return false;
+      }
       if (res.status === 200) {
-        const setCookie = res.headers['set-cookie'];
-        if (setCookie && setCookie.length) {
-          let newCookieStr = '';
-          const list = Array.isArray(setCookie) ? setCookie : [setCookie];
-          for (const raw of list) {
-            const firstPart = String(raw).split(';')[0].trim();
-            if (/^cricket_live_load_session=/i.test(firstPart)) {
-              newCookieStr = firstPart;
-              break;
-            }
-          }
-
-          if (newCookieStr) {
-            _consecutive401Count = 0;
-            _lastLoginError = null;
-            await saveSession(newCookieStr);
-            console.log('🎉 [TLL-Session] auto-login successful! Fresh 24h session saved to MariaDB Database.');
-            return true;
-          }
+        const cookie = readSetCookie(res.headers?.['set-cookie']);
+        if (cookie && getCookieExpiryMs(cookie) !== 0) {
+          return await saveSession(cookie);
         }
-        _lastLoginError = 'No cricket_live_load_session in set-cookie headers';
-        console.warn('⚠️  [TLL-Session] login succeeded but set-cookie did not contain cricket_live_load_session');
+        _lastLoginError = 'Login response did not include a valid session cookie';
+        console.warn(`⚠️  [TLL-Session] ${_lastLoginError}`);
         return false;
       }
 
-      _lastLoginError = `HTTP ${res.status}: ${JSON.stringify(res.data || {})}`;
-      console.warn(`❌ [TLL-Session] auto-login failed with HTTP ${res.status}:`, res.data);
+      _lastLoginError = `Upstream login HTTP ${res.status}`;
+      console.warn(`❌ [TLL-Session] ${_lastLoginError}`);
       return false;
-    } catch (err) {
-      _lastLoginError = err.message;
-      console.error('❌ [TLL-Session] auto-login network error:', err.message);
+    } catch {
+      if (!_recovery?.rateLimited) _lastLoginError = 'Could not complete coordinated login recovery';
+      console.warn(`❌ [TLL-Session] ${_lastLoginError}`);
       return false;
-    } finally {
-      _loginPromise = null;
     }
   })();
-
-  return _loginPromise;
+  try {
+    return await _loginPromise;
+  } finally {
+    _loginPromise = null;
+  }
 }
 
-function recordSuccessfulCall() {
-  _consecutive401Count = 0;
+function recordSuccessfulCall(usedCookie = getCookies()) {
+  if (usedCookie === getCookies()) _consecutive401Count = 0;
 }
 
-function record401Failure() {
-  _consecutive401Count++;
+function record401Failure(usedCookie = getCookies()) {
+  if (usedCookie === getCookies()) _consecutive401Count++;
   return _consecutive401Count;
 }
 
-function saveRefreshedCookies(setCookieHeader) {
-  if (!setCookieHeader) return;
-  const cookieList = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
-  if (!cookieList.length) return;
+function readSetCookie(header) {
+  const list = Array.isArray(header) ? header : [header];
+  return list.map(raw => String(raw || '').split(';')[0].trim())
+    .find(part => /^cricket_live_load_session=.+/i.test(part));
+}
 
-  let newSessionCookie = null;
-  for (const raw of cookieList) {
-    const firstPart = String(raw).split(';')[0].trim();
-    if (/^cricket_live_load_session=/i.test(firstPart)) {
-      newSessionCookie = firstPart;
-      break;
-    }
-  }
-
-  if (!newSessionCookie) return;
-
+async function saveRefreshedCookies(header, usedCookie = getCookies()) {
   const current = getCookies();
-  if (current !== newSessionCookie) {
-    const oldExpiry = getCookieExpiryTimestamp(current) || 0;
-    const newExpiry = getCookieExpiryTimestamp(newSessionCookie) || 0;
-
-    if (newExpiry >= oldExpiry || !oldExpiry) {
-      console.log('🔄 [TLL-Session] capturing refreshed rolling session cookie...');
-      saveSession(newSessionCookie).catch(() => {});
-    }
+  if (current !== usedCookie) return;
+  const refreshed = readSetCookie(header);
+  if (!refreshed || refreshed === current || getCookieExpiryMs(refreshed) === 0) return;
+  const oldExpiry = getCookieExpiryTimestamp(current) || 0;
+  if ((getCookieExpiryTimestamp(refreshed) || 0) >= oldExpiry) {
+    await saveSession(refreshed, { previousCookie: current });
   }
 }
 
@@ -417,21 +383,24 @@ function getStatus() {
   const cookie = getCookies();
   const msLeft = getCookieExpiryMs(cookie);
   const expiryTimestamp = getCookieExpiryTimestamp(cookie);
-  const connected = isConnected() && _consecutive401Count === 0;
-  const hoursLeft = _consecutive401Count > 0
-    ? '0'
-    : msLeft > 0 ? (msLeft / (1000 * 60 * 60)).toFixed(1) : (msLeft === 0 ? '0 (Expired)' : 'Unknown');
+  const connected = isConnected();
+  const hoursLeft = msLeft > 0 ? (msLeft / 3600000).toFixed(1) : msLeft === 0 ? '0' : 'Unknown';
+  const sessionState = !cookie ? 'missing' : msLeft === 0 ? 'expired' : connected ? 'active' : 'rejected';
+  const retryAt = _recovery?.retryAt > Date.now() ? _recovery.retryAt : null;
 
   return {
     isConnected: connected,
     hoursLeft,
-    msLeft: connected ? msLeft : 0,
+    msLeft,
+    sessionState,
     expiryTimestamp,
     hasCredentials: Boolean(process.env.TENNIS_EMAIL && process.env.TENNIS_PASSWORD),
     consecutive401s: _consecutive401Count,
     source: 'MariaDB Database',
-    lastLoginAttemptAt: _lastLoginAttemptAt ? new Date(_lastLoginAttemptAt).toISOString() : null,
-    lastLoginError: _lastLoginError,
+    lastLoginAttemptAt: _recovery?.lastAttemptAt ? new Date(_recovery.lastAttemptAt).toISOString() : null,
+    loginRetryAt: retryAt,
+    loginRateLimited: Boolean(retryAt && _recovery?.rateLimited),
+    lastLoginError: retryAt && _recovery?.rateLimited ? 'Upstream login rate limit (HTTP 429)' : _lastLoginError,
     // Compat for AdminSettings.jsx UI metrics:
     automatedAttemptsUsed: 0,
     emergencyTryAvailable: true,
@@ -448,6 +417,8 @@ module.exports = {
   syncSessionFromDb,
   syncFromDbIfStale,
   loadSavedSession,
+  prepareRequest,
+  syncLoginRecoveryStatus,
   autoLogin,
   saveRefreshedCookies,
   recordSuccessfulCall,

@@ -8,6 +8,7 @@ class Adapter {
   async getMatches(){return [];}
   async getTossMatches(){return [{matchId:'toss-only-id',status:'live'}];}
   async getSessionMatches(){return [];}
+  async getTennisMatches(){return [];}
   async getTossSnapshot(id){requests.push(id);return {teamNames:['A','B'],totalMatched:123};}
 }
 stub('../services/scraper-tennisliveload/adapter',Adapter);

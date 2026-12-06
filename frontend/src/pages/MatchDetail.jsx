@@ -6,13 +6,13 @@ import MarketWorkbench from '../components/MarketWorkbench'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Coins, Radio, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Clock, Coins, Radio, TrendingUp, Trophy } from 'lucide-react'
 import { CrexScorecardBanner, CrexLiveTab } from '../components/CrexLiveSection'
 import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { getMatchRuleDirection } from '../utils/matchStartPredictor'
+import { getMatchRuleDirection, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -366,7 +366,7 @@ export default function MatchDetail({ sport }) {
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
 
-  const { matchStartTime, preMatchFields } = useMemo(() => {
+  const { matchStartTime, preMatchFields, periodSnapshot } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??
       (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(`match_start_${matchId}`) : null)
     const startTime = snapshot?.startTime ?? snapshot?.openDate ?? snapshot?.marketStartTime ?? cachedStart
@@ -378,9 +378,45 @@ export default function MatchDetail({ sport }) {
       captured: frozenPreMatchFields,
       capturedTotals: frozenPreMatchProviderTotals,
     }) : null
-    return { matchStartTime: startTime, preMatchFields: periodFields }
+    return { matchStartTime: startTime, preMatchFields: periodFields, periodSnapshot }
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
+
+  const livePrediction = useMemo(() => {
+    if (!periodSnapshot || periodSnapshot._seeded) return null
+    const totals = preMatchFields?.providerTotals
+    const providerTotals = totals?.some(value => value != null) ? { team1: totals[0], team2: totals[1] } : null
+    const pnl1 = finiteNumber(periodSnapshot.inPlayPnl?.team1)
+    const pnl2 = finiteNumber(periodSnapshot.inPlayPnl?.team2)
+    return predictMatchStart({
+      ...periodSnapshot,
+      ...(providerTotals && {
+        preMatchProviderTotals: providerTotals,
+        deepMetrics: { ...periodSnapshot.deepMetrics, preMatchTotals: providerTotals },
+      }),
+      sport,
+      liveOdds,
+      preMatchPeriod: preMatchFields,
+      inPlay: effectiveInPlay,
+      useInPlayPnl: sport === 'cricket' && pnl1 != null && pnl2 != null && (pnl1 !== 0 || pnl2 !== 0),
+    })
+  }, [periodSnapshot, preMatchFields, sport, liveOdds, effectiveInPlay])
+
+  const predictionKey = `match_start_${PREDICTOR_VERSION}_${matchId}`
+  const matchPrediction = useMemo(() => {
+    if (!livePrediction) return null
+    let saved = null
+    try { saved = JSON.parse(sessionStorage.getItem(predictionKey) || 'null') } catch { }
+    return lockMatchStartPrediction(livePrediction, saved, { inPlay: effectiveInPlay })
+  }, [livePrediction, predictionKey, effectiveInPlay])
+
+  useEffect(() => {
+    if (!snapshot || snapshot._seeded || !matchId) return
+    try {
+      if (matchPrediction) sessionStorage.setItem(predictionKey, JSON.stringify(matchPrediction))
+      else sessionStorage.removeItem(predictionKey)
+    } catch { }
+  }, [snapshot, matchId, predictionKey, matchPrediction])
 
   useEffect(() => {
     const start = getMatchStartTimestamp({
@@ -606,6 +642,11 @@ export default function MatchDetail({ sport }) {
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
   const matchRuleDirection = sport === 'cricket' && !isMatchCancelled ? getMatchRuleDirection(snapshot) : null
+  const prediction = isMatchCancelled ? null : matchPrediction
+  const showPendingPrediction = sport === 'cricket' && !isMatchCancelled && !matchEnded && !prediction
+  const predictionDirection = prediction?.ruleDirection || matchRuleDirection
+  const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
+  const PredictionIcon = prediction ? Trophy : Clock
 
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
@@ -721,6 +762,23 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
+            {(prediction || showPendingPrediction) && (
+              <section className={`match-v2-prediction${prediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
+                <PredictionIcon size={18} aria-hidden="true" />
+                <div className="match-v2-pick">
+                  <small>
+                    Predicted winner
+                    {predictionDirection && (
+                      <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
+                        role="img" aria-label={predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
+                    )}
+                  </small>
+                  {prediction ? <h2>{prediction.winnerName}</h2> : (
+                    <p>{effectiveInPlay ? 'Waiting for in-play P/L' : 'Prediction shows when match starts'}</p>
+                  )}
+                </div>
+              </section>
+            )}
             <MarketWorkbench
               snapshot={snapshot}
               matchRuleDirection={matchRuleDirection}
