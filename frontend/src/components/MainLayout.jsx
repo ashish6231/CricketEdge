@@ -617,7 +617,7 @@ export default function MainLayout() {
           )}
 
           {/* Right side */}
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <div className="site-header-actions">
             <button
               type="button"
               onClick={toggleTheme}
@@ -639,15 +639,16 @@ export default function MainLayout() {
               <Link to="/admin"
                 onPointerEnter={() => prefetchRoute('/admin')}
                 onFocus={() => prefetchRoute('/admin')}
-                className="site-admin-link hidden sm:flex">
-                <Shield size={12} /> Admin
+                className="site-admin-link hidden sm:flex"
+                aria-label="Admin workspace">
+                <Shield size={14} aria-hidden="true" />
+                <span>Admin</span>
               </Link>
             )}
             {/* Live clock */}
             {lastUpdated && (
-              <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                style={{ background: 'rgba(37,99,235,0.12)', color: '#93c5fd' }}>
-                <span className="pulse-dot h-1.5 w-1.5 rounded-full" style={{ background: '#60a5fa' }} />
+              <div className="site-header-clock">
+                <span className="site-header-clock-dot" aria-hidden="true" />
                 {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
               </div>
             )}
@@ -656,14 +657,13 @@ export default function MainLayout() {
             {isLoggedIn && authUser ? (
               /* ── Profile dropdown ── */
               <div className="relative" ref={dropRef}>
-                <button onClick={() => setDropdown(d => !d)} aria-expanded={dropdown} aria-controls="site-account-menu" aria-label="Account menu"
+                <button type="button" onClick={() => setDropdown(d => !d)} aria-expanded={dropdown} aria-controls="site-account-menu" aria-label="Account menu"
                   className="site-account-trigger">
                   {/* Avatar circle */}
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-black"
-                    style={{ background: '#2563eb' }}>
+                  <span className="site-account-avatar">
                     {initials}
-                  </div>
-                  <span className="hidden sm:block text-xs font-semibold text-text-primary max-w-24 truncate">
+                  </span>
+                  <span className="site-account-name hidden sm:block text-xs font-semibold text-text-primary max-w-24 truncate">
                     {authUser.name}
                   </span>
                   <ChevronDown size={12} className="text-text-muted" />
@@ -720,7 +720,7 @@ export default function MainLayout() {
               </div>
             ) : isLoggedIn && !authUser ? (
               /* ── Token exists but authUser not yet loaded — show avatar skeleton ── */
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full animate-pulse bg-[#1e2538]" />
+              <div className="site-account-loading animate-pulse" aria-hidden="true" />
             ) : (
               /* ── Not logged in — show login button immediately ── */
               <button type="button" onClick={() => setLoginOpen(true)}

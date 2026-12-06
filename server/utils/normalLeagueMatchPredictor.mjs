@@ -136,7 +136,7 @@ const syedMushtaqAliProfile = createPreMatchTotalVolumeMatchProfile(
 const SYED_MUSHTAQ_ALI_ALGORITHM = Object.freeze({ ...syedMushtaqAliProfile, profile: syedMushtaqAliProfile });
 export function isSyedMushtaqAliTrophy(name) {
   const key = normalize(name).replace(/20\d{2}$/, '');
-  return key === 'syedmushtaqalitrophy' || key === 'syedmustaqalitrophy' || key === 'smat';
+  return /^(?:syed(?:mushtaq|mustaq|mustak)ali(?:trophy|league)?|smat)(?:elite)?$/.test(key);
 }
 const aliases = {
   t20i: 'International Twenty20 Matches',
@@ -374,21 +374,30 @@ const PROFIT_INPLAY_INTERNATIONAL_LEAGUES = new Set([
   'Unofficial International Matches',
 ]);
 
-function isProfitInPlayInternationalLeague(name, input = null) {
+function isOmanD20MatchLeague(name) {
+  const key = normalize(name).replace(/20\d{2}$/, '');
+  return key === 'omand20' || key === 'omand20league';
+}
+
+function isProfitInPlayMatchLeague(name, input = null) {
+  const internationalLeague = resolveInternationalMatchLeague(name);
+  if (internationalLeague === 'Unofficial International Matches') return true;
   if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
-  return PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(resolveInternationalMatchLeague(name));
+  return isOmanD20MatchLeague(name)
+    || isSyedMushtaqAliTrophy(name)
+    || PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(internationalLeague);
 }
 
 export function getMatchRuleDirection(input) {
   if (!input || isTennisMatchInput(input)) return null;
-  if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayInternationalLeague(input?.competitionName, input)) {
+  if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayMatchLeague(input?.competitionName, input)) {
     return 'profit';
   }
   return 'loss';
 }
 
 function predictInPlayPnl(input) {
-  const isProfit = isProfitInPlayInternationalLeague(input?.competitionName, input);
+  const isProfit = isProfitInPlayMatchLeague(input?.competitionName, input);
   return predictInPlayPnlRule(input, {
     direction: isProfit ? 'profit' : 'loss',
     requireInPlayState: true,
@@ -415,6 +424,8 @@ export function isHigherLoadTossLeague(input) {
 
 export function getTossPlRuleDirection(input) {
   if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
+  if (isWomensMatch(input)) return 'loss';
+  if (isOmanD20MatchLeague(input.competitionName) || isSyedMushtaqAliTrophy(input.competitionName)) return 'loss';
   return getMatchRuleDirection(input);
 }
 

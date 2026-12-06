@@ -119,3 +119,33 @@ test('International Twenty20 Matches uses Profit (higher In-play P/L) while Wome
   assert.equal(wodi.winner, 'Australia Women');
   assert.equal(wodi.ruleDirection, 'loss');
 });
+
+test('Oman D20 match winner uses Profit rule while its toss retains the existing rule', () => {
+  const { getMatchRuleDirection, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+  const input = {
+    competitionName: 'Oman D20 League 2026',
+    teamNames: ['Muscat Thunders', 'Yalla Shabab Giants'],
+    status: 'live',
+    inPlayPnl: { team1: -150, team2: 230 },
+  };
+  const prediction = predictMatchWinner(input);
+  assert.equal(prediction.winner, 'Yalla Shabab Giants');
+  assert.equal(prediction.ruleDirection, 'profit');
+  assert.equal(getMatchRuleDirection(input), 'profit');
+  assert.equal(getTossPlRuleDirection(input), 'loss');
+  assert.equal(predictMatchWinner({ ...input, competitionName: 'Emirates D20 League 2026' }).ruleDirection, 'loss');
+});
+
+test('Unofficial International category applies Profit rule to completed women A-team matches', () => {
+  const { getMatchRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+  const input = {
+    competitionName: 'Unofficial International Matches',
+    teamNames: ['India A W', 'England A W'],
+    status: 'completed',
+    inPlay: false,
+    inPlayPnl: { team1: 2562.69, team2: -6658.01 },
+  };
+  assert.equal(predictMatchWinner(input).winner, 'India A W');
+  assert.equal(predictMatchWinner(input).ruleDirection, 'profit');
+  assert.equal(getMatchRuleDirection(input), 'profit');
+});

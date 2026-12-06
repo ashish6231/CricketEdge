@@ -638,7 +638,6 @@
 :root[data-theme="light"] .site-header .site-nav a.is-active { color: #ffffff; background: #2563eb; border-color: #2563eb; }
 :root[data-theme="light"] .site-header .site-admin-link { color: #334155; border-color: #cbd5e1; background: #ffffffb8; }
 :root[data-theme="light"] .site-header .site-account-trigger { background: #ffffffcc; border-color: #cbd5e1; }
-:root[data-theme="light"] .site-header [style*="rgba(37,99,235,0.12)"] { color: #1d4ed8 !important; }
 :root[data-theme="light"] .hub-header {
   background: linear-gradient(120deg, #eff6ff 0%, #f5f3ff 50%, #ecfdf5 100%);
   border-bottom-color: #c7d2fe;
