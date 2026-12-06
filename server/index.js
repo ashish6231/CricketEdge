@@ -243,12 +243,25 @@ const distCandidates = [
 const staticDir = distCandidates.find(d => fs.existsSync(path.join(d, 'index.html')));
 if (staticDir) {
   app.use(express.static(staticDir, { setHeaders: setStaticCacheHeaders }));
+  app.get('/cricket', (req, res) => {
+    const queryStart = req.originalUrl.indexOf('?');
+    res.redirect(301, queryStart < 0 ? '/' : '/' + req.originalUrl.slice(queryStart));
+  });
+  const publicSections = ['/toss', '/session', '/tennis'];
+  const accountSections = ['/login', '/admin', '/profile', '/subscription'];
+  const appShell = fs.existsSync(path.join(staticDir, 'app.html')) ? 'app.html' : 'index.html';
+
   app.get('*', (req, res) => {
     if (req.path.startsWith('/api/')) {
       return res.status(404).json({ success: false, detail: 'Not found' });
     }
     res.set('Cache-Control', 'no-cache');
-    res.sendFile(path.join(staticDir, 'index.html'), (err) => {
+    const route = req.path.replace(/\/+$/, '');
+    const isAccount = accountSections.includes(route);
+    const routeShell = isAccount ? 'account.html' : publicSections.includes(route) ? route.slice(1) + '.html' : appShell;
+    if (isAccount) res.set('X-Robots-Tag', 'noindex, follow');
+    const file = fs.existsSync(path.join(staticDir, routeShell)) ? routeShell : appShell;
+    res.sendFile(path.join(staticDir, file), (err) => {
       if (err) res.status(404).json({ error: 'Not found' });
     });
   });

@@ -15,6 +15,7 @@ import { shouldShowAnnouncement, markAnnouncementShown } from '../utils/announce
 import { getSocket, updateSocketAuth } from '../socket'
 import { useToast } from './ToastProvider'
 import { prefetchRoute } from '../lib/routePrefetch'
+import { getPublicPage, indexRobots, noIndexRobots, siteOrigin } from '../lib/publicPages'
 
 const NAV_ITEMS = [
   { path: '/cricket', label: 'Cricket', icon: Activity },
@@ -147,13 +148,41 @@ export default function MainLayout() {
   }, [])
 
   useEffect(() => {
+    const page = getPublicPage(location.pathname)
+    const isMatch = /^\/(cricket|toss|session|tennis)\/match\/[^/]+\/?$/.test(location.pathname)
+    const title = page ? `${page.title} | ${siteName}` : siteName
+    const description = page?.description || `Live scores, match odds and market activity on ${siteName}.`
+    document.title = title
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
+    document.querySelector('meta[name="robots"]')?.setAttribute('content', page || isMatch ? indexRobots : noIndexRobots)
+
+    const canonical = document.querySelector('link[rel="canonical"]')
+    const openGraphUrl = document.querySelector('meta[property="og:url"]')
+    if (page) {
+      const url = siteOrigin + page.path
+      const link = canonical || document.createElement('link')
+      const meta = openGraphUrl || document.createElement('meta')
+      link.rel = 'canonical'
+      link.href = url
+      meta.setAttribute('property', 'og:url')
+      meta.content = url
+      if (!canonical) document.head.append(link)
+      if (!openGraphUrl) document.head.append(meta)
+    } else {
+      canonical?.remove()
+      openGraphUrl?.remove()
+    }
+  }, [location.pathname, siteName])
+
+  useEffect(() => {
     // Use sessionStorage cache to avoid re-fetching on every navigation
     const cached = sessionStorage.getItem('_site_meta')
     if (cached) {
       try {
         const { name, mode } = JSON.parse(cached)
         setSiteName(name)
-        document.title = `${name} — Live Cricket Scores, Match Odds & Analytics`
         setSiteMode(mode)
       } catch { /* ignore bad cache */ }
     }
@@ -162,7 +191,6 @@ export default function MainLayout() {
         const name = resolveSiteName(res)
         const mode = resolveSiteMode(res)
         setSiteName(name)
-        document.title = `${name} — Live Cricket Scores, Match Odds & Analytics`
         setSiteMode(mode)
         try { sessionStorage.setItem('_site_meta', JSON.stringify({ name, mode })) } catch { /* ignore */ }
       })
@@ -440,6 +468,7 @@ export default function MainLayout() {
   }, [])
 
   const isSportsPage =
+    location.pathname === '/' ||
     location.pathname.startsWith('/cricket') ||
     location.pathname.startsWith('/session') ||
     location.pathname.startsWith('/tennis') ||
@@ -565,8 +594,11 @@ export default function MainLayout() {
           {/* Nav */}
           {(
             <nav className="site-nav" aria-label="Main navigation">
-              {NAV_ITEMS.map(item => { const Icon = item.icon; return (
-                <Link key={item.path} to={item.path}
+              {NAV_ITEMS.map(item => {
+                const Icon = item.icon
+                const active = location.pathname.startsWith(item.path) || (item.path === '/cricket' && location.pathname === '/')
+                return (
+                <Link key={item.path} to={item.path === '/cricket' ? '/' : item.path}
                   onPointerEnter={() => prefetchRoute(item.path)}
                   onTouchStart={() => prefetchRoute(item.path)}
                   onFocus={() => prefetchRoute(item.path)}
@@ -575,8 +607,8 @@ export default function MainLayout() {
                       try { localStorage.setItem('toss_selected_comp', 'ALL') } catch {}
                     }
                   }}
-                  className={location.pathname.startsWith(item.path) ? 'is-active' : ''}
-                  aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined}>
+                  className={active ? 'is-active' : ''}
+                  aria-current={active ? 'page' : undefined}>
                   <Icon size={17} />
                   <span>{item.label}</span>
                 </Link>
