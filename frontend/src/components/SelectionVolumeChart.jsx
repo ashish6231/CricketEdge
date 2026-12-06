@@ -10,11 +10,15 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  Rectangle,
+  ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
+import { bucketHistory, formatHistoryTime, formatHistoryTooltipTime, getHistoryTicks } from '../utils/priceVolumeHistory'
 
 const money = value => value == null ? '—' : `€${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const odds = value => value == null ? '—' : Number(value).toFixed(2)
+const volumeTickFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 const compactNum = value => {
   const num = Number(value) || 0
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`
@@ -22,21 +26,21 @@ const compactNum = value => {
   return `${num.toFixed(0)}`
 }
 
-function BetfairChartTooltip({ active, payload, metricMode }) {
+function HistoryChartTooltip({ active, payload, metricMode }) {
   if (!active || !payload?.length) return null
   const point = payload[0]?.payload
   if (!point) return null
   const isProb = metricMode === 'probability'
   return (
     <div className="bf-tooltip">
-      <div className="bf-tooltip__time">{point.fullTime || point.time}</div>
+      <div className="bf-tooltip__time">{point.from == null ? formatHistoryTooltipTime(point.timestamp) : `${formatHistoryTooltipTime(point.from)} – ${formatHistoryTooltipTime(point.to)}`}</div>
       <div className="bf-tooltip__row">
         <span>{isProb ? '% Chance' : 'Price'}</span>
-        <strong>{isProb ? `${point.probability}% (${odds(point.price)})` : `${odds(point.price)} (${point.probability}%)`}</strong>
+        <strong>{isProb ? `${point.probability.toFixed(1)}%` : odds(point.price)}</strong>
       </div>
       <div className="bf-tooltip__row">
-        <span>Volume ({point.side === 'lay' ? 'Lay' : 'Back'})</span>
-        <strong className={point.side === 'lay' ? 'bf-tooltip__lay' : 'bf-tooltip__back'}>{money(point.volume)}</strong>
+        <span>Traded volume</span>
+        <strong>{money(point.volume)}</strong>
       </div>
     </div>
   )
@@ -48,6 +52,9 @@ export default function SelectionVolumeChart({
   timeSeries,
   isToss = false,
   metricMode = 'odds',
+  timeDomain,
+  matchStart,
+  bucketed = false,
 }) {
   const [chartWidth, setChartWidth] = useState(null)
   const compact = chartWidth != null && chartWidth < 210
@@ -55,57 +62,87 @@ export default function SelectionVolumeChart({
   if (view === 'betfair') {
     const isProb = metricMode === 'probability'
     const priceKey = isProb ? 'probability' : 'price'
-    const showDots = timeSeries.length <= 12
+    const plotWidth = Math.max(100, (chartWidth ?? 420) - 115)
+    const fullHour = timeDomain[1] - timeDomain[0] === 60 * 60_000
+    const binCount = fullHour ? 60 : Math.max(16, Math.min(120, Math.floor(plotWidth / 7)))
+    const data = bucketed ? bucketHistory(timeSeries, timeDomain, binCount) : timeSeries
+    const showDots = data.length <= 4
+    const showDate = timeDomain[1] - timeDomain[0] >= 18 * 60 * 60 * 1000
+    const axisColor = 'var(--color-text-secondary)'
+    const priceColor = 'var(--price-volume-team-color, var(--color-back))'
+    const barWidth = bucketed ? Math.max(2, plotWidth / binCount * 0.66) : timeSeries.length > 55 ? 2 : timeSeries.length > 16 ? 4 : 8
+    const priceDomain = ([min, max]) => {
+      if (bucketed && !isProb) return [1, max]
+      const padding = Math.max(isProb ? 0.5 : 0.02, (max - min) * 0.06)
+      return [Math.max(isProb ? 0 : 1, min - padding), isProb ? Math.min(100, max + padding) : max + padding]
+    }
 
     return (
       <ResponsiveContainer width="100%" height="100%" onResize={setChartWidth}>
-        <ComposedChart data={timeSeries} margin={{ top: 8, right: 6, left: 2, bottom: 2 }}>
-          <CartesianGrid stroke="#e2e8f0" horizontal={true} vertical={false} />
+        <ComposedChart data={data} margin={{ top: 12, right: 4, left: 1, bottom: 0 }}>
+          <CartesianGrid yAxisId="price" stroke="var(--color-border-light)" strokeDasharray="4 4" vertical={false} />
           <XAxis
-            dataKey="time"
-            tick={false}
-            axisLine={{ stroke: '#94a3b8' }}
+            dataKey="timestamp"
+            type="number"
+            scale="time"
+            domain={timeDomain}
+            allowDataOverflow
+            padding={{ left: 6, right: 6 }}
+            ticks={getHistoryTicks(timeDomain, chartWidth > 420 ? 6 : 4)}
+            tickFormatter={value => formatHistoryTime(value, showDate)}
+            tick={{ fontSize: 10, fill: axisColor }}
+            minTickGap={14}
+            axisLine={{ stroke: 'var(--color-border-light)' }}
             tickLine={false}
-            height={6}
+            height={24}
           />
           <YAxis
             yAxisId="price"
-            domain={['auto', 'auto']}
-            width={compact ? 41 : isProb ? 38 : 54}
-            axisLine={{ stroke: '#94a3b8' }}
-            tickLine={{ stroke: '#94a3b8' }}
-            tick={{ fontSize: compact ? 8 : 10, fill: '#c8102e', fontWeight: 600 }}
-            tickFormatter={v => (isProb ? `${Math.round(v)}%` : odds(v))}
+            domain={priceDomain}
+            allowDataOverflow
+            width={46}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fontSize: 10, fill: priceColor, fontWeight: 600 }}
+            tickFormatter={v => (isProb ? `${v.toFixed(1)}%` : odds(v))}
           />
           <YAxis
             yAxisId="vol"
             orientation="right"
-            domain={[0, max => Math.max(10, max * 2.8)]}
-            width={36}
-            hide={compact}
-            axisLine={{ stroke: '#94a3b8' }}
-            tickLine={{ stroke: '#94a3b8' }}
-            tick={{ fontSize: 9.5, fill: '#1f2937', fontWeight: 600 }}
-            tickFormatter={compactNum}
+            scale="linear"
+            domain={[0, 'auto']}
+            width={bucketed ? 'auto' : 34}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fontSize: 10, fill: axisColor, fontWeight: 600 }}
+            tickFormatter={bucketed ? volumeTickFormat.format : compactNum}
           />
-          <Tooltip content={<BetfairChartTooltip metricMode={metricMode} />} />
+          <Tooltip content={<HistoryChartTooltip metricMode={metricMode} />} cursor={{ stroke: 'var(--color-border-light)', strokeDasharray: '3 3' }} />
+          {bucketed && matchStart != null && matchStart >= timeDomain[0] && matchStart <= timeDomain[1] && (
+            <ReferenceLine yAxisId="price" x={matchStart} stroke="var(--color-profit)" label={{ value: 'In Play', position: 'insideTopLeft', fill: 'var(--color-profit)', fontSize: 11 }} />
+          )}
           <Bar
             yAxisId="vol"
             dataKey="volume"
             name="Volume"
-            fill="#8c8c8c"
-            barSize={timeSeries.length > 35 ? 2 : 5}
-            minPointSize={2}
+            fill="var(--price-volume-team-color, var(--color-primary-light))"
+            fillOpacity={bucketed ? 0.62 : 0.48}
+            minPointSize={bucketed ? 2 : 0}
+            barSize={barWidth}
+            // Closely timed trades can make Recharts shrink every bar to a fraction of a pixel.
+            shape={props => <Rectangle {...props} x={props.x + (props.width - barWidth) / 2} width={barWidth} />}
+            isAnimationActive={false}
           />
           <Line
             yAxisId="price"
-            type="stepAfter"
+            type="linear"
             dataKey={priceKey}
             name={isProb ? '% Chance' : 'Price'}
-            stroke="#c8102e"
-            strokeWidth={1.6}
-            dot={showDots ? { r: 2, fill: '#c8102e' } : false}
-            activeDot={{ r: 4, fill: '#c8102e', stroke: '#ffffff', strokeWidth: 1.5 }}
+            stroke={priceColor}
+            strokeWidth={2}
+            dot={showDots ? { r: 2.5, fill: priceColor, strokeWidth: 0 } : false}
+            activeDot={{ r: 4, fill: priceColor, stroke: 'var(--color-bg-card)', strokeWidth: 1.5 }}
+            isAnimationActive={false}
           />
         </ComposedChart>
       </ResponsiveContainer>

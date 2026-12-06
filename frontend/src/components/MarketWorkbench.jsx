@@ -19,6 +19,7 @@ import {
   getSelectionStakes,
 } from '../utils/bookiePl'
 import { tradeMatchesMarket } from '../utils/sessionMetrics'
+import { getMatchStartTimestamp } from '../utils/matchTiming'
 import './MatchMarketColumns.css'
 
 function teamEq(a, b) {
@@ -474,6 +475,10 @@ function MarketWorkbench({
       : 'Provider-reported period values'
   const periodOptions = [...periods, { key: 'exposure', label: 'Total' }]
   const graphData = [t1GraphData, t2GraphData]
+  const marketHistoryEnd = Math.max(...graphData.map(team =>
+    team.timeSeries.findLast(point => point.price > 1 && point.volume > 0)?.timestamp ?? 0
+  ))
+  const graphMatchStart = getMatchStartTimestamp(effectiveSnapshot)
   const sessionNames = Array.isArray(activeSessions) ? [...new Set(activeSessions.filter(Boolean))] : []
   const selectedSessionName = marketType.startsWith('session_') ? marketType.slice('session_'.length) : ''
   const sessionGraphData = sessionNames.includes(selectedSessionName)
@@ -498,36 +503,40 @@ function MarketWorkbench({
           {marketSelections.slice(0, 2).map((side, index) => (
             <article className={'match-team-column team-' + index} key={side.name} aria-label={side.name + ' market details'}>
               <TeamMarketSummary side={side} marketTotal={marketMoneyTotal} />
-
-              <section className="match-column-period" aria-label={side.name + ' period data'}>
-                <header><h3>Period data</h3><p>{periodDescription}</p></header>
-                <div className="match-column-period-switch" role="group" aria-label={side.name + ' metrics period'}>
-                  {periodOptions.map(item => (
-                    <button key={item.key} type="button" aria-pressed={metricsPeriod === item.key} onClick={() => setMetricsPeriod(item.key)}>
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <dl className="match-column-period-values">
-                  {insightRows.map(row => {
-                    const value = row.values[index]
-                    const tone = row.format === 'signed' || row.format === 'signed-exact'
-                      ? pnlCls(value) : row.tone ? 'match-tone-' + row.tone : ''
-                    return (
-                      <div key={row.label} className={row.emphasis ? 'is-emphasis' : undefined}>
-                        <dt>{row.label}</dt>
-                        <dd className={tone}>{formatInsightValue(row, value)}</dd>
-                      </div>
-                    )
-                  })}
-                </dl>
-              </section>
             </article>
           ))}
-          {graphData.map(data => (
-            <section className="match-column-graph" key={data.name} aria-label={data.name + ' match market graphs'}>
-              <h3><BarChart3 size={16} aria-hidden="true" />Match Market Graphs</h3>
-              <TeamCard teamData={data} marketVol={marketVol} initialView="betfair" />
+          <section className="match-column-period" aria-labelledby="match-period-heading">
+            <header><h3 id="match-period-heading">Period data</h3><p>{periodDescription}</p></header>
+            <div className="match-column-period-switch" role="group" aria-label="Metrics period">
+              {periodOptions.map(item => (
+                <button key={item.key} type="button" aria-pressed={metricsPeriod === item.key} onClick={() => setMetricsPeriod(item.key)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="match-v2-table" role="table" aria-label={metricsPeriod === 'exposure' ? 'Total market metrics and exposure' : `${period.label} metrics`}>
+              <div className="match-v2-table-head" role="row">
+                <span role="columnheader">Metric</span>
+                {[t1, t2].map(name => (
+                  <div role="columnheader" key={name}><span aria-hidden="true">{initials(name)}</span><strong>{name}</strong></div>
+                ))}
+              </div>
+              {insightRows.map(row => (
+                <div className={`match-v2-table-row${row.emphasis ? ' is-emphasis' : ''}`} role="row" key={row.label}>
+                  <span role="rowheader">{row.label}</span>
+                  {[t1, t2].map((name, index) => {
+                    const value = row.values[index]
+                    const tone = row.format === 'signed' || row.format === 'signed-exact'
+                      ? pnlCls(value) : row.tone ? 'match-tone-' + row.tone : undefined
+                    return <strong role="cell" key={name} className={tone}>{formatInsightValue(row, value)}</strong>
+                  })}
+                </div>
+              ))}
+            </div>
+          </section>
+          {graphData.map((data, index) => (
+            <section className="match-column-graph" key={data.name} aria-label={data.name + ' match market graphs'} data-team={index + 1}>
+              <TeamCard teamData={data} marketVol={marketVol} matchStart={graphMatchStart} marketHistoryEnd={marketHistoryEnd} />
             </section>
           ))}
         </div>
