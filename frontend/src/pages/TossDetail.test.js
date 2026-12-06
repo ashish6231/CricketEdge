@@ -114,15 +114,22 @@ test('Toss and MatchDetail show market data without predicted winners', async (t
     assert.match(matchOverviewHtml, /Period data/)
     assert.match(matchOverviewHtml, />Total<\/button>/)
     assert.doesNotMatch(matchOverviewHtml, />Exposure<\/button>/)
-    assert.match(matchOverviewHtml, /Match Market Graphs/)
+    assert.doesNotMatch(matchOverviewHtml, /<h3>Price\/Volume over time<\/h3>/)
+    assert.equal((matchOverviewHtml.match(/class="match-history-tabs" role="tablist"/g) || []).length, 2)
+    assert.equal((matchOverviewHtml.match(/aria-label="Time range"/g) || []).length, 2)
+    assert.doesNotMatch(matchOverviewHtml, />Odds &amp; Volume<\/button>/)
     assert.match(matchOverviewHtml, /Peak 2\.00/)
     assert.doesNotMatch(matchOverviewHtml, /Takers ka|vs Takers|0% Comm|2% Comm|bookie-exposure-strip|If Dubai Capitals wins|match-odd-pl-wrap|Dubai Capitals trades/)
     const teamColumns = Array.from(matchOverviewHtml.matchAll(/<article class="match-team-column[^>]*>[\s\S]*?<\/article>/g), match => match[0])
     assert.equal(teamColumns.length, 2)
     for (const column of teamColumns) {
-      assert.match(column, /best odds[\s\S]*Total Bets[\s\S]*Backers P\/L[\s\S]*Back volume[\s\S]*Lay volume[\s\S]*Matched on this selection[\s\S]*Period data/)
+      assert.match(column, /best odds[\s\S]*Total Bets[\s\S]*Backers P\/L[\s\S]*Back volume[\s\S]*Lay volume[\s\S]*Matched on this selection/)
     }
-    assert.match(matchOverviewHtml, /<\/article><section class="match-column-graph" aria-label="Dubai Capitals match market graphs"[\s\S]*class="match-column-graph" aria-label="Gulf Giants match market graphs"/)
+    const periodCards = Array.from(matchOverviewHtml.matchAll(/<section class="match-column-period"[\s\S]*?<\/section>/g), match => match[0])
+    assert.equal(periodCards.length, 1)
+    assert.equal((periodCards[0].match(/role="group" aria-label="Metrics period"/g) || []).length, 1)
+    assert.match(periodCards[0], /role="columnheader"[^>]*>[\s\S]*<strong>Dubai Capitals<\/strong>[\s\S]*<strong>Gulf Giants<\/strong>/)
+    assert.match(matchOverviewHtml, /<\/article><section class="match-column-period"[\s\S]*?<\/section><section class="match-column-graph" aria-label="Dubai Capitals match market graphs"[\s\S]*class="match-column-graph" aria-label="Gulf Giants match market graphs"/)
 
     const matchWithLadders = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: {
@@ -230,8 +237,7 @@ test('Toss and MatchDetail show market data without predicted winners', async (t
       initialMetricsPeriod: 'live',
     }))
     assert.match(inPlayProviderHtml, /Provider-reported period values/)
-    assert.match(inPlayProviderHtml, /\+€123\.45/)
-    assert.match(inPlayProviderHtml, /−€67\.89/)
+    assert.match(inPlayProviderHtml, /<span role="rowheader">P\/L<\/span><strong role="cell" class="text-profit">\+€123\.45<\/strong><strong role="cell" class="text-loss">−€67\.89<\/strong>/)
     assert.doesNotMatch(inPlayProviderHtml, /Live in-play P\/L/)
 
     // MatchDetail shows the full-market exposure table even when pre-match trades are available.

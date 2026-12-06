@@ -12593,14 +12593,14 @@
         "name": "Warriors W",
         "money": 41571,
         "percent": 50,
-        "odds": null,
+        "odds": 2.4,
         "trend": "up"
       },
       "team2": {
         "name": "South Western Districts W",
         "money": 41572,
         "percent": 50,
-        "odds": null,
+        "odds": 1.72,
         "trend": "up"
       },
       "totalMatched": 83143
