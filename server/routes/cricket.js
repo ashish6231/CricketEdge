@@ -466,13 +466,12 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
   const matchInfo = tossInfo || cricketInfo || { matchId, matchName: data.matchName || (data.teamNames ? data.teamNames.join(' v ') : null) };
   const meta = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo, true),
     { matchId, market: 'toss', matchInfo });
-  if (!meta.actualWinner && tossInfo?.actualWinner) meta.actualWinner = tossInfo.actualWinner;
-  if (!meta.tossText && tossInfo?.tossText) meta.tossText = tossInfo.tossText;
+  Object.assign(meta, savedTossStore.getTossResult(matchId, data, tossInfo));
   try {
     const crex = await getCrexForMatch(matchInfo, matchId);
     if (crex) {
       meta.crex = crex;
-      meta.tossText = crex.scorecard?.tossText || crex.tossText || (crex.scorecard?.statusEquation && /opt|chose|elected|toss/i.test(crex.scorecard.statusEquation) ? crex.scorecard.statusEquation : null);
+      meta.tossText = meta.tossText || crex.scorecard?.tossText || crex.tossText || (crex.scorecard?.statusEquation && /opt|chose|elected|toss/i.test(crex.scorecard.statusEquation) ? crex.scorecard.statusEquation : null);
     }
   } catch (e) { }
 

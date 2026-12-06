@@ -11873,6 +11873,27 @@
     "runners": [],
     "totalMatched": 21867
   },
+  "36367599": {
+    "matchLoad": {
+      "team1": {
+        "name": "New South Wales Blues",
+        "money": 555,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Western Australia",
+        "money": 555,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 1110
+    },
+    "runners": [],
+    "totalMatched": 1110
+  },
   "36367615": {
     "matchLoad": {
       "team1": {
@@ -12355,6 +12376,27 @@
     },
     "runners": [],
     "totalMatched": 122582
+  },
+  "36374112": {
+    "matchLoad": {
+      "team1": {
+        "name": "South Australia",
+        "money": 497,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Tasmania Tigers",
+        "money": 498,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 995
+    },
+    "runners": [],
+    "totalMatched": 995
   },
   "36377690": {
     "matchLoad": {

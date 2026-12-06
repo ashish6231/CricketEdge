@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('Toss and MatchDetail show market data without predicted winners', async (t) => {
+test('Toss shows league rule predictions and Match Odds shows market data', async (t) => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const cacheDir = await mkdtemp(join(tmpdir(), 'cricedge-vite-toss-'))
   t.after(() => rm(cacheDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
@@ -29,8 +29,16 @@ test('Toss and MatchDetail show market data without predicted winners', async (t
 
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
-    assert.match(detailHtml, /Total PL/)
-    assert.doesNotMatch(detailHtml, /Prediction shows|Predicted toss winner|match-pnl-rule-icon/)
+    const tossPlCells = html => Array.from(html.matchAll(/<small>Total PL<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
+    assert.match(detailHtml, /Predicted toss winner/)
+    assert.match(detailHtml, /Prediction shows when Total PL updates/)
+    assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
+    const ilt20 = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: { ...comparison, competitionName: 'Other' },
+      matchInfo: { competitionName: 'International League T20' },
+      isEmbedded: true,
+    }))
+    assert.match(ilt20, /Predicted toss winner<\/small><h2>Beta<\/h2>/)
     assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
@@ -74,7 +82,8 @@ test('Toss and MatchDetail show market data without predicted winners', async (t
       },
       isEmbedded: false,
     }))
-    assert.doesNotMatch(standalone, /Predicted toss winner|Rule-selected team|match-pnl-rule-icon/)
+    assert.match(standalone, /Rule-selected team<\/small><h2>Melbourne Renegades W<\/h2>/)
+    assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
     assert.match(standalone, /Toss: Brisbane Heat W/)
     assert.match(standalone, /Total PL/)
     assert.match(standalone, /−€263\.61/)
@@ -82,6 +91,21 @@ test('Toss and MatchDetail show market data without predicted winners', async (t
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
+    const example = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        teamNames: ['Alpha', 'Beta'],
+        competitionName: 'Global T20 Canada',
+        runners: [
+          { name: 'Beta', traded: [{ price: 3, size: 100 }] },
+          { name: 'Alpha', traded: [{ price: 1.5, size: 300 }] },
+        ],
+        inPlayPnl: { team1: 777, team2: -888 },
+      },
+      isEmbedded: true,
+    }))
+    assert.match(example, /Predicted toss winner.*?<h2>Beta<\/h2>/)
+    assert.deepEqual(tossPlCells(example), [['+€777.00', 'text-profit'], ['−€888.00', 'text-loss']])
+    assert.doesNotMatch(example, /Book P\/L stake basis/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
     // MatchDetail uses recorded graph trades when full exchange ladders are unavailable.

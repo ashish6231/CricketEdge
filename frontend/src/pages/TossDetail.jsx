@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
-import { ArrowLeft, LoaderCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Clock, LoaderCircle, Trophy } from 'lucide-react'
 import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
@@ -10,6 +10,7 @@ import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
 import { createTossSnapshotSync } from '../utils/tossSnapshotSync'
 import { getTossMarketStatus, formatTossTime } from '../utils/tossMarketStatus'
+import { getTossBetsRule, predictTossWinner } from '../utils/tossBetsPredictor'
 import MarketWorkbench from '../components/MarketWorkbench'
 
 export default function TossDetail({ isEmbedded = false }) {
@@ -54,7 +55,7 @@ export default function TossDetail({ isEmbedded = false }) {
       }
       const tossData = bundle?.toss
       if (tossData && !tossData.error) {
-        return handleSnapshot(tossData)
+        return handleSnapshot(bundle.crex && !tossData.crex ? { ...tossData, crex: bundle.crex } : tossData)
       }
       return false
     }
@@ -223,16 +224,44 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
     matchInfo?.competitionName,
     matchInfo?.seriesName,
   ].find(value => value && String(value).trim().toLowerCase() !== 'other') || ''
-  const marketSnapshot = snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }
+  const marketSnapshot = {
+    ...snap,
+    competitionName: competition || snap.competitionName,
+    status: snap.status ?? matchInfo?.status,
+  }
+  const prediction = predictTossWinner(marketSnapshot)
+  const waitingRule = !prediction && !marketStatus.closed ? getTossBetsRule(marketSnapshot) : null
+  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Total PL' }[waitingRule?.mode]
+  const direction = prediction ? prediction.ruleDirection : waitingRule?.ruleDirection
+  const RuleIcon = direction === 'profit' ? ArrowUp : ArrowDown
+  const StatusIcon = prediction ? Trophy : Clock
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
 
   const workbench = (
-    <MarketWorkbench
-      snapshot={marketSnapshot}
-      loadLabel="Toss Load"
-      isToss={true}
-      startTime={snap.startTime ?? matchInfo?.startTime ?? null}
-    />
+    <>
+      {(prediction || pendingMetric) && (
+        <section className="toss-rule-prediction" aria-label="Toss winner prediction">
+          <StatusIcon size={18} aria-hidden="true" />
+          <div>
+            <small>
+              {marketStatus.closed ? 'Rule-selected team' : 'Predicted toss winner'}
+              {direction && (
+                <span className={'match-pnl-rule-icon is-' + direction} aria-label={direction === 'profit' ? 'Higher Total PL' : 'Lower Total PL'}>
+                  <RuleIcon size={14} aria-hidden="true" />
+                </span>
+              )}
+            </small>
+            {prediction ? <h2>{prediction.winnerName}</h2> : <p>Prediction shows when {pendingMetric} updates</p>}
+          </div>
+        </section>
+      )}
+      <MarketWorkbench
+        snapshot={marketSnapshot}
+        loadLabel="Toss Load"
+        isToss={true}
+        startTime={snap.startTime ?? matchInfo?.startTime ?? null}
+      />
+    </>
   )
 
   if (isEmbedded) {

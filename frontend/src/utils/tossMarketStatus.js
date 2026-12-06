@@ -11,43 +11,41 @@ export function parseTossWinnerFromText(text) {
   return candidate ? candidate.trim() : null
 }
 
-/** Resolve real toss winner from actualWinner or tossText for completed cards. */
-export function getRealTossWinner(match = {}, teamNames = []) {
-  const rawWinner = String(match?.actualWinner || '').trim()
-  if (rawWinner && !/^no\s*result$/i.test(rawWinner)) return rawWinner
-  const names = (Array.isArray(teamNames) && teamNames.length ? teamNames : match?.teamNames || []).filter(Boolean)
+function resolveTossResult(snapshot, tossInfo, names) {
+  const aliases = names.map(name => new Set([key(name)]))
+  for (const card of [snapshot?.crex?.scorecard, tossInfo?.crex?.scorecard]) {
+    for (const team of [card?.team1, card?.team2]) {
+      const index = names.findIndex(name => key(name) === key(team?.name))
+      if (index >= 0 && team?.shortName) aliases[index].add(key(team.shortName))
+    }
+  }
   const resolve = value => {
-    if (!value) return null
-    const target = key(value)
-    const matched = names.filter(name => key(name) === target)
-    return matched.length === 1 ? matched[0] : value
+    const matches = names.filter((_, i) => aliases[i].has(key(value)))
+    return matches.length === 1 ? matches[0] : null
   }
-  for (const text of [match?.tossText, match?.crex?.scorecard?.tossText, match?.crex?.tossText]) {
-    const parsed = parseTossWinnerFromText(text)
-    if (parsed && !/^no\s*result$/i.test(parsed)) return resolve(parsed)
+  for (const source of [snapshot, tossInfo]) {
+    if (!source) continue
+    if (/^no\s*result$/i.test(String(source.actualWinner || '').trim())) return { winner: null, resultText: null }
+    const reported = resolve(source.actualWinner)
+    if (reported) return { winner: reported, resultText: null }
+    for (const text of [source.tossText, source.crex?.scorecard?.tossText, source.crex?.tossText]) {
+      const winner = resolve(parseTossWinnerFromText(text))
+      if (winner) return { winner, resultText: text }
+    }
   }
-  return null
+  const settled = (Array.isArray(snapshot?.runners) ? snapshot.runners : []).filter(runner => runner?.status === 'WINNER')
+  const winner = settled.length === 1 ? resolve(settled[0].runnerName || settled[0].name || settled[0].team) : null
+  return { winner, resultText: null }
 }
 
-/** Result text is separate from a rule selection and from the match winner. */
+export function getRealTossWinner(match = {}, teamNames = []) {
+  return resolveTossResult(match, null, teamNames.length ? teamNames : match.teamNames || []).winner
+}
+
+/** Both actualWinner fields must come from toss-market records. */
 export function getTossMarketStatus(snapshot,matchInfo={},now=Date.now()) {
   const names=Array.isArray(snapshot?.teamNames)?snapshot.teamNames:[]
-  const aliases=names.map(name=>new Set([key(name)]))
-  for(const team of [snapshot?.crex?.scorecard?.team1,snapshot?.crex?.scorecard?.team2]) {
-    const index=names.findIndex(name=>key(name)===key(team?.name))
-    if(index>=0 && team?.shortName)aliases[index].add(key(team.shortName))
-  }
-  const resolve=value=>{
-    const matches=names.filter((_,index)=>aliases[index].has(key(value)))
-    return matches.length===1?matches[0]:null
-  }
-  let winner=resolve(snapshot?.actualWinner) || resolve(matchInfo?.actualWinner),resultText=null
-  for(const text of [snapshot?.tossText,snapshot?.crex?.scorecard?.tossText,snapshot?.crex?.tossText]) {
-    if(winner || typeof text!=='string')continue
-    const candidate=parseTossWinnerFromText(text)
-    const found=candidate && resolve(candidate)
-    if(found){winner=found;resultText=text}
-  }
+  const {winner,resultText} = resolveTossResult(snapshot, matchInfo, names)
   const sourceTime=timestamp(snapshot?.serverTime ?? snapshot?.updatedAt)
   const tradeTimes=names.flatMap(name=>{
     const rows=snapshot?.teams?.[name]?.trades
