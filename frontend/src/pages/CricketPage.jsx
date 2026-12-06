@@ -52,8 +52,8 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
   const vol1 = mLoad?.team1?.money ?? (tradeVol1 || snap?.teams?.[t1Name]?.totalBet || snap?.preMatchTotalBets?.team1 || 0)
   const vol2 = mLoad?.team2?.money ?? (tradeVol2 || snap?.teams?.[t2Name]?.totalBet || snap?.preMatchTotalBets?.team2 || 0)
 
-  const odds1 = savedBackOdds(snap, t1Name) ?? savedBackOdds(match, t1Name) ?? validBackOdds(mLoad?.team1?.odds)
-  const odds2 = savedBackOdds(snap, t2Name) ?? savedBackOdds(match, t2Name) ?? validBackOdds(mLoad?.team2?.odds)
+  const odds1 = savedBackOdds(snap,t1Name) ?? savedBackOdds(match,t1Name) ?? validBackOdds(mLoad?.team1?.odds)
+  const odds2 = savedBackOdds(snap,t2Name) ?? savedBackOdds(match,t2Name) ?? validBackOdds(mLoad?.team2?.odds)
 
   let impliedP1 = null
   let impliedP2 = null
@@ -110,12 +110,12 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
     const totalMinutes = Math.max(1, Math.ceil(diff / 60_000))
     const h = Math.floor(totalMinutes / 60), m = totalMinutes % 60
     const pad = n => String(n).padStart(2, '0')
-    return h >= 24 ? `${Math.floor(h / 24)}d ${pad(h % 24)}h ${pad(m)}m` : h > 0 ? `${h}h ${pad(m)}m` : `${m}m`
+    return h >= 24 ? `${Math.floor(h/24)}d ${pad(h%24)}h ${pad(m)}m` : h > 0 ? `${h}h ${pad(m)}m` : `${m}m`
   })() : null
 
   const dt = !countdown && !isLive && !isEnded && match.startTime ? (() => {
     const d = new Date(match.startTime)
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} (${d.getDate()} ${'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec'.split(',')[d.getMonth()]})`
+    return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} (${d.getDate()} ${'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec'.split(',')[d.getMonth()]})`
   })() : null
 
   return (
@@ -123,34 +123,25 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
       type="button"
       id={`match-card-${match.matchId}`}
       onClick={() => onNavigate(match)}
-      className="match-card match-card-v2"
       className="match-card fc-card"
       aria-label={`Open ${team1.name} versus ${team2.name}`}
     >
-      <div className="match-card-ribbon">
-        <div className="match-ribbon-left">
-          <div className="fc-head">
-            <div className="fc-meta">
-              <span className="match-league">{match.competitionName || 'Cricket'}</span>
-              <span className="match-schedule">{countdown ? `Starts in ${countdown}` : dt || (isEnded ? 'Final' : 'In-Play')}</span>
-              <span className="fc-sep" aria-hidden="true">·</span>
-              <span className="match-schedule">{countdown ? `In ${countdown}` : dt || (isEnded ? 'Final' : 'In-Play')}</span>
-            </div>
-            <span className={`match-status ${isLive ? 'is-live' : isEnded ? 'is-completed' : 'is-upcoming'}`}>
-              {isLive && <span className="status-dot" />}{isLive ? 'Live' : isEnded ? 'Completed' : 'Upcoming'}
-            </span>
-          </div>
+      <div className="fc-head">
+        <div className="fc-meta">
+          <span className="match-league">{match.competitionName || 'Cricket'}</span>
+          <span className="fc-sep" aria-hidden="true">·</span>
+          <span className="match-schedule">{countdown ? `In ${countdown}` : dt || (isEnded ? 'Final' : 'In-Play')}</span>
+        </div>
+        <span className={`match-status ${isLive ? 'is-live' : isEnded ? 'is-completed' : 'is-upcoming'}`}>
+          {isLive && <span className="status-dot" />}{isLive ? 'Live' : isEnded ? 'Completed' : 'Upcoming'}
+        </span>
+      </div>
 
-          <div className="match-arena">
-            <div className="match-fighter is-left">
-              <div className="match-fighter-top">
-                <span className="team-monogram team-monogram-0">{team1.name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span>
-                <span className="match-odds-pill is-t1" title="Back odds">{formatOdds(team1.odds)}</span>
-                <div className="fc-rows">
-                  {[
-                    { ...team1, score: score1, dotCls: 'is-t1' },
-                    { ...team2, score: score2, dotCls: 'is-t2' },
-                  ].map((team, idx) => (
+      <div className="fc-rows">
+        {[
+          { ...team1, score: score1, dotCls: 'is-t1' },
+          { ...team2, score: score2, dotCls: 'is-t2' },
+        ].map((team, idx) => (
           <div className="fc-row" key={idx}>
             <div className="fc-team">
               <span className={`fc-dot ${team.dotCls}`} aria-hidden="true" />
@@ -159,162 +150,136 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
             </div>
             <span className="fc-odds" title="Back odds">{formatOdds(team.odds)}</span>
           </div>
-          <strong className="match-fighter-name">{team1.name}</strong>
-          { score1?<span className = "match-fighter-score is-t1">{ score1 }</span> : <span className="match-fighter-sub">Back odds</span>}
-              </div>
-
-              <div className="match-vs-core" aria-hidden="true">
-                <span className="match-vs-badge">VS</span>
-                {pct1 != null && <span className="match-vs-share">{pct1}% · {pct2}%</span>}
-              </div>
-
-              <div className="match-fighter is-right">
-                <div className="match-fighter-top">
-                  <span className="match-odds-pill is-t2" title="Back odds">{formatOdds(team2.odds)}</span>
-                  <span className="team-monogram team-monogram-1">{team2.name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span>
-                </div>
-                <strong className="match-fighter-name">{team2.name}</strong>
-                {score2 ? <span className="match-fighter-score is-t2">{score2}</span> : <span className="match-fighter-sub">Back odds</span>}
-              </div>
         ))}
-            </div>
+      </div>
 
-            {pct1 != null && (
-              <div className="match-flow-wrap">
-                <div className="match-flow" aria-label={`${team1.name} ${team1.percent} percent market flow, ${team2.name} ${team2.percent} percent`}>
-                  <span className="match-flow-team-1" style={{ width: `${Math.max(0, Math.min(100, team1.percent))}%` }} />
-                  <span className="match-flow-team-2" style={{ width: `${Math.max(0, Math.min(100, team2.percent))}%` }} />
-                </div>
-                <div className="match-flow" aria-label={`${team1.name} ${team1.percent} percent market flow, ${team2.name} ${team2.percent} percent`}>
-                  <span className="match-flow-team-1" style={{ width: `${Math.max(0, Math.min(100, team1.percent))}%` }} />
-                  <span className="match-flow-team-2" style={{ width: `${Math.max(0, Math.min(100, team2.percent))}%` }} />
-                </div>
+      {pct1 != null && (
+        <div className="match-flow" aria-label={`${team1.name} ${team1.percent} percent market flow, ${team2.name} ${team2.percent} percent`}>
+          <span className="match-flow-team-1" style={{ width: `${Math.max(0, Math.min(100, team1.percent))}%` }} />
+          <span className="match-flow-team-2" style={{ width: `${Math.max(0, Math.min(100, team2.percent))}%` }} />
+        </div>
       )}
 
-                <div className="match-card-bottom">
-                  <span className="match-bottom-vol">{((isLive || isEnded) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)} staked`)}</span>
-                  <span className="match-access">{accessType === 'locked' && <Lock size={11} />}{accessType === 'free' ? 'Free' : accessType === 'locked' ? 'Pro' : 'Active'}</span>
-                  <ChevronRight size={16} />
-                  <div className="match-card-bottom fc-foot">
-                    <span className="fc-foot-left">
-                      {((isLive || isEnded) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)}${pct1 != null ? ` · ${pct1}/${pct2}%` : ''}`)}
-                    </span>
-                    <span className="fc-foot-right">
-                      <span className="match-access">{accessType === 'locked' && <Lock size={10} />}{accessType === 'free' ? 'Free' : accessType === 'locked' ? 'Pro' : 'Active'}</span>
-                      <ChevronRight size={14} />
-                    </span>
-                  </div>
-                </button>
-                )
+      <div className="match-card-bottom fc-foot">
+        <span className="fc-foot-left">
+          {((isLive || isEnded) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)}${pct1 != null ? ` · ${pct1}/${pct2}%` : ''}`)}
+        </span>
+        <span className="fc-foot-right">
+          <span className="match-access">{accessType === 'locked' && <Lock size={10} />}{accessType === 'free' ? 'Free' : accessType === 'locked' ? 'Pro' : 'Active'}</span>
+          <ChevronRight size={14} />
+        </span>
+      </div>
+    </button>
+  )
 })
 
-                export default function CricketPage() {
+export default function CricketPage() {
   const navigate = useNavigate()
-                const {user, mobileMenu, setMobileMenu} = useOutletContext() || { }
-                const isPro = hasFeatureAccess(user, 'cricket')
-                const {matchId} = useParams()
-                const [searchParams] = useSearchParams()
+  const { user, mobileMenu, setMobileMenu } = useOutletContext() || {}
+  const isPro = hasFeatureAccess(user, 'cricket')
+  const { matchId } = useParams()
+  const [searchParams] = useSearchParams()
 
   const [loading, setLoading] = useState(() => {
     // If we have cached matches, don't show full-page loader
     try {
       const raw = sessionStorage.getItem('_cx_matches_list')
-                if (raw) {
+      if (raw) {
         const list = JSON.parse(raw)
         if (Array.isArray(list) && list.length > 0) return false
       }
     } catch { }
-                return true
+    return true
   })
-                const [loadError, setLoadError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [matchStatus, setMatchStatus] = useState(() => readHubStatus('cricket', {
-                  defaultStatus: 'all',
-                urlStatus: searchParams.get('status'),
+    defaultStatus: 'all',
+    urlStatus: searchParams.get('status'),
   }))
   useEffect(() => {
     if (searchParams.get('status') === 'completed') {
-                  setMatchStatus('completed')
+      setMatchStatus('completed')
       writeHubStatus('cricket', 'completed')
     }
   }, [searchParams])
-                const [leagueQuery, setLeagueQuery] = useState('')
+  const [leagueQuery, setLeagueQuery] = useState('')
   const [allMatches, setAllMatches] = useState(() => {
     // Restore cached matches list from sessionStorage for instant render
     try {
       const raw = sessionStorage.getItem('_cx_matches_list')
-                if (raw) {
+      if (raw) {
         const list = JSON.parse(raw)
         if (Array.isArray(list) && list.length > 0) return list
       }
     } catch { }
-                return []
+    return []
   })
-                const allMatchesRef = useRef(allMatches)
-                const [competitions, setCompetitions] = useState({ })
+  const allMatchesRef = useRef(allMatches)
+  const [competitions, setCompetitions] = useState({})
   const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
-                const now = useVisibilityClock()
-                const [tossMatchIds, setTossMatchIds] = useState(new Set())
+  const now = useVisibilityClock()
+  const [tossMatchIds, setTossMatchIds] = useState(new Set())
   const [searchQuery, setSearchQuery] = useState(() => readHubSearch('cricket'))
-                const debouncedSearch = useDebouncedValue(searchQuery)
-                const [sidebarOpen, setSidebarOpen] = useState(false)
-                const scrollRef = useRef(null)
-  // Stable crex scores map — matchId -> {score1, score2, statusText, runningBall, odds}
+  const debouncedSearch = useDebouncedValue(searchQuery)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const scrollRef = useRef(null)
+  // Stable crex scores map — matchId -> { score1, score2, statusText, runningBall, odds }
   // Updated only when values actually change, avoids full list re-render
-                const [crexScores, setCrexScores] = useState({ })
-                const crexScoresRef = useRef({ })
+  const [crexScores, setCrexScores] = useState({})
+  const crexScoresRef = useRef({})
 
   // Synchronize with outlet mobileMenu
   useEffect(() => {
     if (typeof mobileMenu === 'boolean') {
-                  setSidebarOpen(mobileMenu)
-                }
+      setSidebarOpen(mobileMenu)
+    }
   }, [mobileMenu])
 
   const closeSidebar = () => {
-                  setSidebarOpen(false)
+    setSidebarOpen(false)
     if (typeof setMobileMenu === 'function') {
-                  setMobileMenu(false)
-                }
+      setMobileMenu(false)
+    }
   }
 
   const processMatches = (data) => {
     if (!data) return
-                setLoadError('')
-                const rawList = Array.isArray(data?.matches)
-                ? data.matches
-                : Array.isArray(data?.matches?.matches)
-                ? data.matches.matches
-                : Array.isArray(data)
-                ? data
-                : []
+    setLoadError('')
+    const rawList = Array.isArray(data?.matches)
+      ? data.matches
+      : Array.isArray(data?.matches?.matches)
+      ? data.matches.matches
+      : Array.isArray(data)
+      ? data
+      : []
 
-                // Derive tossMatchIds directly from cricket payload without joining toss feed
-                if (Array.isArray(data?.tossMatchIds)) {
-                  setTossMatchIds(new Set(data.tossMatchIds))
-                } else {
+    // Derive tossMatchIds directly from cricket payload without joining toss feed
+    if (Array.isArray(data?.tossMatchIds)) {
+      setTossMatchIds(new Set(data.tossMatchIds))
+    } else {
       const ids = rawList.filter(m => m.hasToss).map(m => m.matchId)
-                if (ids.length) setTossMatchIds(new Set(ids))
+      if (ids.length) setTossMatchIds(new Set(ids))
     }
 
     const getMatchTier = (m) => {
       if (isMatchEnded(m)) return 3
-                if (isMatchLiveByStart(m)) return 1
-                return 2
+      if (isMatchLiveByStart(m)) return 1
+      return 2
     }
 
     const previousById = new Map(allMatchesRef.current.map(match => [String(match.matchId), match]))
     const prepared = rawList.map(match => {
       const previous = previousById.get(String(match.matchId))
-                const crex = mergeCrexUpdate(previous?.crex, match.crex)
-                return crex ? {...match, crex} : match
+      const crex = mergeCrexUpdate(previous?.crex, match.crex)
+      return crex ? { ...match, crex } : match
     })
 
     // Sort: Live (1) → Upcoming (2) → Ended (3)
     const sorted = prepared.slice().sort((a, b) => {
       const tierA = getMatchTier(a)
-                const tierB = getMatchTier(b)
-                if (tierA !== tierB) return tierA - tierB
-                return (a.startTime || 0) - (b.startTime || 0)
+      const tierB = getMatchTier(b)
+      if (tierA !== tierB) return tierA - tierB
+      return (a.startTime || 0) - (b.startTime || 0)
     })
 
     setAllMatches(prev => {
@@ -322,134 +287,134 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
       const sameStructure = prev.length === sorted.length &&
         sorted.every((m, i) => {
           const p = prev[i]
-                return p &&
-                String(p.matchId) === String(m.matchId) &&
-                p.status === m.status &&
-                p.inPlay === m.inPlay &&
-                p.totalMatched === m.totalMatched &&
-                p.matchLoad?.team1?.money === m.matchLoad?.team1?.money &&
-                p.matchLoad?.team2?.money === m.matchLoad?.team2?.money &&
-                p.matchLoad?.team1?.percent === m.matchLoad?.team1?.percent &&
-                p.matchLoad?.team2?.percent === m.matchLoad?.team2?.percent &&
-                p.matchLoad?.team1?.odds === m.matchLoad?.team1?.odds &&
-                p.matchLoad?.team2?.odds === m.matchLoad?.team2?.odds &&
-                crexScoreFingerprint(p.crex) === crexScoreFingerprint(m.crex)
+          return p &&
+            String(p.matchId) === String(m.matchId) &&
+            p.status === m.status &&
+            p.inPlay === m.inPlay &&
+            p.totalMatched === m.totalMatched &&
+            p.matchLoad?.team1?.money === m.matchLoad?.team1?.money &&
+            p.matchLoad?.team2?.money === m.matchLoad?.team2?.money &&
+            p.matchLoad?.team1?.percent === m.matchLoad?.team1?.percent &&
+            p.matchLoad?.team2?.percent === m.matchLoad?.team2?.percent &&
+            p.matchLoad?.team1?.odds === m.matchLoad?.team1?.odds &&
+            p.matchLoad?.team2?.odds === m.matchLoad?.team2?.odds &&
+            crexScoreFingerprint(p.crex) === crexScoreFingerprint(m.crex)
         })
-                if (!sameStructure) {
-        try {sessionStorage.setItem('_cx_matches_list', JSON.stringify(sorted))} catch { }
+      if (!sameStructure) {
+        try { sessionStorage.setItem('_cx_matches_list', JSON.stringify(sorted)) } catch { }
       }
-                const result = sameStructure ? prev : sorted
-                allMatchesRef.current = result
-                return result
+      const result = sameStructure ? prev : sorted
+      allMatchesRef.current = result
+      return result
     })
 
-                let scoresChanged = false
-                const nextScores = {...crexScoresRef.current}
+    let scoresChanged = false
+    const nextScores = { ...crexScoresRef.current }
     sorted.forEach(match => {
       if (!match.crex) return
-                const mid = String(match.matchId)
-                const merged = mergeCrexUpdate(nextScores[mid], match.crex)
-                if (crexScoreFingerprint(merged) !== crexScoreFingerprint(nextScores[mid])) {
-                  nextScores[mid] = merged
+      const mid = String(match.matchId)
+      const merged = mergeCrexUpdate(nextScores[mid], match.crex)
+      if (crexScoreFingerprint(merged) !== crexScoreFingerprint(nextScores[mid])) {
+        nextScores[mid] = merged
         scoresChanged = true
       }
     })
-                if (scoresChanged) {
-                  crexScoresRef.current = nextScores
+    if (scoresChanged) {
+      crexScoresRef.current = nextScores
       setCrexScores(nextScores)
     }
 
-                // Group matches by competition
-                const grouped = { }
-                const validComps = new Set()
+    // Group matches by competition
+    const grouped = {}
+    const validComps = new Set()
     sorted.forEach((m) => {
       if (!String(m.matchId).startsWith('crex-')) {
-                  validComps.add(m.competitionName || 'Other')
-                }
+        validComps.add(m.competitionName || 'Other')
+      }
     })
 
     sorted.forEach((m) => {
       const comp = m.competitionName || 'Other'
-                if (validComps.has(comp)) {
+      if (validComps.has(comp)) {
         if (!grouped[comp]) grouped[comp] = []
-                grouped[comp].push(m)
+        grouped[comp].push(m)
       }
     })
 
-                setCompetitions(grouped)
+    setCompetitions(grouped)
 
-                const saved = localStorage.getItem(STORAGE_KEY)
-                if (saved && (saved === 'ALL' || grouped[saved])) {
-                  setSelectedComp(saved)
-                } else {
-                  setSelectedComp('ALL')
-                }
-                setLoading(false)
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved && (saved === 'ALL' || grouped[saved])) {
+      setSelectedComp(saved)
+    } else {
+      setSelectedComp('ALL')
+    }
+    setLoading(false)
   }
 
   const fetchMatches = () => {
-                  getCricketMatches()
-                    .then((data) => {
-                      processMatches(data)
-                    })
-                    .catch((err) => {
-                      setLoadError(err?.detail || 'Live match data is temporarily unavailable. Please try again.')
-                      setLoading(false)
-                    })
-                }
+    getCricketMatches()
+      .then((data) => {
+        processMatches(data)
+      })
+      .catch((err) => {
+        setLoadError(err?.detail || 'Live match data is temporarily unavailable. Please try again.')
+        setLoading(false)
+      })
+  }
 
   useEffect(() => {
     const socket = getSocket()
-                let cancelled = false
-                let receivedFeed = false
+    let cancelled = false
+    let receivedFeed = false
     const fallbackTimer = setTimeout(() => {
       if (cancelled || receivedFeed || document.hidden) return
       getCricketMatches().then(data => {
         if (!cancelled && !receivedFeed) processMatches(data)
       }).catch(error => {
         if (!cancelled && !receivedFeed) {
-                  setLoadError(error?.detail || 'Live match data is temporarily unavailable. Please try again.')
+          setLoadError(error?.detail || 'Live match data is temporarily unavailable. Please try again.')
           setLoading(false)
         }
       })
     }, 200)
 
     const onMatchesUpdate = (payload) => {
-                  receivedFeed = true
+      receivedFeed = true
       processMatches(payload)
     }
 
     const onCrexLive = (payload) => {
       if (!payload?.matchId) return
-                const mid = String(payload.matchId)
-                const prev = crexScoresRef.current[mid]
+      const mid = String(payload.matchId)
+      const prev = crexScoresRef.current[mid]
       const match = allMatchesRef.current.find(item => String(item.matchId) === mid)
-                const candidate = mergeCrexUpdate(prev || match?.crex, payload)
+      const candidate = mergeCrexUpdate(prev || match?.crex, payload)
       const [team1Name, team2Name] = String(match?.matchName || '').split(/\s+v(?:s)?\.?\s+/i).map(value => value.trim())
-                const resolved = match ? resolveCrexScores(candidate, team1Name, team2Name) : {reliable: true }
-                const nextValue = !resolved.reliable && prev
-                ? mergeCrexUpdate(prev, {statusText: payload.statusText, runningBall: payload.runningBall, odds: payload.odds })
-                : candidate
-                if (crexScoreFingerprint(prev) === crexScoreFingerprint(nextValue)) return
-                const next = {...crexScoresRef.current, [mid]: nextValue }
-                crexScoresRef.current = next
-                setCrexScores(next)
+      const resolved = match ? resolveCrexScores(candidate, team1Name, team2Name) : { reliable: true }
+      const nextValue = !resolved.reliable && prev
+        ? mergeCrexUpdate(prev, { statusText: payload.statusText, runningBall: payload.runningBall, odds: payload.odds })
+        : candidate
+      if (crexScoreFingerprint(prev) === crexScoreFingerprint(nextValue)) return
+      const next = { ...crexScoresRef.current, [mid]: nextValue }
+      crexScoresRef.current = next
+      setCrexScores(next)
     }
 
-                // Overview team names are insufficient to identify a dated fixture.
-                // Only consume scores linked to this market's match ID by the server.
+    // Overview team names are insufficient to identify a dated fixture.
+    // Only consume scores linked to this market's match ID by the server.
 
-                socket.on('cricket:matches', onMatchesUpdate)
-                socket.on('crex:live', onCrexLive)
+    socket.on('cricket:matches', onMatchesUpdate)
+    socket.on('crex:live', onCrexLive)
 
-                requestCricketFeed()
+    requestCricketFeed()
 
     return () => {
-                  cancelled = true
+      cancelled = true
       clearTimeout(fallbackTimer)
-                socket.off('cricket:matches', onMatchesUpdate)
-                socket.off('crex:live', onCrexLive)
-                releaseFeed('cricket')
+      socket.off('cricket:matches', onMatchesUpdate)
+      socket.off('crex:live', onCrexLive)
+      releaseFeed('cricket')
     }
   }, [matchId])
 
@@ -457,77 +422,77 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
   // No separate API call needed
 
   const handleCompSelect = (comp) => {
-                  setSelectedComp(comp)
+    setSelectedComp(comp)
     localStorage.setItem(STORAGE_KEY, comp)
-                clearHubScrollTarget('cricket')
-                if (scrollRef.current) scrollRef.current.scrollTop = 0
-                closeSidebar()
-                if (matchId) navigate('/cricket')
+    clearHubScrollTarget('cricket')
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+    closeSidebar()
+    if (matchId) navigate('/cricket')
   }
 
   const handleStatusChange = useCallback((nextStatus) => {
-                  setMatchStatus(nextStatus)
+    setMatchStatus(nextStatus)
     writeHubStatus('cricket', nextStatus)
-                clearHubScrollTarget('cricket')
-                if (scrollRef.current) scrollRef.current.scrollTop = 0
+    clearHubScrollTarget('cricket')
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [])
 
   const handleSearchChange = useCallback((value) => {
-                  setSearchQuery(value)
+    setSearchQuery(value)
     writeHubSearch('cricket', value)
   }, [])
 
   const handleNavigate = useCallback((match) => {
-                  saveHubScrollTarget('cricket', {
-                    scrollTop: scrollRef.current?.scrollTop || 0,
-                    matchId: match?.matchId,
-                  })
+    saveHubScrollTarget('cricket', {
+      scrollTop: scrollRef.current?.scrollTop || 0,
+      matchId: match?.matchId,
+    })
     if (match?.matchId && match.startTime != null) {
-                  sessionStorage.setItem(`match_start_${match.matchId}`, String(match.startTime))
-                }
-                navigate(`/cricket/match/${match.matchId}`, {state: {startTime: match.startTime ?? null, matchData: match } })
+      sessionStorage.setItem(`match_start_${match.matchId}`, String(match.startTime))
+    }
+    navigate(`/cricket/match/${match.matchId}`, { state: { startTime: match.startTime ?? null, matchData: match } })
   }, [navigate])
 
-                useHubScrollRestore({
-                  prefix: 'cricket',
-                matchId,
-                loading: loading && !allMatches.length,
-                scrollRef,
-                cardIdPrefix: 'match-card-',
+  useHubScrollRestore({
+    prefix: 'cricket',
+    matchId,
+    loading: loading && !allMatches.length,
+    scrollRef,
+    cardIdPrefix: 'match-card-',
   })
 
-                const isEndedMatch = isMatchEnded
+  const isEndedMatch = isMatchEnded
   const isLiveMatch = useCallback((match) => isMatchLiveByStart(match, now), [now])
 
-                const hasSearch = Boolean(debouncedSearch.trim())
+  const hasSearch = Boolean(debouncedSearch.trim())
 
   // Filter matches:
   // When search is active, search ALL matches across ALL leagues (not league-wise)
   // When normal mode is active, filter by selected competition from the sidebar
   const displayedMatches = useMemo(() => {
-                  let list = []
-                if (hasSearch) {
+    let list = []
+    if (hasSearch) {
       const q = debouncedSearch.toLowerCase().trim()
       list = allMatches.filter((m) =>
-                (m.matchName || '').toLowerCase().includes(q) ||
-                (m.competitionName || '').toLowerCase().includes(q) ||
-                (m.team1 || '').toLowerCase().includes(q) ||
-                (m.team2 || '').toLowerCase().includes(q)
-                )
+        (m.matchName || '').toLowerCase().includes(q) ||
+        (m.competitionName || '').toLowerCase().includes(q) ||
+        (m.team1 || '').toLowerCase().includes(q) ||
+        (m.team2 || '').toLowerCase().includes(q)
+      )
     } else {
-                  list = selectedComp === 'ALL' ? allMatches : (competitions[selectedComp] || [])
-                }
+      list = selectedComp === 'ALL' ? allMatches : (competitions[selectedComp] || [])
+    }
 
     return list.slice().sort((a, b) => {
       const aLive = isLiveMatch(a)
-                const bLive = isLiveMatch(b)
-                if (aLive && !bLive) return -1
-                if (!aLive && bLive) return 1
-                const aEnded = isEndedMatch(a)
-                const bEnded = isEndedMatch(b)
-                if (!aEnded && bEnded) return -1
-                if (aEnded && !bEnded) return 1
-                return (a.startTime || 0) - (b.startTime || 0)
+      const bLive = isLiveMatch(b)
+      if (aLive && !bLive) return -1
+      if (!aLive && bLive) return 1
+      const aEnded = isEndedMatch(a)
+      const bEnded = isEndedMatch(b)
+      if (!aEnded && bEnded) return -1
+      if (aEnded && !bEnded) return 1
+      return (a.startTime || 0) - (b.startTime || 0)
     })
   }, [selectedComp, allMatches, competitions, debouncedSearch, hasSearch, isLiveMatch, isEndedMatch])
 
@@ -535,141 +500,141 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
     return allMatches.filter(isLiveMatch).length
   }, [allMatches, isLiveMatch])
 
-                if (!matchId && loading && !allMatches.length) return <PageLoading label="Loading matches" />
+  if (!matchId && loading && !allMatches.length) return <PageLoading label="Loading matches" />
 
-                if (!matchId && loadError && !allMatches.length) {
+  if (!matchId && loadError && !allMatches.length) {
     return (
-                <div className="flex h-[80vh] items-center justify-center px-6">
-                  <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-center shadow-lg">
-                    <p className="text-sm font-bold text-red-400 mb-2">{loadError}</p>
-                    <button
-                      onClick={() => fetchMatches()}
-                      className="mt-4 rounded-xl bg-red-600 px-6 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors shadow-md"
-                    >
-                      Retry
-                    </button>
-                  </div>
-                </div>
-                )
+      <div className="flex h-[80vh] items-center justify-center px-6">
+        <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-center shadow-lg">
+          <p className="text-sm font-bold text-red-400 mb-2">{loadError}</p>
+          <button
+            onClick={() => fetchMatches()}
+            className="mt-4 rounded-xl bg-red-600 px-6 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors shadow-md"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
   }
 
-                return (
-                <div className="sports-workspace flex overflow-hidden">
-                  <LeagueSidebar
-                    title="Cricket Leagues"
-                    ariaLabel="Cricket leagues"
-                    icon={Trophy}
-                    allLabel="All Matches"
-                    allSubtitle="All active tournaments"
-                    competitions={competitions}
-                    selectedComp={selectedComp}
-                    allKey="ALL"
-                    hasSearch={hasSearch}
-                    allMatchesCount={allMatches.length}
-                    liveCount={liveCount}
-                    isLiveMatch={isLiveMatch}
-                    getLeagueBadge={(_comp, compMatches) => (
-                      compMatches.some((m) => tossMatchIds.has(m.matchId) || m.hasToss) ? (
-                        <span className="text-[8px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1 rounded shrink-0">
-                          T
-                        </span>
-                      ) : null
-                    )}
-                    leagueQuery={leagueQuery}
-                    onLeagueQueryChange={setLeagueQuery}
-                    loading={loading && !allMatches.length}
-                    onSelect={handleCompSelect}
-                    drawerOpen={sidebarOpen}
-                    onCloseDrawer={closeSidebar}
-                    footerText="Click any league to filter matches"
-                  />
+  return (
+    <div className="sports-workspace flex overflow-hidden">
+      <LeagueSidebar
+        title="Cricket Leagues"
+        ariaLabel="Cricket leagues"
+        icon={Trophy}
+        allLabel="All Matches"
+        allSubtitle="All active tournaments"
+        competitions={competitions}
+        selectedComp={selectedComp}
+        allKey="ALL"
+        hasSearch={hasSearch}
+        allMatchesCount={allMatches.length}
+        liveCount={liveCount}
+        isLiveMatch={isLiveMatch}
+        getLeagueBadge={(_comp, compMatches) => (
+          compMatches.some((m) => tossMatchIds.has(m.matchId) || m.hasToss) ? (
+            <span className="text-[8px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1 rounded shrink-0">
+              T
+            </span>
+          ) : null
+        )}
+        leagueQuery={leagueQuery}
+        onLeagueQueryChange={setLeagueQuery}
+        loading={loading && !allMatches.length}
+        onSelect={handleCompSelect}
+        drawerOpen={sidebarOpen}
+        onCloseDrawer={closeSidebar}
+        footerText="Click any league to filter matches"
+      />
 
-                  {/* ── Main Content Area ── */}
-                  <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
-                    {matchId ? (
-                      <MatchDetail key={matchId} sport="cricket" />
-                    ) : (
-                      <>
-                        <SportHubHeader title="Cricket matches" description="Live scores, market flow and league predictions in one place."
-                          league={selectedComp} total={displayedMatches.length} live={displayedMatches.filter(isLiveMatch).length}
-                          upcoming={displayedMatches.filter(m => !isLiveMatch(m) && !isEndedMatch(m)).length} completed={displayedMatches.filter(isEndedMatch).length}
-                          search={searchQuery} onSearch={handleSearchChange} status={matchStatus} onStatus={handleStatusChange}
-                          onOpenLeagues={() => { setLeagueQuery(''); if (window.innerWidth < 768) { setSidebarOpen(true); setMobileMenu?.(true) } else document.querySelector('.league-sidebar input')?.focus() }} />
+      {/* ── Main Content Area ── */}
+      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+        {matchId ? (
+          <MatchDetail key={matchId} sport="cricket" />
+        ) : (
+          <>
+            <SportHubHeader title="Cricket matches" description="Live scores, match odds and market activity."
+              league={selectedComp} total={displayedMatches.length} live={displayedMatches.filter(isLiveMatch).length}
+              upcoming={displayedMatches.filter(m => !isLiveMatch(m) && !isEndedMatch(m)).length} completed={displayedMatches.filter(isEndedMatch).length}
+              search={searchQuery} onSearch={handleSearchChange} status={matchStatus} onStatus={handleStatusChange}
+              onOpenLeagues={() => { setLeagueQuery(''); if (window.innerWidth < 768) { setSidebarOpen(true); setMobileMenu?.(true) } else document.querySelector('.league-sidebar input')?.focus() }} />
 
-                        {/* Search status banner if query is typed */}
-                        {hasSearch && (
-                          <div className="px-3 sm:px-4 py-2 bg-[#121727] border-b border-[#1e263d] flex items-center justify-between text-xs text-slate-300">
-                            <span>
-                              Searching all leagues for "<span className="text-amber-300 font-bold">{searchQuery}</span>" ({displayedMatches.length} found)
-                            </span>
-                            <button
-                              onClick={() => handleSearchChange('')}
-                              className="text-amber-400 hover:text-amber-300 font-bold ml-2 underline"
-                            >
-                              Clear
-                            </button>
-                          </div>
-                        )}
+        {/* Search status banner if query is typed */}
+        {hasSearch && (
+          <div className="px-3 sm:px-4 py-2 bg-[#121727] border-b border-[#1e263d] flex items-center justify-between text-xs text-slate-300">
+            <span>
+              Searching all leagues for "<span className="text-amber-300 font-bold">{searchQuery}</span>" ({displayedMatches.length} found)
+            </span>
+            <button
+              onClick={() => handleSearchChange('')}
+              className="text-amber-400 hover:text-amber-300 font-bold ml-2 underline"
+            >
+              Clear
+            </button>
+          </div>
+        )}
 
-                        <div className="hub-results w-full space-y-6 fade-in">
-                          {displayedMatches.length > 0 ? (() => {
-                            const visibleMatches = displayedMatches.filter(m => matchStatus === 'all' || (matchStatus === 'live' && isLiveMatch(m)) || (matchStatus === 'upcoming' && !isLiveMatch(m) && !isEndedMatch(m)) || (matchStatus === 'completed' && isEndedMatch(m)))
-                            const liveMatches = visibleMatches.filter(isLiveMatch)
-                            const upcomingMatches = visibleMatches.filter((m) => !isLiveMatch(m) && !isEndedMatch(m))
-                            const endedMatches = visibleMatches.filter(isEndedMatch)
+        <div className="hub-results w-full space-y-6 fade-in">
+          {displayedMatches.length > 0 ? (() => {
+            const visibleMatches = displayedMatches.filter(m => matchStatus === 'all' || (matchStatus === 'live' && isLiveMatch(m)) || (matchStatus === 'upcoming' && !isLiveMatch(m) && !isEndedMatch(m)) || (matchStatus === 'completed' && isEndedMatch(m)))
+            const liveMatches = visibleMatches.filter(isLiveMatch)
+            const upcomingMatches = visibleMatches.filter((m) => !isLiveMatch(m) && !isEndedMatch(m))
+            const endedMatches = visibleMatches.filter(isEndedMatch)
 
-                            const renderGroup = (matches, label, dotCls, textCls, countCls) => matches.length > 0 && (
-                              <div>
-                                <div className="flex items-center gap-1.5 mb-2 px-0.5">
-                                  <span className={`h-2 w-2 rounded-full ${dotCls}`} />
-                                  <span className={`text-xs font-black uppercase tracking-wider ${textCls}`}>{label}</span>
-                                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${countCls}`}>{matches.length}</span>
-                                </div>
-                                <div className="match-grid grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-                                  {matches.map(m => (
-                                    <MatchCard
-                                      key={m.matchId}
-                                      match={m}
-                                      crexScore={crexScores[String(m.matchId)] || m.crex || null}
-                                      now={now}
-                                      isPro={isPro}
-                                      onNavigate={handleNavigate}
-                                    />
-                                  ))}
-                                </div>
-                              </div>
-                            )
-
-                            return (
-                              <div className="space-y-6">
-                                {!visibleMatches.length && <div className="ui-empty-state"><Trophy size={28} /><h2>No {matchStatus} matches here</h2><p>Choose another status or explore all leagues.</p><button className="ui-button ui-button-secondary" onClick={() => handleStatusChange('all')}>Show all matches</button></div>}
-                                {renderGroup(liveMatches, 'Live In-Play Matches', 'bg-red-500 animate-pulse', 'text-red-400', 'text-red-400 bg-red-950/50 border border-red-800/40')}
-                                {renderGroup(upcomingMatches, 'Upcoming Fixtures', 'bg-sky-400', 'text-sky-400', 'text-slate-400 bg-[#161a28]')}
-                                {renderGroup(endedMatches, 'Completed Matches', 'bg-emerald-400', 'text-emerald-400', 'text-emerald-400 bg-emerald-950/50 border border-emerald-800/40')}
-                              </div>
-                            )
-                          })() : (
-                            <div className="rounded-xl border border-[#1e2334] bg-[#0c0e17] p-8 text-center my-6">
-                              <Trophy size={24} className="text-amber-400 mx-auto mb-2" />
-                              <h3 className="text-sm font-bold text-white mb-1">No Matches Found</h3>
-                              <p className="text-xs text-[#8e8e93]">
-                                {searchQuery ? `No matches match "${searchQuery}". Try a different team or league name.` : 'Check back soon for new live or scheduled fixtures.'}
-                              </p>
-                              {searchQuery && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleSearchChange('')}
-                                  className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#1e2436] hover:bg-[#28314a] text-xs font-bold text-white transition-colors"
-                                >
-                                  Clear Search
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
+            const renderGroup = (matches, label, dotCls, textCls, countCls) => matches.length > 0 && (
+              <div>
+                <div className="flex items-center gap-1.5 mb-2 px-0.5">
+                  <span className={`h-2 w-2 rounded-full ${dotCls}`} />
+                  <span className={`text-xs font-black uppercase tracking-wider ${textCls}`}>{label}</span>
+                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${countCls}`}>{matches.length}</span>
                 </div>
-                )
+                <div className="match-grid fixture-grid">
+                  {matches.map(m => (
+                    <MatchCard
+                      key={m.matchId}
+                      match={m}
+                      crexScore={crexScores[String(m.matchId)] || m.crex || null}
+                      now={now}
+                      isPro={isPro}
+                      onNavigate={handleNavigate}
+                    />
+                  ))}
+                </div>
+              </div>
+            )
+
+            return (
+              <div className="space-y-6">
+                {!visibleMatches.length && <div className="ui-empty-state"><Trophy size={28} /><h2>No {matchStatus} matches here</h2><p>Choose another status or explore all leagues.</p><button className="ui-button ui-button-secondary" onClick={() => handleStatusChange('all')}>Show all matches</button></div>}
+                {renderGroup(liveMatches, 'Live In-Play Matches', 'bg-red-500 animate-pulse', 'text-red-400', 'text-red-400 bg-red-950/50 border border-red-800/40')}
+                {renderGroup(upcomingMatches, 'Upcoming Fixtures', 'bg-sky-400', 'text-sky-400', 'text-slate-400 bg-[#161a28]')}
+                {renderGroup(endedMatches, 'Completed Matches', 'bg-emerald-400', 'text-emerald-400', 'text-emerald-400 bg-emerald-950/50 border border-emerald-800/40')}
+              </div>
+            )
+          })() : (
+            <div className="rounded-xl border border-[#1e2334] bg-[#0c0e17] p-8 text-center my-6">
+              <Trophy size={24} className="text-amber-400 mx-auto mb-2" />
+              <h3 className="text-sm font-bold text-white mb-1">No Matches Found</h3>
+              <p className="text-xs text-[#8e8e93]">
+                {searchQuery ? `No matches match "${searchQuery}". Try a different team or league name.` : 'Check back soon for new live or scheduled fixtures.'}
+              </p>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  className="mt-3 px-3.5 py-1.5 rounded-lg bg-[#1e2436] hover:bg-[#28314a] text-xs font-bold text-white transition-colors"
+                >
+                  Clear Search
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
 }
