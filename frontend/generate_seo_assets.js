@@ -8,8 +8,8 @@ const __dirname = path.dirname(__filename);
 const publicDir = path.join(__dirname, 'public');
 const assetsDir = path.join(__dirname, 'src', 'assets');
 
-// Source user-uploaded logo
-const sourceLogoPath = '/Users/ashish/.gemini/antigravity-ide/brain/418face2-b02b-4191-a6e8-f6d5419eba25/.user_uploaded/media_1790435710800.jpg';
+const lightLogo = path.join(assetsDir, 'cricedge-light.jpg');
+const darkLogo = path.join(assetsDir, 'cricedge-dark.jpg');
 
 // Helper to assemble standard multi-size PNG-compressed ICO file
 function createIco(pngBuffers) {
@@ -44,100 +44,55 @@ function createIco(pngBuffers) {
   ]);
 }
 
-async function main() {
-  console.log('Processing CricEdge user logo for all website icons...');
-
-  if (!fs.existsSync(sourceLogoPath)) {
-    throw new Error('Source logo not found at: ' + sourceLogoPath);
-  }
-
-  // 1. Copy original high-res logo to public & assets
-  const masterBuffer = await sharp(sourceLogoPath)
-    .png({ quality: 95, compressionLevel: 8 })
-    .toBuffer();
-
-  fs.writeFileSync(path.join(publicDir, 'logo.png'), masterBuffer);
-  fs.writeFileSync(path.join(assetsDir, 'cricedge-logo.png'), masterBuffer);
-  console.log('Saved public/logo.png & src/assets/cricedge-logo.png');
-
-  // 2. Generate standard icon sizes
-  const sizes = [16, 32, 48, 96, 144, 180, 192, 512];
-  const pngResults = {};
-
-  for (const size of sizes) {
-    const buf = await sharp(masterBuffer)
-      .resize(size, size, { fit: 'contain', background: { r: 5, g: 7, b: 12, alpha: 1 } })
-      .png({ compressionLevel: 9 })
-      .toBuffer();
-
-    pngResults[size] = buf;
-
-    if (size === 48) {
-      fs.writeFileSync(path.join(publicDir, 'favicon-48x48.png'), buf);
-      console.log('Saved favicon-48x48.png (Google search requirement)');
-    }
-    if (size === 96) {
-      fs.writeFileSync(path.join(publicDir, 'favicon-96x96.png'), buf);
-      console.log('Saved favicon-96x96.png');
-    }
-    if (size === 180) {
-      fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), buf);
-      console.log('Saved apple-touch-icon.png (180x180)');
-    }
-    if (size === 192) {
-      fs.writeFileSync(path.join(publicDir, 'favicon-192x192.png'), buf);
-      fs.writeFileSync(path.join(publicDir, 'icon-192x192.png'), buf);
-      console.log('Saved favicon-192x192.png & icon-192x192.png');
-    }
-    if (size === 512) {
-      fs.writeFileSync(path.join(publicDir, 'favicon-512x512.png'), buf);
-      fs.writeFileSync(path.join(publicDir, 'icon-512x512.png'), buf);
-      console.log('Saved favicon-512x512.png & icon-512x512.png');
-    }
-  }
-
-  // 3. Multi-resolution favicon.ico (16, 32, 48)
-  const icoBuffer = createIco([
-    { width: 16, height: 16, buffer: pngResults[16] },
-    { width: 32, height: 32, buffer: pngResults[32] },
-    { width: 48, height: 48, buffer: pngResults[48] }
-  ]);
-  fs.writeFileSync(path.join(publicDir, 'favicon.ico'), icoBuffer);
-  console.log('Saved multi-resolution favicon.ico');
-
-  // 4. SVG Favicon wrapping the high-res 512 logo
-  const base64Png = pngResults[512].toString('base64');
-  const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <image href="data:image/png;base64,${base64Png}" x="0" y="0" width="512" height="512" />
+async function writeSvgIcon(source, filename) {
+  const png = await sharp(source).resize(192, 192).png().toBuffer();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <image href="data:image/png;base64,${png.toString('base64')}" width="192" height="192" />
 </svg>`;
-  fs.writeFileSync(path.join(publicDir, 'favicon.svg'), svgContent);
-  console.log('Saved favicon.svg');
+  fs.writeFileSync(path.join(publicDir, filename), svg);
+}
 
-  // 5. OpenGraph preview image (1200x630) using the actual logo
-  const logoSquare380 = await sharp(masterBuffer)
-    .resize(380, 380, { fit: 'contain' })
-    .png()
-    .toBuffer();
+async function main() {
+  const master = await sharp(lightLogo).png({ quality: 95, compressionLevel: 8 }).toBuffer();
+  fs.writeFileSync(path.join(publicDir, 'logo.png'), master);
+  fs.writeFileSync(path.join(assetsDir, 'cricedge-logo.png'), master);
 
-  const ogComposite = await sharp({
-    create: {
-      width: 1200,
-      height: 630,
-      channels: 4,
-      background: { r: 5, g: 7, b: 12, alpha: 1 }
-    }
-  })
-    .composite([
-      { input: logoSquare380, top: 125, left: 80 }
-    ])
-    .png()
-    .toBuffer();
+  const sizes = [16, 32, 48, 96, 192, 512];
+  const iconSizes = await Promise.all(sizes.map(async size => ({
+    width: size,
+    height: size,
+    buffer: await sharp(lightLogo).resize(size, size).png().toBuffer(),
+  })));
+  for (const { width, buffer } of iconSizes) {
+    if (width >= 48) fs.writeFileSync(path.join(publicDir, `favicon-${width}x${width}.png`), buffer);
+  }
+
+  fs.writeFileSync(path.join(publicDir, 'favicon.ico'), createIco(iconSizes.slice(0, 3)));
+  await Promise.all([
+    writeSvgIcon(lightLogo, 'favicon.svg'),
+    writeSvgIcon(darkLogo, 'favicon-dark.svg'),
+    sharp(lightLogo).resize(180, 180).png().toFile(path.join(publicDir, 'apple-touch-icon.png')),
+    ...[192, 512].map(async size => {
+      const logoSize = Math.round(size * 0.8);
+      const logo = await sharp(lightLogo).resize(logoSize, logoSize).png().toBuffer();
+      await sharp({ create: { width: size, height: size, channels: 3, background: '#ffffff' } })
+        .composite([{ input: logo, gravity: 'centre' }])
+        .png()
+        .toFile(path.join(publicDir, `icon-${size}x${size}.png`));
+    }),
+  ]);
+
+  const previewLogo = await sharp(darkLogo).resize(380, 380).jpeg({ quality: 94 }).toBuffer();
 
   // Add stylish graphic elements & text to OG image
   const ogSvgOverlay = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="logo-frame"><ellipse cx="269" cy="307" rx="185" ry="181" /></clipPath>
+    </defs>
     <!-- Subtle glow behind logo -->
     <circle cx="270" cy="315" r="220" fill="#dc2626" opacity="0.18" filter="blur(60px)" />
     <circle cx="270" cy="315" r="160" fill="#f59e0b" opacity="0.12" filter="blur(40px)" />
+    <image href="data:image/jpeg;base64,${previewLogo.toString('base64')}" x="80" y="125" width="380" height="380" clip-path="url(#logo-frame)" />
 
     <!-- Typography on Right -->
     <g transform="translate(520, 200)">
@@ -161,7 +116,9 @@ async function main() {
     </g>
   </svg>`;
 
-  const finalOgBuffer = await sharp(ogComposite)
+  const finalOgBuffer = await sharp({
+    create: { width: 1200, height: 630, channels: 3, background: '#05070c' }
+  })
     .composite([{ input: Buffer.from(ogSvgOverlay), top: 0, left: 0 }])
     .png({ quality: 90, compressionLevel: 8 })
     .toBuffer();

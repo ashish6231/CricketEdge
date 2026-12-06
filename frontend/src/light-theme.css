@@ -383,7 +383,7 @@
 :root[data-theme="light"] .site-header { background: linear-gradient(108deg, #0f172a, #1e3a8a); border-color: #1e40af; box-shadow: 0 3px 16px #17203324; }
 :root[data-theme] .site-header-inner { padding: 0 20px; gap: 18px; }
 :root[data-theme] .site-brand { gap: 8px; }
-:root[data-theme] .site-brand img { width: 31px; height: 31px; }
+:root[data-theme] .site-brand .brand-logo { width: 31px; height: 31px; }
 :root[data-theme] .site-header .site-brand-name { font-size: 19px; }
 :root[data-theme="light"] .site-header .site-brand-name { color: #ffffff; }
 :root[data-theme="light"] .site-header .site-brand-name .text-primary { color: #93c5fd; }
@@ -564,7 +564,7 @@
   :root[data-theme] .site-header { height: 52px; }
   :root[data-theme] .site-header-inner { height: 52px; padding: 0 10px; gap: 8px; }
   :root[data-theme] .site-brand { gap: 7px; }
-  :root[data-theme] .site-brand img { width: 27px; height: 27px; }
+  :root[data-theme] .site-brand .brand-logo { width: 27px; height: 27px; }
   :root[data-theme] .site-header .site-brand-name { font-size: 17px; }
   :root[data-theme] .site-header-inner > button { min-width: 34px; min-height: 34px; padding: 6px; }
   :root[data-theme] .site-account-trigger { min-height: 34px; padding: 4px 6px; }
@@ -1027,4 +1027,15 @@
   :root[data-theme="light"] .site-header .site-nav a:nth-child(3).is-active { color: #1e40af; border-color: #93c5fd; background: #dbeafe; }
   :root[data-theme] .site-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   :root[data-theme] .sports-workspace { height: 100%; }
+}
+
+@media (max-width: 359px) {
+  :root[data-theme] .site-brand .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  :root[data-theme] .site-header .site-brand-name {
+    display: none;
+  }
 }

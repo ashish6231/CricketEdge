@@ -29,6 +29,9 @@ export function applyTheme(stored = getStoredScheme()) {
   }
   const effective = stored || getSystemScheme()
   document.documentElement.setAttribute('data-theme', effective)
+  const favicon = document.getElementById('theme-favicon')
+  const faviconPath = effective === 'dark' ? '/favicon-dark.svg' : '/favicon.svg'
+  if (favicon && favicon.getAttribute('href') !== faviconPath) favicon.setAttribute('href', faviconPath)
   const themeColorMeta = document.querySelector('meta[name="theme-color"]')
   if (themeColorMeta) {
     themeColorMeta.setAttribute('content', effective === 'dark' ? '#070b14' : '#ffffff')

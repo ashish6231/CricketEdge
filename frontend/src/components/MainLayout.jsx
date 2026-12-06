@@ -552,8 +552,8 @@ export default function MainLayout() {
           )}
 
           {/* Logo */}
-          <Link to="/" className="site-brand">
-            <picture><source type="image/avif" srcSet="/brand-48.avif" /><img src="/brand-48.webp" width="32" height="32" decoding="async" alt="CricEdge" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain border border-white/10 shadow-sm" /></picture>
+          <Link to="/" className="site-brand" aria-label={`${siteName} home`}>
+            <span className="brand-logo" aria-hidden="true" />
             <span className="site-brand-name">
               {(() => {
                 const { prefix, suffix } = splitSiteName(siteName)
