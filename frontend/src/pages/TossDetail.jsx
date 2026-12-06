@@ -231,7 +231,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
   }
   const prediction = predictTossWinner(marketSnapshot)
   const waitingRule = !prediction && !marketStatus.closed ? getTossBetsRule(marketSnapshot) : null
-  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Total PL' }[waitingRule?.mode]
+  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Backers P/L' }[waitingRule?.mode]
   const direction = prediction ? prediction.ruleDirection : waitingRule?.ruleDirection
   const RuleIcon = direction === 'profit' ? ArrowUp : ArrowDown
   const StatusIcon = prediction ? Trophy : Clock
@@ -246,7 +246,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
             <small>
               {marketStatus.closed ? 'Rule-selected team' : 'Predicted toss winner'}
               {direction && (
-                <span className={'match-pnl-rule-icon is-' + direction} aria-label={direction === 'profit' ? 'Higher Total PL' : 'Lower Total PL'}>
+                <span className={'match-pnl-rule-icon is-' + direction} aria-label={direction === 'profit' ? 'Higher Backers P/L' : 'Lower Backers P/L'}>
                   <RuleIcon size={14} aria-hidden="true" />
                 </span>
               )}

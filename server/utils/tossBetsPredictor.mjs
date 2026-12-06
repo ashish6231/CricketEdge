@@ -1,4 +1,5 @@
 import { finiteNumber, getSelectionStakes, splitMatchOutcomes, tradeSide } from './bookiePl.mjs';
+import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
 import { getTossPlRuleDirection, isHigherLoadTossLeague, isILT20MatchLeague, predictTossByPl } from './normalLeagueMatchPredictor.mjs';
 import { getCurrentProviderTotals, providerTotalPair } from './providerTotals.mjs';
 
@@ -136,13 +137,9 @@ function predictILT20Toss(snapshot) {
 
   const pct1 = (m1 / totalMatched) * 100;
   const pct2 = (m2 / totalMatched) * 100;
-  const idx1 = rawNames.indexOf(t1);
-  const idx2 = rawNames.indexOf(t2);
-  const key1 = idx1 >= 0 ? `team${idx1 + 1}` : 'team1';
-  const key2 = idx2 >= 0 ? `team${idx2 + 1}` : 'team2';
-  const readPl = (name, key) => finiteNumber(snapshot.teams?.[name]?.pnlIfWins ?? snapshot.inPlayPnl?.[key] ?? snapshot.preMatchPnl?.[key]);
-  const p1 = readPl(t1, key1);
-  const p2 = readPl(t2, key2);
+  const pnl = calculateBackersPnl(snapshot);
+  const p1 = getSelectionBackersPnl(pnl, t1);
+  const p2 = getSelectionBackersPnl(pnl, t2);
 
   let winnerName = null;
   let ruleDirection = null;
@@ -157,14 +154,14 @@ function predictILT20Toss(snapshot) {
     tier = 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT';
     ruleFamily = 'ilt20-toss-dominant-matched-profit';
     algorithmStrategy = 'dominant-matched-profit';
-    reason = `${t1} selected with ${pct1.toFixed(1)}% (>85%) Total matched and positive Total PL (+${p1.toFixed(2)}).`;
+    reason = `${t1} selected with ${pct1.toFixed(1)}% (>85%) Total matched and positive Backers P/L (+${p1.toFixed(2)}).`;
   } else if (pct2 > 85 && p2 != null && p2 > 0) {
     winnerName = t2;
     ruleDirection = 'profit';
     tier = 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT';
     ruleFamily = 'ilt20-toss-dominant-matched-profit';
     algorithmStrategy = 'dominant-matched-profit';
-    reason = `${t2} selected with ${pct2.toFixed(1)}% (>85%) Total matched and positive Total PL (+${p2.toFixed(2)}).`;
+    reason = `${t2} selected with ${pct2.toFixed(1)}% (>85%) Total matched and positive Backers P/L (+${p2.toFixed(2)}).`;
   } else if (pct1.toFixed(0) === '50' && pct2.toFixed(0) === '50') {
     if (p1 == null || p2 == null || p1 === p2) return null;
     winnerName = p1 < p2 ? t1 : t2;
@@ -172,7 +169,7 @@ function predictILT20Toss(snapshot) {
     tier = 'ILT20_TOSS_FIFTY_FIFTY_LOWER_PL';
     ruleFamily = 'ilt20-toss-fifty-fifty-lower-pl';
     algorithmStrategy = 'fifty-fifty-lower-pl';
-    reason = `${winnerName} selected by lower Total PL (${p1.toFixed(2)} vs ${p2.toFixed(2)}) on 50%-50% Total matched.`;
+    reason = `${winnerName} selected by lower Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}) on 50%-50% Total matched.`;
   } else {
     if (m1 === m2) return null;
     winnerName = m1 < m2 ? t1 : t2;
@@ -194,9 +191,9 @@ function predictILT20Toss(snapshot) {
     confidenceCalibrated: false,
     validation: 'rule-based',
     inputTiming: 'toss-matched',
-    algorithmId: 'toss-ilt20-matched-v1',
+    algorithmId: 'toss-ilt20-matched-v2',
     algorithmLeague: snapshot.competitionName || 'International League T20',
-    profileVersion: 'toss-ilt20-matched-v1',
+    profileVersion: 'toss-ilt20-matched-v2',
     algorithmStrategy,
     reason,
   };
@@ -244,8 +241,8 @@ export function getTossBetsRule(snapshot, competition = '') {
  * Predict toss winner:
  * - ILT20 -> >85% matched & positive PL wins; 50-50% matched -> lesser PL wins; else lesser Total matched wins
  * - WBBL and International Twenty20 Matches -> higher Toss Load (Total Bets)
- * - One Day Internationals, Unofficial International Matches -> Profit PL (higher Total PL)
- * - All other Cricket leagues -> Loss PL (lower Total PL)
+ * - One Day Internationals, Unofficial International Matches -> Profit PL (higher Backers P/L)
+ * - All other Cricket leagues -> Loss PL (lower Backers P/L)
  */
 export function predictTossWinner(snapshot, competition = '') {
   const normalized = normalizeTossInput(snapshot, competition);

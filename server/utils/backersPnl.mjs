@@ -2,6 +2,11 @@ import { calcBookiePlMulti, finiteNumber, isDrawOutcomeName } from './bookiePl.m
 
 const outcomeKey = name => isDrawOutcomeName(name) ? 'draw' : String(name ?? '').trim().toLowerCase();
 
+export function getSelectionBackersPnl(rows, name) {
+  const key = outcomeKey(name);
+  return rows?.find(row => outcomeKey(row.runnerName) === key)?.pnl ?? null;
+}
+
 /** Net customer P/L if each runner wins, from the same side-tagged matched trades as the graph. */
 export function calculateBackersPnl(market) {
   if (!market?.teams || market._seeded || market.error) return null;

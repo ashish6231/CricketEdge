@@ -4,10 +4,9 @@ import TeamCard from './SelectionVolumeCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
-import { calculateBackersPnl } from '../../../server/utils/backersPnl.mjs'
+import { calculateBackersPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
 import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
 import {
-  getDirectProviderBookiePl,
   getSimpleBookiePl,
   getLastThreeMinBetsPnl,
   getCounterpartyBookieScenarios,
@@ -69,7 +68,6 @@ const findMarketRunner = (marketSnapshot, teamName) => (marketSnapshot?.runners 
 ) || null
 
 const marketRunnerName = runner => runner?.runnerName || runner?.name || runner?.team
-const outcomeKey = name => isDrawOutcomeName(name) ? 'draw' : String(name || '').trim().toLowerCase()
 
 const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : '—'
 const initials = name => name.split(/\s+/).map(word => word[0]).join('').slice(0, 3)
@@ -126,7 +124,7 @@ function TeamMarketSummary({ side, marketTotal, ruleDirection }) {
 /**
  * Shared match/toss market workbench:
  * - MatchDetail (!isToss): load, market overview with Backers P/L, period data and market graphs
- * - Toss (isToss): Toss Load, market overview with Total PL and Toss Market Graphs
+ * - Toss (isToss): Toss Load, market overview with Backers P/L and Toss Market Graphs
  */
 function MarketWorkbench({
   snapshot,
@@ -165,7 +163,7 @@ function MarketWorkbench({
     })
   }, [preMatchFields, effectiveSnapshot, startTime, preMatchProviderTotals])
 
-  const backersPnl = useMemo(() => isToss ? null : calculateBackersPnl(snapshot), [isToss, snapshot])
+  const backersPnl = useMemo(() => calculateBackersPnl(snapshot), [snapshot])
 
   if (!effectiveSnapshot) return null
 
@@ -217,9 +215,7 @@ function MarketWorkbench({
   const drawOdds = hasDraw ? getLatestOdds(drawTrades, drawName) : null
   const am1 = getSelectionStakes(effectiveSnapshot, t1)
   const am2 = getSelectionStakes(effectiveSnapshot, t2)
-  const { pl1, pl2, plDraw } = isToss
-    ? getDirectProviderBookiePl(effectiveSnapshot, t1, t2, drawName)
-    : getSimpleBookiePl(effectiveSnapshot, t1, t2, drawName)
+  const { pl1, pl2 } = getSimpleBookiePl(effectiveSnapshot, t1, t2, drawName)
 
   const validMarketTrades = (trades) => trades.filter(trade => (
     finiteNumber(trade?.size) > 0 && finiteNumber(trade?.price) > 1 && tradeSide(trade)
@@ -269,12 +265,12 @@ function MarketWorkbench({
   const marketVol = (t1GraphData?.totalBet || 0) + (t2GraphData?.totalBet || 0)
 
   const marketSelections = [
-    { name: t1, odds: t1Odds, pl: pl1, money: marketMoney1, moneyPct: marketMoneyPct1, bets: marketProviderTotals[0], back: am1.back, lay: am1.lay },
-    { name: t2, odds: t2Odds, pl: pl2, money: marketMoney2, moneyPct: marketMoneyPct2, bets: marketProviderTotals[1], back: am2.back, lay: am2.lay },
-    ...(hasDraw ? [{ name: drawName, odds: drawOdds, pl: plDraw, money: marketMoneyDraw, moneyPct: marketMoneyPctDraw, bets: null, back: drawMetrics?.back, lay: drawMetrics?.lay }] : []),
+    { name: t1, odds: t1Odds, money: marketMoney1, moneyPct: marketMoneyPct1, bets: marketProviderTotals[0], back: am1.back, lay: am1.lay },
+    { name: t2, odds: t2Odds, money: marketMoney2, moneyPct: marketMoneyPct2, bets: marketProviderTotals[1], back: am2.back, lay: am2.lay },
+    ...(hasDraw ? [{ name: drawName, odds: drawOdds, money: marketMoneyDraw, moneyPct: marketMoneyPctDraw, bets: null, back: drawMetrics?.back, lay: drawMetrics?.lay }] : []),
   ].map(side => ({
     ...side,
-    backersPnl: backersPnl?.find(row => outcomeKey(row.runnerName) === outcomeKey(side.name))?.pnl ?? null,
+    backersPnl: getSelectionBackersPnl(backersPnl, side.name),
   }))
 
   const periods = [
@@ -393,7 +389,7 @@ function MarketWorkbench({
     <header className="match-v2-section-head">
       <div>
         <h2 id={isToss ? 'toss-market-heading' : 'match-market-heading'}>Market overview</h2>
-        <p>{isToss ? 'Latest recorded odds and matched volume' : backersPnl
+        <p>{backersPnl
           ? 'Backers P/L if selection wins · Matched Back/Lay trades by odds' : 'Backers P/L if selection wins'}</p>
       </div>
       <span><strong>€{fmt(marketMoneyTotal)}</strong> matched · {formatTotalBets(marketTotalBets)} total bets</span>
@@ -415,7 +411,7 @@ function MarketWorkbench({
                 <SelectionOdds side={side} />
                 <div className="match-market-team-stats">
                   <div><small>Total bets</small><strong>{formatTotalBets(side.bets)}</strong></div>
-                  <div><small>Total PL</small><strong className={pnlCls(side.pl)}>{fmtRs(side.pl)}</strong></div>
+                  <div><small>Backers P/L</small><strong className={pnlCls(side.backersPnl)}>{side.backersPnl == null ? 'Unavailable' : fmtRs(side.backersPnl, formatTotalBets)}</strong></div>
                 </div>
                 <div className="match-market-team-stats match-market-team-volumes">
                   <div className="is-back"><small>Back volume</small><strong aria-label={side.name + ' back volume'} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
