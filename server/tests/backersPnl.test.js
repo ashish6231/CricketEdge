@@ -25,31 +25,51 @@ test('Betfair market books request traded ladders within the API request limit',
   }
 });
 
-test('Backers P/L uses raw prices and fractional sizes before the Betfair transform', () => {
-  const book = {
+test('unsigned exchange turnover cannot supply directional P/L', () => {
+  const snapshot = transformMarketBook({
     marketId: '1.1',
-    numberOfRunners: 4,
-    totalMatched: 400.2,
+    totalMatched: 400,
     runners: [
-      runner(11, 300.1, [{ price: '1.5', size: '300' }, { price: 500, size: 0.1 }]),
-      runner(22, 100.1, [{ price: 3, size: 100 }, { price: 1, size: 0.1 }]),
-      runner(22, 0, [], { handicap: 1 }),
-      runner(33, 0, undefined, { status: 'REMOVED' }),
+      runner(1, 300, [{ price: 1.5, size: 300 }]),
+      runner(2, 100, [{ price: 3, size: 100 }]),
     ],
-  };
-  const snapshot = transformMarketBook(book);
-  assert.deepEqual(snapshot.backersPnl.map(row => [row.selectionId, row.handicap, row.pnl.toFixed(2)]), [
-    [11, 0, '99.80'], [22, 0, '-100.10'], [22, 1, '-400.20'],
-  ]);
+  });
+  assert.equal(snapshot.backersPnl, null);
 });
 
-test('Backers P/L requires all ladders and distinguishes confirmed empty ladders', () => {
-  const a = runner(1, 300, [{ price: 1.5, size: 300 }]);
-  const b = runner(2, 100, [{ price: 3, size: 100 }]);
-  assert.deepEqual(calculateBackersPnl({ totalMatched: 400, runners: [a, b] }).map(row => row.pnl), [50, -100]);
-  assert.equal(calculateBackersPnl({ runners: [a, runner(2, 0)] }), null);
-  assert.equal(calculateBackersPnl({ runners: [a, runner(2, 100, [])] }), null);
-  assert.equal(calculateBackersPnl({ totalMatched: 500, runners: [a, b] }), null);
-  assert.equal(calculateBackersPnl({ teamNames: ['A', 'B', 'Draw'], runners: [a, b] }), null);
-  assert.deepEqual(calculateBackersPnl({ runners: [runner(1, 0, []), runner(2, 0, [])] }).map(row => row.pnl), [0, 0]);
+test('per-odds Back and Lay settle with opposite signs and full fractional stakes', () => {
+  const teams = {
+    A: { trades: [
+      { side: 'B', price: '1.50', size: '300' },
+      { type: 'lay', price: 4, size: 40.25 },
+    ] },
+    B: { trades: [{ type: 'back', price: 3, size: 100 }] },
+  };
+  const values = () => calculateBackersPnl({ teams }).map(row => row.pnl);
+  // A wins: 150 - 120.75 - 100. B wins: 200 - 300 + 40.25.
+  assert.deepEqual(values(), [-70.75, -59.75]);
+  teams.A.trades[1].type = 'back';
+  assert.deepEqual(values(), [170.75, -140.25]);
+});
+
+test('a matched Back and Lay at the same price offset for every outcome', () => {
+  const teams = {
+    A: { trades: [{ type: 'back', price: 12.5, size: 18 }, { type: 'lay', price: 12.5, size: 18 }] },
+    B: { trades: [] },
+  };
+  assert.deepEqual(calculateBackersPnl({ teams }).map(row => row.pnl), [0, 0]);
+});
+
+test('all declared outcomes need a valid trade ledger, including a draw', () => {
+  const teams = { A: { trades: [{ type: 'lay', price: 3, size: 50 }] }, B: { trades: [] } };
+  assert.equal(calculateBackersPnl({ teams, teamNames: ['A', 'B', 'Draw'] }), null);
+  assert.equal(calculateBackersPnl({ teams, numberOfRunners: 3 }), null);
+  assert.equal(calculateBackersPnl({ teams, _seeded: true }), null);
+  teams['The Draw'] = { trades: [] };
+  assert.deepEqual(calculateBackersPnl({ teams, teamNames: ['A', 'B', 'Draw'] }).map(row => row.pnl), [-100, 50, 50]);
+  teams.A.trades.push({ price: 2, size: 3 });
+  assert.equal(calculateBackersPnl({ teams }), null);
+  teams.A.trades = [];
+  assert.equal(calculateBackersPnl({ teams }), null);
+  assert.deepEqual(calculateBackersPnl({ teams, tradesComplete: true }).map(row => row.pnl), [0, 0, 0]);
 });

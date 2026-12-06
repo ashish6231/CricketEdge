@@ -1,7 +1,6 @@
 import { finiteNumber, timestamp, tradeSide, tradeTimestamp } from './bookiePl.js'
 import { isMatchEnded } from './matchTiming.js'
 import {isPreMatchCapture} from '../../../server/utils/preMatchExposure.mjs'
-import { calculateBackersPnl } from '../../../server/utils/backersPnl.mjs'
 import {
   providerTotalPair, getCurrentProviderTotals, getExplicitPreMatchProviderTotals,
   canObservePreMatchProviderTotals,
@@ -81,18 +80,6 @@ export function getPreMatchTradeActivity(snapshot, { startTime } = {}) {
     .some(volume=>finiteNumber(volume?.back)>0 || finiteNumber(volume?.lay)>0))
     return unavailable('Pre-match trade entries are no longer present in the live feed.')
   return { available: true, counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) }
-}
-
-/** Apply the market formula to all recorded matched levels, even without trade timestamps. */
-export function getRecordedBackersPnl(graphs) {
-  const runners = graphs.map(({ name, hasTradeData, orderBook, invalid }) => ({
-    runnerName: name,
-    tradedVolume: hasTradeData && (orderBook.length || !invalid)
-      ? orderBook.map(({ price, traded }) => ({ price, size: traded }))
-      : null,
-  }))
-  if (!runners.some(runner => runner.tradedVolume?.some(level => level.price > 0 && level.size > 0))) return null
-  return calculateBackersPnl({ runners })
 }
 
 const ladderArray = (...values) => values.find(Array.isArray)
