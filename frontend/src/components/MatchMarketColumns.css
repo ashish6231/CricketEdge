@@ -88,12 +88,20 @@
 }
 
 .match-column-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   margin: 0;
   font-size: 16px;
   line-height: 1.2;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
+
+.match-team-rule-arrow { flex: none; }
+.match-team-rule-arrow.is-profit { color: var(--color-profit); }
+.match-team-rule-arrow.is-loss { color: var(--color-loss); }
 
 .match-column-summary .match-market-team-odds {
   gap: 8px;

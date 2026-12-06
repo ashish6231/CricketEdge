@@ -12,6 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
+import { getMatchRuleDirection } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -603,6 +604,8 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
+  const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
+  const matchRuleDirection = sport === 'cricket' && !isMatchCancelled ? getMatchRuleDirection(snapshot) : null
 
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
@@ -662,7 +665,10 @@ export default function MatchDetail({ sport }) {
 
       {resolvedTab !== 'toss' && <header className="match-page-heading">
         <div><span className="match-eyebrow">{snapshot.competitionName || 'Match market'}</span><h1>{t1} <span>vs</span> {t2}</h1></div>
-        <div className="match-schedule">{effectiveInPlay && <span className="match-live-tag"><span />Live</span>}{matchSchedule && <span>{matchSchedule.date} · {matchSchedule.time}</span>}</div>
+        <div className="match-schedule">
+          {effectiveInPlay && <span className="match-live-tag"><span />Live</span>}
+          {matchSchedule && <span>{matchSchedule.date} · {matchSchedule.time}</span>}
+        </div>
       </header>}
 
       {/* ── Live Scorecard Hero Banner — cricket only ── */}
@@ -717,6 +723,7 @@ export default function MatchDetail({ sport }) {
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
             <MarketWorkbench
               snapshot={snapshot}
+              matchRuleDirection={matchRuleDirection}
               loadLabel="Match Load"
               liveOdds={liveOdds}
               startTime={matchStartTime}
