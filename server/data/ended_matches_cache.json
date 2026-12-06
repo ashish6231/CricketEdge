@@ -11879,14 +11879,14 @@
         "name": "New South Wales Blues",
         "money": 555,
         "percent": 50,
-        "odds": null,
+        "odds": 55,
         "trend": "up"
       },
       "team2": {
         "name": "Western Australia",
         "money": 555,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "totalMatched": 1110
@@ -12383,14 +12383,14 @@
         "name": "South Australia",
         "money": 497,
         "percent": 50,
-        "odds": null,
+        "odds": 1.02,
         "trend": "up"
       },
       "team2": {
         "name": "Tasmania Tigers",
         "money": 498,
         "percent": 50,
-        "odds": null,
+        "odds": 11,
         "trend": "up"
       },
       "totalMatched": 995
@@ -13133,6 +13133,27 @@
     "runners": [],
     "totalMatched": 190369
   },
+  "36394573": {
+    "matchLoad": {
+      "team1": {
+        "name": "Muscat Thunders",
+        "money": 5495,
+        "percent": 1,
+        "odds": 200,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Yalla Shabab Giants",
+        "money": 26493,
+        "percent": 99,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 31988
+    },
+    "runners": [],
+    "totalMatched": 31988
+  },
   "36394714": {
     "matchLoad": {
       "team1": {
@@ -13307,14 +13328,14 @@
         "name": "Nepal",
         "money": 153451,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Uganda",
         "money": 153450,
         "percent": 50,
-        "odds": null,
+        "odds": 150,
         "trend": "up"
       },
       "totalMatched": 306901
@@ -13328,20 +13349,41 @@
         "name": "Italy",
         "money": 634231,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "team2": {
         "name": "Namibia",
         "money": 634231,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "totalMatched": 1268462
     },
     "runners": [],
     "totalMatched": 1268462
+  },
+  "36399289": {
+    "matchLoad": {
+      "team1": {
+        "name": "MI Emirates",
+        "money": 85657026,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Sharjah Warriors",
+        "money": 24204855,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "totalMatched": 109861881
+    },
+    "runners": [],
+    "totalMatched": 109861881
   },
   "36399601": {
     "matchLoad": {
@@ -13412,14 +13454,14 @@
         "name": "Warriors W",
         "money": 7334,
         "percent": 50,
-        "odds": null,
+        "odds": 100,
         "trend": "up"
       },
       "team2": {
         "name": "South Western Districts W",
         "money": 7334,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "totalMatched": 14668

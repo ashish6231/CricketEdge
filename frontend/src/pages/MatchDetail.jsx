@@ -48,9 +48,7 @@ export default function MatchDetail({ sport }) {
   // Try to get prefetched bundle from socket cache (server pushes all active bundles on connect)
   const prefetched = getMatchBundle(matchId)
   const seedData = location.state?.matchData || null
-  const seedCrex = (prefetched?.crex?.scorecard || prefetched?.crex?.ballFeeds) ? prefetched.crex
-    : (seedData?.crex?.scorecard || seedData?.crex?.ballFeeds) ? seedData.crex
-      : null
+  const seedCrex = prefetched?.crex || seedData?.crex || null
 
   // Build initial snapshot: prefetch cache first, then navigation state fallback
   const buildInitialSnapshot = () => {
@@ -365,7 +363,7 @@ export default function MatchDetail({ sport }) {
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
-  const predictionInPlay = hasMatchInPlayState({ ...snapshot, crex: crexData || snapshot?.crex })
+  const predictionInPlay = hasMatchInPlayState({ ...snapshot, crex: crexData || snapshot?.crex }, { allowEnded: true })
 
   const { matchStartTime, preMatchFields, periodSnapshot } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??

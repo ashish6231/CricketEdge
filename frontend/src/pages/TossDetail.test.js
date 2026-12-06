@@ -149,6 +149,34 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
     assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)
+    const omanPick = renderMatchDetail('oman-profit-pick', {
+      competitionName: 'Oman D20 League 2026', status: 'live', inPlayPnl: { team1: -85, team2: 70 },
+    })
+    assert.match(omanPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+    for (const [index, competitionName] of [
+      'Oman D20 League 2026',
+      'Syed Mushtaq Ali Trophy Elite 2026',
+      'Syed Mushtaq Ali Trophy',
+      'Unofficial International Matches',
+    ].entries()) {
+      const endedProfitPick = renderMatchDetail('ended-profit-pick-' + index, {
+        competitionName,
+        status: 'completed',
+        inPlay: false,
+        inPlayPnl: { team1: -85, team2: 70 },
+        aiPrediction: { winnerName: 'Dubai Capitals', winner: 'Dubai Capitals', ruleDirection: 'loss' },
+      })
+      assert.match(endedProfitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+    }
+    const completedWomenA = renderMatchDetail('36395224', {
+      teamNames: ['India A W', 'England A W'],
+      competitionName: 'Unofficial International Matches',
+      status: 'completed',
+      inPlay: false,
+      inPlayPnl: { team1: 2562.69, team2: -6658.01 },
+      aiPrediction: { winnerName: 'England A W', ruleDirection: 'loss' },
+    })
+    assert.match(completedWomenA, /Predicted winner.*?aria-label="Profit rule".*?<h2>India A W<\/h2>/)
     const lossPick = renderMatchDetail('loss-pick', { competitionName: 'WBBL', status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
     assert.match(lossPick, /Predicted winner.*?aria-label="Loss rule".*?<h2>Dubai Capitals<\/h2>/)
     const cantPredict = /Predicted winner.*?<p>Can&#x27;t predict<\/p>/
@@ -158,13 +186,24 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(renderMatchDetail('live-without-pick', { status: 'live' }), cantPredict)
     for (const [key, fields, crex] of [
       ['lowercase-live-pick', { status: 'suspended', inplay: true }],
-      ['crex-live-pick', { status: 'upcoming', inPlay: false }, { status: 'live', scorecard: { status: 'live' } }],
+      ['crex-live-pick', { status: 'upcoming', inPlay: false }, { status: 'live' }],
+      ['completed-pick', { status: 'completed', inPlay: false }],
+      ['ended-pick', { status: 'ended', inPlay: false }],
+      ['verified-pick', { status: 'verified', inPlay: false }],
+      ['closed-pick', { status: 'closed', inPlay: false }],
+      ['live-with-completed-crex', { status: 'live', inPlay: true }, { status: 'completed' }],
     ]) {
       assert.match(renderMatchDetail(key, {
         ...fields, inPlayPnl: { team1: -85, team2: 70 },
       }, crex), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
     }
-    assert.match(renderMatchDetail('completed-pick', { status: 'completed', inPlay: true, inPlayPnl: { team1: -85, team2: 70 } }), cantPredict)
+    assert.match(renderMatchDetail('completed-loss-pick', {
+      competitionName: 'WBBL', status: 'completed', inPlay: false, inPlayPnl: { team1: -85, team2: 70 },
+    }), /Predicted winner.*?<h2>Dubai Capitals<\/h2>/)
+    assert.match(renderMatchDetail('completed-without-pl', { status: 'completed' }), cantPredict)
+    assert.match(renderMatchDetail('completed-with-partial-pl', {
+      status: 'completed', inPlayPnl: { team1: -85 },
+    }), cantPredict)
     assert.match(renderMatchDetail('equal-live-pl', { status: 'live', inPlayPnl: { team1: 50, team2: 50 } }), cantPredict)
     assert.match(renderMatchDetail('crex-cancelled', {
       status: 'live', inPlay: true, inPlayPnl: { team1: -85, team2: 70 },

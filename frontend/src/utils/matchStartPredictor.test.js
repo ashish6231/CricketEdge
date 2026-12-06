@@ -265,3 +265,33 @@ test('International Twenty20, One Day Internationals, and Unofficial Internation
   assert.equal(unofficialPred.ruleDirection, 'profit')
   assert.match(unofficialPred.signals[0].sublabel, /Higher In-play P\/L/)
 })
+
+test('Profit-rule leagues refresh live and ended predictions from current rules', () => {
+  for (const competitionName of ['Oman D20 League 2026', 'Oman D20 League', 'Oman D20', 'Syed Mushtaq Ali Trophy Elite 2026', 'Syed Mushtaq Ali Trophy Elite', 'SMAT Elite', 'Unofficial International Matches']) {
+    const snapshot = {
+      competitionName,
+      teamNames: [teamA, teamB],
+      status: 'live',
+      inPlay: true,
+      inPlayPnl: { team1: -120, team2: 80 },
+    }
+    const current = predictMatchStart(snapshot)
+    assert.equal(current.winnerName, teamB)
+    assert.equal(current.ruleDirection, 'profit')
+    assert.equal(getMatchRuleDirection(snapshot), 'profit')
+    assert.equal(lockMatchStartPrediction(current, {
+      winnerName: teamA, winnerIdx: 0, ruleDirection: 'loss',
+    }, { inPlay: true }).winnerName, teamB)
+    const ended = predictMatchStart({
+      ...snapshot,
+      status: 'completed',
+      inPlay: false,
+      inPlayPnl: { team1: 90, team2: -40 },
+      aiPrediction: { winner: teamB, winnerName: teamB, ruleDirection: 'loss' },
+    })
+    assert.equal(ended.winnerName, teamA)
+    assert.equal(lockMatchStartPrediction(ended, {
+      winnerName: teamB, winnerIdx: 1, ruleDirection: 'loss',
+    }, { inPlay: true }).winnerName, teamA)
+  }
+})

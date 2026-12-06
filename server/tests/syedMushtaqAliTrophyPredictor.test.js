@@ -44,22 +44,22 @@ test('Syed Mushtaq Ali Trophy abstains pre-match until In-play P/L values are av
   }
 });
 
-test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entry points and abstains without In-play P/L', () => {
+test('SMAT picks the higher In-play P/L winner (Profit rule) across all entry points and abstains without In-play P/L', () => {
   for (const predict of [predictMatchWinner, predictNormalLeagueMatch]) {
-    const mumbaiPick = predict(smatUttarakhandMumbai);
-    assert.equal(mumbaiPick.winner, 'Mumbai');
-    assert.equal(mumbaiPick.winnerIdx, 1);
-    assert.equal(mumbaiPick.ruleDirection, 'loss');
-    assert.equal(mumbaiPick.algorithmStrategy, 'lower-in-play-pnl');
-    assert.deepEqual(mumbaiPick.inPlayPnlEvidence, {
+    const uttarakhandPick = predict(smatUttarakhandMumbai);
+    assert.equal(uttarakhandPick.winner, 'Uttarakhand');
+    assert.equal(uttarakhandPick.winnerIdx, 0);
+    assert.equal(uttarakhandPick.ruleDirection, 'profit');
+    assert.equal(uttarakhandPick.algorithmStrategy, 'higher-in-play-pnl');
+    assert.deepEqual(uttarakhandPick.inPlayPnlEvidence, {
       team1: 614.673,
       team2: -19.4886,
-      winnerIdx: 1,
+      winnerIdx: 0,
       signalCount: 1,
-      direction: 'loss',
+      direction: 'profit',
     });
 
-    const liveLossPick = predict({
+    const liveProfitPick = predict({
       competitionName: 'Syed Mushtaq Ali Trophy',
       teamNames: ['Team A', 'Team B'],
       inPlay: true,
@@ -70,8 +70,8 @@ test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entr
       },
       inPlayPnl: { team1: 500, team2: -250 },
     });
-    assert.equal(liveLossPick.winner, 'Team B');
-    assert.equal(liveLossPick.ruleDirection, 'loss');
+    assert.equal(liveProfitPick.winner, 'Team A');
+    assert.equal(liveProfitPick.ruleDirection, 'profit');
 
     const bothNegativePick = predict({
       competitionName: 'Syed Mushtaq Ali Trophy',
@@ -79,12 +79,12 @@ test('SMAT picks negative / lower In-play P/L winner (Loss rule) across all entr
       inPlay: true,
       inPlayPnl: { team1: -1200, team2: -300 },
     });
-    assert.equal(bothNegativePick.winner, 'Team A');
-    assert.equal(bothNegativePick.ruleDirection, 'loss');
+    assert.equal(bothNegativePick.winner, 'Team B');
+    assert.equal(bothNegativePick.ruleDirection, 'profit');
 
-    const rajasthanPick = predict(smatBengalRajasthan);
-    assert.equal(rajasthanPick.winner, 'Rajasthan');
-    assert.equal(rajasthanPick.ruleDirection, 'loss');
+    const bengalPick = predict(smatBengalRajasthan);
+    assert.equal(bengalPick.winner, 'Bengal');
+    assert.equal(bengalPick.ruleDirection, 'profit');
 
     // Without live In-play P/L (pre-match), abstains until match starts
     const preMatchPending = predict({
@@ -115,9 +115,9 @@ test('swapping team positions preserves SMAT predicted winner and abstains on mi
       team2: smatUttarakhandMumbai.inPlayPnl.team1,
     },
   };
-  assert.equal(predictMatchWinner(swapped).winner, 'Mumbai');
-  assert.equal(predictMatchWinner(swapped).winnerIdx, 0);
-  assert.equal(predictMatchWinner(swapped).ruleDirection, 'loss');
+  assert.equal(predictMatchWinner(swapped).winner, 'Uttarakhand');
+  assert.equal(predictMatchWinner(swapped).winnerIdx, 1);
+  assert.equal(predictMatchWinner(swapped).ruleDirection, 'profit');
 
   for (const vol of [
     undefined,
@@ -146,17 +146,39 @@ test('frontend predictMatchStart agrees with backend for SMAT and invalidates ol
   const frontend = predictMatchStart(smatBengalRajasthan);
   const backend = predictMatchWinner(smatBengalRajasthan);
   assert.equal(frontend.winnerName, backend.winner);
-  assert.equal(frontend.ruleDirection, 'loss');
+  assert.equal(frontend.ruleDirection, 'profit');
   assert.equal(frontend.algorithmId, backend.algorithmId);
   assert.equal(frontend.predictorVersion, PREDICTOR_VERSION);
   assert.equal(frontend.signals.length, 1);
   assert.equal(frontend.signals[0].label, 'In-play P/L');
-  assert.match(frontend.signals[0].sublabel, /Lower In-play P\/L/);
+  assert.match(frontend.signals[0].sublabel, /Higher In-play P\/L/);
 
   const staleV14Lock = {
-    winnerName: 'Bengal',
+    winnerName: 'Rajasthan',
     algorithmId: 'match-inplay-higher-pnl-v1',
     predictorVersion: 'match-v14-inplay-pnl-priority',
   };
-  assert.equal(lockMatchStartPrediction(frontend, staleV14Lock, { inPlay: true }).winnerName, 'Rajasthan');
+  assert.equal(lockMatchStartPrediction(frontend, staleV14Lock, { inPlay: true }).winnerName, 'Bengal');
+});
+
+test('Syed Mushtaq Ali league labels share the same live and completed match rule', () => {
+  const { getMatchRuleDirection, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+  for (const competitionName of [
+    'Syed Mushtaq Ali Trophy',
+    'Syed Mushtaq Ali Trophy Elite 2026',
+    'Syed Mustak Ali League',
+    'SMAT Elite',
+  ]) {
+    for (const predict of [predictMatchWinner, predictNormalLeagueMatch]) {
+      const input = { ...smatUttarakhandMumbai, competitionName };
+      assert.equal(predict(input).winner, 'Uttarakhand');
+      assert.equal(predict(input).ruleDirection, 'profit');
+      assert.equal(getMatchRuleDirection(input), 'profit');
+      assert.equal(getTossPlRuleDirection(input), 'loss');
+      assert.equal(predict({
+        ...input, status: 'live', inPlay: true, inPlayPnl: { team1: -40, team2: 80 },
+      }).winner, 'Mumbai');
+      assert.equal(predict({ ...input, inPlayPnl: { team1: 0, team2: 0 } }), null);
+    }
+  }
 });
