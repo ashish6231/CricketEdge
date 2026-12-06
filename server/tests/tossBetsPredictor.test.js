@@ -41,7 +41,7 @@ test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, an
 
     const exactFiftyFifty = predictTossWinner(snap(comp, 200, -150, {
       alphaTrades: [trade(1000)],
-      betaTrades: [trade(1000)],
+      betaTrades: [trade(1000, 'lay', 3)],
     }));
     assert.equal(exactFiftyFifty?.winnerName, 'Beta', comp);
     assert.equal(exactFiftyFifty?.ruleDirection, 'loss', comp);
@@ -56,8 +56,8 @@ test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, an
     assert.equal(over85Profit?.ruleDirection, 'profit', comp);
 
     // 4) >85% Total matched but PL is NOT positive -> falls back to lesser Total matched
-    const over85NegativePl = predictTossWinner(snap(comp, -110, 95, {
-      alphaTrades: [trade(944.53)],
+    const over85NegativePl = predictTossWinner(snap(comp, 900, -300, {
+      alphaTrades: [trade(944.53, 'lay', 2.4)],
       betaTrades: [trade(81.42)],
     }));
     assert.equal(over85NegativePl?.winnerName, 'Beta', comp);
@@ -73,17 +73,17 @@ test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, an
   }
 });
 
-test('predictTossWinner picks higher Total PL with profit ruleDirection for Unofficial Internationals and One Day Internationals', () => {
+test('predictTossWinner picks higher Backers P/L with profit ruleDirection for Unofficial Internationals and One Day Internationals', () => {
   for (const comp of [
     'Unofficial International Matches',
     'One Day Internationals',
     'ODI',
   ]) {
     assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'profit', comp);
-    const pred1 = predictTossWinner(snap(comp, 500, -200));
+    const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
     assert.equal(pred1?.winnerName, 'Alpha', comp);
     assert.equal(pred1?.ruleDirection, 'profit', comp);
-    const pred2 = predictTossWinner(snap(comp, -200, 500));
+    const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
     assert.equal(pred2?.winnerName, 'Beta', comp);
     assert.equal(pred2?.ruleDirection, 'profit', comp);
   }
@@ -123,7 +123,7 @@ test('predictTossWinner picks higher Toss Load for WBBL and International Twenty
   }
 });
 
-test('predictTossWinner picks lower Total PL with loss ruleDirection for other Cricket leagues including Women T20I', () => {
+test('predictTossWinner picks lower Backers P/L with loss ruleDirection for other Cricket leagues including Women T20I', () => {
   for (const comp of [
     'Caribbean Premier League',
     'European T20 Premier League',
@@ -135,31 +135,25 @@ test('predictTossWinner picks lower Total PL with loss ruleDirection for other C
     'Tamil Nadu Premier League',
   ]) {
     assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'loss', comp);
-    const pred1 = predictTossWinner(snap(comp, 500, -200));
+    const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
     assert.equal(pred1?.winnerName, 'Beta', comp);
     assert.equal(pred1?.ruleDirection, 'loss', comp);
-    const pred2 = predictTossWinner(snap(comp, -200, 500));
+    const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
     assert.equal(pred2?.winnerName, 'Alpha', comp);
     assert.equal(pred2?.ruleDirection, 'loss', comp);
   }
 });
 
-test('predictTossWinner falls back to inPlayPnl or preMatchPnl when pnlIfWins is absent and abstains on missing, zero, or cancelled', () => {
-  assert.equal(predictTossWinner({
-    teamNames: ['Alpha', 'Beta'],
-    competitionName: 'One Day Internationals',
-    inPlayPnl: { team1: 120, team2: -40 },
-  })?.winnerName, 'Alpha');
-
-  assert.equal(predictTossWinner({
-    teamNames: ['Alpha', 'Beta'],
-    competitionName: 'Caribbean Premier League',
-    preMatchPnl: { team1: 120, team2: -40 },
-  })?.winnerName, 'Beta');
-
-  assert.equal(predictTossWinner(snap('Caribbean Premier League', 300, 300)), null);
-  assert.equal(predictTossWinner(snap('Caribbean Premier League', 0, 0)), null);
-  assert.equal(predictTossWinner({ teamNames: ['Alpha', 'Beta'], competitionName: 'Caribbean Premier League' }), null);
-  assert.equal(predictTossWinner(snap('One Day Internationals', 500, -200, { status: 'cancelled' })), null);
+test('P/L rules abstain on provider-only, incomplete, equal, or cancelled toss snapshots', () => {
+  assert.equal(predictTossWinner(snap('One Day Internationals', 120, -40)), null);
+  assert.equal(predictTossWinner(snap('Caribbean Premier League', 120, -40, {
+    alphaTrades: [trade(100)],
+  })), null);
+  assert.equal(predictTossWinner(snap('Caribbean Premier League', 120, -40, {
+    alphaTrades: [trade(100)], betaTrades: [trade(100)],
+  })), null);
+  assert.equal(predictTossWinner(snap('One Day Internationals', 500, -200, {
+    alphaTrades: [trade(100)], betaTrades: [trade(40)], status: 'cancelled',
+  })), null);
   assert.equal(getTossRuleDirection({ competitionName: 'One Day Internationals', status: 'abandoned' }), null);
 });

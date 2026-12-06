@@ -30,9 +30,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
 
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
-    const tossPlCells = html => Array.from(html.matchAll(/<small>Total PL<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
+    const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
     assert.match(detailHtml, /Predicted toss winner/)
-    assert.match(detailHtml, /Prediction shows when Total PL updates/)
+    assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2>/)
+    assert.deepEqual(tossPlCells(detailHtml), [['+€60.00', 'text-profit'], ['−€60.00', 'text-loss']])
+    assert.match(detailHtml, /Matched Back\/Lay trades by odds/)
     assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
     const ilt20 = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: { ...comparison, competitionName: 'Other' },
@@ -55,8 +57,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         deepMetrics: { totals: { team1: 5678, team2: 1234 } },
         inPlayPnl: { team1: -263.61, team2: 301.15 },
         teams: {
-          'Melbourne Renegades W': { pnlIfWins: -263.61, trades: [] },
-          'Brisbane Heat W': { pnlIfWins: 301.15, trades: [] },
+          'Melbourne Renegades W': { pnlIfWins: -263.61, trades: [{ type: 'back', price: 2, size: 200 }] },
+          'Brisbane Heat W': { pnlIfWins: 301.15, trades: [{ type: 'back', price: 3, size: 80 }] },
         },
         runners: [
           {
@@ -86,9 +88,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(standalone, /Rule-selected team<\/small><h2>Melbourne Renegades W<\/h2>/)
     assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
     assert.match(standalone, /Toss: Brisbane Heat W/)
-    assert.match(standalone, /Total PL/)
-    assert.match(standalone, /−€263\.61/)
-    assert.match(standalone, /\+€301\.15/)
+    assert.match(standalone, /Backers P\/L/)
+    assert.deepEqual(tossPlCells(standalone), [['+€120.00', 'text-profit'], ['−€40.00', 'text-loss']])
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
@@ -104,8 +105,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isEmbedded: true,
     }))
-    assert.match(example, /Predicted toss winner.*?<h2>Beta<\/h2>/)
-    assert.deepEqual(tossPlCells(example), [['+€777.00', 'text-profit'], ['−€888.00', 'text-loss']])
+    assert.match(example, /Prediction shows when Backers P\/L updates/)
+    assert.deepEqual(tossPlCells(example), [['Unavailable', 'text-text-muted'], ['Unavailable', 'text-text-muted']])
     assert.doesNotMatch(example, /Book P\/L stake basis/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 

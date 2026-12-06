@@ -1,4 +1,5 @@
 import { splitMatchOutcomes } from './bookiePl.mjs';
+import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
 import {
   resolveInternationalMatchLeague,
   isWomensCompetition,
@@ -236,11 +237,11 @@ function readInPlayPnlPair(input) {
   return readPnlValues(input, (snap, { key1, key2 }) => [snap.inPlayPnl[key1], snap.inPlayPnl[key2]]);
 }
 
-function readTossTotalPlPair(input) {
-  return readPnlValues(input, (snap, { t1, t2, key1, key2 }) => [
-    snap.teams?.[t1]?.pnlIfWins ?? snap.inPlayPnl?.[key1] ?? snap.preMatchPnl?.[key1],
-    snap.teams?.[t2]?.pnlIfWins ?? snap.inPlayPnl?.[key2] ?? snap.preMatchPnl?.[key2],
-  ]);
+function readTossBackersPnlPair(input) {
+  return readPnlValues(input, (snap, { t1, t2 }) => {
+    const pnl = calculateBackersPnl(snap);
+    return [getSelectionBackersPnl(pnl, t1), getSelectionBackersPnl(pnl, t2)];
+  });
 }
 
 /** Active or historical in-play state, independent of the scheduled start time. */
@@ -430,27 +431,26 @@ export function getTossPlRuleDirection(input) {
 }
 
 /**
- * Predict toss winner using league Profit/Loss P/L rules over precalculated
- * provider P/L (Total PL); WBBL and International Twenty20 Matches use Higher Load.
+ * Predict toss winner using league Profit/Loss rules over matched Backers P/L.
  */
 export function predictTossByPl(input) {
   const direction = getTossPlRuleDirection(input);
   if (!direction) return null;
   const isProfit = direction === 'profit';
-  const prediction = predictPnlPairRule(readTossTotalPlPair(input), input, {
+  const prediction = predictPnlPairRule(readTossBackersPnlPair(input), input, {
     direction,
     requireInPlayState: false,
     tier: isProfit ? 'TOSS_HIGHER_TOTAL_PL' : 'TOSS_LOWER_TOTAL_PL',
     ruleFamily: isProfit ? 'toss-higher-total-pl' : 'toss-lower-total-pl',
     evidenceKey: 'totalPlEvidence',
-    confidence: isProfit ? 'Toss Total PL Profit rule' : 'Toss Total PL Loss rule',
+    confidence: isProfit ? 'Toss Backers P/L Profit rule' : 'Toss Backers P/L Loss rule',
     validation: 'rule-based',
-    inputTiming: 'precalculated-total-pl',
-    algorithmId: isProfit ? 'toss-higher-total-pl-v1' : 'toss-lower-total-pl-v1',
+    inputTiming: 'matched-toss-trades',
+    algorithmId: isProfit ? 'toss-higher-total-pl-v2' : 'toss-lower-total-pl-v2',
     defaultLeague: 'All leagues',
-    profileVersion: 'toss-total-pl-v1',
+    profileVersion: 'toss-total-pl-v2',
     algorithmStrategy: isProfit ? 'higher-total-pl-profit' : 'lower-total-pl-loss',
-    formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} Total PL (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
   return prediction ? { ...prediction, winnerName: prediction.winner, direction: prediction.ruleDirection } : null;
 }
