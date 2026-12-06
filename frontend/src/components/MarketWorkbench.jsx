@@ -5,7 +5,7 @@ import TotalBetLoadBars from './TotalBetLoadBars'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { calculateBackersPnl } from '../../../server/utils/backersPnl.mjs'
-import { processTeamData, getLiveProviderTotals, getRecordedBackersPnl } from '../utils/selectionVolume'
+import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
 import {
   getDirectProviderBookiePl,
   getSimpleBookiePl,
@@ -70,19 +70,6 @@ const findMarketRunner = (marketSnapshot, teamName) => (marketSnapshot?.runners 
 
 const marketRunnerName = runner => runner?.runnerName || runner?.name || runner?.team
 const outcomeKey = name => isDrawOutcomeName(name) ? 'draw' : String(name || '').trim().toLowerCase()
-
-function getSelectionBackersPnl(rows, runners, name) {
-  if (!rows?.length) return null
-  const key = outcomeKey(name)
-  const namedRunners = runners.filter(runner => outcomeKey(marketRunnerName(runner)) === key)
-  if (namedRunners.length > 1) return null
-  const [runner] = namedRunners
-  const matches = rows.filter(row => runner?.selectionId == null
-    ? outcomeKey(row.runnerName) === key
-    : String(row.selectionId) === String(runner.selectionId) && Number(row.handicap ?? 0) === Number(runner.handicap ?? 0)
-  )
-  return matches.length === 1 ? matches[0].pnl : null
-}
 
 const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : '—'
 const initials = name => name.split(/\s+/).map(word => word[0]).join('').slice(0, 3)
@@ -178,13 +165,7 @@ function MarketWorkbench({
     })
   }, [preMatchFields, effectiveSnapshot, startTime, preMatchProviderTotals])
 
-  const backersPnl = useMemo(() => {
-    if (isToss || !snapshot || snapshot._seeded) return null
-    if (snapshot.backersPnl !== undefined) return snapshot.backersPnl
-    // Legacy Betfair transforms rounded and filtered traded prices before serializing them.
-    if (snapshot.metadata?.source === 'betfair') return null
-    return calculateBackersPnl(snapshot)
-  }, [isToss, snapshot])
+  const backersPnl = useMemo(() => isToss ? null : calculateBackersPnl(snapshot), [isToss, snapshot])
 
   if (!effectiveSnapshot) return null
 
@@ -193,7 +174,7 @@ function MarketWorkbench({
   const { t1, t2, drawName: listedDraw } = splitMatchOutcomes(effectiveSnapshot.teamNames ?? marketRunners.map(marketRunnerName))
   const drawName = listedDraw || (!isToss && marketRunnerName(marketRunners.find(runner => (
     runner?.status !== 'REMOVED' && isDrawOutcomeName(marketRunnerName(runner))
-  )))) || null
+  )))) || (!isToss && Object.keys(effectiveSnapshot.teams || {}).find(isDrawOutcomeName)) || null
   const hasDraw = !!drawName
   const outcomes = [t1, t2, ...(hasDraw ? [drawName] : [])]
   const t1Trades = (effectiveSnapshot.teams?.[t1] || {}).trades || []
@@ -283,15 +264,6 @@ function MarketWorkbench({
 
   const t1GraphData = processTeamData(t1, effectiveSnapshot?.teams?.[t1], findMarketRunner(effectiveSnapshot, t1))
   const t2GraphData = processTeamData(t2, effectiveSnapshot?.teams?.[t2], findMarketRunner(effectiveSnapshot, t2))
-  const exchangeBackersPnl = outcomes.map(name => getSelectionBackersPnl(backersPnl, marketRunners, name))
-  const recordedBackersPnl = !isToss && !effectiveSnapshot._seeded && exchangeBackersPnl.some(value => value == null)
-    ? getRecordedBackersPnl([
-      t1GraphData,
-      t2GraphData,
-      ...(hasDraw ? [processTeamData(drawName, drawTeamData)] : []),
-    ])
-    : null
-
   if (t1GraphData) t1GraphData.bookieProfitIfWins = pl1
   if (t2GraphData) t2GraphData.bookieProfitIfWins = pl2
   const marketVol = (t1GraphData?.totalBet || 0) + (t2GraphData?.totalBet || 0)
@@ -300,9 +272,9 @@ function MarketWorkbench({
     { name: t1, odds: t1Odds, pl: pl1, money: marketMoney1, moneyPct: marketMoneyPct1, bets: marketProviderTotals[0], back: am1.back, lay: am1.lay },
     { name: t2, odds: t2Odds, pl: pl2, money: marketMoney2, moneyPct: marketMoneyPct2, bets: marketProviderTotals[1], back: am2.back, lay: am2.lay },
     ...(hasDraw ? [{ name: drawName, odds: drawOdds, pl: plDraw, money: marketMoneyDraw, moneyPct: marketMoneyPctDraw, bets: null, back: drawMetrics?.back, lay: drawMetrics?.lay }] : []),
-  ].map((side, index) => ({
+  ].map(side => ({
     ...side,
-    backersPnl: finiteNumber(recordedBackersPnl?.[index]?.pnl ?? exchangeBackersPnl[index]),
+    backersPnl: backersPnl?.find(row => outcomeKey(row.runnerName) === outcomeKey(side.name))?.pnl ?? null,
   }))
 
   const periods = [
@@ -421,8 +393,8 @@ function MarketWorkbench({
     <header className="match-v2-section-head">
       <div>
         <h2 id={isToss ? 'toss-market-heading' : 'match-market-heading'}>Market overview</h2>
-        <p>{isToss ? 'Latest recorded odds and matched volume' : recordedBackersPnl
-          ? 'Backers P/L if selection wins · Recorded graph trades' : 'Backers P/L if selection wins'}</p>
+        <p>{isToss ? 'Latest recorded odds and matched volume' : backersPnl
+          ? 'Backers P/L if selection wins · Matched Back/Lay trades by odds' : 'Backers P/L if selection wins'}</p>
       </div>
       <span><strong>€{fmt(marketMoneyTotal)}</strong> matched · {formatTotalBets(marketTotalBets)} total bets</span>
     </header>

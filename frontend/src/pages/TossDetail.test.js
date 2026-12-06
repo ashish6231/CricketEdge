@@ -109,7 +109,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.doesNotMatch(example, /Book P\/L stake basis/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    // MatchDetail uses recorded graph trades when full exchange ladders are unavailable.
+    // MatchDetail settles the side-tagged graph trades at their matched prices.
     const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')
     const backersPnlCells = html => Array.from(
       html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g),
@@ -129,9 +129,9 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
-    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€80.00', 'text-profit'], ['−€20.00', 'text-loss']])
+    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
     assert.doesNotMatch(matchOverviewHtml, /<small>Bookie P\/L<\/small>/)
-    assert.match(matchOverviewHtml, /Recorded graph trades/)
+    assert.match(matchOverviewHtml, /Matched Back\/Lay trades by odds/)
     assert.match(matchOverviewHtml, /Bookie Exposure odd wise/)
     assert.match(matchOverviewHtml, /Bookie Exposure/)
     assert.match(matchOverviewHtml, /Dubai Capitals wins/)
@@ -241,14 +241,15 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         ],
       },
     }))
-    assert.deepEqual(backersPnlValues(matchWithLadders), ['+€50.00', '−€160.00', '−€100.00'])
-    assert.doesNotMatch(matchWithLadders, /Recorded graph trades/)
+    assert.deepEqual(backersPnlValues(matchWithLadders), ['Unavailable', 'Unavailable', 'Unavailable'])
+    assert.doesNotMatch(matchWithLadders, /Matched Back\/Lay trades by odds/)
 
     const matchWithDrawTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: {
         ...fullLevelsSnap,
         teamNames: [...fullLevelsSnap.teamNames, 'Draw'],
         totalMatched: 3000,
+        backersPnl: [{ runnerName: 'Dubai Capitals', pnl: 999 }],
         teams: {
           'Dubai Capitals': { trades: [
             { type: 'back', size: 100, price: 2 }, { type: 'lay', size: 100, price: 2 }, { type: 'back', size: 100, price: 2.5 },
@@ -262,8 +263,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         ],
       },
     }))
-    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€50.00', '−€160.00', '−€100.00'])
-    assert.match(matchWithDrawTrades, /Recorded graph trades/)
+    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€250.00', '−€440.00', '+€500.00'])
+    assert.match(matchWithDrawTrades, /Matched Back\/Lay trades by odds/)
 
     const matchWithoutTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: {
