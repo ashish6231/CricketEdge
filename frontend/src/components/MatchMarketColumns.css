@@ -7,6 +7,9 @@
 }
 
 .match-column-market {
+  --match-summary-gap: 10px;
+  --match-summary-padding: 13px;
+  --match-metric-padding: 8px;
   container-name: match-market;
   container-type: inline-size;
   min-width: 0;
@@ -61,25 +64,25 @@
 }
 
 .match-column-summary {
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--match-summary-gap);
+  padding: var(--match-summary-padding);
   border-top: 2px solid var(--match-team-accent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--match-team-accent) 7%, var(--color-bg-card)), var(--color-bg-card) 95px);
 }
 
 .match-column-heading {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 9px;
-  min-height: 36px;
 }
 
 .match-column-heading > span {
   display: grid;
   place-items: center;
-  flex: 0 0 32px;
+  width: 32px;
   height: 32px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--match-team-accent) 17%, var(--color-bg-card));
@@ -104,14 +107,14 @@
 .match-team-rule-arrow.is-loss { color: var(--color-loss); }
 
 .match-column-summary .match-market-team-odds {
-  gap: 8px;
+  gap: var(--match-summary-gap);
   padding: 0;
   border: 0;
 }
 
 .match-column-summary .match-market-team-odds > div {
   display: flex;
-  padding: 7px 9px;
+  padding: var(--match-metric-padding);
 }
 
 .match-column-summary .match-market-team-odds small { font-size: 11px; }
@@ -121,7 +124,7 @@
 .match-column-stakes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--match-summary-gap);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -132,7 +135,7 @@
   align-content: center;
   gap: 3px;
   min-width: 0;
-  padding: 8px 9px;
+  padding: var(--match-metric-padding);
   border: 1px solid var(--color-border);
   border-radius: 8px;
 }
@@ -152,7 +155,7 @@
 }
 
 .match-column-results strong {
-  font-size: clamp(12px, 4.3cqi, 22px);
+  font-size: clamp(12px, 2.1cqi, 22px);
   font-weight: 800;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -173,8 +176,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 5px 10px;
-  margin-top: auto;
-  padding: 2px 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -317,25 +318,32 @@
 }
 
 @container match-market (max-width: 520px) {
-  .match-team-columns { gap: 9px; }
+  .match-team-columns {
+    --match-summary-gap: 8px;
+    --match-summary-padding: 8px;
+    --match-metric-padding: 6px;
+    gap: var(--match-summary-gap);
+  }
 
-  .match-team-column .match-column-summary,
+  .match-team-column .match-column-summary { border-radius: 8px; }
   .match-column-period {
-    padding: 7px;
+    padding: var(--match-summary-padding);
     border-radius: 8px;
   }
 
-  .match-team-column .match-column-summary { gap: 6px; }
-  .match-team-column .match-column-heading { min-height: 32px; }
+  .match-team-column .match-column-heading {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 4px;
+  }
   .match-team-column .match-column-heading > span { display: none; }
   .match-team-column .match-column-heading h3 { font-size: 12px; }
 
-  .match-team-column .match-market-team-odds { gap: 4px; }
-  .match-team-column .match-market-team-odds > div {
+  .match-team-column .match-column-summary .match-market-team-odds > div {
     display: grid;
-    justify-items: center;
-    gap: 0;
-    padding: 4px 2px;
+    justify-content: start;
+    justify-items: start;
+    text-align: start;
+    gap: 2px;
   }
 
   .match-team-column .match-market-team-odds small { font-size: 9px; }
@@ -343,18 +351,14 @@
 
   .match-team-column .match-column-results {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 
   .match-team-column .match-column-results > div {
     min-height: 40px;
     gap: 2px;
-    padding: 4px 6px;
   }
 
-  .match-team-column .match-column-results strong { font-size: clamp(11px, 8.5cqi, 14px); }
-  .match-team-column .match-column-stakes { gap: 4px; }
-  .match-team-column .match-column-stakes > div { padding: 4px 3px; }
+  .match-team-column .match-column-results strong { font-size: clamp(11px, 4cqi, 14px); }
   .match-team-column .match-column-stakes dt { font-size: 9px; }
   .match-team-column .match-column-stakes dd { font-size: 10px; }
   .match-team-column .match-column-matched { column-gap: 4px; }
@@ -364,4 +368,38 @@
   .match-column-period h3 { font-size: 12px; }
 
   .match-column-period-switch button { font-size: 10px; }
+}
+
+@container match-market (max-width: 330px) {
+  .match-team-columns { --match-metric-padding: 4px; }
+  .match-team-column .match-column-stakes dd { font-size: 9px; }
+}
+
+@supports (grid-template-rows: subgrid) {
+  /* Both team cards share the same row heights, including wrapped team names. */
+  .match-team-column {
+    grid-row: 1 / span 5;
+    grid-template-rows: subgrid;
+    row-gap: var(--match-summary-gap);
+  }
+
+  .match-team-column > .match-column-summary {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+
+  @container match-market (max-width: 659px) {
+    .match-team-columns::before { grid-row: 1 / span 5; }
+  }
+
+  @container match-market (max-width: 520px) {
+    .match-team-column,
+    .match-team-columns::before { grid-row: 1 / span 6; }
+
+    .match-team-column .match-column-results {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+  }
 }
