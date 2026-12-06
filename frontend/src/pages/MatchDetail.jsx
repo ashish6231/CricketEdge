@@ -12,7 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { getMatchRuleDirection, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
+import { getMatchRuleDirection, hasMatchInPlayState, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -365,7 +365,7 @@ export default function MatchDetail({ sport }) {
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
-  const predictionInPlay = !matchEnded && (snapshot?.inPlay === true || /^(live|in[-_ ]?play)$/i.test(String(snapshot?.status ?? '').trim()))
+  const predictionInPlay = hasMatchInPlayState({ ...snapshot, crex: crexData || snapshot?.crex })
 
   const { matchStartTime, preMatchFields, periodSnapshot } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??
