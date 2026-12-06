@@ -5,7 +5,7 @@ import TotalBetLoadBars from './TotalBetLoadBars'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { calculateBackersPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
-import { processTeamData, getLiveProviderTotals } from '../utils/selectionVolume'
+import { processTeamData, getLiveProviderTotals, getTennisBackersPnl } from '../utils/selectionVolume'
 import {
   getSimpleBookiePl,
   getLastThreeMinBetsPnl,
@@ -128,6 +128,7 @@ function TeamMarketSummary({ side, marketTotal, ruleDirection }) {
  */
 function MarketWorkbench({
   snapshot,
+  sport = 'cricket',
   matchRuleDirection,
   loadLabel = 'Match Load',
   isToss = false,
@@ -163,7 +164,10 @@ function MarketWorkbench({
     })
   }, [preMatchFields, effectiveSnapshot, startTime, preMatchProviderTotals])
 
-  const backersPnl = useMemo(() => calculateBackersPnl(snapshot), [snapshot])
+  const isTennis = sport === 'tennis' || snapshot?.sport === 'tennis'
+  const backersPnl = useMemo(() => isTennis
+    ? getTennisBackersPnl(snapshot)
+    : calculateBackersPnl(snapshot), [snapshot, isTennis])
 
   if (!effectiveSnapshot) return null
 
@@ -390,7 +394,7 @@ function MarketWorkbench({
       <div>
         <h2 id={isToss ? 'toss-market-heading' : 'match-market-heading'}>Market overview</h2>
         <p>{backersPnl
-          ? 'Backers P/L if selection wins · Matched Back/Lay trades by odds' : 'Backers P/L if selection wins'}</p>
+          ? `Backers P/L if selection wins · ${isTennis ? 'Matched volume by odds' : 'Matched Back/Lay trades by odds'}` : 'Backers P/L if selection wins'}</p>
       </div>
       <span><strong>€{fmt(marketMoneyTotal)}</strong> matched · {formatTotalBets(marketTotalBets)} total bets</span>
     </header>

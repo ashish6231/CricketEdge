@@ -131,6 +131,13 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(matchOverviewHtml, /Market overview/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
     assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
+    for (const status of ['upcoming', 'live', 'completed']) {
+      const tennisOverview = renderToStaticMarkup(createElement(MarketWorkbench, {
+        snapshot: { ...fullLevelsSnap, status }, sport: 'tennis',
+      }))
+      assert.deepEqual(backersPnlCells(tennisOverview), [['+€80.00', 'text-profit'], ['−€20.00', 'text-loss']])
+      assert.match(tennisOverview, /Matched volume by odds/)
+    }
     assert.doesNotMatch(matchOverviewHtml, /<small>Bookie P\/L<\/small>/)
     assert.match(matchOverviewHtml, /Matched Back\/Lay trades by odds/)
     assert.match(matchOverviewHtml, /Bookie Exposure odd wise/)
@@ -140,13 +147,43 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
 
     const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
     const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
-    const renderMatchDetail = (matchId, fields, crex = null) => {
+    const renderMatchDetail = (matchId, fields, crex = null, sport = 'cricket') => {
       setMatchBundle(matchId, { cricket: { ...fullLevelsSnap, ...fields }, crex })
-      return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/cricket/match/${matchId}`] },
+      return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/${sport}/match/${matchId}`] },
         createElement(Routes, null,
           createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true } }) },
-            createElement(Route, { path: '/cricket/match/:matchId', element: createElement(MatchDetail, { sport: 'cricket' }) })))))
+            createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport }) })))))
     }
+    for (const status of ['upcoming', 'live', 'completed']) {
+      const laPazPick = renderMatchDetail(`la-paz-${status}`, {
+        competitionName: 'La Paz Challenger 2026',
+        teamNames: ['G Voelzke', 'F Arancibia'],
+        status,
+        preMatchPnl: { team1: 75, team2: -120 },
+        inPlayPnl: { team1: -500, team2: 500 },
+      }, null, 'tennis')
+      assert.match(laPazPick, /Predicted winner.*?lucide-arrow-down.*?aria-label="Lower in-play P\/L".*?<h2>G Voelzke<\/h2>/)
+    }
+    const laPazTradingStart = 1796571000000
+    const unavailableLaPaz = renderMatchDetail('la-paz-missing-prematch', {
+      competitionName: 'La Paz Challenger 2026', status: 'live',
+    }, null, 'tennis')
+    assert.match(unavailableLaPaz, /Predicted winner.*?<p>Can&#x27;t predict<\/p>/)
+    const zeroPreMatchLaPaz = renderMatchDetail('36407455', {
+      competitionName: 'La Paz Challenger 2026',
+      teamNames: ['Gray Voelzke', 'Franco Arancibia'],
+      status: 'live',
+      startTime: laPazTradingStart,
+      preMatchPnl: { team1: 0, team2: 0 },
+      preMatchVolume: { team1: { back: 0, lay: 0 }, team2: { back: 0, lay: 0 } },
+      teams: {
+        'Gray Voelzke': { trades: [{ type: 'back', price: 2, size: 100, updatedAt: laPazTradingStart + 10000 }] },
+        'Franco Arancibia': { trades: [{ type: 'back', price: 3, size: 50, updatedAt: laPazTradingStart + 10000 }] },
+      },
+      inPlayPnl: { team1: -32.32, team2: 450.60 },
+      aiPrediction: { winner: 'Gray Voelzke', ruleDirection: 'loss' },
+    }, null, 'tennis')
+    assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
     const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
     assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)

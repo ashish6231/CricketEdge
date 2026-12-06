@@ -12,7 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { getMatchRuleDirection, hasMatchInPlayState, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
+import { getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -364,6 +364,9 @@ export default function MatchDetail({ sport }) {
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
   const predictionInPlay = hasMatchInPlayState({ ...snapshot, crex: crexData || snapshot?.crex }, { allowEnded: true })
+  const laPazCompetition = sport === 'tennis'
+    ? [snapshot?.competitionName, snapshot?.seriesName, seedData?.competitionName].find(isLaPazChallenger)
+    : undefined
 
   const { matchStartTime, preMatchFields, periodSnapshot } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??
@@ -381,12 +384,13 @@ export default function MatchDetail({ sport }) {
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
-  const livePrediction = useMemo(() => {
-    if (!predictionInPlay || !periodSnapshot || periodSnapshot._seeded) return null
+  const currentPrediction = useMemo(() => {
+    if ((!predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
     const totals = preMatchFields?.providerTotals
     const providerTotals = totals?.some(value => value != null) ? { team1: totals[0], team2: totals[1] } : null
     return predictMatchStart({
       ...periodSnapshot,
+      ...(laPazCompetition && { competitionName: laPazCompetition }),
       ...(providerTotals && {
         preMatchProviderTotals: providerTotals,
         deepMetrics: { ...periodSnapshot.deepMetrics, preMatchTotals: providerTotals },
@@ -394,17 +398,17 @@ export default function MatchDetail({ sport }) {
       sport,
       liveOdds,
       preMatchPeriod: preMatchFields,
-      inPlay: true,
+      inPlay: predictionInPlay,
     })
-  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay])
+  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay, laPazCompetition])
 
   const predictionKey = `match_start_${PREDICTOR_VERSION}_${matchId}`
   const matchPrediction = useMemo(() => {
-    if (!livePrediction) return null
+    if (!currentPrediction) return null
     let saved = null
     try { saved = JSON.parse(sessionStorage.getItem(predictionKey) || 'null') } catch { }
-    return lockMatchStartPrediction(livePrediction, saved, { inPlay: true })
-  }, [livePrediction, predictionKey])
+    return lockMatchStartPrediction(currentPrediction, saved, { inPlay: predictionInPlay })
+  }, [currentPrediction, predictionKey, predictionInPlay])
 
   useEffect(() => {
     if (!snapshot || snapshot._seeded || !matchId) return
@@ -637,7 +641,8 @@ export default function MatchDetail({ sport }) {
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
-  const matchRuleDirection = sport === 'cricket' && !isMatchCancelled ? getMatchRuleDirection(snapshot) : null
+  const matchRuleDirection = isMatchCancelled
+    ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
   const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
   const PredictionIcon = matchPrediction ? Trophy : Clock
@@ -763,20 +768,24 @@ export default function MatchDetail({ sport }) {
                   Predicted winner
                   {predictionDirection && (
                     <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-                      role="img" aria-label={predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
+                      role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
                   )}
                 </small>
-                {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : <p>Can&apos;t predict</p>}
+                {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
+                  <p>Can&apos;t predict</p>
+                )}
               </div>
             </section>
             <MarketWorkbench
               snapshot={snapshot}
+              sport={sport}
               matchRuleDirection={matchRuleDirection}
               loadLabel="Match Load"
               liveOdds={liveOdds}
               startTime={matchStartTime}
               preMatchCapture={completePreMatchCapture}
               preMatchFields={preMatchFields}
+              initialMetricsPeriod={laPazCompetition ? 'live' : 'pre'}
               activeSessions={activeSessions}
               sessionTrades={sessionTrades}
             />

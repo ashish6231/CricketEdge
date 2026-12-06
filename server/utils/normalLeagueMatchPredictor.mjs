@@ -335,6 +335,28 @@ function isTennisMatchInput(input) {
     || /\bchallenger\b/.test(comp);
 }
 
+export function isLaPazChallenger(name) {
+  return /^(?:atp)?lapazchallenger(?:2026)?$/.test(normalize(name));
+}
+
+function predictLaPazChallenger(input) {
+  return predictPnlPairRule(readInPlayPnlPair(input), input, {
+    direction: 'loss',
+    requireInPlayState: false,
+    tier: 'LA_PAZ_LOWER_INPLAY_PNL',
+    ruleFamily: 'la-paz-lower-inplay-pnl',
+    evidenceKey: 'inPlayPnlEvidence',
+    confidence: 'La Paz Challenger Lower In-play P/L',
+    inputTiming: 'in-play-pnl',
+    algorithmId: 'tennis-la-paz-lower-inplay-pnl-v3',
+    defaultLeague: 'La Paz Challenger 2026',
+    profileVersion: 'la-paz-lower-inplay-pnl-v3',
+    algorithmStrategy: 'lower-in-play-pnl',
+    formatReason: (winner, p1, p2) =>
+      `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+  });
+}
+
 function predictProviderTotalMatch(input) {
   if (isILT20MatchLeague(input?.competitionName)) {
     const ilt20Pick = predictILT20PositivePlMatch(input);
@@ -352,6 +374,13 @@ function predictProviderTotalMatch(input) {
   }
   const isTennis = isTennisMatchInput(input);
   if (isTennis) {
+    if (isLaPazChallenger(input?.competitionName)) {
+      const prediction = predictLaPazChallenger(input);
+      return prediction ? {
+        ...prediction, predictorVersion: PREDICTOR_VERSION,
+        leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
+      } : null;
+    }
     const algorithm = getInputMatchAlgorithm(input);
     const prediction = algorithm?.predict(input);
     return prediction ? {
@@ -390,7 +419,8 @@ function isProfitInPlayMatchLeague(name, input = null) {
 }
 
 export function getMatchRuleDirection(input) {
-  if (!input || isTennisMatchInput(input)) return null;
+  if (!input) return null;
+  if (isTennisMatchInput(input)) return isLaPazChallenger(input.competitionName) ? 'loss' : null;
   if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayMatchLeague(input?.competitionName, input)) {
     return 'profit';
   }

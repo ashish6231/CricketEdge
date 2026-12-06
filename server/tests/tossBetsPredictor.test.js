@@ -16,12 +16,12 @@ const snap = (competitionName, p1, p2, extra = {}) => ({
 
 const trade = (size, type = 'back', price = 2) => ({ type, price, size, updatedAt: 1000 });
 
-test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, and >85% matched with positive PL', () => {
+test('predictTossWinner for ILT20 uses lesser Total matched and picks profit Backers P/L on same matched volume', () => {
   for (const comp of ['ILT20', 'International League T20', 'DP World ILT20']) {
     assert.equal(getTossRuleDirection(snap(comp, 500, -200)), null, comp);
     assert.equal(getTossBetsRule(snap(comp, 500, -200))?.mode, 'matched', comp);
 
-    // 1) Normal (<85%, not 50-50): lesser Total matched wins
+    // 1) Normal / unequal matched: lesser Total matched always wins
     const lesserMatched = predictTossWinner(snap(comp, 717, -627, {
       alphaTrades: [trade(1190)],
       betaTrades: [trade(1406)],
@@ -30,40 +30,37 @@ test('predictTossWinner for ILT20 uses lesser Total matched, 50-50 lesser PL, an
     assert.equal(lesserMatched?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
     assert.equal(lesserMatched?.ruleDirection, null, comp);
 
-    // 2) 50%-50% (including UI-rounded 49.6% vs 50.4%): lesser PL wins
+    // 2) Same / 50%-50% matched volume (including UI-rounded 49.6% vs 50.4%): profit/higher PL wins
     const fiftyFifty = predictTossWinner(snap(comp, 50.55, 89.58, {
       alphaTrades: [trade(1822.16)],
       betaTrades: [trade(1853.14)],
     }));
-    assert.equal(fiftyFifty?.winnerName, 'Alpha', comp);
-    assert.equal(fiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_LOWER_PL', comp);
-    assert.equal(fiftyFifty?.ruleDirection, 'loss', comp);
+    assert.equal(fiftyFifty?.winnerName, 'Beta', comp);
+    assert.equal(fiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
+    assert.equal(fiftyFifty?.ruleDirection, 'profit', comp);
 
     const exactFiftyFifty = predictTossWinner(snap(comp, 200, -150, {
-      alphaTrades: [trade(1000)],
-      betaTrades: [trade(1000, 'lay', 3)],
+      alphaTrades: [trade(1000, 'back', 2.4)],
+      betaTrades: [trade(1000, 'back', 1.8)],
     }));
-    assert.equal(exactFiftyFifty?.winnerName, 'Beta', comp);
-    assert.equal(exactFiftyFifty?.ruleDirection, 'loss', comp);
+    assert.equal(exactFiftyFifty?.winnerName, 'Alpha', comp);
+    assert.equal(exactFiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
+    assert.equal(exactFiftyFifty?.ruleDirection, 'profit', comp);
 
-    // 3) >85% Total matched AND positive PL: that team wins
-    const over85Profit = predictTossWinner(snap(comp, 110.91, -93.55, {
+    // 3) Even when one side has >85% matched & positive PL, lesser Total matched still wins
+    const dominantStillLesser = predictTossWinner(snap(comp, 110.91, -93.55, {
       alphaTrades: [trade(944.53)],
       betaTrades: [trade(81.42)],
     }));
-    assert.equal(over85Profit?.winnerName, 'Alpha', comp);
-    assert.equal(over85Profit?.tier, 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT', comp);
-    assert.equal(over85Profit?.ruleDirection, 'profit', comp);
+    assert.equal(dominantStillLesser?.winnerName, 'Beta', comp);
+    assert.equal(dominantStillLesser?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
+    assert.equal(dominantStillLesser?.ruleDirection, null, comp);
 
-    // 4) >85% Total matched but PL is NOT positive -> falls back to lesser Total matched
-    const over85NegativePl = predictTossWinner(snap(comp, 900, -300, {
-      alphaTrades: [trade(944.53, 'lay', 2.4)],
-      betaTrades: [trade(81.42)],
-    }));
-    assert.equal(over85NegativePl?.winnerName, 'Beta', comp);
-    assert.equal(over85NegativePl?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
-
-    // 5) Missing matched data or cancelled -> abstains
+    // 4) Tied matched with equal PL, missing matched data, or cancelled -> abstains
+    assert.equal(predictTossWinner(snap(comp, 0, 0, {
+      alphaTrades: [trade(1000, 'back', 2)],
+      betaTrades: [trade(1000, 'back', 2)],
+    })), null, comp);
     assert.equal(predictTossWinner(snap(comp, 500, -200)), null, comp);
     assert.equal(predictTossWinner(snap(comp, 110, -90, {
       alphaTrades: [trade(944.53)],
