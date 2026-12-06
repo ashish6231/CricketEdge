@@ -5,7 +5,6 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { isSubscriptionRequiredError, requiresPaidMatchAccess } from '../utils/matchAccess'
-import { getTossBetsRule, getTossRuleDirection, predictTossWinner } from '../utils/tossBetsPredictor'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle } from '../socket'
 import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
@@ -224,27 +223,12 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
     matchInfo?.competitionName,
     matchInfo?.seriesName,
   ].find(value => value && String(value).trim().toLowerCase() !== 'other') || ''
-  const ruleSnapshot = snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }
-  const prediction = predictTossWinner(ruleSnapshot, competition)
-  const isTossCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snap?.status || matchInfo?.status || '').trim())
-  const tossRule = !isTossCancelled ? getTossBetsRule(ruleSnapshot, competition) : null
-  const pendingPredictionMessage = !prediction?.winnerName && !marketStatus.closed && !isTossCancelled
-    ? (tossRule?.mode === 'load'
-      ? 'Prediction shows when Toss Load updates'
-      : tossRule?.mode === 'matched'
-        ? 'Prediction shows when Total matched updates'
-        : 'Prediction shows when Total PL updates')
-    : ''
-  const pendingRuleDirection = !isTossCancelled ? getTossRuleDirection(ruleSnapshot, competition) : null
+  const marketSnapshot = snap.competitionName || !competition ? snap : { ...snap, competitionName: competition }
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
 
   const workbench = (
     <MarketWorkbench
-      snapshot={ruleSnapshot}
-      prediction={prediction}
-      predictionLabel={marketStatus.closed ? 'Rule-selected team (not the result)' : 'Predicted toss winner'}
-      pendingPredictionMessage={pendingPredictionMessage}
-      pendingRuleDirection={pendingRuleDirection}
+      snapshot={marketSnapshot}
       loadLabel="Toss Load"
       isToss={true}
       startTime={snap.startTime ?? matchInfo?.startTime ?? null}

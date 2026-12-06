@@ -1,7 +1,7 @@
 {
   "name": "CricEdge — Live Cricket Analytics",
   "short_name": "CricEdge",
-  "description": "Real-time cricket analytics, toss predictions, live odds and ball-by-ball match insights.",
+  "description": "Real-time cricket analytics, toss markets, live odds and ball-by-ball match insights.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

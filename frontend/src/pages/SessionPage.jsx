@@ -154,17 +154,12 @@ export default function SessionPage() {
 
   const getStatusBadge = (match) => {
     const status = getSessionStatus(match)
-    if (status === 'live') {
-      return (
-        <span className="flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b' }}>
-          <span className="pulse-dot h-1.5 w-1.5 rounded-full inline-block" style={{ background: '#f59e0b' }} /> LIVE
-        </span>
-      )
-    }
-    if (status === 'completed') {
-      return <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e' }}>COMPLETED</span>
-    }
-    return <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6' }}>UPCOMING</span>
+    return (
+      <span className={`match-status is-${status}`}>
+        {status === 'live' && <span className="status-dot" />}
+        {STATUS_FILTERS.find(filter => filter.key === status)?.label}
+      </span>
+    )
   }
 
   const getAccessType = () => {
@@ -251,15 +246,17 @@ export default function SessionPage() {
                 </div>
 
                 {visibleMatches.length > 0 ? (
-                  <div className="session-card-grid grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                  <div className="session-card-grid fixture-grid">
                   {visibleMatches.map(match => {
                     const accessType = getAccessType()
                     const dt = fmtDateTime(match.startTime)
                     const isLive = getSessionStatus(match) === 'live'
                     const sessionCount = Number(match.sessionCount)
                     const totalMatched = Number(match.totalMatched)
+                    const parts = String(match.matchName || '').split(/\s+vs?\s+/i).filter(Boolean)
                     return (
                       <button
+                        type="button"
                         key={match.matchId}
                         id={`session-card-${match.matchId}`}
                         onClick={() => {
@@ -269,40 +266,56 @@ export default function SessionPage() {
                           })
                           navigate(`/session/match/${match.matchId}`)
                         }}
-                        className={`session-card text-left group ${isLive ? 'is-live' : ''}`}
+                        className={`session-card fc-card text-left group ${isLive ? 'is-live' : ''}`}
                       >
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <div className="min-w-0">
-                            {dt && <div className="text-[10.5px] text-text-muted font-mono mb-0.5">{dt}</div>}
-                            {selectedComp === ALL_COMPETITIONS && match.competitionName && (
-                              <div className="text-[10px] text-amber-500 font-semibold truncate">{match.competitionName}</div>
-                            )}
+                        <div className="fc-head">
+                          <div className="fc-meta">
+                            <span className="match-league">{selectedComp === ALL_COMPETITIONS && match.competitionName ? match.competitionName : 'Session'}</span>
+                            {dt && <><span className="fc-sep" aria-hidden="true">·</span><span className="match-schedule">{dt}</span></>}
                           </div>
                           {getStatusBadge(match)}
                         </div>
-                        <div className="font-bold text-text-primary text-sm leading-snug mb-3">{match.matchName}</div>
 
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="session-metric-tile flex-1">
-                            <div className="text-[9px] text-text-muted uppercase tracking-wide">Markets</div>
-                            <div className="text-sm font-black text-amber-500">{Number.isFinite(sessionCount) ? sessionCount : 0}</div>
+                        <div className="fc-session-body">
+                          <div className="fc-rows">
+                            {parts.length >= 2 ? (
+                              <>
+                                <div className="fc-row">
+                                  <div className="fc-team">
+                                    <span className="fc-dot is-t1" aria-hidden="true" />
+                                    <strong className="fc-name">{parts[0]}</strong>
+                                  </div>
+                                </div>
+                                <div className="fc-row">
+                                  <div className="fc-team">
+                                    <span className="fc-dot is-t2" aria-hidden="true" />
+                                    <strong className="fc-name">{parts[1]}</strong>
+                                  </div>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="fc-row"><strong className="fc-name">{match.matchName}</strong></div>
+                            )}
                           </div>
-                          <div className="session-metric-tile flex-1">
-                            <div className="text-[9px] text-text-muted uppercase tracking-wide">Matched</div>
-                            <div className="text-sm font-black text-text-primary">
-                              €{Number.isFinite(totalMatched) ? totalMatched.toLocaleString('en-IN', { maximumFractionDigits: 0 }) : '0'}
-                            </div>
+                          <div className="fc-session-stats">
+                            <span className="fc-odds">{Number.isFinite(sessionCount) ? sessionCount : 0} mkts</span>
+                            <span className="fc-session-vol">€{Number.isFinite(totalMatched) ? totalMatched.toLocaleString('en-IN', { maximumFractionDigits: 0 }) : '0'}</span>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                          {accessType === 'free'
-                            ? <span className="match-access">Free access</span>
-                            : accessType === 'pro'
-                              ? <span className="match-access">Plan access</span>
-                              : <span className="text-xs font-semibold flex items-center gap-1 text-loss"><Lock size={11} /> Subscription Required</span>
-                          }
-                          <ChevronRight className="h-4 w-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+                        <div className="match-card-bottom fc-foot">
+                          <span className="fc-foot-left">
+                            {accessType === 'free'
+                              ? <span className="match-access">Free</span>
+                              : accessType === 'pro'
+                                ? <span className="match-access">Active</span>
+                                : <span className="session-locked-pill"><Lock size={10} /> Pro</span>
+                            }
+                          </span>
+                          <span className="fc-foot-right">
+                            <span className="fc-open-txt">Sessions</span>
+                            <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                          </span>
                         </div>
                       </button>
                     )

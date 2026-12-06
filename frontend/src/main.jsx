@@ -5,6 +5,7 @@ import './design.css'
 import './light-theme.css'
 import './dark-theme.css'
 import './refined-ui.css'
+import './fixture-cards.css'
 import App from './App.jsx'
 import { startPerformanceMonitoring } from './lib/performance'
 

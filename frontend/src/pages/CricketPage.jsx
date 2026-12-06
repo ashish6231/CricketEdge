@@ -123,31 +123,51 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
       type="button"
       id={`match-card-${match.matchId}`}
       onClick={() => onNavigate(match)}
-      className="match-card"
+      className="match-card fc-card"
       aria-label={`Open ${team1.name} versus ${team2.name}`}
     >
-      <div className="match-card-top">
-        <span className="match-league">{match.competitionName || 'Cricket'}</span>
+      <div className="fc-head">
+        <div className="fc-meta">
+          <span className="match-league">{match.competitionName || 'Cricket'}</span>
+          <span className="fc-sep" aria-hidden="true">·</span>
+          <span className="match-schedule">{countdown ? `In ${countdown}` : dt || (isEnded ? 'Final' : 'In-Play')}</span>
+        </div>
         <span className={`match-status ${isLive ? 'is-live' : isEnded ? 'is-completed' : 'is-upcoming'}`}>
           {isLive && <span className="status-dot" />}{isLive ? 'Live' : isEnded ? 'Completed' : 'Upcoming'}
         </span>
       </div>
-      <div className="match-schedule">{countdown ? `Starts in ${countdown}` : dt || (isEnded ? 'Final match data' : 'Live market data')}</div>
-      <div className="match-teams">
-        {[{ ...team1, score: score1 }, { ...team2, score: score2 }].map((team, index) => (
-          <div className={`match-team match-team-${index}`} key={index}>
-            <span className={`team-monogram team-monogram-${index}`}>{team.name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span>
-            <div className="match-team-name"><strong>{team.name}</strong>{team.score && <span>{team.score}</span>}</div>
-            <div className="match-odds"><small>Back odds</small><strong>{formatOdds(team.odds)}</strong></div>
+
+      <div className="fc-rows">
+        {[
+          { ...team1, score: score1, dotCls: 'is-t1' },
+          { ...team2, score: score2, dotCls: 'is-t2' },
+        ].map((team, idx) => (
+          <div className="fc-row" key={idx}>
+            <div className="fc-team">
+              <span className={`fc-dot ${team.dotCls}`} aria-hidden="true" />
+              <strong className="fc-name">{team.name}</strong>
+              {team.score && <span className="fc-score">{team.score}</span>}
+            </div>
+            <span className="fc-odds" title="Back odds">{formatOdds(team.odds)}</span>
           </div>
         ))}
       </div>
-      <div className="match-flow-label"><span>Matched stake share</span><span>{pct1 == null ? 'Unavailable' : `${pct1}% / ${pct2}%`}</span></div>
-      {pct1 != null && <div className="match-flow" aria-label={`${team1.name} ${team1.percent} percent market flow, ${team2.name} ${team2.percent} percent`}><span className="match-flow-team-1" style={{ width: `${Math.max(0, Math.min(100, team1.percent))}%` }} /><span className="match-flow-team-2" style={{ width: `${Math.max(0, Math.min(100, team2.percent))}%` }} /></div>}
-      <div className="match-card-bottom">
-        <span>{((isLive || isEnded) && crex?.statusText) || (total == null ? 'Matched stakes unavailable' : `€${formatVolStr(total)} matched stakes`)}</span>
-        <span className="match-access">{accessType === 'locked' && <Lock size={12} />}{accessType === 'free' ? 'Free access' : accessType === 'locked' ? 'Plan required' : 'Plan access'}</span>
-        <ChevronRight size={17} />
+
+      {pct1 != null && (
+        <div className="match-flow" aria-label={`${team1.name} ${team1.percent} percent market flow, ${team2.name} ${team2.percent} percent`}>
+          <span className="match-flow-team-1" style={{ width: `${Math.max(0, Math.min(100, team1.percent))}%` }} />
+          <span className="match-flow-team-2" style={{ width: `${Math.max(0, Math.min(100, team2.percent))}%` }} />
+        </div>
+      )}
+
+      <div className="match-card-bottom fc-foot">
+        <span className="fc-foot-left">
+          {((isLive || isEnded) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)}${pct1 != null ? ` · ${pct1}/${pct2}%` : ''}`)}
+        </span>
+        <span className="fc-foot-right">
+          <span className="match-access">{accessType === 'locked' && <Lock size={10} />}{accessType === 'free' ? 'Free' : accessType === 'locked' ? 'Pro' : 'Active'}</span>
+          <ChevronRight size={14} />
+        </span>
       </div>
     </button>
   )
@@ -535,7 +555,7 @@ export default function CricketPage() {
           <MatchDetail key={matchId} sport="cricket" />
         ) : (
           <>
-            <SportHubHeader title="Cricket matches" description="Live scores, market flow and league predictions in one place."
+            <SportHubHeader title="Cricket matches" description="Live scores, match odds and market activity."
               league={selectedComp} total={displayedMatches.length} live={displayedMatches.filter(isLiveMatch).length}
               upcoming={displayedMatches.filter(m => !isLiveMatch(m) && !isEndedMatch(m)).length} completed={displayedMatches.filter(isEndedMatch).length}
               search={searchQuery} onSearch={handleSearchChange} status={matchStatus} onStatus={handleStatusChange}
@@ -570,7 +590,7 @@ export default function CricketPage() {
                   <span className={`text-xs font-black uppercase tracking-wider ${textCls}`}>{label}</span>
                   <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${countCls}`}>{matches.length}</span>
                 </div>
-                <div className="match-grid grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+                <div className="match-grid fixture-grid">
                   {matches.map(m => (
                     <MatchCard
                       key={m.matchId}

@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('Toss uses Match-style P/L predictor and shows Total PL without outcome exposure strip while MatchDetail keeps Bookie P/L, Period data, and Bookie vs Takers', async (t) => {
+test('Toss and MatchDetail show market data without predicted winners', async (t) => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   const cacheDir = await mkdtemp(join(tmpdir(), 'cricedge-vite-toss-'))
   t.after(() => rm(cacheDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
@@ -30,8 +30,7 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
     assert.match(detailHtml, /Total PL/)
-    assert.match(detailHtml, /Prediction shows when Total PL updates/)
-    assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
+    assert.doesNotMatch(detailHtml, /Prediction shows|Predicted toss winner|match-pnl-rule-icon/)
     assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
@@ -41,6 +40,8 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       snap: {
         teamNames: ['Melbourne Renegades W', 'Brisbane Heat W'],
         competitionName: 'WBBL',
+        status: 'completed',
+        actualWinner: 'Brisbane Heat W',
         totalMatched: 1685.17,
         deepMetrics: { totals: { team1: 5678, team2: 1234 } },
         inPlayPnl: { team1: -263.61, team2: 301.15 },
@@ -73,9 +74,8 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       },
       isEmbedded: false,
     }))
-    assert.match(standalone, /Predicted toss winner/)
-    assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
-    assert.match(standalone, /<h2>Melbourne Renegades W<\/h2>/)
+    assert.doesNotMatch(standalone, /Predicted toss winner|Rule-selected team|match-pnl-rule-icon/)
+    assert.match(standalone, /Toss: Brisbane Heat W/)
     assert.match(standalone, /Total PL/)
     assert.match(standalone, /−€263\.61/)
     assert.match(standalone, /\+€301\.15/)
@@ -84,70 +84,17 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     assert.match(standalone, /1,234\.00/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    const ilt20LesserMatched = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: {
-        teamNames: ['MI Emirates', 'Desert Vipers'],
-        competitionName: 'Other',
-        deepMetrics: { totals: { team1: 5000, team2: 1200 } },
-        teams: {
-          'MI Emirates': { pnlIfWins: 420.5, trades: [{ type: 'back', price: 2, size: 964.29, updatedAt: 10 }] },
-          'Desert Vipers': { pnlIfWins: -180.25, trades: [{ type: 'back', price: 2, size: 653.38, updatedAt: 10 }] },
-        },
-      },
-      matchInfo: { competitionName: 'International League T20' },
-      isEmbedded: true,
-    }))
-    assert.doesNotMatch(ilt20LesserMatched, /match-pnl-rule-icon/)
-    assert.match(ilt20LesserMatched, /<h2>Desert Vipers<\/h2>/)
-
-    const ilt20DominantProfit = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: {
-        teamNames: ['Abu Dhabi Knight Riders', 'MI Emirates'],
-        competitionName: 'International League T20',
-        teams: {
-          'Abu Dhabi Knight Riders': { pnlIfWins: 110.91, trades: [{ type: 'back', price: 2, size: 944.53, updatedAt: 10 }] },
-          'MI Emirates': { pnlIfWins: -93.55, trades: [{ type: 'back', price: 2, size: 81.42, updatedAt: 10 }] },
-        },
-      },
-      isEmbedded: true,
-    }))
-    assert.match(ilt20DominantProfit, /match-pnl-rule-icon is-profit/)
-    assert.match(ilt20DominantProfit, /<h2>Abu Dhabi Knight Riders<\/h2>/)
-
-    const t20iLoad = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: {
-        teamNames: ['Australia', 'England'],
-        competitionName: 'International Twenty20 Matches',
-        deepMetrics: { totals: { team1: 1200, team2: 5400 } },
-        teams: {
-          Australia: { pnlIfWins: 550, trades: [] },
-          England: { pnlIfWins: -510, trades: [] },
-        },
-      },
-      isEmbedded: true,
-    }))
-    assert.doesNotMatch(t20iLoad, /match-pnl-rule-icon/)
-    assert.match(t20iLoad, /<h2>England<\/h2>/)
-
-    const t20iPendingLoad = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: {
-        teamNames: ['Australia', 'England'],
-        competitionName: 'International Twenty20 Matches',
-        teams: {
-          Australia: { pnlIfWins: 550, trades: [] },
-          England: { pnlIfWins: -510, trades: [] },
-        },
-      },
-      isEmbedded: true,
-    }))
-    assert.match(t20iPendingLoad, /Prediction shows when Toss Load updates/)
-    assert.doesNotMatch(t20iPendingLoad, /match-pnl-rule-icon/)
-
-    // MatchDetail (isToss: false) retains full previous UI: Period data, Bookie P/L, and Bookie vs Takers P/L
+    // MatchDetail uses recorded graph trades when full exchange ladders are unavailable.
     const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')
+    const backersPnlCells = html => Array.from(
+      html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g),
+      match => [match[2], match[1]],
+    )
+    const backersPnlValues = html => backersPnlCells(html).map(([value]) => value)
     const fullLevelsSnap = {
       teamNames: ['Dubai Capitals', 'Gulf Giants'],
       competitionName: 'ILT20',
+      aiPrediction: { winnerName: 'Prediction fixture' },
       teams: {
         'Dubai Capitals': { trades: [{ type: 'back', size: 100, price: 2 }, { type: 'lay', size: 40, price: 2 }] },
         'Gulf Giants': { trades: [{ type: 'back', size: 50, price: 3 }, { type: 'lay', size: 10, price: 3 }] },
@@ -156,9 +103,10 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     }
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
-    assert.match(matchOverviewHtml, /Bookie P\/L/)
-    assert.match(matchOverviewHtml, /−€60\.00/)
-    assert.match(matchOverviewHtml, /−€90\.00/)
+    assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
+    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€80.00', 'text-profit'], ['−€20.00', 'text-loss']])
+    assert.doesNotMatch(matchOverviewHtml, /<small>Bookie P\/L<\/small>/)
+    assert.match(matchOverviewHtml, /Recorded graph trades/)
     assert.match(matchOverviewHtml, /Bookie Exposure odd wise/)
     assert.match(matchOverviewHtml, /Bookie Exposure/)
     assert.match(matchOverviewHtml, /Dubai Capitals wins/)
@@ -169,6 +117,56 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     assert.match(matchOverviewHtml, /Match Market Graphs/)
     assert.match(matchOverviewHtml, /Peak 2\.00/)
     assert.doesNotMatch(matchOverviewHtml, /Takers ka|vs Takers|0% Comm|2% Comm|bookie-exposure-strip|If Dubai Capitals wins|match-odd-pl-wrap|Dubai Capitals trades/)
+    const teamColumns = Array.from(matchOverviewHtml.matchAll(/<article class="match-team-column[^>]*>[\s\S]*?<\/article>/g), match => match[0])
+    assert.equal(teamColumns.length, 2)
+    for (const column of teamColumns) {
+      assert.match(column, /best odds[\s\S]*Total Bets[\s\S]*Backers P\/L[\s\S]*Back volume[\s\S]*Lay volume[\s\S]*Matched on this selection[\s\S]*Period data/)
+    }
+    assert.match(matchOverviewHtml, /<\/article><section class="match-column-graph" aria-label="Dubai Capitals match market graphs"[\s\S]*class="match-column-graph" aria-label="Gulf Giants match market graphs"/)
+
+    const matchWithLadders = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: {
+        ...fullLevelsSnap,
+        totalMatched: 600,
+        runners: [
+          { selectionId: 3, runnerName: 'The Draw', ex: { tradedVolume: [{ price: 5, size: 100 }] } },
+          { selectionId: 2, runnerName: 'Gulf Giants', ex: { tradedVolume: [{ price: 2.2, size: 200 }] } },
+          { selectionId: 1, runnerName: 'Dubai Capitals', ex: { tradedVolume: [{ price: 2, size: 200 }, { price: 2.5, size: 100 }] } },
+        ],
+      },
+    }))
+    assert.deepEqual(backersPnlValues(matchWithLadders), ['+€50.00', '−€160.00', '−€100.00'])
+    assert.doesNotMatch(matchWithLadders, /Recorded graph trades/)
+
+    const matchWithDrawTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: {
+        ...fullLevelsSnap,
+        teamNames: [...fullLevelsSnap.teamNames, 'Draw'],
+        totalMatched: 3000,
+        teams: {
+          'Dubai Capitals': { trades: [
+            { type: 'back', size: 100, price: 2 }, { type: 'lay', size: 100, price: 2 }, { type: 'back', size: 100, price: 2.5 },
+          ] },
+          'Gulf Giants': { trades: [{ type: 'lay', size: 200, price: 2.2 }] },
+          'The Draw': { trades: [{ type: 'back', size: 100, price: 5 }] },
+        },
+        runners: [
+          { runnerName: 'Dubai Capitals', back: 1.9, backSize: 10000 },
+          { runnerName: 'Gulf Giants', lay: 2.4, laySize: 10000 },
+        ],
+      },
+    }))
+    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€50.00', '−€160.00', '−€100.00'])
+    assert.match(matchWithDrawTrades, /Recorded graph trades/)
+
+    const matchWithoutTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
+      snapshot: {
+        ...fullLevelsSnap,
+        teams: { 'Dubai Capitals': fullLevelsSnap.teams['Dubai Capitals'] },
+        runners: [{ runnerName: 'Gulf Giants', back: 3, backSize: 500 }],
+      },
+    }))
+    assert.deepEqual(backersPnlValues(matchWithoutTrades), ['Unavailable', 'Unavailable'])
 
     // MatchDetail MarketWorkbench restores Session selector & SelectionVolumeCard graph inside Betfair Market Graphs
     const sessionMarketTrades = [
@@ -182,7 +180,7 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       sessionTrades: sessionMarketTrades,
     }))
     assert.match(matchWithSessionsHtml, /aria-label="Recorded market"/)
-    assert.match(matchWithSessionsHtml, /<option value="match_odds"[^>]*>Match odds<\/option>/)
+    assert.match(matchWithSessionsHtml, /<option value="match_odds"[^>]*>Choose a session<\/option>/)
     assert.match(matchWithSessionsHtml, /<option value="session_6 Over Runs"[^>]*>6 Over Runs<\/option>/)
 
     const selectedSessionGraphHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
@@ -217,7 +215,8 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       sessionTrades: tenPlusTrades,
       initialMarketType: 'session_6 Over Runs',
     }))
-    assert.equal((multiRowSessionHtml.match(/<tr[^>]*><th scope="row"/g) || []).length, 12)
+    const sessionLadder = multiRowSessionHtml.match(/<table class="selection-volume__table"[\s\S]*?<\/table>/)?.[0]
+    assert.equal((sessionLadder?.match(/<tr[^>]*><th scope="row"/g) || []).length, 12)
 
     // In-play Period data shows provider-reported inPlayPnl (not Bookie P/L - Pre-match)
     const inPlayProviderHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
@@ -235,7 +234,7 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     assert.match(inPlayProviderHtml, /−€67\.89/)
     assert.doesNotMatch(inPlayProviderHtml, /Live in-play P\/L/)
 
-    // Pre-match Bookie Exposure odd wise card renders in MatchDetail (!isToss) using strictly pre-match bets
+    // MatchDetail shows the full-market exposure table even when pre-match trades are available.
     const preMatchStart = Date.parse('2026-11-01T08:00:00Z')
     const preMatchExposureHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: {
@@ -256,10 +255,10 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
       isToss: false,
     }))
     assert.match(preMatchExposureHtml, /<h3>Bookie Exposure odd wise<\/h3>/)
-    assert.match(preMatchExposureHtml, /<h3>Pre-match Bookie Exposure odd wise<\/h3>/)
-    assert.match(preMatchExposureHtml, /Pre-match Price Level/)
-    assert.match(preMatchExposureHtml, /−€150\.00/)
-    assert.match(preMatchExposureHtml, /\+€150\.00/)
+    assert.match(preMatchExposureHtml, /By Price Level/)
+    assert.match(preMatchExposureHtml, /−€10\.15k/)
+    assert.match(preMatchExposureHtml, /\+€10\.15k/)
+    assert.doesNotMatch(preMatchExposureHtml, /Pre-match Bookie Exposure odd wise|Pre-match Price Level|Pre-match Ledger/)
 
     const tossIgnoresSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: fullLevelsSnap,
@@ -269,41 +268,6 @@ test('Toss uses Match-style P/L predictor and shows Total PL without outcome exp
     }))
     assert.doesNotMatch(tossIgnoresSessionsHtml, /aria-label="Recorded market"/)
 
-    const { default: MatchPredictionCard } = await vite.ssrLoadModule('/src/components/MatchPredictionCard.jsx')
-    const profitCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
-      prediction: { winnerName: 'Desert Vipers', ruleDirection: 'profit' },
-    }))
-    assert.match(profitCardHtml, /match-pnl-rule-icon is-profit/)
-    assert.match(profitCardHtml, /lucide-arrow-up/)
-    assert.doesNotMatch(profitCardHtml, /match-pnl-rule-tag|>(Profit|Loss)</)
-
-    const lossCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
-      prediction: { winnerName: 'Brisbane Heat W', ruleDirection: 'loss' },
-    }))
-    assert.match(lossCardHtml, /match-pnl-rule-icon is-loss/)
-    assert.match(lossCardHtml, /lucide-arrow-down/)
-    assert.doesNotMatch(lossCardHtml, /match-pnl-rule-tag|>(Profit|Loss)</)
-
-    const plainCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
-      prediction: { winnerName: 'Jannik Sinner' },
-    }))
-    assert.doesNotMatch(plainCardHtml, /match-pnl-rule-icon|match-pnl-rule-tag/)
-
-    const pendingCardHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
-      prediction: null,
-      pendingMessage: 'Prediction shows when match starts',
-      pendingRuleDirection: 'profit',
-    }))
-    assert.match(pendingCardHtml, /Prediction shows when match starts/)
-    assert.match(pendingCardHtml, /match-v2-prediction is-pending/)
-    assert.match(pendingCardHtml, /match-pnl-rule-icon is-profit/)
-
-    const pendingLossHtml = renderToStaticMarkup(createElement(MatchPredictionCard, {
-      prediction: null,
-      pendingMessage: 'Prediction shows when match starts',
-      pendingRuleDirection: 'loss',
-    }))
-    assert.match(pendingLossHtml, /match-pnl-rule-icon is-loss/)
   } finally {
     await vite.close()
   }

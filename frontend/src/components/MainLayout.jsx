@@ -153,7 +153,7 @@ export default function MainLayout() {
       try {
         const { name, mode } = JSON.parse(cached)
         setSiteName(name)
-        document.title = `${name} — Live Cricket Scores, Analytics & Toss Prediction`
+        document.title = `${name} — Live Cricket Scores, Match Odds & Analytics`
         setSiteMode(mode)
       } catch { /* ignore bad cache */ }
     }
@@ -162,7 +162,7 @@ export default function MainLayout() {
         const name = resolveSiteName(res)
         const mode = resolveSiteMode(res)
         setSiteName(name)
-        document.title = `${name} — Live Cricket Scores, Analytics & Toss Prediction`
+        document.title = `${name} — Live Cricket Scores, Match Odds & Analytics`
         setSiteMode(mode)
         try { sessionStorage.setItem('_site_meta', JSON.stringify({ name, mode })) } catch { /* ignore */ }
       })

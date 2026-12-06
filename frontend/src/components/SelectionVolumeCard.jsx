@@ -13,9 +13,9 @@ const signedMoney = value => {
 }
 const odds = value => value == null ? '—' : value.toFixed(2)
 
-export default function SelectionVolumeCard({ teamData, isToss = false, isSession = false, marketVol = null }) {
+export default function SelectionVolumeCard({ teamData, isToss = false, isSession = false, marketVol = null, initialView = 'volume' }) {
   const [scrollTop, setScrollTop] = useState(0)
-  const [view, setView] = useState(() => (isSession ? 'ladder' : 'volume'))
+  const [view, setView] = useState(() => (isSession ? 'ladder' : initialView))
   const [metricMode, setMetricMode] = useState('odds')
   if (!teamData) return null
   const d = teamData
@@ -129,7 +129,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
             </div>
           </dl>
 
-          {isChartEmpty ? (
+          {view !== 'ladder' && (isChartEmpty ? (
             <p className="selection-volume__empty">
               {view === 'betfair'
                 ? 'No timed price & volume history available for this period.'
@@ -142,7 +142,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
               <div className="bf-chart-frame">
                 <LazyLoadBoundary><Suspense fallback={<div className="skeleton-block" style={{ height: '100%' }} role="status" aria-label="Loading chart" />}>
                   <SelectionVolumeChart
-                    view={view === 'ladder' ? 'volume' : view}
+                    view={view}
                     priceBook={chartData}
                     timeSeries={d.timeSeries}
                     isToss={isToss}
@@ -154,7 +154,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
                 Betfair market graph for {d.name}: last price matched {odds(d.lastPrice)}, range {odds(d.low)} to {odds(d.high)}, total matched {money(d.totalBet)}.
               </figcaption>
             </figure>
-          )}
+          ))}
 
           {d.invalid > 0 && <p className="selection-volume__warning">Partial totals: {d.invalid} invalid trade rows excluded.</p>}
           {d.missingTimes > 0 && <p className="selection-volume__warning">{d.missingTimes} rows have no valid time; excluded from history and timed filters.</p>}

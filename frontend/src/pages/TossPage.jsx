@@ -308,7 +308,7 @@ export default function TossPage() {
                           {liveMatches.length}
                         </span>
                       </div>
-                      <div className="toss-exchange-list">
+                      <div className="toss-exchange-list fixture-grid">
                         {liveMatches.map(renderMatchRow)}
                       </div>
                     </div>
@@ -324,7 +324,7 @@ export default function TossPage() {
                           {upcomingMatches.length}
                         </span>
                       </div>
-                      <div className="toss-exchange-list">
+                      <div className="toss-exchange-list fixture-grid">
                         {upcomingMatches.map(renderMatchRow)}
                       </div>
                     </div>
@@ -340,7 +340,7 @@ export default function TossPage() {
                           {endedMatches.length}
                         </span>
                       </div>
-                      <div className="toss-exchange-list">
+                      <div className="toss-exchange-list fixture-grid">
                         {endedMatches.map(renderMatchRow)}
                       </div>
                     </div>
