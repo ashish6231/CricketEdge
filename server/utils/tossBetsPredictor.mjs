@@ -148,30 +148,15 @@ function predictILT20Toss(snapshot) {
   let algorithmStrategy = 'lesser-total-matched';
   let reason = '';
 
-  if (pct1 > 85 && p1 != null && p1 > 0) {
-    winnerName = t1;
-    ruleDirection = 'profit';
-    tier = 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT';
-    ruleFamily = 'ilt20-toss-dominant-matched-profit';
-    algorithmStrategy = 'dominant-matched-profit';
-    reason = `${t1} selected with ${pct1.toFixed(1)}% (>85%) Total matched and positive Backers P/L (+${p1.toFixed(2)}).`;
-  } else if (pct2 > 85 && p2 != null && p2 > 0) {
-    winnerName = t2;
-    ruleDirection = 'profit';
-    tier = 'ILT20_TOSS_DOMINANT_MATCHED_PROFIT';
-    ruleFamily = 'ilt20-toss-dominant-matched-profit';
-    algorithmStrategy = 'dominant-matched-profit';
-    reason = `${t2} selected with ${pct2.toFixed(1)}% (>85%) Total matched and positive Backers P/L (+${p2.toFixed(2)}).`;
-  } else if (pct1.toFixed(0) === '50' && pct2.toFixed(0) === '50') {
+  if (m1 === m2 || (pct1.toFixed(0) === '50' && pct2.toFixed(0) === '50')) {
     if (p1 == null || p2 == null || p1 === p2) return null;
-    winnerName = p1 < p2 ? t1 : t2;
-    ruleDirection = 'loss';
-    tier = 'ILT20_TOSS_FIFTY_FIFTY_LOWER_PL';
-    ruleFamily = 'ilt20-toss-fifty-fifty-lower-pl';
-    algorithmStrategy = 'fifty-fifty-lower-pl';
-    reason = `${winnerName} selected by lower Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}) on 50%-50% Total matched.`;
+    winnerName = p1 > p2 ? t1 : t2;
+    ruleDirection = 'profit';
+    tier = 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL';
+    ruleFamily = 'ilt20-toss-fifty-fifty-higher-pl';
+    algorithmStrategy = 'fifty-fifty-higher-pl';
+    reason = `${winnerName} selected by higher/profit Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}) on same Total matched.`;
   } else {
-    if (m1 === m2) return null;
     winnerName = m1 < m2 ? t1 : t2;
     reason = `${winnerName} selected by lesser Total matched (${m1.toFixed(2)} vs ${m2.toFixed(2)}).`;
   }
@@ -239,7 +224,7 @@ export function getTossBetsRule(snapshot, competition = '') {
 
 /**
  * Predict toss winner:
- * - ILT20 -> >85% matched & positive PL wins; 50-50% matched -> lesser PL wins; else lesser Total matched wins
+ * - ILT20 -> same / 50%-50% matched -> profit Backers P/L wins; else lesser Total matched wins
  * - WBBL and International Twenty20 Matches -> higher Toss Load (Total Bets)
  * - One Day Internationals, Unofficial International Matches -> Profit PL (higher Backers P/L)
  * - All other Cricket leagues -> Loss PL (lower Backers P/L)

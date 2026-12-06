@@ -1,6 +1,7 @@
 import { finiteNumber, timestamp, tradeSide, tradeTimestamp } from './bookiePl.js'
 import { isMatchEnded } from './matchTiming.js'
 import {isPreMatchCapture} from '../../../server/utils/preMatchExposure.mjs'
+import { calculateTradedBackersPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
 import {
   providerTotalPair, getCurrentProviderTotals, getExplicitPreMatchProviderTotals,
   canObservePreMatchProviderTotals,
@@ -83,6 +84,26 @@ export function getPreMatchTradeActivity(snapshot, { startTime } = {}) {
 }
 
 const ladderArray = (...values) => values.find(Array.isArray)
+
+/** Tennis overview retains the original matched-volume P/L calculation. */
+export function getTennisBackersPnl(snapshot) {
+  if (!snapshot || snapshot.error || snapshot._seeded) return null
+  const names = snapshot.teamNames
+    ?? snapshot.runners?.map(runner => runner.runnerName || runner.name || runner.team)
+  if (!Array.isArray(names) || names.length < 2 || names.some(name => !name)) return null
+  const exchange = calculateTradedBackersPnl(snapshot)
+  if (exchange && names.every(name => getSelectionBackersPnl(exchange, name) != null)) return exchange
+
+  const graphs = names.map(name => processTeamData(name, snapshot.teams?.[name]))
+  const runners = graphs.map(({ name, hasTradeData, orderBook, invalid }) => ({
+    runnerName: name,
+    tradedVolume: hasTradeData && (orderBook.length || !invalid)
+      ? orderBook.map(({ price, traded }) => ({ price, size: traded }))
+      : null,
+  }))
+  if (!runners.some(runner => runner.tradedVolume?.some(level => level.price > 0 && level.size > 0))) return null
+  return calculateTradedBackersPnl({ runners })
+}
 
 function buildLiquidityBook(teamData, runner, tradedByPrice) {
   const backLevels = ladderArray(

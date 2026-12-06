@@ -150,7 +150,7 @@ test('cache pruning drops old unlisted snapshots but keeps listed and recent one
   assert.ok(normalizer.getMatchBundle('recent').cricket, 'recently refreshed entries survive');
 });
 
-test('tennis winner prediction always uses pre-match totals and ignores live inPlayPnl', async () => {
+test('default tennis winner prediction uses pre-match totals and ignores live inPlayPnl', async () => {
   const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
   const atpLive = {
     sport: 'tennis',
@@ -184,4 +184,33 @@ test('tennis winner prediction always uses pre-match totals and ignores live inP
   const startPred = predictMatchStart(atpLive);
   assert.equal(startPred?.winnerName, 'Player A');
   assert.equal(startPred?.timing, 'match_start');
+});
+
+test('La Paz uses only lower In-play P/L for all statuses and refreshes saved picks', async () => {
+  const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
+  const { predictMatchStart, lockMatchStartPrediction, getMatchRuleDirection } =
+    await import('../../frontend/src/utils/matchStartPredictor.js');
+  const snapshot = {
+    sport: 'tennis', competitionName: 'La Paz Challenger 2026',
+    teamNames: ['Gray Voelzke', 'Franco Arancibia'],
+    preMatchPnl: { team1: 100, team2: -500 },
+    preMatchTotalBets: { team1: 1, team2: 9000 },
+    inPlayPnl: { team1: -32.32, team2: 450.60 },
+  };
+  for (const status of ['upcoming', 'live', 'completed']) {
+    const input = { ...snapshot, status };
+    const prediction = predictMatchWinner(input);
+    assert.equal(prediction?.winner, 'Gray Voelzke');
+    assert.equal(prediction.inputTiming, 'in-play-pnl');
+    assert.equal(prediction.ruleDirection, 'loss');
+    assert.equal(getMatchRuleDirection(input), 'loss');
+    const current = predictMatchStart(input);
+    assert.equal(current.signals[0].label, 'In-play P/L');
+    assert.equal(lockMatchStartPrediction(current, { ...current, winnerName: 'Franco Arancibia' }).winnerName, 'Gray Voelzke');
+    for (const inPlayPnl of [undefined, {}, { team1: -5 }, { team1: 0, team2: 0 }, { team1: 20, team2: 20 }]) {
+      assert.equal(predictMatchWinner({ ...input, inPlayPnl }), null);
+    }
+  }
+  assert.equal(predictMatchWinner({ ...snapshot, inPlayPnl: { team1: 20, team2: 10 } })?.winner, 'Franco Arancibia');
+  assert.equal(predictMatchWinner({ ...snapshot, status: 'cancelled' }), null);
 });
