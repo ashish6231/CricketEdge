@@ -8,6 +8,7 @@ import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 
 test('Toss shows league rule predictions and Match Odds shows market data', async (t) => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -135,6 +136,24 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(matchOverviewHtml, /Bookie Exposure/)
     assert.match(matchOverviewHtml, /Dubai Capitals wins/)
     assert.match(matchOverviewHtml, /Gulf Giants wins/)
+
+    const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
+    const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
+    const renderMatchDetail = (matchId, fields) => {
+      setMatchBundle(matchId, { cricket: { ...fullLevelsSnap, ...fields } })
+      return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/cricket/match/${matchId}`] },
+        createElement(Routes, null,
+          createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true } }) },
+            createElement(Route, { path: '/cricket/match/:matchId', element: createElement(MatchDetail, { sport: 'cricket' }) })))))
+    }
+    const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
+    assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+    assert.doesNotMatch(profitPick, /Prediction fixture/)
+    const lossPick = renderMatchDetail('loss-pick', { competitionName: 'WBBL', status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
+    assert.match(lossPick, /Predicted winner.*?aria-label="Loss rule".*?<h2>Dubai Capitals<\/h2>/)
+    assert.match(renderMatchDetail('pending-pick', { status: 'upcoming' }), /Prediction shows when match starts/)
+    assert.doesNotMatch(renderMatchDetail('cancelled-pick', { status: 'cancelled' }), /Predicted winner/)
+
     assert.match(matchOverviewHtml, /Period data/)
     assert.match(matchOverviewHtml, />Total<\/button>/)
     assert.doesNotMatch(matchOverviewHtml, />Exposure<\/button>/)

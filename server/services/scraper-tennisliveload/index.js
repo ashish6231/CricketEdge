@@ -31,7 +31,6 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
 let _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
-let _lastProactiveRefreshAttempt = 0;
 const _sessionDetailLastAttempt = new Map();
 const _upcomingSnapshotLastAttempt = new Map();
 const _tennisSnapshotLastAttempt = new Map();
@@ -149,13 +148,6 @@ async function runPollCycle() {
 
   _isRunning = true;
   try {
-    // Proactively refresh before the 24h cookie expires (at most once per 5m if failing).
-    const msLeft = session.getCookieExpiryMs();
-    if (msLeft > 0 && msLeft < 30 * 60 * 1000 && Date.now() - _lastProactiveRefreshAttempt >= 5 * 60 * 1000) {
-      _lastProactiveRefreshAttempt = Date.now();
-      await session.autoLogin({ reason: 'proactive_pre_expiry', failedCookie: session.getCookies() });
-    }
-
     const queue = getIngestQueue();
 
     // 1. Fetch raw matches lists in parallel
@@ -390,12 +382,12 @@ function wakeUp() {
 async function start() {
   console.log('🚀 [TLL-Worker] starting TennisLiveLoad ingestion service...');
   _stopped = false;
-  await session.loadSavedSession();
-
   // Try to acquire singleton lock (wait up to 30s during deploy handoff)
   const isLeader = await session.acquireSingletonLock(30000);
   if (!isLeader) {
     console.warn('⏸️  [TLL-Worker] running in standby mode (waiting for lock)...');
+  } else {
+    await session.loadSavedSession();
   }
 
   // Start adaptive polling loop

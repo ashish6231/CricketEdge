@@ -4234,6 +4234,41 @@ input[type="search"]::-webkit-search-cancel-button {
   border-radius: 50%;
 }
 
+.match-v2-prediction {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-profit);
+  border-radius: 10px;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+
+.match-v2-prediction > svg { flex: none; color: var(--color-profit); }
+.match-v2-prediction.is-pending > svg { color: var(--color-text-secondary); }
+.match-v2-pick { min-width: 0; }
+
+.match-v2-pick small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+
+.match-v2-pick h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.match-v2-pick p { margin: 2px 0 0; font-size: 13px; }
+
 .match-market-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

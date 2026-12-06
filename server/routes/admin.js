@@ -823,7 +823,7 @@ router.get('/audit-logs', requireAdmin, async (req, res) => {
 router.get('/scraper/status', requireSuperAdmin, async (req, res) => {
   try {
     const tllSession = require('../services/scraper-tennisliveload/session');
-    await tllSession.syncFromDbIfStale?.(15000);
+    await Promise.all([tllSession.syncFromDbIfStale(15000), tllSession.syncLoginRecoveryStatus()]);
     const status = tllSession.getStatus();
     res.json({ success: true, data: status });
   } catch (err) {
@@ -841,9 +841,9 @@ router.post('/scraper/emergency-login', requireSuperAdmin, async (req, res) => {
     if (ok) {
       res.json({ success: true, message: 'Fresh session created and saved to MariaDB Database!', data: status });
     } else {
-      res.status(500).json({
+      res.status(status.loginRetryAt ? 429 : 502).json({
         success: false,
-        error: 'Auto-login failed. Verify TENNIS_EMAIL and TENNIS_PASSWORD in server environment.',
+        error: status.lastLoginError || 'Upstream login recovery is waiting before retrying.',
         data: status,
       });
     }
@@ -859,7 +859,8 @@ router.post('/scraper/cookie', requireSuperAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Valid cookie string is required' });
   }
   const tllSession = require('../services/scraper-tennisliveload/session');
-  await tllSession.saveSession(cookie.trim());
+  const saved = await tllSession.saveSession(cookie.trim());
+  if (!saved) return res.status(422).json({ success: false, error: 'Unable to save the session cookie to MariaDB.' });
   const status = tllSession.getStatus();
   res.json({ success: true, message: 'Session cookie updated and persisted to MariaDB Database', data: status });
 });
