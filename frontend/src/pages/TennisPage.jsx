@@ -196,99 +196,80 @@ export default function TennisPage() {
               search={searchQuery} onSearch={handleSearchChange} status={matchStatus} onStatus={handleStatusChange}
               onOpenLeagues={() => { if (window.innerWidth < 768) setMobileMenu(true); else document.querySelector('.league-sidebar input')?.focus() }} />
             <div className="hub-results">
-              {visibleMatches.length > 0 ? (
+            {visibleMatches.length > 0 ? (
               <>
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-base font-black text-text-primary">{selectedComp === 'ALL' ? 'All tournaments' : selectedComp}</h2>
-                    <span className="text-xs text-text-muted">{currentMatches.length} matches</span>
-                  </div>
-                  <div className="match-grid grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-                    {visibleMatches.map(match => {
-                      const players = (match.matchName || 'Players to be confirmed').split(' v ')
-                      const p1 = players[0] || 'Player 1'
-                      const p2 = players[1] || 'Player 2'
-                      const live = isLive(match)
-                      const ended = isEnded(match)
-                      return (
-                        <button
-                          key={match.matchId}
-                          id={`tennis-card-${match.matchId}`}
-                          onClick={() => {
-                            saveHubScrollTarget('tennis', {
-                              scrollTop: scrollRef.current?.scrollTop || 0,
-                              matchId: match.matchId,
-                            })
-                            if (match.startTime != null) {
-                              sessionStorage.setItem(`match_start_${match.matchId}`, String(match.startTime))
-                            }
-                            navigate(`/tennis/match/${match.matchId}`, {
-                              state: { startTime: match.startTime ?? null, matchData: match },
-                            })
-                          }}
-                          type="button" className="match-card match-card-v2" aria-label={`Open ${match.matchName}`}
-                          type="button" className="match-card fc-card" aria-label={`Open ${match.matchName}`}
-                        >
-                          <div className="match-card-ribbon">
-                            <div className="match-ribbon-left">
-                              <div className="fc-head">
-                                <div className="fc-meta">
-                                  <span className="match-league">{match.competitionName}</span>
-                                  <span className="fc-sep" aria-hidden="true">·</span>
-                                  <span className="match-schedule">{fmtDateTime(match.startTime) || 'Schedule pending'}</span>
-                                </div>
-                                <span className={`match-status ${live ? 'is-live' : ended ? 'is-completed' : 'is-upcoming'}`}>{live ? 'Live' : ended ? 'Completed' : 'Upcoming'}</span>
-                              </div>
-                              <div className="match-arena">
-                                <div className="match-fighter is-left">
-                                  <div className="match-fighter-top">
-                                    <span className="team-monogram team-monogram-0">{p1.split(' ').map(word => word[0]).join('').slice(0, 3)}</span>
-                                    <div className="fc-rows">
-                                      <div className="fc-row">
-                                        <div className="fc-team">
-                                          <span className="fc-dot is-t1" aria-hidden="true" />
-                                          <strong className="fc-name">{p1}</strong>
-                                        </div>
-                                        <strong className="match-fighter-name">{p1}</strong>
-                                      </div>
-                                      <div className="match-vs-core" aria-hidden="true">
-                                        <span className="match-vs-badge">VS</span>
-                                      </div>
-                                      <div className="match-fighter is-right">
-                                        <div className="match-fighter-top">
-                                          <span className="team-monogram team-monogram-1">{p2.split(' ').map(word => word[0]).join('').slice(0, 3)}</span>
-                                          <div className="fc-row">
-                                            <div className="fc-team">
-                                              <span className="fc-dot is-t2" aria-hidden="true" />
-                                              <strong className="fc-name">{p2}</strong>
-                                            </div>
-                                            <strong className="match-fighter-name">{p2}</strong>
-                                          </div>
-                                        </div>
-                                        <div className="match-card-bottom">
-                                          <span className="match-bottom-vol">€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} volume</span>
-                                          <span className="match-access">{!ended && !isPro && <Lock size={11} />}{ended ? 'Free' : isPro ? 'Active' : 'Pro'}</span>
-                                          <ChevronRight size={16} />
-                                          <div className="match-card-bottom fc-foot">
-                                            <span className="fc-foot-left">€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} vol</span>
-                                            <span className="fc-foot-right">
-                                              <span className="match-access">{!ended && !isPro && <Lock size={10} />}{ended ? 'Free' : isPro ? 'Active' : 'Pro'}</span>
-                                              <ChevronRight size={14} />
-                                            </span>
-                                          </div>
-                                        </button>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-base font-black text-text-primary">{selectedComp === 'ALL' ? 'All tournaments' : selectedComp}</h2>
+                  <span className="text-xs text-text-muted">{currentMatches.length} matches</span>
+                </div>
+                <div className="match-grid fixture-grid">
+                  {visibleMatches.map(match => {
+                    const players = (match.matchName || 'Players to be confirmed').split(' v ')
+                    const p1 = players[0] || 'Player 1'
+                    const p2 = players[1] || 'Player 2'
+                    const live = isLive(match)
+                    const ended = isEnded(match)
+                    return (
+                    <button
+                      key={match.matchId}
+                      id={`tennis-card-${match.matchId}`}
+                      onClick={() => {
+                        saveHubScrollTarget('tennis', {
+                          scrollTop: scrollRef.current?.scrollTop || 0,
+                          matchId: match.matchId,
+                        })
+                        if (match.startTime != null) {
+                          sessionStorage.setItem(`match_start_${match.matchId}`, String(match.startTime))
+                        }
+                        navigate(`/tennis/match/${match.matchId}`, {
+                          state: { startTime: match.startTime ?? null, matchData: match },
+                        })
+                      }}
+                      type="button" className="match-card fc-card" aria-label={`Open ${match.matchName}`}
+                    >
+                      <div className="fc-head">
+                        <div className="fc-meta">
+                          <span className="match-league">{match.competitionName}</span>
+                          <span className="fc-sep" aria-hidden="true">·</span>
+                          <span className="match-schedule">{fmtDateTime(match.startTime) || 'Schedule pending'}</span>
+                        </div>
+                        <span className={`match-status ${live ? 'is-live' : ended ? 'is-completed' : 'is-upcoming'}`}>{live ? 'Live' : ended ? 'Completed' : 'Upcoming'}</span>
+                      </div>
+                      <div className="fc-rows">
+                        <div className="fc-row">
+                          <div className="fc-team">
+                            <span className="fc-dot is-t1" aria-hidden="true" />
+                            <strong className="fc-name">{p1}</strong>
+                          </div>
+                        </div>
+                        <div className="fc-row">
+                          <div className="fc-team">
+                            <span className="fc-dot is-t2" aria-hidden="true" />
+                            <strong className="fc-name">{p2}</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="match-card-bottom fc-foot">
+                        <span className="fc-foot-left">€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} vol</span>
+                        <span className="fc-foot-right">
+                          <span className="match-access">{!ended && !isPro && <Lock size={10} />}{ended ? 'Free' : isPro ? 'Active' : 'Pro'}</span>
+                          <ChevronRight size={14} />
+                        </span>
+                      </div>
+                    </button>
                   )})}
-                                      </div>
-                                    </>
-                                    ) : (
-                                    <div className="ui-empty-state">
-                                      <Activity className="h-10 w-10 text-text-muted mx-auto mb-2" />
-                                      <h2 className="text-xl font-bold">No matches to show</h2><p>Try another league or clear the match filters.</p><button className="ui-button ui-button-secondary" onClick={() => { handleSearchChange(''); handleStatusChange('all'); handleCompSelect('ALL') }}>Reset filters</button>
-                                    </div>
+                </div>
+              </>
+            ) : (
+              <div className="ui-empty-state">
+                <Activity className="h-10 w-10 text-text-muted mx-auto mb-2" />
+                <h2 className="text-xl font-bold">No matches to show</h2><p>Try another league or clear the match filters.</p><button className="ui-button ui-button-secondary" onClick={() => { handleSearchChange(''); handleStatusChange('all'); handleCompSelect('ALL') }}>Reset filters</button>
+              </div>
             )}
-                                  </div>
-                                </div>
+            </div>
+          </div>
         )}
-                              </div>
-                            </div>
-                            )
+      </div>
+    </div>
+  )
 }
