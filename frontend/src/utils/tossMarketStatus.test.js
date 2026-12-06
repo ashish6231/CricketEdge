@@ -36,3 +36,20 @@ test('fresh snapshots can have old trades; stale snapshots do not become fresh w
   assert.equal(getTossMarketStatus(s,{},now).stale,true)
   assert.match(formatTossTime(now),/8:00 pm IST/i)
 })
+
+test('toss snapshot result takes priority over stale toss summary and scorecard aliases resolve by team', () => {
+  const s = snap()
+  s.tossText = 'Zimbabwe won the toss'
+  assert.equal(getTossMarketStatus(s, {actualWinner: 'Afghanistan'}, now).winner, 'Zimbabwe')
+  delete s.tossText
+  const crex = {scorecard: {team1: {name: 'Zimbabwe', shortName: 'ZIM'}, tossText: 'ZIM won the toss'}}
+  assert.equal(getTossMarketStatus(s, {crex}, now).winner, 'Zimbabwe')
+})
+
+test('a single settled toss runner resolves by name even in reversed order', () => {
+  const s = snap()
+  s.runners = [{runnerName: 'Zimbabwe', status: 'WINNER'}, {runnerName: 'Afghanistan', status: 'LOSER'}]
+  assert.equal(getTossMarketStatus(s, {}, now).winner, 'Zimbabwe')
+  s.runners[1].status = 'WINNER'
+  assert.equal(getTossMarketStatus(s, {}, now).winner, null)
+})

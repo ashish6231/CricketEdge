@@ -199,9 +199,6 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false) {
       if (prediction) result.aiPrediction = prediction;
       else delete result.aiPrediction;
     } catch { }
-  } else if (matchInfo) {
-    if (!result.actualWinner && matchInfo.actualWinner) result.actualWinner = matchInfo.actualWinner;
-    if (!result.tossText && matchInfo.tossText) result.tossText = matchInfo.tossText;
   }
   return result;
 }
@@ -464,8 +461,9 @@ async function getTossMatchesPayload() {
           if (candidateText) crexTossText = candidateText;
         } catch { }
       }
-      const actualWinner = m.actualWinner || snap?.actualWinner || savedSummary?.actualWinner || null;
-      const tossText = m.tossText || snap?.tossText || savedSummary?.tossText || crexTossText || null;
+      const result = savedTossStore.getTossResult(id, snap, m);
+      const actualWinner = result.actualWinner || savedSummary?.actualWinner;
+      const tossText = result.tossText || savedSummary?.tossText || crexTossText;
 
       matchesMap.set(id, {
         matchId: id,
@@ -764,7 +762,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   let toss = (!tossRaw || tossRaw.error)
     ? null
-    : attachMatchMeta(tossRaw, tossInfo || matchInfo, true);
+    : { ...attachMatchMeta(tossRaw, tossInfo || matchInfo, true), ...savedTossStore.getTossResult(mid, tossRaw, tossInfo) };
 
   [cricket, toss] = await Promise.all([
     getDefaultProviderTotalStore().attach(cricket, { matchId: mid, market: 'cricket', matchInfo }),

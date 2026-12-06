@@ -43,7 +43,7 @@ function createSavedTossStore({
       const list = Array.isArray(raw?.matches) ? raw.matches : Array.isArray(raw) ? raw : [];
       for (const row of list) {
         const id = String(row?.matchId || '').trim();
-        if (!id) continue;
+        if (!id || row.verification !== 'verified') continue;
         verifiedById.set(id, {
           actualWinner: row.actualWinner || row.publishedWinner || null,
           tossText: row.resultText || null,
@@ -54,20 +54,27 @@ function createSavedTossStore({
     }
   }
 
+  // Only toss-market sources may supply actualWinner. A cricket fixture has a separate winner.
+  function getTossResult(matchId, snapshot, tossInfo) {
+    ensureInitialized();
+    const verified = verifiedById.get(String(matchId));
+    const actualWinner = verified?.actualWinner || snapshot?.actualWinner || tossInfo?.actualWinner;
+    const tossText = verified?.tossText || snapshot?.tossText || tossInfo?.tossText;
+    return { ...(actualWinner ? { actualWinner } : {}), ...(tossText ? { tossText } : {}) };
+  }
+
   function buildEntry(record, source) {
     const id = String(record?.matchId || record?.id || '').trim();
     const snap = record?.snapshot;
     if (!id || !validSnapshot(snap)) return null;
 
-    const verified = verifiedById.get(id);
     const teamNames = Array.isArray(snap.teamNames) && snap.teamNames.length >= 2
       ? snap.teamNames
       : [record.team1, record.team2].filter(Boolean);
     const matchName = record.matchName || snap.matchName || (teamNames.length >= 2 ? `${teamNames[0]} v ${teamNames[1]}` : 'Unknown Match');
     const competitionName = record.competitionName || snap.competitionName || 'Other';
     const startTime = parseTimestamp(record.startTime) ?? parseTimestamp(snap.startTime) ?? parseTimestamp(snap.openDate);
-    const actualWinner = verified?.actualWinner || record.actualWinner || snap.actualWinner || null;
-    const tossText = verified?.tossText || record.tossText || snap.tossText || null;
+    const { actualWinner = null, tossText = null } = getTossResult(id, record, snap);
     const runners = Array.isArray(record.runners) && record.runners.length
       ? record.runners
       : Array.isArray(snap.runners) ? snap.runners : [];
@@ -106,8 +113,8 @@ function createSavedTossStore({
       ...(startTime != null ? { startTime } : {}),
       status: 'ended',
       inPlay: false,
-      ...(actualWinner && !snap.actualWinner ? { actualWinner } : {}),
-      ...(tossText && !snap.tossText ? { tossText } : {}),
+      ...(actualWinner ? { actualWinner } : {}),
+      ...(tossText ? { tossText } : {}),
     };
 
     return {
@@ -246,6 +253,7 @@ function createSavedTossStore({
   return {
     listSummaries,
     getSummary,
+    getTossResult,
     getSnapshot,
     saveEndedToss,
     flushEndedCache,

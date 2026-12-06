@@ -21,6 +21,7 @@ test('default savedTossStore loads all saved toss dataset records and enriches v
 
   const snap = store.getSnapshot('35901908');
   assert.ok(snap);
+  assert.equal(store.getTossResult('35901908', { actualWinner: 'Jamaica Kingsmen' }).actualWinner, sample.actualWinner);
   assert.equal(snap.status, 'ended');
   assert.equal(snap.actualWinner, 'Guyana Amazon Warriors');
   assert.ok(Array.isArray(snap.teamNames) && snap.teamNames.length === 2);
@@ -87,15 +88,15 @@ test('getTossMatchesPayload and getMatchBundlePayload include saved completed to
     filename: dataCacheId,
     loaded: true,
     exports: {
-      getCricketMatches: () => [],
+      getCricketMatches: () => [{ matchId: 'parent-only', status: 'ended', actualWinner: 'Beta' }],
       getTossMatches: () => [
         { matchId: 'live-1', matchName: 'Alpha v Beta', competitionName: 'IPL', status: 'live', inPlay: true },
       ],
-      getTossSnapshot: async () => null,
-      getCricketSnapshot: async () => null,
+      getTossSnapshot: async id => id === 'parent-only' ? {teamNames: ['Alpha', 'Beta']} : null,
+      getCricketSnapshot: async id => id === 'parent-only' ? { teamNames: ['Alpha', 'Beta'] } : null,
       getSessionTrades: async () => null,
       getSessionMatches: () => [],
-      getCrexDetail: () => null,
+      getCrexDetail: id => id === 'parent-only' ? { scorecard: {} } : null,
       getTossMatchesUpdatedAt: () => new Date().toISOString(),
     },
   };
@@ -112,6 +113,9 @@ test('getTossMatchesPayload and getMatchBundlePayload include saved completed to
     assert.equal(guestBundle.error, undefined);
     assert.ok(guestBundle.toss);
     assert.equal(guestBundle.toss.actualWinner, 'Guyana Amazon Warriors');
+    const parentOnly = await getMatchBundlePayload('parent-only', null, 'toss');
+    assert.ok(parentOnly.toss);
+    assert.equal(parentOnly.toss.actualWinner, undefined);
   } finally {
     if (originalDataCache) require.cache[dataCacheId] = originalDataCache;
     else delete require.cache[dataCacheId];

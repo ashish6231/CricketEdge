@@ -672,7 +672,13 @@ export default function MatchDetail({ sport }) {
         {(visitedTabs.has('toss') || resolvedTab === 'toss') && sport === 'cricket' && (
           <div hidden={resolvedTab !== 'toss'} className={resolvedTab === 'toss' ? 'space-y-4' : 'hidden'}>
             {tossSnapshot ? (
-              <TossSnapshotDetails snap={tossSnapshot} matchInfo={snapshot} isEmbedded />
+              <TossSnapshotDetails snap={tossSnapshot} isEmbedded matchInfo={{
+                competitionName: snapshot?.competitionName,
+                seriesName: snapshot?.seriesName,
+                startTime: snapshot?.startTime,
+                tossText: snapshot?.tossText,
+                crex: crexData || snapshot?.crex,
+              }} />
             ) : (
               <div className="rounded-xl p-6 max-w-md mx-auto text-center border border-[#1e2538] my-6 bg-[#0c101d] shadow-xl">
                 <div className="text-3xl mb-2">🪙</div>
