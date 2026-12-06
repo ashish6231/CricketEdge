@@ -365,6 +365,7 @@ export default function MatchDetail({ sport }) {
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
+  const predictionInPlay = !matchEnded && (snapshot?.inPlay === true || /^(live|in[-_ ]?play)$/i.test(String(snapshot?.status ?? '').trim()))
 
   const { matchStartTime, preMatchFields, periodSnapshot } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??
@@ -383,11 +384,9 @@ export default function MatchDetail({ sport }) {
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
   const livePrediction = useMemo(() => {
-    if (!periodSnapshot || periodSnapshot._seeded) return null
+    if (!predictionInPlay || !periodSnapshot || periodSnapshot._seeded) return null
     const totals = preMatchFields?.providerTotals
     const providerTotals = totals?.some(value => value != null) ? { team1: totals[0], team2: totals[1] } : null
-    const pnl1 = finiteNumber(periodSnapshot.inPlayPnl?.team1)
-    const pnl2 = finiteNumber(periodSnapshot.inPlayPnl?.team2)
     return predictMatchStart({
       ...periodSnapshot,
       ...(providerTotals && {
@@ -397,18 +396,17 @@ export default function MatchDetail({ sport }) {
       sport,
       liveOdds,
       preMatchPeriod: preMatchFields,
-      inPlay: effectiveInPlay,
-      useInPlayPnl: sport === 'cricket' && pnl1 != null && pnl2 != null && (pnl1 !== 0 || pnl2 !== 0),
+      inPlay: true,
     })
-  }, [periodSnapshot, preMatchFields, sport, liveOdds, effectiveInPlay])
+  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay])
 
   const predictionKey = `match_start_${PREDICTOR_VERSION}_${matchId}`
   const matchPrediction = useMemo(() => {
     if (!livePrediction) return null
     let saved = null
     try { saved = JSON.parse(sessionStorage.getItem(predictionKey) || 'null') } catch { }
-    return lockMatchStartPrediction(livePrediction, saved, { inPlay: effectiveInPlay })
-  }, [livePrediction, predictionKey, effectiveInPlay])
+    return lockMatchStartPrediction(livePrediction, saved, { inPlay: true })
+  }, [livePrediction, predictionKey])
 
   useEffect(() => {
     if (!snapshot || snapshot._seeded || !matchId) return
@@ -642,11 +640,9 @@ export default function MatchDetail({ sport }) {
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
   const matchRuleDirection = sport === 'cricket' && !isMatchCancelled ? getMatchRuleDirection(snapshot) : null
-  const prediction = isMatchCancelled ? null : matchPrediction
-  const showPendingPrediction = sport === 'cricket' && !isMatchCancelled && !matchEnded && !prediction
-  const predictionDirection = prediction?.ruleDirection || matchRuleDirection
+  const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
-  const PredictionIcon = prediction ? Trophy : Clock
+  const PredictionIcon = matchPrediction ? Trophy : Clock
 
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
@@ -762,23 +758,19 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
-            {(prediction || showPendingPrediction) && (
-              <section className={`match-v2-prediction${prediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
-                <PredictionIcon size={18} aria-hidden="true" />
-                <div className="match-v2-pick">
-                  <small>
-                    Predicted winner
-                    {predictionDirection && (
-                      <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-                        role="img" aria-label={predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
-                    )}
-                  </small>
-                  {prediction ? <h2>{prediction.winnerName}</h2> : (
-                    <p>{effectiveInPlay ? 'Waiting for in-play P/L' : 'Prediction shows when match starts'}</p>
+            <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
+              <PredictionIcon size={18} aria-hidden="true" />
+              <div className="match-v2-pick">
+                <small>
+                  Predicted winner
+                  {predictionDirection && (
+                    <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
+                      role="img" aria-label={predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
                   )}
-                </div>
-              </section>
-            )}
+                </small>
+                {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : <p>Can&apos;t predict</p>}
+              </div>
+            </section>
             <MarketWorkbench
               snapshot={snapshot}
               matchRuleDirection={matchRuleDirection}

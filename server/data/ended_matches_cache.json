@@ -13384,5 +13384,47 @@
     },
     "runners": [],
     "totalMatched": 19483
+  },
+  "36402757": {
+    "matchLoad": {
+      "team1": {
+        "name": "Western Province W",
+        "money": 77543,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Titans W",
+        "money": 77542,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 155085
+    },
+    "runners": [],
+    "totalMatched": 155085
+  },
+  "36402778": {
+    "matchLoad": {
+      "team1": {
+        "name": "Warriors W",
+        "money": 7334,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "South Western Districts W",
+        "money": 7334,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 14668
+    },
+    "runners": [],
+    "totalMatched": 14668
   }
 }

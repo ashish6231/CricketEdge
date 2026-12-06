@@ -151,8 +151,13 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.doesNotMatch(profitPick, /Prediction fixture/)
     const lossPick = renderMatchDetail('loss-pick', { competitionName: 'WBBL', status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
     assert.match(lossPick, /Predicted winner.*?aria-label="Loss rule".*?<h2>Dubai Capitals<\/h2>/)
-    assert.match(renderMatchDetail('pending-pick', { status: 'upcoming' }), /Prediction shows when match starts/)
-    assert.doesNotMatch(renderMatchDetail('cancelled-pick', { status: 'cancelled' }), /Predicted winner/)
+    const cantPredict = /Predicted winner.*?<p>Can&#x27;t predict<\/p>/
+    assert.match(renderMatchDetail('pending-pick', {
+      status: 'upcoming', startTime: Date.now() - 60000, inPlayPnl: { team1: -85, team2: 70 },
+    }), cantPredict)
+    assert.match(renderMatchDetail('live-without-pick', { status: 'live' }), cantPredict)
+    assert.match(renderMatchDetail('completed-pick', { status: 'completed', inPlay: true, inPlayPnl: { team1: -85, team2: 70 } }), cantPredict)
+    assert.match(renderMatchDetail('cancelled-pick', { status: 'cancelled' }), cantPredict)
 
     assert.match(matchOverviewHtml, /Period data/)
     assert.match(matchOverviewHtml, />Total<\/button>/)
