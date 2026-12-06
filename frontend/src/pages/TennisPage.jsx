@@ -202,8 +202,14 @@ export default function TennisPage() {
                   <h2 className="text-base font-black text-text-primary">{selectedComp === 'ALL' ? 'All tournaments' : selectedComp}</h2>
                   <span className="text-xs text-text-muted">{currentMatches.length} matches</span>
                 </div>
-                <div className="match-grid grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-                  {visibleMatches.map(match => (
+                <div className="match-grid fixture-grid">
+                  {visibleMatches.map(match => {
+                    const players = (match.matchName || 'Players to be confirmed').split(' v ')
+                    const p1 = players[0] || 'Player 1'
+                    const p2 = players[1] || 'Player 2'
+                    const live = isLive(match)
+                    const ended = isEnded(match)
+                    return (
                     <button
                       key={match.matchId}
                       id={`tennis-card-${match.matchId}`}
@@ -219,14 +225,39 @@ export default function TennisPage() {
                           state: { startTime: match.startTime ?? null, matchData: match },
                         })
                       }}
-                      type="button" className="match-card" aria-label={`Open ${match.matchName}`}
+                      type="button" className="match-card fc-card" aria-label={`Open ${match.matchName}`}
                     >
-                      <div className="match-card-top"><span className="match-league">{match.competitionName}</span><span className={`match-status ${isLive(match) ? 'is-live' : isEnded(match) ? 'is-completed' : 'is-upcoming'}`}>{isLive(match) ? 'Live' : isEnded(match) ? 'Completed' : 'Upcoming'}</span></div>
-                      <div className="match-schedule">{fmtDateTime(match.startTime) || 'Schedule pending'}</div>
-                      <div className="match-teams">{(match.matchName || 'Players to be confirmed').split(' v ').map((name, index) => <div className={`match-team match-team-${index % 2}`} key={index}><span className={`team-monogram team-monogram-${index % 2}`}>{name.split(' ').map(word => word[0]).join('').slice(0, 3)}</span><div className="match-team-name"><strong>{name}</strong></div></div>)}</div>
-                      <div className="match-card-bottom"><span>€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} volume</span><span className="match-access">{!isEnded(match) && !isPro && <Lock size={12} />}{isEnded(match) ? 'Free access' : isPro ? 'Plan access' : 'Plan required'}</span><ChevronRight size={17} /></div>
+                      <div className="fc-head">
+                        <div className="fc-meta">
+                          <span className="match-league">{match.competitionName}</span>
+                          <span className="fc-sep" aria-hidden="true">·</span>
+                          <span className="match-schedule">{fmtDateTime(match.startTime) || 'Schedule pending'}</span>
+                        </div>
+                        <span className={`match-status ${live ? 'is-live' : ended ? 'is-completed' : 'is-upcoming'}`}>{live ? 'Live' : ended ? 'Completed' : 'Upcoming'}</span>
+                      </div>
+                      <div className="fc-rows">
+                        <div className="fc-row">
+                          <div className="fc-team">
+                            <span className="fc-dot is-t1" aria-hidden="true" />
+                            <strong className="fc-name">{p1}</strong>
+                          </div>
+                        </div>
+                        <div className="fc-row">
+                          <div className="fc-team">
+                            <span className="fc-dot is-t2" aria-hidden="true" />
+                            <strong className="fc-name">{p2}</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="match-card-bottom fc-foot">
+                        <span className="fc-foot-left">€{Number(match.totalMatched || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} vol</span>
+                        <span className="fc-foot-right">
+                          <span className="match-access">{!ended && !isPro && <Lock size={10} />}{ended ? 'Free' : isPro ? 'Active' : 'Pro'}</span>
+                          <ChevronRight size={14} />
+                        </span>
+                      </div>
                     </button>
-                  ))}
+                  )})}
                 </div>
               </>
             ) : (

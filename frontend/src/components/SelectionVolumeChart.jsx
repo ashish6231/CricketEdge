@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ComposedChart,
   BarChart,
@@ -48,13 +49,16 @@ export default function SelectionVolumeChart({
   isToss = false,
   metricMode = 'odds',
 }) {
+  const [chartWidth, setChartWidth] = useState(null)
+  const compact = chartWidth != null && chartWidth < 210
+
   if (view === 'betfair') {
     const isProb = metricMode === 'probability'
     const priceKey = isProb ? 'probability' : 'price'
     const showDots = timeSeries.length <= 12
 
     return (
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" onResize={setChartWidth}>
         <ComposedChart data={timeSeries} margin={{ top: 8, right: 6, left: 2, bottom: 2 }}>
           <CartesianGrid stroke="#e2e8f0" horizontal={true} vertical={false} />
           <XAxis
@@ -67,10 +71,10 @@ export default function SelectionVolumeChart({
           <YAxis
             yAxisId="price"
             domain={['auto', 'auto']}
-            width={38}
+            width={compact ? 41 : isProb ? 38 : 54}
             axisLine={{ stroke: '#94a3b8' }}
             tickLine={{ stroke: '#94a3b8' }}
-            tick={{ fontSize: 10, fill: '#c8102e', fontWeight: 600 }}
+            tick={{ fontSize: compact ? 8 : 10, fill: '#c8102e', fontWeight: 600 }}
             tickFormatter={v => (isProb ? `${Math.round(v)}%` : odds(v))}
           />
           <YAxis
@@ -78,6 +82,7 @@ export default function SelectionVolumeChart({
             orientation="right"
             domain={[0, max => Math.max(10, max * 2.8)]}
             width={36}
+            hide={compact}
             axisLine={{ stroke: '#94a3b8' }}
             tickLine={{ stroke: '#94a3b8' }}
             tick={{ fontSize: 9.5, fill: '#1f2937', fontWeight: 600 }}
@@ -108,7 +113,7 @@ export default function SelectionVolumeChart({
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <ResponsiveContainer width="100%" height="100%" onResize={setChartWidth}>
       {view === 'volume' ? (
         <BarChart data={priceBook} margin={{ top: 8, right: 6, left: 0, bottom: 4 }}>
           <CartesianGrid stroke="#e2e8f0" vertical={false} />
@@ -120,7 +125,7 @@ export default function SelectionVolumeChart({
             minTickGap={16}
           />
           <YAxis
-            width={38}
+            width={compact ? 27 : 38}
             tick={{ fontSize: 10, fill: '#334155' }}
             axisLine={{ stroke: '#94a3b8' }}
             tickFormatter={compactNum}
@@ -130,7 +135,7 @@ export default function SelectionVolumeChart({
             labelFormatter={v => `Odds: ${odds(v)}`}
             contentStyle={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: 11 }}
           />
-          <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: '10px' }} />
+          <Legend verticalAlign="top" height={24} wrapperStyle={{ fontSize: compact ? '8px' : '10px' }} />
           <Bar dataKey="back" name={isToss ? 'Back Matched' : 'To Back'} fill="#8dd0fa" stroke="#5bb6f5" strokeWidth={0.6} radius={[1, 1, 0, 0]} maxBarSize={24} />
           <Bar dataKey="lay" name={isToss ? 'Lay Matched' : 'To Lay'} fill="#f6c2c9" stroke="#ea9aa5" strokeWidth={0.6} radius={[1, 1, 0, 0]} maxBarSize={24} />
         </BarChart>

@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { calculateBackersPnl } = require('../utils/backersPnl.mjs');
 
 // ─── CONFIG ───
 const BETTING_API = 'https://api.betfair.com/exchange/betting/json-rpc/v1';
@@ -231,13 +232,19 @@ async function listTossMarketCatalogue(eventIds, maxResults = 200) {
 // 4. Get live prices & volume
 async function listMarketBook(marketIds) {
   const ids = Array.isArray(marketIds) ? marketIds : [marketIds];
-  return callBetfair('SportsAPING/v1.0/listMarketBook', {
-    marketIds: ids.map(String),
-    priceProjection: {
-      priceData: ['EX_BEST_OFFERS'],
-      virtualise: true
-    }
-  });
+  // EX_BEST_OFFERS + EX_TRADED uses 20 points per market out of the 200-point request limit.
+  const markets = [];
+  for (let offset = 0; offset < ids.length; offset += 10) {
+    const batch = await callBetfair('SportsAPING/v1.0/listMarketBook', {
+      marketIds: ids.slice(offset, offset + 10).map(String),
+      priceProjection: {
+        priceData: ['EX_BEST_OFFERS', 'EX_TRADED'],
+        virtualise: true
+      }
+    });
+    markets.push(...(batch || []));
+  }
+  return markets;
 }
 
 // DEBUG: raw response logger — ek baar call karo, console mein poora response dekho
@@ -304,10 +311,11 @@ function transformMarketBook(marketBook, catalogue = null) {
   else if (eventName.toLowerCase().includes('t10')) matchType = 'T10';
 
   // Transform runners
+  const backersPnl = calculateBackersPnl(mb);
   const totalMarketMatched = mb.totalMatched || mb.totalAvailable || 0;
   // First pass: get raw ladder data per runner
   const rawRunners = (mb.runners || []).map(r => {
-    const runnerDesc = (cat.runners || []).find(rd => rd.selectionId === r.selectionId);
+    const runnerDesc = (cat.runners || []).find(rd => rd.selectionId === r.selectionId && (rd.handicap ?? 0) === (r.handicap ?? 0));
     const runnerName = runnerDesc?.runnerName || `Selection ${r.selectionId}`;
     const ltp = r.lastPriceTraded || 0;
     const backLadder = (r.ex?.availableToBack || []).filter(l => l.price <= 100);
@@ -373,6 +381,7 @@ function transformMarketBook(marketBook, catalogue = null) {
     numberOfRunners: mb.numberOfRunners || runners.length,
     numberOfActiveRunners: mb.numberOfActiveRunners || runners.filter(r => r.status === 'ACTIVE').length,
     totalMatched: mb.totalMatched || mb.totalAvailable || 0,
+    backersPnl,
     openDate: cat.marketStartTime || new Date().toISOString(),
     overround: Number(overround.toFixed(3)),
     runners,

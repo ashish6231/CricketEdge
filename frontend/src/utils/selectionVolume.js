@@ -1,6 +1,7 @@
 import { finiteNumber, timestamp, tradeSide, tradeTimestamp } from './bookiePl.js'
 import { isMatchEnded } from './matchTiming.js'
 import {isPreMatchCapture} from '../../../server/utils/preMatchExposure.mjs'
+import { calculateBackersPnl } from '../../../server/utils/backersPnl.mjs'
 import {
   providerTotalPair, getCurrentProviderTotals, getExplicitPreMatchProviderTotals,
   canObservePreMatchProviderTotals,
@@ -82,6 +83,18 @@ export function getPreMatchTradeActivity(snapshot, { startTime } = {}) {
   return { available: true, counts, total: Object.values(counts).reduce((sum, count) => sum + count, 0) }
 }
 
+/** Apply the market formula to all recorded matched levels, even without trade timestamps. */
+export function getRecordedBackersPnl(graphs) {
+  const runners = graphs.map(({ name, hasTradeData, orderBook, invalid }) => ({
+    runnerName: name,
+    tradedVolume: hasTradeData && (orderBook.length || !invalid)
+      ? orderBook.map(({ price, traded }) => ({ price, size: traded }))
+      : null,
+  }))
+  if (!runners.some(runner => runner.tradedVolume?.some(level => level.price > 0 && level.size > 0))) return null
+  return calculateBackersPnl({ runners })
+}
+
 const ladderArray = (...values) => values.find(Array.isArray)
 
 function buildLiquidityBook(teamData, runner, tradedByPrice) {
@@ -137,7 +150,6 @@ export function processTeamData(name, teamData, runner = null) {
     return [{ price, size, side, timestamp: tradeTimestamp(t), sequence }]
   })
   const times = trades.flatMap(t => t.timestamp == null ? [] : [t.timestamp])
-  const latest = times.reduce((max, time) => Math.max(max, time), -Infinity)
   const missingTimes = trades.filter(t => t.timestamp == null).length
 
   const levels = new Map()
@@ -195,7 +207,7 @@ export function processTeamData(name, teamData, runner = null) {
     }
   })
   return {
-    name, available: known, invalid, missingTimes,
+    name, available: known, hasTradeData: available, invalid, missingTimes,
     totalBack: known ? totalBack : null, totalLay: known ? totalLay : null,
     totalBet: known ? totalBack + totalLay : null,
     low: orderBook[0]?.price ?? null, high: orderBook.at(-1)?.price ?? null,

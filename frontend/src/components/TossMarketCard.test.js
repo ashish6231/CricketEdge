@@ -9,7 +9,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-test('green toss cards show matched volume instead of exposure and refresh from new feed props',async t=>{
+test('toss fixture cards show matched volume and available liquidity and update from feed props',async t=>{
   const root=fileURLToPath(new URL('../../',import.meta.url))
   const cacheDir=await mkdtemp(join(tmpdir(),'cricedge-toss-cards-'))
   t.after(()=>rm(cacheDir,{recursive:true,force:true}))
@@ -24,19 +24,18 @@ test('green toss cards show matched volume instead of exposure and refresh from 
     }}
     const render=()=>renderToStaticMarkup(createElement(Card,{match,isLive:true,startLabel:'12:30 (1 Nov)'}))
     const html=render()
-    assert.match(html,/Which Team Will Win The Toss/);assert.match(html,/€11K/)
-    assert.match(html,/New Zealand odds[^>]*>1\.98/);assert.match(html,/India available liquidity[^>]*>3M/)
-    assert.match(html,/New Zealand matched money[^>]*>€4,800\.50/)
-    assert.match(html,/India matched money[^>]*>€6,199\.50/)
-    assert.match(html,/Matched volume/)
+    assert.match(html,/toss-exchange-card fc-card/);assert.match(html,/€11K matched/)
+    assert.match(html,/New Zealand toss odds[^>]*>1\.98/);assert.match(html,/India available liquidity[^>]*>€3M available/)
+    assert.match(html,/New Zealand matched volume[^>]*>€4,800\.50 matched/)
+    assert.match(html,/India matched volume[^>]*>€6,199\.50 matched/)
     assert.doesNotMatch(html,/exposure|24,919|25,711|is-negative|is-positive/)
     assert.doesNotMatch(html,/50%|support/)
     match.tossLoad.team1.odds=2.04;match.tossLoad.team1.money=5100.25
-    assert.match(render(),/New Zealand odds[^>]*>2\.04/);assert.match(render(),/€5,100\.25/)
+    assert.match(render(),/New Zealand toss odds[^>]*>2\.04/);assert.match(render(),/€5,100\.25/)
     delete match.tossLoad
     const empty=render()
     assert.match(empty,/Waiting for market data/);assert.doesNotMatch(empty,/€0\.00|50%/)
-    assert.doesNotMatch(empty,/Toss winner:/)
+    assert.doesNotMatch(empty,/Toss winner/)
 
     const endedWithWinner=renderToStaticMarkup(createElement(Card,{
       match:{
@@ -48,8 +47,8 @@ test('green toss cards show matched volume instead of exposure and refresh from 
       isEnded:true,
       startLabel:'12:30 (1 Nov)',
     }))
-    assert.match(endedWithWinner,/COMPLETED/)
-    assert.match(endedWithWinner,/Toss winner:.*?India/)
+    assert.match(endedWithWinner,/>Completed</)
+    assert.match(endedWithWinner,/Toss winner.*?India/)
 
     const endedWithText=renderToStaticMarkup(createElement(Card,{
       match:{
@@ -59,7 +58,7 @@ test('green toss cards show matched volume instead of exposure and refresh from 
       },
       isEnded:true,
     }))
-    assert.match(endedWithText,/Toss winner:.*?Alpha/)
+    assert.match(endedWithText,/Toss winner.*?Alpha/)
 
     const endedNoResult=renderToStaticMarkup(createElement(Card,{
       match:{
@@ -69,6 +68,6 @@ test('green toss cards show matched volume instead of exposure and refresh from 
       },
       isEnded:true,
     }))
-    assert.doesNotMatch(endedNoResult,/Toss winner:/)
+    assert.doesNotMatch(endedNoResult,/Toss winner/)
   } finally {await vite.close()}
 })

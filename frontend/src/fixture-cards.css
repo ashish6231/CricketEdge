@@ -1,0 +1,191 @@
+:root .fixture-grid:is(.match-grid, .session-card-grid, .toss-exchange-list) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)) !important;
+  gap: 12px !important;
+  min-width: 0;
+}
+
+:root .fc-card:is(.match-card, .session-card, .toss-exchange-card) {
+  --fixture-padding: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 12px;
+  text-align: start;
+  contain-intrinsic-size: auto 175px;
+}
+
+.fc-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.fc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px var(--fixture-padding) 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fc-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root .fc-meta .match-league {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+:root .fc-meta .match-schedule {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-sep { display: none; }
+
+.fc-head > :last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.fc-rows {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px var(--fixture-padding);
+}
+
+.fc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 25px;
+  min-width: 0;
+}
+
+.fc-team {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.fc-dot {
+  width: 6px;
+  height: 6px;
+  align-self: start;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #0ea5e9;
+}
+
+.fc-dot.is-t2 { background: #8b5cf6; }
+
+.fc-name {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.fc-score {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-odds {
+  flex: none;
+  min-width: 44px;
+  padding: 3px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-card-hover);
+  color: var(--color-text-primary);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-quote,
+.fc-session-stats {
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-session-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-inline: var(--fixture-padding);
+}
+
+.fc-session-body .fc-rows { padding-inline: 0; }
+
+:root .fc-card .match-flow {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  gap: 2px;
+  height: 4px;
+  margin: 0 var(--fixture-padding) 9px;
+}
+
+:root .fc-card .match-flow > span { min-width: 0; }
+
+:root .fc-card .fc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding: 7px var(--fixture-padding);
+  min-height: 36px;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-card-hover) 68%, var(--color-bg-card));
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-foot-right {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.fc-foot-right svg { flex: none; }
+.fc-open-txt { font-weight: 700; }
+
+.fc-winner {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-profit);
+}

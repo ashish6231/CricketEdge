@@ -12,7 +12,6 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { getMatchRuleDirection, predictMatchStart, lockMatchStartPrediction, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -95,7 +94,6 @@ export default function MatchDetail({ sport }) {
       bookmakerExposure: m.snapshot?.bookmakerExposure || {},
       netSupport: m.snapshot?.netSupport || {},
       sentimentScore: m.snapshot?.sentimentScore || {},
-      aiPrediction: m.snapshot?.aiPrediction || null,
       _seeded: true,
     }
   }
@@ -128,14 +126,6 @@ export default function MatchDetail({ sport }) {
     })
   }, [matchId])
   const [tossSnapshot, setTossSnapshot] = useState(prefetched?.toss || null)
-  const [lockedStartPred, setLockedStartPred] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(`match_start_${PREDICTOR_VERSION}_${matchId}`)
-      return saved ? JSON.parse(saved) : null
-    } catch {
-      return null
-    }
-  })
   const [frozenPreMatchProviderTotals, setFrozenPreMatchProviderTotals] = useState(() => {
     try {
       const saved = sessionStorage.getItem(`pre_match_provider_totals_v3_${matchId}`)
@@ -375,7 +365,7 @@ export default function MatchDetail({ sport }) {
 
   const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
 
-  const { matchStartTime, preMatchSnapshot, preMatchFields, predictionSnapshot } = useMemo(() => {
+  const { matchStartTime, preMatchFields } = useMemo(() => {
     const cachedStart = location.state?.startTime ?? location.state?.matchData?.startTime ??
       (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(`match_start_${matchId}`) : null)
     const startTime = snapshot?.startTime ?? snapshot?.openDate ?? snapshot?.marketStartTime ?? cachedStart
@@ -387,49 +377,9 @@ export default function MatchDetail({ sport }) {
       captured: frozenPreMatchFields,
       capturedTotals: frozenPreMatchProviderTotals,
     }) : null
-    const predictionBase = periodSnapshot && periodFields?.providerTotals?.some(value => value != null)
-      ? {
-        ...periodSnapshot,
-        preMatchProviderTotals: { team1: periodFields.providerTotals[0], team2: periodFields.providerTotals[1] },
-        deepMetrics: {
-          ...(periodSnapshot.deepMetrics || {}),
-          preMatchTotals: { team1: periodFields.providerTotals[0], team2: periodFields.providerTotals[1] },
-        },
-      }
-      : snapshot
-    const livePnl = snapshot?.inPlayPnl ?? predictionBase?.inPlayPnl
-    const pnl1 = livePnl?.team1 == null || String(livePnl.team1).trim() === '' ? null : Number(livePnl.team1)
-    const pnl2 = livePnl?.team2 == null || String(livePnl.team2).trim() === '' ? null : Number(livePnl.team2)
-    const hasLivePnlValues = Number.isFinite(pnl1) && Number.isFinite(pnl2) && (pnl1 !== 0 || pnl2 !== 0)
-    const predictionInput = predictionBase ? {
-      ...predictionBase,
-      sport,
-      liveOdds,
-      preMatchPeriod: periodFields,
-      inPlay: effectiveInPlay,
-      inPlayPnl: livePnl,
-      status: snapshot?.status ?? predictionBase.status,
-      useInPlayPnl: sport === 'tennis' ? false : hasLivePnlValues,
-    } : null
-    return {
-      matchStartTime: startTime, preMatchSnapshot: periodSnapshot, preMatchFields: periodFields,
-      predictionSnapshot: predictionInput
-    }
+    return { matchStartTime: startTime, preMatchFields: periodFields }
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
-    location.state?.startTime, location.state?.matchData?.startTime, matchId, effectiveInPlay, sport, liveOdds])
-
-  const liveStartPred = useMemo(() => predictionSnapshot ? predictMatchStart(predictionSnapshot) : null, [predictionSnapshot])
-  const matchStartPred = liveStartPred?.inPlayPnlEvidence || liveStartPred?.ilt20PlEvidence || liveStartPred?.wbblPlEvidence
-    ? liveStartPred
-    : lockedStartPred || liveStartPred
-  const predictionProviderTotals = useMemo(
-    () => (
-      matchStartPred?.providerTotalEvidence
-        ? [matchStartPred.providerTotalEvidence.team1, matchStartPred.providerTotalEvidence.team2]
-        : preMatchFields?.providerTotals || [null, null]
-    ),
-    [matchStartPred?.providerTotalEvidence, preMatchFields?.providerTotals],
-  )
+    location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
   useEffect(() => {
     const start = getMatchStartTimestamp({
@@ -443,25 +393,6 @@ export default function MatchDetail({ sport }) {
     const timer = setTimeout(() => setTimingNow(Date.now()), Math.min(delay + 25, 2_147_483_647))
     return () => clearTimeout(timer)
   }, [snapshot?.startTime, snapshot?.openDate, snapshot?.marketStartTime, timingNow])
-
-  useEffect(() => {
-    if (!liveStartPred) {
-      setLockedStartPred(null)
-      try { sessionStorage.removeItem(`match_start_${PREDICTOR_VERSION}_${matchId}`) } catch { }
-      return
-    }
-    if (liveStartPred) {
-      setLockedStartPred((prev) => {
-        const next = lockMatchStartPrediction(liveStartPred, prev, { inPlay: effectiveInPlay })
-        if (next && matchId) {
-          try {
-            sessionStorage.setItem(`match_start_${PREDICTOR_VERSION}_${matchId}`, JSON.stringify(next))
-          } catch { }
-        }
-        return next
-      })
-    }
-  }, [liveStartPred, effectiveInPlay, matchId, snapshot?.competitionName])
 
   useEffect(() => {
     if (!snapshot || !matchId) return
@@ -672,13 +603,6 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot?.status || '').trim())
-  const pendingPredictionMessage = sport === 'cricket' && !matchStartPred?.winnerName && !isMatchCancelled
-    ? 'Prediction shows when match starts'
-    : ''
-  const pendingRuleDirection = sport === 'cricket' && !isMatchCancelled
-    ? getMatchRuleDirection(predictionSnapshot || snapshot)
-    : null
 
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
@@ -787,17 +711,11 @@ export default function MatchDetail({ sport }) {
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
             <MarketWorkbench
               snapshot={snapshot}
-              prediction={matchStartPred}
-              predictionLabel="Predicted winner"
-              pendingPredictionMessage={pendingPredictionMessage}
-              pendingRuleDirection={pendingRuleDirection}
               loadLabel="Match Load"
               liveOdds={liveOdds}
               startTime={matchStartTime}
               preMatchCapture={completePreMatchCapture}
               preMatchFields={preMatchFields}
-              frozenPreMatchProviderTotals={frozenPreMatchProviderTotals}
-              predictionProviderTotals={predictionProviderTotals}
               activeSessions={activeSessions}
               sessionTrades={sessionTrades}
             />

@@ -689,8 +689,8 @@
 :root[data-theme] .match-card {
   position: relative;
   overflow: hidden;
-  padding: 16px 17px;
-  border-radius: 20px;
+  padding: 0;
+  border-radius: 16px;
   border-style: solid;
   border-width: 1px !important;
   border-left-width: 1px !important;
@@ -702,15 +702,15 @@
 }
 
 :root[data-theme="light"] .match-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+  background: #ffffff;
   border-color: rgba(15, 23, 42, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 10px 24px -10px rgba(15, 23, 42, 0.1);
 }
 
 :root[data-theme="dark"] .match-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  background: linear-gradient(175deg, rgba(19, 28, 49, 0.96) 0%, rgba(10, 16, 30, 0.99) 100%);
   border-color: rgba(100, 116, 139, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(2, 6, 23, 0.48);
 }
 
 /* Spotlight Glow Layer */
@@ -794,151 +794,288 @@
   animation: liveBeacon 1.8s infinite;
 }
 
-:root[data-theme] .match-teams {
+/* Broadcast Split Matchup Arena Layout (.match-card-v2) */
+:root[data-theme] .match-card-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid transparent;
+}
+
+:root[data-theme="light"] .match-card-ribbon {
+  background: #f8fafd;
+  border-bottom-color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .match-card-ribbon {
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom-color: rgba(51, 65, 85, 0.52);
+}
+
+:root[data-theme] .match-ribbon-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:root[data-theme] .match-card-ribbon .match-league {
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:root[data-theme] .match-card-ribbon .match-schedule {
+  margin-top: 0;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+:root[data-theme] .match-arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 13px 14px 10px;
+}
+
+:root[data-theme] .match-fighter {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[data-theme] .match-fighter.is-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+:root[data-theme] .match-fighter-top {
+  display: flex;
+  align-items: center;
   gap: 7px;
-  margin: 10px 0 12px;
+  width: 100%;
 }
 
-:root[data-theme] .match-team {
-  padding: 9px 11px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  gap: 9px;
+:root[data-theme] .match-fighter.is-left .match-fighter-top {
+  justify-content: space-between;
 }
 
-:root[data-theme="light"] .match-team-0 {
-  background: #f6fef9;
-  border-color: #d1fae5;
-  border-left: 2.5px solid rgba(16, 185, 129, 0.65);
-}
-
-:root[data-theme="light"] .match-team-0 .team-monogram-0 {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
-}
-
-:root[data-theme="light"] .match-team-0 .match-team-name strong {
-  color: #0f172a;
-  font-weight: 700;
-}
-
-:root[data-theme="light"] .match-team-0 .match-odds strong {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #a7f3d0;
-  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.08);
-}
-
-:root[data-theme="light"] .match-team-1 {
-  background: #fffafb;
-  border-color: #ffe4e6;
-  border-left: 2.5px solid rgba(244, 63, 94, 0.65);
-}
-
-:root[data-theme="light"] .match-team-1 .team-monogram-1 {
-  background: #fff1f2;
-  color: #e11d48;
-  border: 1px solid #fecdd3;
-}
-
-:root[data-theme="light"] .match-team-1 .match-team-name strong {
-  color: #0f172a;
-  font-weight: 700;
-}
-
-:root[data-theme="light"] .match-team-1 .match-odds strong {
-  background: #fff1f2;
-  color: #be123c;
-  border: 1px solid #fecdd3;
-  box-shadow: 0 1px 2px rgba(244, 63, 94, 0.08);
-}
-
-:root[data-theme="dark"] .match-team-0 {
-  background: rgba(16, 185, 129, 0.065);
-  border-color: rgba(52, 211, 153, 0.22);
-  border-left: 2.5px solid rgba(16, 185, 129, 0.65);
-}
-
-:root[data-theme="dark"] .match-team-0 .team-monogram-0 {
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  color: #6ee7b7;
-}
-
-:root[data-theme="dark"] .match-team-0 .match-team-name strong {
-  color: #f1f5f9;
-  font-weight: 650;
-}
-
-:root[data-theme="dark"] .match-team-0 .match-odds strong {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(52, 211, 153, 0.36);
-  color: #6ee7b7;
-}
-
-:root[data-theme="dark"] .match-team-1 {
-  background: rgba(244, 63, 94, 0.065);
-  border-color: rgba(251, 113, 133, 0.22);
-  border-left: 2.5px solid rgba(244, 63, 94, 0.65);
-}
-
-:root[data-theme="dark"] .match-team-1 .team-monogram-1 {
-  background: rgba(244, 63, 94, 0.14);
-  border: 1px solid rgba(251, 113, 133, 0.3);
-  color: #fda4af;
-}
-
-:root[data-theme="dark"] .match-team-1 .match-team-name strong {
-  color: #f1f5f9;
-  font-weight: 650;
-}
-
-:root[data-theme="dark"] .match-team-1 .match-odds strong {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(251, 113, 133, 0.36);
-  color: #fda4af;
+:root[data-theme] .match-fighter.is-right .match-fighter-top {
+  justify-content: space-between;
 }
 
 :root[data-theme] .team-monogram {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 9.5px;
   font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
-:root[data-theme] .match-odds strong {
-  min-width: 52px;
-  padding: 4px 8px;
-  border-radius: 9px;
-  font-size: 12.5px;
+:root[data-theme="light"] .team-monogram-0 {
+  background: linear-gradient(135deg, #e0f2fe, #dbeafe);
+  border: 1px solid #93c5fd;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .team-monogram-1 {
+  background: linear-gradient(135deg, #f3e8ff, #ede9fe);
+  border: 1px solid #c4b5fd;
+  color: #6d28d9;
+}
+
+:root[data-theme="dark"] .team-monogram-0 {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(37, 99, 235, 0.16));
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .team-monogram-1 {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(139, 92, 246, 0.16));
+  border: 1px solid rgba(192, 132, 252, 0.42);
+  color: #d8b4fe;
+}
+
+:root[data-theme] .match-odds-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+:root[data-theme="light"] .match-odds-pill.is-t1 {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .match-odds-pill.is-t2 {
+  background: #faf5ff;
+  border: 1px solid #e9d5ff;
+  color: #6d28d9;
+}
+
+:root[data-theme="dark"] .match-odds-pill.is-t1 {
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .match-odds-pill.is-t2 {
+  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(192, 132, 252, 0.34);
+  color: #d8b4fe;
+}
+
+:root[data-theme] .match-fighter-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="light"] .match-fighter-name { color: #0f172a; }
+:root[data-theme="dark"] .match-fighter-name { color: #f8fafc; }
+
+:root[data-theme] .match-fighter-score {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
   font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="light"] .match-fighter-score {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+:root[data-theme="dark"] .match-fighter-score {
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+}
+
+:root[data-theme] .match-fighter-sub {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:root[data-theme="light"] .match-fighter-sub { color: #94a3b8; }
+:root[data-theme="dark"] .match-fighter-sub { color: #64748b; }
+
+:root[data-theme] .match-vs-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding-top: 4px;
+}
+
+:root[data-theme] .match-vs-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+:root[data-theme="light"] .match-vs-badge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+:root[data-theme="dark"] .match-vs-badge {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(71, 85, 105, 0.72);
+  color: #94a3b8;
+}
+
+:root[data-theme] .match-vs-share {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] .match-vs-share { color: #64748b; }
+:root[data-theme="dark"] .match-vs-share { color: #94a3b8; }
+
+:root[data-theme] .match-flow-wrap {
+  padding: 0 14px 10px;
 }
 
 :root[data-theme] .match-flow {
-  height: 6px;
+  height: 5px;
+  gap: 2px;
   border-radius: 999px;
+  background: transparent !important;
 }
 
 :root[data-theme] .match-flow .match-flow-team-1 {
-  background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: 999px 2px 2px 999px;
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
 }
 
 :root[data-theme] .match-flow .match-flow-team-2 {
-  background: linear-gradient(90deg, #fb7185, #f43f5e);
+  border-radius: 2px 999px 999px 2px;
+  background: linear-gradient(90deg, #c084fc, #7c3aed);
 }
 
 :root[data-theme] .match-card-bottom {
-  margin-top: 11px;
-  padding-top: 9px;
+  margin-top: 0;
+  padding: 9px 14px;
+  font-size: 10.5px;
+}
+
+:root[data-theme="light"] .match-card-bottom {
+  background: #f8fafd;
+  border-top: 1px solid #e2e8f0;
+}
+
+:root[data-theme="dark"] .match-card-bottom {
+  background: rgba(15, 23, 42, 0.56);
+  border-top: 1px solid rgba(51, 65, 85, 0.45);
+}
+
+:root[data-theme] .match-bottom-vol {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :root[data-theme] .match-access {
-  padding: 3px 8px;
+  padding: 2.5px 8px;
   border-radius: 999px;
   font-size: 9.5px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 :root[data-theme="light"] .match-access {
@@ -963,13 +1100,13 @@
   transform: translateX(3px);
 }
 
-/* ── 5. Toss Exchange Cards: Full Modern Bento Redesign ──────────────────── */
+/* ── 5. Toss & Session Cards: Unified Ticket Aesthetic ───────────────────── */
 :root[data-theme] .toss-exchange-card {
   position: relative;
   overflow: hidden;
-  padding: 15px;
-  border-radius: 20px;
-  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  gap: 10px;
   transition:
     transform var(--motion-med) var(--spring-ease),
     border-color var(--motion-fast) ease,
@@ -977,25 +1114,25 @@
 }
 
 :root[data-theme="light"] .toss-exchange-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+  background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 10px 24px -10px rgba(15, 23, 42, 0.1);
 }
 
 :root[data-theme="dark"] .toss-exchange-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  background: linear-gradient(175deg, rgba(19, 28, 49, 0.96) 0%, rgba(10, 16, 30, 0.99) 100%);
   border: 1px solid rgba(100, 116, 139, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(2, 6, 23, 0.48);
 }
 
-/* Session Bento Cards (Light & Dark Theme Aware) */
+/* Session Ticket Card (.session-card-v2) */
 :root[data-theme] .session-card {
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 16px;
-  border-radius: 20px;
+  padding: 0;
+  border-radius: 16px;
   border: 1px solid transparent;
   transition:
     transform var(--motion-med) var(--spring-ease),
@@ -1004,15 +1141,193 @@
 }
 
 :root[data-theme="light"] .session-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+  background: #ffffff;
   border-color: rgba(15, 23, 42, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 10px 24px -10px rgba(15, 23, 42, 0.1);
 }
 
 :root[data-theme="dark"] .session-card {
-  background: linear-gradient(165deg, rgba(20, 30, 52, 0.92) 0%, rgba(12, 19, 34, 0.97) 100%);
+  background: linear-gradient(175deg, rgba(19, 28, 49, 0.96) 0%, rgba(10, 16, 30, 0.99) 100%);
   border-color: rgba(100, 116, 139, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 23, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(2, 6, 23, 0.48);
+}
+
+:root[data-theme] .session-card-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid transparent;
+}
+
+:root[data-theme="light"] .session-card-ribbon {
+  background: #f8fafd;
+  border-bottom-color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .session-card-ribbon {
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom-color: rgba(51, 65, 85, 0.52);
+}
+
+:root[data-theme] .session-card-league {
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="light"] .session-card-league { color: #0369a1; }
+:root[data-theme="dark"] .session-card-league { color: #7dd3fc; }
+
+:root[data-theme] .session-card-time {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="light"] .session-card-time { color: #64748b; }
+:root[data-theme="dark"] .session-card-time { color: #94a3b8; }
+
+:root[data-theme] .session-card-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 13px 14px 10px;
+}
+
+:root[data-theme] .session-card-matchup strong {
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme] .session-card-matchup strong:last-child {
+  text-align: right;
+}
+
+:root[data-theme] .session-card-matchup span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+}
+
+:root[data-theme="light"] .session-card-matchup strong { color: #0f172a; }
+:root[data-theme="dark"] .session-card-matchup strong { color: #f8fafc; }
+:root[data-theme="light"] .session-card-matchup span { background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; }
+:root[data-theme="dark"] .session-card-matchup span { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(71, 85, 105, 0.65); color: #94a3b8; }
+
+:root[data-theme] .session-card-title {
+  padding: 13px 14px 10px;
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+:root[data-theme="light"] .session-card-title { color: #0f172a; }
+:root[data-theme="dark"] .session-card-title { color: #f8fafc; }
+
+:root[data-theme] .session-metric-dock {
+  display: flex;
+  align-items: stretch;
+  margin: 0 14px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+
+:root[data-theme="light"] .session-metric-dock {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .session-metric-dock {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(51, 65, 85, 0.55);
+}
+
+:root[data-theme] .session-metric-divider {
+  width: 1px;
+  flex-shrink: 0;
+}
+
+:root[data-theme="light"] .session-metric-divider { background: #e2e8f0; }
+:root[data-theme="dark"] .session-metric-divider { background: rgba(51, 65, 85, 0.55); }
+
+:root[data-theme] .session-metric-tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+:root[data-theme] .session-metric-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+:root[data-theme="light"] .session-metric-label { color: #64748b; }
+:root[data-theme="dark"] .session-metric-label { color: #94a3b8; }
+
+:root[data-theme] .session-metric-val {
+  font-size: 13.5px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="light"] .session-metric-val { color: #0f172a; }
+:root[data-theme="dark"] .session-metric-val { color: #f8fafc; }
+:root[data-theme="light"] .session-metric-val.is-markets { color: #0369a1; }
+:root[data-theme="dark"] .session-metric-val.is-markets { color: #38bdf8; }
+
+:root[data-theme] .session-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  margin-top: auto;
+  border-top: 1px solid transparent;
+}
+
+:root[data-theme="light"] .session-card-foot {
+  background: #f8fafd;
+  border-top-color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .session-card-foot {
+  background: rgba(15, 23, 42, 0.56);
+  border-top-color: rgba(51, 65, 85, 0.45);
+}
+
+:root[data-theme] .session-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .session-open-link { color: #1d4ed8; }
+:root[data-theme="dark"] .session-open-link { color: #93c5fd; }
+
+:root[data-theme] .session-locked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f43f5e;
 }
 
 /* Omit the separation border on Live In-Play Match/Toss/Session cards */
@@ -1027,23 +1342,6 @@
   .session-card.is-live
 ):hover {
   border-color: transparent !important;
-}
-
-:root[data-theme] .session-metric-tile {
-  padding: 8px 10px;
-  border-radius: 12px;
-  text-align: center;
-  border: 1px solid transparent;
-}
-
-:root[data-theme="light"] .session-metric-tile {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-}
-
-:root[data-theme="dark"] .session-metric-tile {
-  background: rgba(15, 23, 42, 0.75);
-  border-color: rgba(51, 65, 85, 0.55);
 }
 
 :root[data-theme] .toss-exchange-meta {
@@ -1131,15 +1429,15 @@
 }
 
 :root[data-theme="light"] .toss-exchange-team:first-child {
-  background: #f7fefa;
-  border-color: #d1fae5;
-  box-shadow: inset 0 2px 0 rgba(16, 185, 129, 0.55);
+  background: #f4f9ff;
+  border-color: #bae6fd;
+  box-shadow: inset 0 2px 0 rgba(14, 165, 233, 0.55);
 }
 
 :root[data-theme="light"] .toss-exchange-team:last-child {
-  background: #fffafb;
-  border-color: #ffe4e6;
-  box-shadow: inset 0 2px 0 rgba(244, 63, 94, 0.55);
+  background: #faf7ff;
+  border-color: #e9d5ff;
+  box-shadow: inset 0 2px 0 rgba(139, 92, 246, 0.55);
 }
 
 :root[data-theme="light"] .toss-exchange-team:first-child h4 {
@@ -1152,36 +1450,36 @@
 
 :root[data-theme="light"] .toss-exchange-team:first-child .toss-exchange-quote {
   background: #ffffff;
-  border-color: #a7f3d0;
-  color: #047857;
+  border-color: #bae6fd;
+  color: #0369a1;
 }
 
 :root[data-theme="light"] .toss-exchange-team:last-child .toss-exchange-quote {
   background: #ffffff;
-  border-color: #fecdd3;
-  color: #be123c;
+  border-color: #e9d5ff;
+  color: #6d28d9;
 }
 
 :root[data-theme="dark"] .toss-exchange-team:first-child {
-  background: rgba(16, 185, 129, 0.07);
-  border-color: rgba(52, 211, 153, 0.22);
-  box-shadow: inset 0 2px 0 rgba(16, 185, 129, 0.55);
+  background: rgba(14, 165, 233, 0.075);
+  border-color: rgba(56, 189, 248, 0.24);
+  box-shadow: inset 0 2px 0 rgba(56, 189, 248, 0.55);
 }
 
 :root[data-theme="dark"] .toss-exchange-team:last-child {
-  background: rgba(244, 63, 94, 0.07);
-  border-color: rgba(251, 113, 133, 0.22);
-  box-shadow: inset 0 2px 0 rgba(244, 63, 94, 0.55);
+  background: rgba(168, 85, 247, 0.075);
+  border-color: rgba(192, 132, 252, 0.24);
+  box-shadow: inset 0 2px 0 rgba(168, 85, 247, 0.55);
 }
 
 :root[data-theme="dark"] .toss-exchange-team:first-child .toss-exchange-quote {
-  border-color: rgba(52, 211, 153, 0.32);
-  color: #6ee7b7;
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
 }
 
 :root[data-theme="dark"] .toss-exchange-team:last-child .toss-exchange-quote {
-  border-color: rgba(251, 113, 133, 0.32);
-  color: #fda4af;
+  border-color: rgba(192, 132, 252, 0.34);
+  color: #d8b4fe;
 }
 
 :root[data-theme] .toss-exchange-quote {
@@ -1648,28 +1946,51 @@
   }
 
   :root[data-theme] .match-card {
-    padding: 12px;
-    border-radius: 16px;
+    padding: 0;
+    border-radius: 15px;
   }
 
-  :root[data-theme] .match-team {
-    padding: 7px 9px;
-    border-radius: 10px;
+  :root[data-theme] .match-card-ribbon,
+  :root[data-theme] .session-card-ribbon {
+    padding: 8px 11px;
   }
 
-  :root[data-theme] .match-team-name strong {
-    font-size: 12.5px;
+  :root[data-theme] .match-arena,
+  :root[data-theme] .session-card-matchup {
+    padding: 10px 11px 8px;
+    gap: 7px;
   }
 
-  :root[data-theme] .match-odds strong {
-    min-width: 46px;
-    padding: 3px 7px;
+  :root[data-theme] .match-fighter-name,
+  :root[data-theme] .session-card-matchup strong {
     font-size: 12px;
   }
 
-  :root[data-theme] .match-card-bottom {
+  :root[data-theme] .team-monogram {
+    width: 26px;
+    height: 26px;
+    font-size: 8.5px;
+  }
+
+  :root[data-theme] .match-odds-pill {
+    min-width: 40px;
+    padding: 2.5px 6px;
+    font-size: 11px;
+  }
+
+  :root[data-theme] .match-flow-wrap {
+    padding: 0 11px 8px;
+  }
+
+  :root[data-theme] .match-card-bottom,
+  :root[data-theme] .session-card-foot {
+    padding: 8px 11px;
     font-size: 10px;
     gap: 6px;
+  }
+
+  :root[data-theme] .session-metric-dock {
+    margin: 0 11px 10px;
   }
 
   :root[data-theme] .toss-exchange-card {
