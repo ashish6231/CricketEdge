@@ -3,6 +3,21 @@ import { createElement as h, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { indexRobots, noIndexRobots, publicPages, siteOrigin } from '../src/lib/publicPages.js'
 
+const { rewrites = [] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'))
+const requiredRewrites = [
+  ...publicPages.filter(({ path }) => path !== '/').map(({ path }) => [path, `${path}.html`]),
+  ...['/login', '/admin', '/profile', '/subscription'].map(path => [path, '/account.html']),
+]
+for (const [source, destination] of requiredRewrites) {
+  if (!rewrites.some(rule => rule.source === source && rule.destination === destination)) {
+    throw new Error(`Missing Vercel rewrite from ${source} to ${destination}`)
+  }
+}
+const fallback = rewrites.at(-1)
+if (fallback?.source !== '/(.+)' || fallback.destination !== '/app.html') {
+  throw new Error('The last Vercel rewrite must serve /app.html for direct app links')
+}
+
 const dist = new URL('../dist/', import.meta.url)
 const template = await readFile(new URL('index.html', dist), 'utf8')
 const homepageSchema = /<!-- Homepage structured data -->[\s\S]*?<!-- End homepage structured data -->/
