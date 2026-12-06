@@ -99,6 +99,30 @@ services:
       - key: VITE_API_URL
         value: https://api.cricedge.in
     routes:
+      - type: redirect
+        source: /cricket
+        destination: /
+      - type: rewrite
+        source: /toss
+        destination: /toss.html
+      - type: rewrite
+        source: /session
+        destination: /session.html
+      - type: rewrite
+        source: /tennis
+        destination: /tennis.html
+      - type: rewrite
+        source: /login
+        destination: /account.html
+      - type: rewrite
+        source: /admin
+        destination: /account.html
+      - type: rewrite
+        source: /profile
+        destination: /account.html
+      - type: rewrite
+        source: /subscription
+        destination: /account.html
       - type: rewrite
         source: /*
-        destination: /index.html
+        destination: /app.html

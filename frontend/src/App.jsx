@@ -3,7 +3,7 @@ import { lazy, useEffect } from 'react'
 import MainLayout from './components/MainLayout'
 import { ToastProvider } from './components/ToastProvider'
 import PageLoading from './components/PageLoading'
-import { routeLoaders, warmCoreRoutes } from './lib/routePrefetch'
+import { routeLoaders } from './lib/routePrefetch'
 
 const CricketPage = lazy(routeLoaders['/cricket'])
 const SessionPage = lazy(routeLoaders['/session'])
@@ -19,7 +19,7 @@ function AppShell() {
 
 function RedirectToCricket() {
   const location = useLocation()
-  return <Navigate to={`/cricket${location.search}${location.hash}`} replace />
+  return <Navigate to={`/${location.search}${location.hash}`} replace />
 }
 
 function LoginRedirect() {
@@ -28,7 +28,7 @@ function LoginRedirect() {
     sessionStorage.setItem('open_login_modal', '1')
     window.dispatchEvent(new CustomEvent('open-login-modal'))
   }, [])
-  return <Navigate to={`/cricket${location.search}${location.hash}`} replace />
+  return <Navigate to={`/${location.search}${location.hash}`} replace />
 }
 
 function RequireAuth({ children }) {
@@ -51,16 +51,14 @@ function AdminRoute({ children }) {
 }
 
 function App() {
-  useEffect(() => warmCoreRoutes(), [])
-
   return (
     <ToastProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>
-            <Route path="/" element={<RedirectToCricket />} />
+            <Route path="/" element={<CricketPage />} />
             <Route path="/login" element={<LoginRedirect />} />
-            <Route path="/cricket" element={<CricketPage />} />
+            <Route path="/cricket" element={<RedirectToCricket />} />
             <Route path="/cricket/match/:matchId" element={<CricketPage />} />
             <Route path="/session" element={<SessionPage />} />
             <Route path="/session/match/:matchId" element={<SessionPage />} />

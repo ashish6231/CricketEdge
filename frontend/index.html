@@ -6,27 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
 
-  <!-- Primary Page Title & Brand -->
-  <title>CricEdge — Live Cricket Scores, Match Odds &amp; Analytics</title>
-  <meta name="title" content="CricEdge — Live Cricket Scores, Match Odds &amp; Analytics" />
-  <meta name="description"
-    content="CricEdge (cricedge.in) delivers live cricket scores, real-time match odds, toss markets, session analytics, and head-to-head stats." />
-  <meta name="keywords"
-    content="CricEdge, cricedge.in, cricket live line, toss markets, cricket analytics, live cricket score, match odds, ball by ball" />
-  <meta name="author" content="CricEdge" />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <!-- Route metadata -->
+  <title>Live Cricket Scores, Match Odds &amp; Analytics | CricEdge</title>
+  <meta name="description" content="Follow live cricket scores, ball-by-ball updates, match odds and matched volume. Browse upcoming fixtures and completed matches by league on CricEdge." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://www.cricedge.in/" />
+  <meta property="og:url" content="https://www.cricedge.in/" />
+  <meta property="og:title" content="Live Cricket Scores, Match Odds &amp; Analytics | CricEdge" />
+  <meta property="og:description" content="Follow live cricket scores, ball-by-ball updates, match odds and matched volume. Browse upcoming fixtures and completed matches by league on CricEdge." />
+  <!-- End route metadata -->
 
-  <!-- Google Search Console Verification -->
   <meta name="google-site-verification" content="0xshNlfCsjNbVruneHqqohuQbEB9YopebROkASLAlfE" />
 
-  <!-- Canonical URL -->
-  <link rel="canonical" href="https://www.cricedge.in/" />
-
-  <!-- Google Search & Browser Favicons (Standard 48x48 multiples & ICO) -->
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <!-- Stable Search favicon and theme-aware browser icon -->
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
   <link id="theme-favicon" rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
   <script>
     (function () {
@@ -57,10 +50,6 @@
   <!-- Open Graph / Facebook / WhatsApp / Telegram -->
   <meta property="og:site_name" content="CricEdge" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.cricedge.in/" />
-  <meta property="og:title" content="CricEdge — Live Cricket Scores, Match Odds &amp; Analytics" />
-  <meta property="og:description"
-    content="Live cricket scores, real-time match odds, toss markets, and ball-by-ball analysis on CricEdge." />
   <meta property="og:image" content="https://www.cricedge.in/og-image.png" />
   <meta property="og:image:secure_url" content="https://www.cricedge.in/og-image.png" />
   <meta property="og:image:type" content="image/png" />
@@ -73,65 +62,48 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@cricedge_online" />
   <meta name="twitter:creator" content="@cricedge_online" />
-  <meta name="twitter:title" content="CricEdge — Live Cricket Scores, Match Odds &amp; Analytics" />
-  <meta name="twitter:description"
-    content="Live cricket scores, real-time match odds, toss markets, and ball-by-ball analysis." />
   <meta name="twitter:image" content="https://www.cricedge.in/og-image.png" />
 
-  <!-- Schema.org WebSite Structured Data (REQUIRED by Google to show Site Name instead of URL) -->
+  <!-- Homepage structured data -->
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "CricEdge",
-      "alternateName": [
-        "CricketEdge",
-        "CricEdge India",
-        "cricedge.in",
-        "Cric Edge"
-      ],
-      "url": "https://www.cricedge.in/",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": "https://www.cricedge.in/cricket?q={search_term_string}"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://www.cricedge.in/#website",
+          "name": "CricEdge",
+          "alternateName": "Cric Edge",
+          "url": "https://www.cricedge.in/",
+          "publisher": { "@id": "https://www.cricedge.in/#organization" }
         },
-        "query-input": "required name=search_term_string"
-      }
+        {
+          "@type": "Organization",
+          "@id": "https://www.cricedge.in/#organization",
+          "name": "CricEdge",
+          "alternateName": "Cric Edge",
+          "url": "https://www.cricedge.in/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.cricedge.in/icon-512x512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": ["https://t.me/cricedge_online"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "url": "https://t.me/cricedge_online"
+          }
+        }
+      ]
     }
-    </script>
-
-  <!-- Schema.org Organization Structured Data (Helps Google knowledge panel and logo recognition) -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "CricEdge",
-      "url": "https://www.cricedge.in/",
-      "logo": "https://www.cricedge.in/icon-512x512.png",
-      "sameAs": [
-        "https://t.me/cricedge_online"
-      ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
-        "url": "https://t.me/cricedge_online"
-      }
-    }
-    </script>
+  </script>
+  <!-- End homepage structured data -->
 </head>
 
 <body>
-  <!-- Fallback semantic content for search engine bots -->
-  <noscript>
-    <div style="padding: 20px; font-family: sans-serif; background: #000; color: #fff;">
-      <h1>CricEdge — Live Cricket Scores, Match Odds &amp; Analytics</h1>
-      <p>CricEdge (https://www.cricedge.in) provides real-time cricket scores, toss markets, ball-by-ball odds,
-        session analysis, and live match coverage.</p>
-      <p>Please enable JavaScript to enjoy the full live interactive experience.</p>
-    </div>
-  </noscript>
+  <noscript><p class="prerender-notice">Enable JavaScript to load live scores and market data.</p></noscript>
 
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>

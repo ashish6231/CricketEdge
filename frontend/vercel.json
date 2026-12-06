@@ -6,7 +6,11 @@
     { "source": "/(.*).(webp|avif|png|ico|svg)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
     { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ],
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "redirects": [
+    {
+      "source": "/cricket",
+      "destination": "/",
+      "permanent": true
+    }
   ]
 }

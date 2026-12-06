@@ -23,16 +23,4 @@ export function prefetchRoute(key) {
   Promise.resolve().then(() => loader()).catch(() => prefetched.delete(normalized))
 }
 
-export function warmCoreRoutes() {
-  if (typeof window === 'undefined') return () => {}
-  const keys = ['/cricket', '/toss', '/tennis', '/session', 'detail', 'tossDetail', 'sessionDetail']
-  const run = () => keys.forEach(prefetchRoute)
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(run, { timeout: 1200 })
-    return () => window.cancelIdleCallback?.(id)
-  }
-  const timer = window.setTimeout(run, 350)
-  return () => window.clearTimeout(timer)
-}
-
 export { routeLoaders }

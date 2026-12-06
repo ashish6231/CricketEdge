@@ -1,25 +1,46 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { createElement } from 'react'
+import { createElement as h, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createServer } from 'vite'
-import react from '@vitejs/plugin-react'
+import { indexRobots, noIndexRobots, publicPages, siteOrigin } from '../src/lib/publicPages.js'
 
-// Public shell only: account data and live prices must never enter static HTML.
-const vite = await createServer({ configFile:false,plugins:[react()],
-  optimizeDeps:{noDiscovery:true,include:[]},
-  server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom' })
-try {
-  const { default: PageLoading } = await vite.ssrLoadModule('/src/components/PageLoading.jsx')
-  const shell = renderToStaticMarkup(createElement('div', null,
-    createElement('header', { className: 'prerender-header' },
-      createElement('a', { href: '/cricket', className: 'site-brand', 'aria-label': 'CricEdge home' },
-        createElement('span', { className: 'brand-logo', 'aria-hidden': true }), 'CricEdge'),
-      createElement('nav', { 'aria-label': 'Sports' },
-        ...['Cricket', 'Toss', 'Session'].map(name => createElement('a', { href: `/${name.toLowerCase()}`, key: name }, name)))),
-    createElement(PageLoading, { label: 'Loading live markets' })))
-  const file = new URL('../dist/index.html', import.meta.url)
-  const html = await readFile(file, 'utf8')
-  await writeFile(file, html.replace('<div id="root"></div>', `<div id="root">${shell}</div>`))
-} finally {
-  await vite.close()
+const dist = new URL('../dist/', import.meta.url)
+const template = await readFile(new URL('index.html', dist), 'utf8')
+const homepageSchema = /<!-- Homepage structured data -->[\s\S]*?<!-- End homepage structured data -->/
+
+function renderPage(page) {
+  const title = page.title ? `${page.title} | CricEdge` : 'CricEdge'
+  const canonical = page.path ? siteOrigin + page.path : null
+  const metadata = renderToStaticMarkup(h(Fragment, null,
+    h('title', null, title),
+    h('meta', { name: 'description', content: page.description }),
+    h('meta', { name: 'robots', content: page.noIndex ? noIndexRobots : indexRobots }),
+    canonical && h('link', { rel: 'canonical', href: canonical }),
+    canonical && h('meta', { property: 'og:url', content: canonical }),
+    h('meta', { property: 'og:title', content: title }),
+    h('meta', { property: 'og:description', content: page.description }),
+  ))
+  const shell = renderToStaticMarkup(h(Fragment, null,
+    h('header', { className: 'prerender-header' },
+      h('a', { href: '/', className: 'site-brand', 'aria-label': 'CricEdge home' },
+        h('span', { className: 'brand-logo', 'aria-hidden': true }), 'CricEdge'),
+      h('nav', { 'aria-label': 'Sports' },
+        ...publicPages.map(({ path, label }) =>
+          h('a', { href: path, key: path, 'aria-current': path === page.path ? 'page' : undefined }, label)))),
+    h('main', { className: 'prerender-intro' },
+      h('h1', null, page.title || 'CricEdge'),
+      h('p', null, page.description)),
+  ))
+  const html = template
+    .replace(/<!-- Route metadata -->[\s\S]*?<!-- End route metadata -->/, () => metadata)
+    .replace('<div id="root"></div>', () => `<div id="root">${shell}</div>`)
+  return page.path === '/' ? html : html.replace(homepageSchema, '')
 }
+
+const fallbackPages = [
+  ['app.html', { description: 'Live scores, match odds and market activity on CricEdge.' }],
+  ['account.html', { title: 'Account & Access', description: 'Manage your CricEdge account and access to live markets.', noIndex: true }],
+]
+await Promise.all([
+  ...publicPages.map(page => [page.path === '/' ? 'index.html' : `${page.path.slice(1)}.html`, page]),
+  ...fallbackPages,
+].map(([filename, page]) => writeFile(new URL(filename, dist), renderPage(page))))
