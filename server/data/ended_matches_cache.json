@@ -13223,14 +13223,14 @@
         "name": "India U19 W",
         "money": 18128,
         "percent": 50,
-        "odds": null,
+        "odds": 1.02,
         "trend": "up"
       },
       "team2": {
         "name": "England W U19",
         "money": 18127,
         "percent": 50,
-        "odds": null,
+        "odds": 50,
         "trend": "up"
       },
       "totalMatched": 36255
@@ -13391,14 +13391,14 @@
         "name": "Western Province W",
         "money": 77543,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Titans W",
         "money": 77542,
         "percent": 50,
-        "odds": null,
+        "odds": 55,
         "trend": "up"
       },
       "totalMatched": 155085

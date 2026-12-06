@@ -1,5 +1,5 @@
 import { getMatchRuleDirection, predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
-export { getMatchRuleDirection, PREDICTOR_VERSION }
+export { getMatchRuleDirection, PREDICTOR_VERSION, hasMatchInPlayState } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
 

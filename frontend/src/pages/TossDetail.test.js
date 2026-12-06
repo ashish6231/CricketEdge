@@ -139,8 +139,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
 
     const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
     const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
-    const renderMatchDetail = (matchId, fields) => {
-      setMatchBundle(matchId, { cricket: { ...fullLevelsSnap, ...fields } })
+    const renderMatchDetail = (matchId, fields, crex = null) => {
+      setMatchBundle(matchId, { cricket: { ...fullLevelsSnap, ...fields }, crex })
       return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/cricket/match/${matchId}`] },
         createElement(Routes, null,
           createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true } }) },
@@ -156,7 +156,19 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       status: 'upcoming', startTime: Date.now() - 60000, inPlayPnl: { team1: -85, team2: 70 },
     }), cantPredict)
     assert.match(renderMatchDetail('live-without-pick', { status: 'live' }), cantPredict)
+    for (const [key, fields, crex] of [
+      ['lowercase-live-pick', { status: 'suspended', inplay: true }],
+      ['crex-live-pick', { status: 'upcoming', inPlay: false }, { status: 'live', scorecard: { status: 'live' } }],
+    ]) {
+      assert.match(renderMatchDetail(key, {
+        ...fields, inPlayPnl: { team1: -85, team2: 70 },
+      }, crex), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
+    }
     assert.match(renderMatchDetail('completed-pick', { status: 'completed', inPlay: true, inPlayPnl: { team1: -85, team2: 70 } }), cantPredict)
+    assert.match(renderMatchDetail('equal-live-pl', { status: 'live', inPlayPnl: { team1: 50, team2: 50 } }), cantPredict)
+    assert.match(renderMatchDetail('crex-cancelled', {
+      status: 'live', inPlay: true, inPlayPnl: { team1: -85, team2: 70 },
+    }, { status: 'cancelled', scorecard: { status: 'cancelled' } }), cantPredict)
     assert.match(renderMatchDetail('cancelled-pick', { status: 'cancelled' }), cantPredict)
 
     assert.match(matchOverviewHtml, /Period data/)

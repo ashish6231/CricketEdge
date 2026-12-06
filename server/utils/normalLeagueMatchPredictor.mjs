@@ -243,13 +243,23 @@ function readTossTotalPlPair(input) {
   ]);
 }
 
+/** Active or historical in-play state, independent of the scheduled start time. */
+export function hasMatchInPlayState(input, { allowEnded = false } = {}) {
+  if (!input) return false;
+  const status = String(input.status || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+  const crexStatus = String(input.crex?.status || input.crex?.scorecard?.status || '').trim().toLowerCase();
+  if ([status, crexStatus].some(value => /^(cancelled|canceled|abandoned)$/.test(value))) return false;
+  if ([status, crexStatus].some(value => /^(ended|verified|pending|completed|closed|finished|result)$/.test(value))) return allowEnded;
+  return input.inPlay === true || input.inplay === true
+    || /^(live|in-play|inplay)$/.test(status)
+    || /^(live|in-play|inplay)$/.test(crexStatus);
+}
+
 function predictPnlPairRule(pair, input, config) {
   if (!pair) return null;
-  const { rawNames, t1, t2, p1, p2, status } = pair;
+  const { rawNames, t1, t2, p1, p2 } = pair;
   if (config.requireInPlayState) {
-    const liveStatus = /^(live|in-play|inplay)$/.test(status);
-    const endedWithLivePnl = /^(ended|verified|pending|completed|closed|result)$/.test(status);
-    if (!(input?.inPlay === true || liveStatus || endedWithLivePnl || input?.useInPlayPnl === true)) return null;
+    if (!(hasMatchInPlayState(input, { allowEnded: true }) || input?.useInPlayPnl === true)) return null;
   }
 
   const isProfit = config.direction === 'profit';
