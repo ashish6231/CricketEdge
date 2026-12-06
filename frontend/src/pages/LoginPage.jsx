@@ -135,19 +135,7 @@ export default function LoginPage({ onLoginSuccess, isModal = false, onClose, si
         {/* Brand & Telemetry Header */}
         <div className="auth-header">
           <div className="auth-brand-row">
-            <div className="auth-logo-wrap">
-              <picture>
-                <source type="image/avif" srcSet="/brand-96.avif" />
-                <img
-                  src="/brand-96.webp"
-                  width="56"
-                  height="56"
-                  decoding="async"
-                  alt="CricEdge"
-                  className="auth-logo-img"
-                />
-              </picture>
-            </div>
+            <span className="brand-logo auth-logo-img" aria-hidden="true" />
             <div className={`auth-status-pill ${serverReady ? 'is-ready' : 'is-waking'}`}>
               <span className="auth-status-dot" />
               <span>{serverReady ? 'Live Auth Ready' : 'Waking Server…'}</span>

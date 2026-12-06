@@ -5,19 +5,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <script>
-    (function () {
-      try {
-        var stored = localStorage.getItem('color-scheme');
-        var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute('content', stored === 'dark' || stored === 'light' ? stored : 'light dark');
-        var resolved = stored === 'dark' || stored === 'light'
-          ? stored
-          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', resolved);
-      } catch (e) {}
-    })();
-  </script>
 
   <!-- Primary Page Title & Brand -->
   <title>CricEdge — Live Cricket Scores, Match Odds &amp; Analytics</title>
@@ -40,7 +27,21 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link id="theme-favicon" rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('color-scheme');
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute('content', stored === 'dark' || stored === 'light' ? stored : 'light dark');
+        var resolved = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', resolved);
+        if (resolved === 'dark') document.getElementById('theme-favicon').setAttribute('href', '/favicon-dark.svg');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

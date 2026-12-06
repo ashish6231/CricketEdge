@@ -12,7 +12,8 @@ try {
   const { default: PageLoading } = await vite.ssrLoadModule('/src/components/PageLoading.jsx')
   const shell = renderToStaticMarkup(createElement('div', null,
     createElement('header', { className: 'prerender-header' },
-      createElement('a', { href: '/cricket', 'aria-label': 'CricEdge home' }, 'CricEdge'),
+      createElement('a', { href: '/cricket', className: 'site-brand', 'aria-label': 'CricEdge home' },
+        createElement('span', { className: 'brand-logo', 'aria-hidden': true }), 'CricEdge'),
       createElement('nav', { 'aria-label': 'Sports' },
         ...['Cricket', 'Toss', 'Session'].map(name => createElement('a', { href: `/${name.toLowerCase()}`, key: name }, name)))),
     createElement(PageLoading, { label: 'Loading live markets' })))
