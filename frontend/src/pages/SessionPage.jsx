@@ -1,3 +1,4 @@
+import { useHistoryViewState } from '../lib/useHistoryView'
 import PageLoading from '../components/PageLoading'
 import LeagueSidebar from '../components/LeagueSidebar'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
@@ -73,13 +74,10 @@ export default function SessionPage() {
   const [loading, setLoading] = useState(() => !initialGrouped)
   const [loadError, setLoadError] = useState('')
   const [competitions, setCompetitions] = useState(() => initialGrouped || {})
-  const [selectedComp, setSelectedComp] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) || ALL_COMPETITIONS
-    if (!initialGrouped) return saved
-    return (saved === ALL_COMPETITIONS || initialGrouped[saved]) ? saved : ALL_COMPETITIONS
-  })
-  const [leagueQuery, setLeagueQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState(() => readHubStatus('session', { defaultStatus: 'live' }))
+  const [selectedLeague, setSelectedComp] = useHistoryViewState('hub-league', () => localStorage.getItem(STORAGE_KEY) || ALL_COMPETITIONS)
+  const selectedComp = competitions[selectedLeague] ? selectedLeague : ALL_COMPETITIONS
+  const [leagueQuery, setLeagueQuery] = useHistoryViewState('hub-league-search', '')
+  const [statusFilter, setStatusFilter] = useHistoryViewState('hub-status', () => readHubStatus('session', { defaultStatus: 'live' }))
   const scrollRef = useRef(null)
 
   useHubScrollRestore({
@@ -101,9 +99,6 @@ export default function SessionPage() {
       setLoadError('')
       const grouped = groupSessionMatches(payload.matches)
       setCompetitions(grouped)
-      const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved === ALL_COMPETITIONS || (saved && grouped[saved])) setSelectedComp(saved)
-      else setSelectedComp(ALL_COMPETITIONS)
       setLoading(false)
     }
 
@@ -212,7 +207,7 @@ export default function SessionPage() {
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         {/* Main content */}
-        <div ref={scrollRef} className="sports-content flex-1 min-w-0 overflow-y-auto">
+        <div ref={scrollRef} data-history-scroll="sports-content" className="sports-content flex-1 min-w-0 overflow-y-auto">
         {matchId ? (
           <SessionDetail />
         ) : (

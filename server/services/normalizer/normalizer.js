@@ -164,6 +164,7 @@ function buildCrexField(cm) {
     status: cm.status,
     statusText: cm.statusText || '',
     venue: cm.venue,
+    startTime: cm.startTime,
     odds: cm.odds || null,
     runningBall: cm.runningBall || null,
   };

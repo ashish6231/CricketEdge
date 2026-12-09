@@ -175,7 +175,7 @@ export default function TossDetail({ isEmbedded = false }) {
   if (requiresPaidMatchAccess({ authReady, isLoggedIn, isFreeMode, user, match: snap || marketInfo, feature: 'toss' })) return <SubscriptionRequiredGate featureLabel="Toss" onBack={() => navigate('/toss')} />
 
   if (loading) return (
-    <div className="flex h-[80vh] items-center justify-center">
+    <div className="flex h-[80vh] items-center justify-center" data-history-loading>
       <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
     </div>
   )

@@ -227,7 +227,7 @@ function wakeUp() {
 }
 
 if (require.main === module) {
-  require('dotenv').config();
+  require('../../lib/loadEnv');
   start();
 }
 

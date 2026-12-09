@@ -6,6 +6,7 @@ const routeLoaders = {
   '/admin': () => import('../pages/AdminPage'),
   '/profile': () => import('../pages/ProfilePage'),
   '/subscription': () => import('../pages/SubscriptionPage'),
+  '/studio': () => import('../studio/StudioPage'),
   '/login': () => import('../pages/LoginPage'),
   detail: () => import('../pages/MatchDetail'),
   tossDetail: () => import('../pages/TossDetail'),

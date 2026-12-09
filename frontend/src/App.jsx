@@ -12,6 +12,7 @@ const TennisPage = lazy(routeLoaders['/tennis'])
 const AdminPage = lazy(routeLoaders['/admin'])
 const ProfilePage = lazy(routeLoaders['/profile'])
 const SubscriptionPage = lazy(routeLoaders['/subscription'])
+const StudioPage = lazy(routeLoaders['/studio'])
 
 function AppShell() {
   return <MainLayout />
@@ -69,6 +70,8 @@ function App() {
             <Route path="/admin" element={<RequireAuth><AdminRoute><AdminPage /></AdminRoute></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="/subscription" element={<SubscriptionPage />} />
+            <Route path="/studio" element={<StudioPage />} />
+            <Route path="/studio/matches/:matchId" element={<StudioPage />} />
             <Route path="*" element={<RedirectToCricket />} />
           </Route>
         </Routes>

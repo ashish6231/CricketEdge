@@ -1,3 +1,4 @@
+import { useHistoryViewState } from '../lib/useHistoryView'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { LoaderCircle, Activity, ChevronRight, Lock, CircleDot } from 'lucide-react'
@@ -47,16 +48,13 @@ export default function TennisPage() {
     return grouped && Object.keys(grouped).length > 0 ? grouped : null
   }, [])
   const [loading, setLoading] = useState(() => !initialGrouped)
-  const [searchQuery, setSearchQuery] = useState(() => readHubSearch('tennis'))
-  const [leagueQuery, setLeagueQuery] = useState('')
-  const [matchStatus, setMatchStatus] = useState(() => readHubStatus('tennis', { defaultStatus: 'all' }))
+  const [searchQuery, setSearchQuery] = useHistoryViewState('hub-search', () => readHubSearch('tennis'))
+  const [leagueQuery, setLeagueQuery] = useHistoryViewState('hub-league-search', '')
+  const [matchStatus, setMatchStatus] = useHistoryViewState('hub-status', () => readHubStatus('tennis', { defaultStatus: 'all' }))
   const [loadError, setLoadError] = useState('')
   const [competitions, setCompetitions] = useState(() => initialGrouped || {})
-  const [selectedComp, setSelectedComp] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) || 'ALL'
-    if (!initialGrouped) return saved
-    return (saved === 'ALL' || initialGrouped[saved]) ? saved : 'ALL'
-  })
+  const [selectedLeague, setSelectedComp] = useHistoryViewState('hub-league', () => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const selectedComp = competitions[selectedLeague] ? selectedLeague : 'ALL'
   const scrollRef = useRef(null)
 
   useHubScrollRestore({
@@ -71,8 +69,6 @@ export default function TennisPage() {
     setLoadError('')
     const grouped = groupTennisMatches(data)
     setCompetitions(grouped)
-    const saved = localStorage.getItem(STORAGE_KEY)
-    setSelectedComp(saved && (saved === 'ALL' || grouped[saved]) ? saved : 'ALL')
     setLoading(false)
   }
 
@@ -185,9 +181,9 @@ export default function TennisPage() {
       />
 
       {/* ── Main content ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef} data-history-scroll="sports-content" className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
-          <MatchDetail sport="tennis" />
+          <MatchDetail key={matchId} sport="tennis" />
         ) : (
           <div className="fade-in">
             <SportHubHeader title="Tennis matches" description="Follow tournaments, live markets and match activity."

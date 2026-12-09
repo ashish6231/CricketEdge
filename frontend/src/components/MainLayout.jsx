@@ -15,7 +15,10 @@ import { shouldShowAnnouncement, markAnnouncementShown } from '../utils/announce
 import { getSocket, updateSocketAuth } from '../socket'
 import { useToast } from './ToastProvider'
 import { prefetchRoute } from '../lib/routePrefetch'
+import { useHistoryScroll } from '../lib/useHistoryView'
 import { getPublicPage, indexRobots, noIndexRobots, siteOrigin } from '../lib/publicPages'
+import StudioLaunch from '../studio/StudioLaunch'
+import { studioAccessKey } from '../studio/presentation'
 
 const NAV_ITEMS = [
   { path: '/cricket', label: 'Cricket', icon: Activity },
@@ -60,6 +63,8 @@ export default function MainLayout() {
   const dropRef = useRef(null)
   const trialBannerRef = useRef(null)
   const expiryReminderKey = useRef('')
+  const mainRef = useRef(null)
+  useHistoryScroll(mainRef)
 
   useEffect(() => {
     try { localStorage.removeItem('live_desk_mode') } catch { /* ignore */ }
@@ -150,7 +155,7 @@ export default function MainLayout() {
   useEffect(() => {
     const page = getPublicPage(location.pathname)
     const isMatch = /^\/(cricket|toss|session|tennis)\/match\/[^/]+\/?$/.test(location.pathname)
-    const title = page ? `${page.title} | ${siteName}` : siteName
+    const title = /^\/studio(?:\/|$)/.test(location.pathname) ? 'CricEdge Studio' : page ? `${page.title} | ${siteName}` : siteName
     const description = page?.description || `Live scores, match odds and market activity on ${siteName}.`
     document.title = title
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
@@ -220,6 +225,7 @@ export default function MainLayout() {
     const socket = getSocket()
     const onSessionReplaced = (data) => {
       localStorage.removeItem('auth_token')
+      sessionStorage.removeItem(studioAccessKey)
       updateSocketAuth(null)
       setIsLoggedIn(false)
       setAuthUser(null)
@@ -230,6 +236,7 @@ export default function MainLayout() {
     socket.on('session:replaced', onSessionReplaced)
 
     const onCustomSessionReplaced = (e) => {
+      sessionStorage.removeItem(studioAccessKey)
       updateSocketAuth(null)
       setIsLoggedIn(false)
       setAuthUser(null)
@@ -444,6 +451,7 @@ export default function MainLayout() {
   const handleLogout = () => {
     // Update UI instantly, fire API in background
     logout().catch(() => {})
+    sessionStorage.removeItem(studioAccessKey)
     updateSocketAuth(null)
     setIsLoggedIn(false)
     setAuthUser(null)
@@ -701,6 +709,8 @@ export default function MainLayout() {
                       <User size={14} className="text-text-muted" /> My Profile
                     </Link>
 
+                    <StudioLaunch isLoggedIn={isLoggedIn} onLaunch={() => setDropdown(false)} />
+
                     {/* Subscription */}
                     <Link to="/subscription" onPointerEnter={() => prefetchRoute('/subscription')} onClick={() => setDropdown(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary hover:bg-[#1a1a1a] transition-colors">
@@ -764,6 +774,7 @@ export default function MainLayout() {
 
       {/* Content */}
       <main
+        ref={mainRef}
         id="main-content"
         tabIndex={-1}
         className="site-main flex-1 min-h-0 min-w-0 w-full"

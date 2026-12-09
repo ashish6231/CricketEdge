@@ -114,7 +114,7 @@ export default function SessionDetail() {
   if (authReady && !isLoggedIn) return <LoginRequiredGate description="Sign in and subscribe to view session markets." />
   if (authReady && user && !hasFeatureAccess(user, 'session')) return <SubscriptionRequiredGate featureLabel="Cricket session" onBack={() => navigate('/session')} />
 
-  if (loading) return <div className="flex h-[80vh] items-center justify-center"><LoaderCircle className="h-8 w-8 animate-spin text-primary" /></div>
+  if (loading) return <div className="flex h-[80vh] items-center justify-center" data-history-loading><LoaderCircle className="h-8 w-8 animate-spin text-primary" /></div>
 
   if (requiresPro) return <SubscriptionRequiredGate featureLabel="Cricket session" onBack={() => navigate('/session')} />
   if (requiresLogin) return <LoginRequiredGate description="Sign in to view live session data." />

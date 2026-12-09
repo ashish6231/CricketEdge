@@ -1,5 +1,5 @@
 export default function PageLoading({ label = 'Loading your workspace', cards = 6 }) {
-  return <div className="page-skeleton" role="status" aria-live="polite" aria-busy="true">
+  return <div className="page-skeleton" data-history-loading role="status" aria-live="polite" aria-busy="true">
     <span className="sr-only">{label}…</span>
     <div aria-hidden="true">
       <div className="page-skeleton__heading skeleton-block" />
