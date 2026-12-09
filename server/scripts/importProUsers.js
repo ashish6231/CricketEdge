@@ -17,7 +17,7 @@
  * Or use durationMonths instead of expiresAt (default 1):
  * { "email": "...", "proStartDate": "2026-01-15", "durationMonths": 1 }
  */
-require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
+require('../lib/loadEnv');
 
 const fs = require('fs');
 const path = require('path');

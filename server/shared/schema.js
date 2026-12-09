@@ -61,6 +61,11 @@ function createNormalizedMatch(raw = {}) {
     team2: team2 || 'Team 2',
     competitionName: String(raw.competitionName || raw.competition || raw.seriesName || 'Other').trim(),
     format: String(raw.format || raw.matchFormat || 'T20').toUpperCase(),
+    studioSource: raw.studioSource || {
+      format: typeof (raw.format || raw.matchFormat) === 'string' ? (raw.format || raw.matchFormat).trim().toUpperCase() : null,
+      gender: typeof raw.gender === 'string' ? raw.gender.trim().toLowerCase() : null,
+      venue: typeof raw.venue === 'string' ? raw.venue : null,
+    },
     startTime: providerStartTime(raw),
     status: normalizedStatus,
     inPlay: inPlay,

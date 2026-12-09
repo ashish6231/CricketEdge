@@ -388,6 +388,7 @@ async function getCricketMatchesPayload() {
             status: liveDetail?.status || cm.status,
             statusText: sc?.statusEquation || sc?.matchResult || liveDetail?.statusText || cm.statusText,
             venue: cm.venue,
+            startTime: cm.startTime,
             odds: liveDetail?.odds || m.snapshot?.crex?.odds || cm.odds,
             runningBall: sc?.runningBall || liveDetail?.runningBall || cm.runningBall || null,
           };

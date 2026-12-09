@@ -1,3 +1,4 @@
+import { useHistoryViewState } from '../lib/useHistoryView'
 import { savedBackOdds, validBackOdds } from '../../../server/utils/endedMatchOdds.mjs'
 import PageLoading from '../components/PageLoading'
 import useDebouncedValue from '../lib/useDebouncedValue'
@@ -13,6 +14,7 @@ import { getSocket, releaseFeed, requestCricketFeed } from '../socket'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import { routeLoaders } from '../lib/routePrefetch'
+import StudioLaunch from '../studio/StudioLaunch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
@@ -119,6 +121,7 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
   })() : null
 
   return (
+    <div className="studio-match-card">
     <button
       type="button"
       id={`match-card-${match.matchId}`}
@@ -170,6 +173,8 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
         </span>
       </div>
     </button>
+    <StudioLaunch matchId={match.matchId} />
+    </div>
   )
 })
 
@@ -192,17 +197,11 @@ export default function CricketPage() {
     return true
   })
   const [loadError, setLoadError] = useState('')
-  const [matchStatus, setMatchStatus] = useState(() => readHubStatus('cricket', {
+  const [matchStatus, setMatchStatus] = useHistoryViewState('hub-status', () => readHubStatus('cricket', {
     defaultStatus: 'all',
     urlStatus: searchParams.get('status'),
   }))
-  useEffect(() => {
-    if (searchParams.get('status') === 'completed') {
-      setMatchStatus('completed')
-      writeHubStatus('cricket', 'completed')
-    }
-  }, [searchParams])
-  const [leagueQuery, setLeagueQuery] = useState('')
+  const [leagueQuery, setLeagueQuery] = useHistoryViewState('hub-league-search', '')
   const [allMatches, setAllMatches] = useState(() => {
     // Restore cached matches list from sessionStorage for instant render
     try {
@@ -216,10 +215,11 @@ export default function CricketPage() {
   })
   const allMatchesRef = useRef(allMatches)
   const [competitions, setCompetitions] = useState({})
-  const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const [selectedLeague, setSelectedComp] = useHistoryViewState('hub-league', () => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const selectedComp = competitions[selectedLeague] ? selectedLeague : 'ALL'
   const now = useVisibilityClock()
   const [tossMatchIds, setTossMatchIds] = useState(new Set())
-  const [searchQuery, setSearchQuery] = useState(() => readHubSearch('cricket'))
+  const [searchQuery, setSearchQuery] = useHistoryViewState('hub-search', () => readHubSearch('cricket'))
   const debouncedSearch = useDebouncedValue(searchQuery)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const scrollRef = useRef(null)
@@ -343,12 +343,6 @@ export default function CricketPage() {
 
     setCompetitions(grouped)
 
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved && (saved === 'ALL' || grouped[saved])) {
-      setSelectedComp(saved)
-    } else {
-      setSelectedComp('ALL')
-    }
     setLoading(false)
   }
 
@@ -435,12 +429,12 @@ export default function CricketPage() {
     writeHubStatus('cricket', nextStatus)
     clearHubScrollTarget('cricket')
     if (scrollRef.current) scrollRef.current.scrollTop = 0
-  }, [])
+  }, [setMatchStatus])
 
   const handleSearchChange = useCallback((value) => {
     setSearchQuery(value)
     writeHubSearch('cricket', value)
-  }, [])
+  }, [setSearchQuery])
 
   const handleNavigate = useCallback((match) => {
     saveHubScrollTarget('cricket', {
@@ -550,7 +544,7 @@ export default function CricketPage() {
       />
 
       {/* ── Main Content Area ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef} data-history-scroll="sports-content" className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
           <MatchDetail key={matchId} sport="cricket" />
         ) : (

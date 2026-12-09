@@ -1,3 +1,4 @@
+import { useHistoryViewState } from '../lib/useHistoryView'
 import PageLoading from '../components/PageLoading'
 import useDebouncedValue from '../lib/useDebouncedValue'
 import useVisibilityClock from '../lib/useVisibilityClock'
@@ -99,16 +100,13 @@ export default function TossPage() {
   }, [])
   const [loading, setLoading] = useState(() => !initialCache?.sorted?.length)
   const [loadError, setLoadError] = useState('')
-  const [matchStatus, setMatchStatus] = useState(() => readHubStatus('toss', { defaultStatus: 'all' }))
-  const [leagueQuery, setLeagueQuery] = useState('')
+  const [matchStatus, setMatchStatus] = useHistoryViewState('hub-status', () => readHubStatus('toss', { defaultStatus: 'all' }))
+  const [leagueQuery, setLeagueQuery] = useHistoryViewState('hub-league-search', '')
   const [allMatches, setAllMatches] = useState(() => initialCache?.sorted || [])
   const [competitions, setCompetitions] = useState(() => initialCache?.grouped || {})
-  const [selectedComp, setSelectedComp] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) || 'ALL'
-    if (!initialCache?.grouped) return saved
-    return (saved === 'ALL' || initialCache.grouped[saved]) ? saved : 'ALL'
-  })
-  const [searchQuery, setSearchQuery] = useState(() => readHubSearch('toss'))
+  const [selectedLeague, setSelectedComp] = useHistoryViewState('hub-league', () => localStorage.getItem(STORAGE_KEY) || 'ALL')
+  const selectedComp = competitions[selectedLeague] ? selectedLeague : 'ALL'
+  const [searchQuery, setSearchQuery] = useHistoryViewState('hub-search', () => readHubSearch('toss'))
   const debouncedSearch = useDebouncedValue(searchQuery)
   const now = useVisibilityClock()
   const scrollRef = useRef(null)
@@ -129,12 +127,6 @@ export default function TossPage() {
     setAllMatches(sorted)
     setCompetitions(grouped)
 
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved && (saved === 'ALL' || grouped[saved])) {
-      setSelectedComp(saved)
-    } else {
-      setSelectedComp('ALL')
-    }
     setLoading(false)
   }
 
@@ -268,7 +260,7 @@ export default function TossPage() {
       />
 
       {/* ── Main Content Area: Toss Smart Money Table ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef} data-history-scroll="sports-content" className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
           <TossDetail />
         ) : (

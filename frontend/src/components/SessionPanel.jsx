@@ -1,4 +1,5 @@
-import { memo, useId, useMemo, useRef, useState } from 'react'
+import { memo, useId, useMemo, useRef } from 'react'
+import { useHistoryViewState } from '../lib/useHistoryView'
 import { Activity, ChevronDown, Info, LoaderCircle, RefreshCw } from 'lucide-react'
 import { buildAllSessions, formatVolStr, groupSessionsByTeam } from '../utils/sessionMetrics'
 import { SessionOverSummaryChart } from './SessionCharts'
@@ -17,9 +18,9 @@ function SessionPanel({
 }) {
   const baseId = useId()
   const tabRefs = useRef(new Map())
-  const [selectedGroupKey, setSelectedGroupKey] = useState(null)
-  const [selectedInning, setSelectedInning] = useState(null)
-  const [selectedMarket, setSelectedMarket] = useState(null)
+  const [selectedGroupKey, setSelectedGroupKey] = useHistoryViewState('session-team', null)
+  const [selectedInning, setSelectedInning] = useHistoryViewState('session-inning', null)
+  const [selectedMarket, setSelectedMarket] = useHistoryViewState('session-market', null)
 
   const sessions = useMemo(() => buildAllSessions(odds, trades, markets), [odds, trades, markets])
   const { groups, groupedByTeam, orderConfirmed, defaultGroupKey } = useMemo(

@@ -1,4 +1,4 @@
-require('dotenv').config({ path: require('node:path').join(__dirname, '../.env'), quiet: true });
+require('../lib/loadEnv');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 

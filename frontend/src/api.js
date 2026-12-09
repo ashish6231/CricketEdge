@@ -49,6 +49,17 @@ const fetchAPI = createRequestClient({
   parseError: getAPIError,
 })
 
+export function studioRequest(path, { access, method = 'GET', body, ...options } = {}) {
+  return fetchAPI('/intelligence' + path, {
+    ...options, method,
+    headers: {
+      ...(access ? { 'X-CricEdge-Studio': access } : {}),
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  })
+}
+
 // ──── Cricket ────
 
 export async function getSummary() {

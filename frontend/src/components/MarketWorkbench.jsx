@@ -1,4 +1,5 @@
-import { memo, useState, useMemo } from 'react'
+import { memo, useMemo } from 'react'
+import { useHistoryViewState } from '../lib/useHistoryView'
 import { ArrowDown, ArrowUp, BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
@@ -142,8 +143,9 @@ function MarketWorkbench({
   initialMarketType = 'match_odds',
   initialMetricsPeriod = 'pre',
 }) {
-  const [metricsPeriod, setMetricsPeriod] = useState(initialMetricsPeriod)
-  const [marketType, setMarketType] = useState(initialMarketType)
+  const viewKey = isToss ? 'toss-market' : 'match-market'
+  const [metricsPeriod, setMetricsPeriod] = useHistoryViewState(`${viewKey}:period`, initialMetricsPeriod)
+  const [marketType, setMarketType] = useHistoryViewState(`${viewKey}:type`, initialMarketType)
 
   const effectiveSnapshot = useMemo(() => {
     if (!snapshot) return null

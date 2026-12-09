@@ -227,6 +227,7 @@ async function syncLoginRecoveryStatus() {
 }
 
 async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
+  if (process.env.TLL_AUTO_LOGIN_ENABLED === 'false') return false;
   if (_loginPromise) return _loginPromise;
   const failed = normalizeSessionCookie(failedCookie);
   const current = getCookies();

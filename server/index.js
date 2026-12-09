@@ -1,5 +1,5 @@
 require('./scripts/fix-agent-base');
-require('dotenv').config();
+require('./lib/loadEnv');
 const tracing = require('./lib/tracing');
 
 const fs = require('fs');
@@ -25,9 +25,12 @@ const { getAllowedOrigins } = require('./lib/publicUrl');
 const { expireAllTrials } = require('./lib/subscriptionAccess');
 const telegramRoutes = require('./routes/telegram');
 const telegramService = require('./services/telegramService');
+const studioRoutes = require('./studio/routes');
+const { studioAvailable } = require('./studio/config');
 
 const allowedOrigins = getAllowedOrigins();
 const ingestionEnabled = process.env.INGESTION_ENABLED !== 'false';
+const accountJobsEnabled = ingestionEnabled && process.env.ACCOUNT_JOBS_ENABLED !== 'false';
 const {REDIS_URL,getRedisClient,getCacheRedisClient}=require('./shared/redis');
 const {RedisSessionStore}=require('./lib/redisSessionStore');
 
@@ -168,6 +171,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/subscription', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/intelligence', studioRoutes);
 app.use('/api', cricketRoutes);
 
 app.get('/api/health', async (req, res) => {
@@ -187,7 +191,7 @@ app.get('/api/user/subscription', verifyToken, (req, res) => {
 });
 
 // ─── SUBSCRIPTION AUTO-ACTIVATION (every 1 hour) ───
-if(ingestionEnabled)setInterval(async () => {
+if(accountJobsEnabled)setInterval(async () => {
   try {
     const now = new Date();
 
@@ -257,7 +261,7 @@ if (staticDir) {
     }
     res.set('Cache-Control', 'no-cache');
     const route = req.path.replace(/\/+$/, '');
-    const isAccount = accountSections.includes(route);
+    const isAccount = accountSections.includes(route) || /^\/studio(?:\/|$)/.test(route);
     const routeShell = isAccount ? 'account.html' : publicSections.includes(route) ? route.slice(1) + '.html' : appShell;
     if (isAccount) res.set('X-Robots-Tag', 'noindex, follow');
     const file = fs.existsSync(path.join(staticDir, routeShell)) ? routeShell : appShell;
@@ -270,6 +274,7 @@ if (staticDir) {
 const PORT = process.env.PORT || 5000;
 let shuttingDown = false;
 let shutdownComplete = false;
+let stopStudioJobs;
 
 function shutdown(signal) {
   if (shuttingDown) return;
@@ -278,6 +283,7 @@ function shutdown(signal) {
   tllWorker?.stop();
   crexWorker?.stop();
   normalizer?.stop();
+  stopStudioJobs?.();
   telegramService.stopBotPoller();
 
   server.close(async closeError => {
@@ -311,8 +317,10 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     const dbHost = process.env.DATABASE_URL?.split('@')[1]?.split('?')[0];
     console.log(`✅ MariaDB connected: ${dbHost}`);
 
-    const { seedDatabase } = require('./seedAdmin');
-    await seedDatabase();
+    if (process.env.SEED_DATABASE !== 'false') {
+      const { seedDatabase } = require('./seedAdmin');
+      await seedDatabase();
+    }
 
     // Pre-warm site settings (siteMode, siteName, signupMode)
     const { getSiteMode, getSiteName, getSignupMode } = require('./lib/siteSettings');
@@ -346,8 +354,9 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     normalizer.start();
     tllWorker.start().catch((err) => console.warn('⚠️  [TLL-Worker] start error:', err.message));
     crexWorker.start();
-
-    // Start Telegram bot updates poller
-    telegramService.startBotPoller();
+  }
+  if (accountJobsEnabled) telegramService.startBotPoller();
+  if (process.env.STUDIO_JOBS_ENABLED === 'true' && studioAvailable()) {
+    stopStudioJobs = require('./studio/jobs').startJobs(prisma, dataCache.getCricketMatches);
   }
 })();

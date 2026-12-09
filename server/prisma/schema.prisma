@@ -278,3 +278,157 @@ model SiteSettings {
 
   @@index([category])
 }
+
+model StudioHistoryMatch {
+  id          String   @id @db.VarChar(64)
+  revision    Int
+  dataVersion String   @db.VarChar(24)
+  fileHash    String   @db.Char(64)
+  playedOn    DateTime @db.Date
+  format      String   @db.VarChar(12)
+  gender      String   @db.VarChar(12)
+  competition String?  @db.VarChar(180)
+  season      String?  @db.VarChar(32)
+  venue       String?  @db.VarChar(180)
+  venueKey    String?  @db.VarChar(191)
+  teamAKey    String   @db.VarChar(160)
+  teamBKey    String   @db.VarChar(160)
+  summary     Json
+  importedAt  DateTime @default(now())
+  innings     StudioHistoryInnings[]
+  appearances StudioAppearance[]
+
+  @@index([format, gender, playedOn])
+  @@index([format, gender, venueKey, playedOn])
+  @@index([format, gender, teamAKey, playedOn])
+  @@index([format, gender, teamBKey, playedOn])
+}
+
+model StudioHistoryInnings {
+  id          Int                @id @default(autoincrement())
+  matchId     String             @db.VarChar(64)
+  number      Int
+  team        String             @db.VarChar(160)
+  superOver   Boolean
+  penaltyRuns Int
+  powers      Json
+  deliveries  StudioDelivery[]
+  match       StudioHistoryMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, number])
+}
+
+model StudioDelivery {
+  id        BigInt               @id @default(autoincrement())
+  inningsId Int
+  sequence  Int
+  over      Int
+  ball      Int
+  batter    String               @db.VarChar(96)
+  bowler    String               @db.VarChar(96)
+  nonStriker String              @db.VarChar(96)
+  runs      Int
+  total     Int
+  wides     Int
+  noBalls   Int
+  byes      Int
+  legByes   Int
+  penalties Int
+  legal     Boolean
+  faced     Boolean
+  boundary  Boolean
+  phase     String?              @db.VarChar(12)
+  wickets   Json
+  innings   StudioHistoryInnings @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+
+  @@unique([inningsId, sequence])
+  @@index([inningsId, over])
+  @@index([batter, bowler])
+  @@index([bowler])
+}
+
+model StudioAppearance {
+  matchId   String             @db.VarChar(64)
+  playerKey String             @db.VarChar(96)
+  name      String             @db.VarChar(160)
+  team      String             @db.VarChar(160)
+  match     StudioHistoryMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@id([matchId, playerKey])
+  @@index([playerKey])
+  @@index([name])
+}
+
+model StudioIdentity {
+  kind       String   @db.VarChar(12)
+  provider   String   @db.VarChar(32)
+  externalId String   @db.VarChar(160)
+  entityKey  String?  @db.VarChar(191)
+  label      String   @db.VarChar(180)
+  metadata   Json?
+  verified   Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  @@id([kind, provider, externalId])
+  @@index([kind, entityKey, verified])
+}
+
+model StudioFixture {
+  id               String         @id @db.VarChar(96)
+  provider         String         @db.VarChar(32)
+  status           String         @default("scheduled") @db.VarChar(16)
+  teamA            String         @db.VarChar(160)
+  teamB            String         @db.VarChar(160)
+  competition      String?        @db.VarChar(180)
+  format           String?        @db.VarChar(12)
+  gender           String?        @db.VarChar(12)
+  venue            String?        @db.VarChar(180)
+  venueKey         String?        @db.VarChar(191)
+  latitude         Float?
+  longitude        Float?
+  startAt          DateTime
+  sourceUrl        String?        @db.VarChar(500)
+  lineups          Json
+  pitch            Json?
+  editorial        Json?
+  inputRevision    Int            @default(1)
+  reportSequence   Int            @default(0)
+  publishedVersion Int?
+  publicationPaused Boolean       @default(false)
+  updatedAt        DateTime       @updatedAt
+  reports          StudioReport[]
+
+  @@index([status, startAt])
+}
+
+model StudioReport {
+  fixtureId     String        @db.VarChar(96)
+  version       Int
+  inputRevision Int
+  generatedAt   DateTime      @default(now())
+  status        String        @db.VarChar(16)
+  snapshot      Json
+  fixture       StudioFixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+
+  @@id([fixtureId, version])
+  @@index([generatedAt])
+}
+
+model StudioWeather {
+  key          String   @id @db.VarChar(48)
+  forecast     Json
+  fetchedAt    DateTime
+  expiresAt    DateTime
+  lastModified String?  @db.VarChar(64)
+}
+
+model StudioSync {
+  id          String    @id @db.VarChar(32)
+  status      String    @db.VarChar(16)
+  startedAt   DateTime?
+  completedAt DateTime?
+  successAt   DateTime?
+  lockToken   String?   @db.VarChar(36)
+  lockUntil   DateTime?
+  summary     Json?
+}

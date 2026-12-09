@@ -403,7 +403,7 @@ function stop() {
 }
 
 if (require.main === module) {
-  require('dotenv').config();
+  require('../../lib/loadEnv');
   start().catch(console.error);
 }
 

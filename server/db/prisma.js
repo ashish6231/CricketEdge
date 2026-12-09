@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('../lib/loadEnv');
 const { PrismaClient } = require('@prisma/client');
 const { PrismaMariaDb } = require('@prisma/adapter-mariadb');
 const mariadb = require('mariadb');
@@ -14,6 +14,7 @@ if (connectionUrl.startsWith('mysql://')) {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ''),
+    allowPublicKeyRetrieval: url.hostname === '127.0.0.1',
     connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 10)),
     connectTimeout: 15000,
     acquireTimeout: 15000,

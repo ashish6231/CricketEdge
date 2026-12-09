@@ -3,6 +3,8 @@ import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
 import MarketWorkbench from '../components/MarketWorkbench'
+import StudioLaunch from '../studio/StudioLaunch'
+import { useHistoryViewState } from '../lib/useHistoryView'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
@@ -98,7 +100,7 @@ export default function MatchDetail({ sport }) {
   }
 
   const [snapshot, setSnapshot] = useState(buildInitialSnapshot)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(null)
   const [requiresLogin, setRequiresLogin] = useState(() => authReady && !isLoggedIn)
   const [requiresPro, setRequiresPro] = useState(false)
@@ -109,13 +111,8 @@ export default function MatchDetail({ sport }) {
   const [liveOdds, setLiveOdds] = useState(null)
   const crexDataRef = useRef(seedCrex)
   const tabRefs = useRef(new Map())
-  const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem(`tab_${matchId}`) || 'simple')
-  const [visitedTabs, setVisitedTabs] = useState(() => new Set([sessionStorage.getItem(`tab_${matchId}`) || 'simple']))
-  useEffect(() => {
-    const saved = sessionStorage.getItem(`tab_${matchId}`) || 'simple'
-    setActiveTab(saved)
-    setVisitedTabs(new Set([saved]))
-  }, [matchId])
+  const [activeTab, setActiveTab] = useHistoryViewState('match-tab', () => sessionStorage.getItem(`tab_${matchId}`) || 'simple')
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set([activeTab]))
   const handleTabChange = useCallback((key) => {
     sessionStorage.setItem(`tab_${matchId}`, key)
     setVisitedTabs(prev => (prev.has(key) ? prev : new Set(prev).add(key)))
@@ -123,7 +120,7 @@ export default function MatchDetail({ sport }) {
     requestAnimationFrame(() => {
       tabRefs.current.get(key)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     })
-  }, [matchId])
+  }, [matchId, setActiveTab])
   const [tossSnapshot, setTossSnapshot] = useState(prefetched?.toss || null)
   const [frozenPreMatchProviderTotals, setFrozenPreMatchProviderTotals] = useState(() => {
     try {
@@ -560,15 +557,6 @@ export default function MatchDetail({ sport }) {
     fetchSessionFallback()
   }, [sport, activeTab, hasSessionData, fetchSessionFallback])
 
-  useEffect(() => {
-    if (!loading && activeTab === 'toss' && !hasTossData) {
-      setActiveTab('simple')
-    }
-    if (sport !== 'cricket' && activeTab !== 'simple') {
-      setActiveTab('simple')
-    }
-  }, [loading, activeTab, hasTossData, sport])
-
   // On slow networks: if token exists, show skeleton instead of blank null
   // authReady false only blocks when no token at all (truly logged out)
   if (!authReady && !localStorage.getItem('auth_token')) return null
@@ -601,7 +589,7 @@ export default function MatchDetail({ sport }) {
   }
 
   if (!snapshot) return (
-    <div className="p-3 sm:p-4 space-y-3 animate-pulse">
+    <div className="p-3 sm:p-4 space-y-3 animate-pulse" data-history-loading>
       {/* Header skeleton */}
       <div className="h-10 rounded-xl bg-[#0f1422] border border-[#1b2234]" />
       {/* Score banner skeleton */}
@@ -666,9 +654,11 @@ export default function MatchDetail({ sport }) {
     } : null,
   ].filter(Boolean)
   const resolvedTab = availableTabs.some(tab => tab.key === activeTab) ? activeTab : 'simple'
+  const restoringContent = (loading && (snapshot._seeded || (sport === 'cricket' && activeTab !== resolvedTab)))
+    || (resolvedTab === 'session' && sessionLoading)
 
   return (
-    <div className="detail-page match-workbench w-full">
+    <div className="detail-page match-workbench w-full" data-history-loading={restoringContent ? '' : undefined}>
 
       {/* Header with Tabs */}
       <div className="match-detail-toolbar sticky top-0 z-30">
@@ -680,7 +670,7 @@ export default function MatchDetail({ sport }) {
           <ArrowLeft size={14} /> <span>Back</span>
         </button>
 
-        <div className="match-detail-tabs" role="tablist" aria-label="Match views">
+        <div className="match-detail-tabs" data-history-scroll="match-tabs" role="tablist" aria-label="Match views">
           {availableTabs.map(({ key, label, icon }) => {
             const isActive = resolvedTab === key
             return (
@@ -708,6 +698,7 @@ export default function MatchDetail({ sport }) {
         <div className="match-schedule">
           {effectiveInPlay && <span className="match-live-tag"><span />Live</span>}
           {matchSchedule && <span>{matchSchedule.date} · {matchSchedule.time}</span>}
+          {sport === 'cricket' && <StudioLaunch matchId={matchId} />}
         </div>
       </header>}
 

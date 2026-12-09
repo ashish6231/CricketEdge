@@ -1,0 +1,44 @@
+Stadium photograph: Zoshua Colah / Unsplash
+
+https://unsplash.com/photos/a-cricket-stadium-is-filled-with-spectators-at-night-uplPFLDsn84
+
+Blur Fade: adapted from Magic UI, via 21st.dev
+
+https://21st.dev/community/components/magicui/blur-fade
+
+Magic Card: adapted from Magic UI, via 21st.dev
+
+https://21st.dev/community/components/magicui/magic-card
+
+MIT License
+
+Copyright (c) Magic UI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Match Centre hero (desktop and mobile WebP): original artwork generated with the built-in ImageGen tool.
+
+Generation prompt
+
+Use case: product-mockup. Asset type: desktop web app hero artwork for a premium cricket analysis dashboard. Create one highly realistic cinematic horizontal photograph taken at grass level inside a professional cricket ground at blue-hour/night. One beautiful large deep orange-red leather cricket ball with raised double off-white stitched seam, detailed waxed leather and subtle natural scuffs, sits on the edge of the dark grass and light crease line in the right third of the image, at roughly x=74%, y=57%. The left 49% is dark matte navy with dark soft-focus field texture, very low detail, reserved for readable white overlay text. Right side has a directional orange/copper rim light around the ball and two small cool distant stadium floodlights, deep navy throughout with a subtle warm edge. Sports editorial photography, aspirational and understated, tactile and physically plausible, high clarity controlled highlights, quiet background and natural perspective. Wide panoramic composition suitable for a 3:1 responsive hero crop, put the whole ball and seam inside the center vertical 60%, no people. No words, text, numbers, logos, graphic borders, UI or watermark.
+
+Team marks: sourced from the requested Today Match Prediction fixture and predictions pages. Team marks belong to their respective clubs or organizations. Original image addresses are listed in team-logos/sources.txt.
+
+https://todaymatchprediction.com.in/all-predictions/
+https://todaymatchprediction.com.in/

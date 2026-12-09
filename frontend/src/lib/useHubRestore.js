@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useHasHistoryScroll } from './useHistoryView.js'
 
 const VALID_STATUSES = new Set(['all', 'live', 'upcoming', 'completed'])
 
@@ -71,23 +72,22 @@ function isElementVisibleInContainer(el, container) {
 }
 
 /**
- * Restores the hub container scroll position and clicked match card when
- * returning from a detail view, and resets scroll to top when entering detail.
+ * Restores the clicked match card when the hub was opened through a new entry.
  */
 export function useHubScrollRestore({ prefix, matchId, loading, scrollRef, cardIdPrefix, ready = true }) {
   const pendingRef = useRef(null)
+  const hasHistoryScroll = useHasHistoryScroll('sports-content')
 
   useEffect(() => {
-    if (matchId) {
+    if (matchId || hasHistoryScroll) {
       pendingRef.current = null
-      if (scrollRef.current) scrollRef.current.scrollTop = 0
-      if (typeof window !== 'undefined') window.scrollTo(0, 0)
+      if (!matchId) clearHubScrollTarget(prefix)
       return
     }
     if (!pendingRef.current) {
       pendingRef.current = consumeHubScrollTarget(prefix)
     }
-  }, [prefix, matchId, scrollRef])
+  }, [prefix, matchId, hasHistoryScroll])
 
   useEffect(() => {
     if (matchId || loading || !ready) return

@@ -1,4 +1,5 @@
 import { useState, useMemo, useId, lazy, Suspense } from 'react'
+import { useHistoryViewState } from '../lib/useHistoryView'
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Minus, Plus } from 'lucide-react'
 import VirtualPriceRows from './VirtualPriceRows'
 import LazyLoadBoundary from './LazyLoadBoundary'
@@ -23,10 +24,10 @@ const historyControls = [
   { action: 'later', label: 'Later', Icon: ChevronRight },
 ]
 
-function PriceVolumeHistory({ name, timeSeries, matchStart, marketHistoryEnd, metricMode, onMetricChange, isMatch = false, active = true }) {
-  const [range, setRange] = useState(isMatch ? 'inPlay' : 'all')
-  const [customWindow, setCustomWindow] = useState(null)
-  const [visible, setVisible] = useState(true)
+function PriceVolumeHistory({ name, viewKey, timeSeries, matchStart, marketHistoryEnd, metricMode, onMetricChange, isMatch = false, active = true }) {
+  const [range, setRange] = useHistoryViewState(`${viewKey}:range`, isMatch ? 'inPlay' : 'all')
+  const [customWindow, setCustomWindow] = useHistoryViewState(`${viewKey}:window`, null)
+  const [visible, setVisible] = useHistoryViewState(`${viewKey}:visible`, true)
   const points = useMemo(() => groupHistoryTrades(timeSeries), [timeSeries])
   if (!active) return null
   const inPlayWindow = getHistoryWindow(points, 'inPlay', matchStart)
@@ -112,8 +113,10 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
   const tabId = useId()
   const [scrollTop, setScrollTop] = useState(0)
   const chartView = isToss ? 'volume' : 'betfair'
-  const [view, setView] = useState(isSession ? 'ladder' : chartView)
-  const [metricMode, setMetricMode] = useState('odds')
+  const market = isSession ? 'session' : isToss ? 'toss' : 'match'
+  const viewKey = `${market}:selection:${teamData?.name ?? ''}`
+  const [view, setView] = useHistoryViewState(`${viewKey}:tab`, isSession ? 'ladder' : chartView)
+  const [metricMode, setMetricMode] = useHistoryViewState(`${viewKey}:metric`, 'odds')
   if (!teamData) return null
   const d = teamData
   const priceBook = isSession || isToss ? d.orderBook : d.liquidityBook
@@ -142,7 +145,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
           : 'Current To Back / To Lay values are unavailable from the market feed.'}
       </p>
     ) : (
-      <div className="bf-ladder-scroll" onScroll={event => setScrollTop(event.currentTarget.scrollTop)} tabIndex={0} role="region" aria-label={`${d.name} price, exchange available and traded`}>
+      <div className="bf-ladder-scroll" data-history-scroll={viewKey} onScroll={event => setScrollTop(event.currentTarget.scrollTop)} tabIndex={0} role="region" aria-label={`${d.name} price, exchange available and traded`}>
         <table className="bf-ladder-table">
           <thead>
             <tr>
@@ -215,7 +218,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
             ))}
           </div>
           <div role="tabpanel" id={tabId + '-panel-betfair'} aria-labelledby={tabId + '-tab-betfair'} hidden={view !== 'betfair'}>
-            <PriceVolumeHistory name={d.name} isMatch active={view === 'betfair'} timeSeries={d.timeSeries} matchStart={matchStart} marketHistoryEnd={marketHistoryEnd} metricMode={metricMode} onMetricChange={setMetricMode} />
+            <PriceVolumeHistory name={d.name} viewKey={viewKey} isMatch active={view === 'betfair'} timeSeries={d.timeSeries} matchStart={matchStart} marketHistoryEnd={marketHistoryEnd} metricMode={metricMode} onMetricChange={setMetricMode} />
           </div>
           <div role="tabpanel" id={tabId + '-panel-ladder'} aria-labelledby={tabId + '-tab-ladder'} hidden={view !== 'ladder'}>
             <h4>Price, Exchange Available and Traded</h4>
@@ -262,7 +265,7 @@ export default function SelectionVolumeCard({ teamData, isToss = false, isSessio
           {matchedStats}
 
           {view === 'betfair' ? (
-            <PriceVolumeHistory name={d.name} timeSeries={d.timeSeries} matchStart={matchStart} metricMode={metricMode} onMetricChange={setMetricMode} />
+            <PriceVolumeHistory name={d.name} viewKey={viewKey} timeSeries={d.timeSeries} matchStart={matchStart} metricMode={metricMode} onMetricChange={setMetricMode} />
           ) : view === 'volume' && (!priceBook.length ? (
             <p className="selection-volume__empty">
               {priceBookAvailable
