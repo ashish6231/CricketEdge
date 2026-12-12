@@ -267,7 +267,7 @@ test('International Twenty20, One Day Internationals, and Unofficial Internation
 })
 
 test('Profit-rule leagues refresh live and ended predictions from current rules', () => {
-  for (const competitionName of ['Oman D20 League 2026', 'Oman D20 League', 'Oman D20', 'Syed Mushtaq Ali Trophy Elite 2026', 'Syed Mushtaq Ali Trophy Elite', 'SMAT Elite', 'Unofficial International Matches']) {
+  for (const competitionName of ['Oman D20 League 2026', 'Oman D20 League', 'Oman D20', 'Syed Mushtaq Ali Trophy Elite 2026', 'Syed Mushtaq Ali Trophy Elite', 'SMAT Elite', 'Unofficial International Matches', 'Twenty20 Big Bash', 'Big Bash League', 'BBL']) {
     const snapshot = {
       competitionName,
       teamNames: [teamA, teamB],

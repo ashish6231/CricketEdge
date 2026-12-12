@@ -2,6 +2,7 @@ import { memo, useState, useMemo } from 'react'
 import { ArrowDown, ArrowUp, BarChart3, ChevronDown } from 'lucide-react'
 import TeamCard from './SelectionVolumeCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
+import LiveFlipRadar from './LiveFlipRadar'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { calculateBackersPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
@@ -485,6 +486,22 @@ function MarketWorkbench({
   return (
     <div className="match-v2-shell match-column-workbench">
       {load}
+      <LiveFlipRadar
+        snapshot={effectiveSnapshot}
+        t1={t1}
+        t2={t2}
+        t1GraphData={t1GraphData}
+        t2GraphData={t2GraphData}
+        t1Odds={t1Odds}
+        t2Odds={t2Odds}
+        counterpartyScenarios={counterpartyScenarios}
+        pl1={pl1}
+        pl2={pl2}
+        backersPnl={backersPnl}
+        providerTotals={marketProviderTotals}
+        marketMoney={[marketMoney1, marketMoney2]}
+        stakes={[am1, am2]}
+      />
       <section className="match-column-market" aria-labelledby="match-market-heading">
         {marketHeader}
         <div className="match-team-columns">

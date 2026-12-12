@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Eye, EyeOff, Minus, Plus } from 'lucide-reac
 import VirtualPriceRows from './VirtualPriceRows'
 import LazyLoadBoundary from './LazyLoadBoundary'
 import { calcSessionPlAtScore } from '../utils/sessionMetrics'
-import { fitHistoryWindow, formatHistoryTime, getHistoryWindow, groupHistoryTrades, historyRanges, moveHistoryWindow } from '../utils/priceVolumeHistory'
+import { fitHistoryWindow, formatHistoryTime, getHistoryWindow, groupHistoryFlow, historyRanges, moveHistoryWindow } from '../utils/priceVolumeHistory'
 const SelectionVolumeChart = lazy(() => import('./SelectionVolumeChart'))
 import './SelectionVolumeCard.css'
 
@@ -27,7 +27,7 @@ function PriceVolumeHistory({ name, timeSeries, matchStart, marketHistoryEnd, me
   const [range, setRange] = useState(isMatch ? 'inPlay' : 'all')
   const [customWindow, setCustomWindow] = useState(null)
   const [visible, setVisible] = useState(true)
-  const points = useMemo(() => groupHistoryTrades(timeSeries), [timeSeries])
+  const points = useMemo(() => groupHistoryFlow(timeSeries), [timeSeries])
   if (!active) return null
   const inPlayWindow = getHistoryWindow(points, 'inPlay', matchStart)
   const activeRange = range === 'inPlay' && !inPlayWindow ? 'all' : range
@@ -91,6 +91,11 @@ function PriceVolumeHistory({ name, timeSeries, matchStart, marketHistoryEnd, me
         <button type="button" aria-pressed={!isChance} onClick={() => onMetricChange('odds')}>Price</button>
         <button type="button" aria-pressed={isChance} onClick={() => onMetricChange('probability')}>% Chance</button>
       </div>
+      {isMatch && last && (
+        <p className="selection-volume__note" style={{ marginTop: 0 }}>
+          Bars show executed Back (blue) vs Lay (pink){isChance ? ' · Dashed green shows rolling Back Load % for divergence.' : '.'}
+        </p>
+      )}
       {!isMatch && (
         <div className="price-volume-history__summary">
           <div className="price-volume-history__name"><strong>{name}</strong></div>

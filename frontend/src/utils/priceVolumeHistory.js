@@ -31,6 +31,64 @@ export function groupHistoryTrades(timeSeries) {
   return points
 }
 
+/** Group timed trades preserving executed Back/Lay split and cumulative Back share %. */
+export function groupHistoryFlow(timeSeries) {
+  const points = []
+  for (const trade of timeSeries) {
+    const { timestamp, price, volume, backVol: rawBack, layVol: rawLay, side } = trade
+    if (!(timestamp > 0 && timestamp <= 8.64e15 && price > 1 && volume > 0)) continue
+    const backVol = Number.isFinite(rawBack) ? rawBack : (side === 'back' ? volume : 0)
+    const layVol = Number.isFinite(rawLay) ? rawLay : (side === 'lay' ? volume : 0)
+    const previous = points.at(-1)
+    const point = { timestamp, price, probability: 100 / price, volume, backVol, layVol }
+    if (previous?.timestamp === timestamp) {
+      point.volume += previous.volume
+      point.backVol += previous.backVol
+      point.layVol += previous.layVol
+      points[points.length - 1] = point
+    } else {
+      points.push(point)
+    }
+  }
+  let runBack = 0
+  let runSides = 0
+  for (const pt of points) {
+    runBack += pt.backVol
+    runSides += pt.backVol + pt.layVol
+    pt.cumBackPct = runSides > 0 ? Number(((runBack / runSides) * 100).toFixed(1)) : null
+  }
+  return points
+}
+
+/** Bucket flow points over time, recomputing cumulative Back Load % inside the visible domain. */
+export function bucketHistoryFlow(points, [start, end], count) {
+  const bins = new Map()
+  const span = (end - start) / count
+  for (const point of points) {
+    const index = Math.min(count - 1, Math.max(0, Math.floor((point.timestamp - start) / span)))
+    const from = start + index * span
+    const prev = bins.get(index)
+    bins.set(index, {
+      ...point,
+      timestamp: from + span / 2,
+      from,
+      to: from + span,
+      volume: (prev?.volume ?? 0) + point.volume,
+      backVol: (prev?.backVol ?? 0) + (point.backVol ?? 0),
+      layVol: (prev?.layVol ?? 0) + (point.layVol ?? 0),
+    })
+  }
+  const ordered = [...bins.values()].sort((a, b) => a.timestamp - b.timestamp)
+  let runBack = 0
+  let runSides = 0
+  for (const bin of ordered) {
+    runBack += bin.backVol
+    runSides += bin.backVol + bin.layVol
+    bin.cumBackPct = runSides > 0 ? Number(((runBack / runSides) * 100).toFixed(1)) : null
+  }
+  return ordered
+}
+
 // The caller supplies chronologically sorted trades inside the inclusive visible window.
 export function bucketHistory(points, [start, end], count) {
   const bins = new Map()

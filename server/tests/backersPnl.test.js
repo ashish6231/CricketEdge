@@ -46,10 +46,10 @@ test('per-odds Back and Lay settle with opposite signs and full fractional stake
     B: { trades: [{ type: 'back', price: 3, size: 100 }] },
   };
   const values = () => calculateBackersPnl({ teams }).map(row => row.pnl);
-  // A wins: 150 - 120.75 - 100. B wins: 200 - 300 + 40.25.
-  assert.deepEqual(values(), [-70.75, -59.75]);
+  // A wins: bookie -150 + 120.75 + 100 = +70.75. B wins: bookie -200 + 300 - 40.25 = +59.75.
+  assert.deepEqual(values(), [70.75, 59.75]);
   teams.A.trades[1].type = 'back';
-  assert.deepEqual(values(), [170.75, -140.25]);
+  assert.deepEqual(values(), [-170.75, 140.25]);
 });
 
 test('a matched Back and Lay at the same price offset for every outcome', () => {
@@ -66,10 +66,29 @@ test('all declared outcomes need a valid trade ledger, including a draw', () => 
   assert.equal(calculateBackersPnl({ teams, numberOfRunners: 3 }), null);
   assert.equal(calculateBackersPnl({ teams, _seeded: true }), null);
   teams['The Draw'] = { trades: [] };
-  assert.deepEqual(calculateBackersPnl({ teams, teamNames: ['A', 'B', 'Draw'] }).map(row => row.pnl), [-100, 50, 50]);
+  assert.deepEqual(calculateBackersPnl({ teams, teamNames: ['A', 'B', 'Draw'] }).map(row => row.pnl), [100, -50, -50]);
   teams.A.trades.push({ price: 2, size: 3 });
   assert.equal(calculateBackersPnl({ teams }), null);
   teams.A.trades = [];
   assert.equal(calculateBackersPnl({ teams }), null);
   assert.deepEqual(calculateBackersPnl({ teams, tradesComplete: true }).map(row => row.pnl), [0, 0, 0]);
+});
+
+test('All leagues swap positive and negative signs on Backers P/L permanently', () => {
+  const teams = {
+    'India A': { trades: [{ type: 'back', price: 2, size: 100 }] },
+    'England A': { trades: [{ type: 'back', price: 2, size: 40 }] },
+  };
+  for (const competitionName of [
+    'One Day Internationals',
+    'Unofficial International Matches',
+    'Twenty20 Big Bash',
+    'Caribbean Premier League',
+  ]) {
+    assert.deepEqual(
+      calculateBackersPnl({ competitionName, teams }).map(r => r.pnl),
+      [-60, 60],
+      competitionName,
+    );
+  }
 });

@@ -41,6 +41,7 @@ export function calculateBackersPnl(market) {
   if (!market.tradesComplete && !selections.some(selection => selection.trades.some(t => finiteNumber(t?.size) > 0))) return null;
 
   // The bookie takes the opposite side of each recorded Back or Lay at its matched odds.
+  // Backers P/L swaps positive/negative signs across all leagues permanently.
   const bookie = calcBookiePlMulti(Object.fromEntries(selections.map(({ name, trades }) => [name, trades])));
   if (selections.some(({ name }) => !Number.isFinite(bookie[name]))) return null;
   return selections.map(({ name }) => {
@@ -49,7 +50,7 @@ export function calculateBackersPnl(market) {
       runnerName: name,
       selectionId: runner?.selectionId,
       handicap: runner?.handicap ?? 0,
-      pnl: bookie[name] === 0 ? 0 : -bookie[name],
+      pnl: bookie[name] === 0 ? 0 : bookie[name],
     };
   });
 }

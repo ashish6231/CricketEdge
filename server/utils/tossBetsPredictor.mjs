@@ -1,6 +1,6 @@
 import { finiteNumber, getSelectionStakes, splitMatchOutcomes, tradeSide } from './bookiePl.mjs';
 import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
-import { getTossPlRuleDirection, isHigherLoadTossLeague, isILT20MatchLeague, predictTossByPl } from './normalLeagueMatchPredictor.mjs';
+import { getTossPlRuleDirection, isHigherLoadTossLeague, isILT20MatchLeague, isMensBigBashLeague, predictTossByPl } from './normalLeagueMatchPredictor.mjs';
 import { getCurrentProviderTotals, providerTotalPair } from './providerTotals.mjs';
 
 function cleanCompetition(value) {
@@ -184,6 +184,69 @@ function predictILT20Toss(snapshot) {
   };
 }
 
+function predictBigBashToss(snapshot) {
+  if (!snapshot || snapshot.error || snapshot._seeded || isCancelledStatus(snapshot)) return null;
+  const rawNames = snapshot.teamNames;
+  if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
+  const { t1, t2 } = splitMatchOutcomes(rawNames);
+  if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
+
+  const rawM1 = readTeamMatchedAmount(snapshot, t1, rawNames);
+  const rawM2 = readTeamMatchedAmount(snapshot, t2, rawNames);
+  const bets = getTossTotalBetsPair(snapshot);
+  const pnl = calculateBackersPnl(snapshot);
+  const p1 = getSelectionBackersPnl(pnl, t1);
+  const p2 = getSelectionBackersPnl(pnl, t2);
+
+  if (
+    rawM1 == null || rawM2 == null || !Number.isFinite(rawM1) || !Number.isFinite(rawM2) || rawM1 === rawM2
+    || !bets || bets[0] == null || bets[1] == null || !Number.isFinite(bets[0]) || !Number.isFinite(bets[1]) || bets[0] === bets[1]
+    || p1 == null || p2 == null || !Number.isFinite(p1) || !Number.isFinite(p2) || p1 === p2
+  ) {
+    return null;
+  }
+
+  const matchedWinnerIdx = rawM1 > rawM2 ? 0 : 1;
+  const betsWinnerIdx = bets[0] > bets[1] ? 0 : 1;
+  const plWinnerIdx = p1 > p2 ? 0 : 1;
+  if (matchedWinnerIdx !== betsWinnerIdx || betsWinnerIdx !== plWinnerIdx) return null;
+
+  const winnerPl = plWinnerIdx === 0 ? p1 : p2;
+  if (!(winnerPl > 0)) return null;
+
+  const loserIdx = plWinnerIdx === 0 ? 1 : 0;
+  const winnerName = plWinnerIdx === 0 ? t1 : t2;
+  const resolvedIdx = rawNames.indexOf(winnerName);
+  const finalIdx = resolvedIdx >= 0 ? resolvedIdx : plWinnerIdx;
+  const matchedPair = [rawM1, rawM2];
+  const pnlPair = [p1, p2];
+
+  return {
+    winner: winnerName,
+    winnerName,
+    winnerIdx: finalIdx,
+    ruleDirection: 'profit',
+    direction: 'higher',
+    tier: 'BBL_TOSS_HIGHER_MATCHED_BETS_PROFIT',
+    ruleFamily: 'bbl-toss-higher-matched-bets-profit',
+    bblEvidence: {
+      matched: matchedPair,
+      bets: [bets[0], bets[1]],
+      pnl: pnlPair,
+      winnerIdx: finalIdx,
+    },
+    confidence: 'Twenty20 Big Bash Toss Confluence rule',
+    confidenceCalibrated: false,
+    validation: 'rule-based',
+    inputTiming: 'toss-matched-bets-pl',
+    algorithmId: 'toss-bbl-matched-bets-pl-v1',
+    algorithmLeague: snapshot.competitionName || 'Twenty20 Big Bash',
+    profileVersion: 'toss-bbl-matched-bets-pl-v1',
+    algorithmStrategy: 'higher-matched-higher-bets-positive-pl',
+    reason: `${winnerName} selected by higher matched volume (${matchedPair[plWinnerIdx].toFixed(2)} vs ${matchedPair[loserIdx].toFixed(2)}), higher Total bets (${bets[plWinnerIdx].toFixed(2)} vs ${bets[loserIdx].toFixed(2)}), and higher positive Backers P/L (+${pnlPair[plWinnerIdx].toFixed(2)} vs ${pnlPair[loserIdx].toFixed(2)}).`,
+  };
+}
+
 export function getTossRuleDirection(snapshot, competition = '') {
   if (isCancelledStatus(snapshot)) return null;
   return getTossPlRuleDirection(normalizeTossInput(snapshot, competition));
@@ -193,6 +256,15 @@ export function getTossBetsRule(snapshot, competition = '') {
   if (isCancelledStatus(snapshot)) return null;
   const normalized = normalizeTossInput(snapshot, competition);
   const resolvedCompetition = extractCompetitionName(snapshot, competition) || 'All leagues';
+  if (isMensBigBashLeague(normalized?.competitionName, normalized)) {
+    return {
+      key: 'BBL_TRIPLE_CONFLUENCE',
+      label: resolvedCompetition,
+      direction: 'higher',
+      mode: 'bbl_confluence',
+      ruleDirection: 'profit',
+    };
+  }
   if (isILT20MatchLeague(normalized?.competitionName)) {
     return {
       key: 'ILT20_MATCHED',
@@ -224,6 +296,7 @@ export function getTossBetsRule(snapshot, competition = '') {
 
 /**
  * Predict toss winner:
+ * - Twenty20 Big Bash League -> higher matched volume AND higher Total bets AND higher positive Backers P/L
  * - ILT20 -> same / 50%-50% matched -> profit Backers P/L wins; else lesser Total matched wins
  * - WBBL and International Twenty20 Matches -> higher Toss Load (Total Bets)
  * - One Day Internationals, Unofficial International Matches -> Profit PL (higher Backers P/L)
@@ -231,6 +304,9 @@ export function getTossBetsRule(snapshot, competition = '') {
  */
 export function predictTossWinner(snapshot, competition = '') {
   const normalized = normalizeTossInput(snapshot, competition);
+  if (isMensBigBashLeague(normalized?.competitionName, normalized)) {
+    return predictBigBashToss(normalized);
+  }
   if (isILT20MatchLeague(normalized?.competitionName)) {
     return predictILT20Toss(normalized);
   }
