@@ -131,6 +131,16 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(matchOverviewHtml, /Market overview/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
     assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
+
+    const stakeSnapshot = { ...fullLevelsSnap, advancedMetrics: {
+      team1: { back: 571300, lay: 610800 },
+      team2: { back: 100, lay: 0 },
+    } }
+    for (const isToss of [false, true]) {
+      const html = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: stakeSnapshot, isToss }))
+      const ratios = Array.from(html.matchAll(/Back\/Lay ratio<\/(?:dt|small)><(?:dd|strong)>([^<]+)</g), match => match[1])
+      assert.deepEqual(ratios, ['0.94×', '—'])
+    }
     for (const status of ['upcoming', 'live', 'completed']) {
       const tennisOverview = renderToStaticMarkup(createElement(MarketWorkbench, {
         snapshot: { ...fullLevelsSnap, status }, sport: 'tennis',

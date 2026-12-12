@@ -73,6 +73,7 @@ const percentage = value => Number.isFinite(value) ? `${value.toFixed(0)}%` : '�
 const initials = name => name.split(/\s+/).map(word => word[0]).join('').slice(0, 3)
 const formatStakeVolume = value => value == null ? 'Unavailable' : `€${fmt(value)}`
 const exactStakeVolume = value => value == null ? 'Unavailable' : `€${formatTotalBets(value)}`
+const formatRatio = value => Number.isFinite(value) ? `${value.toFixed(2)}×` : '—'
 
 function SelectionOdds({ side }) {
   return (
@@ -109,8 +110,9 @@ function TeamMarketSummary({ side, marketTotal, ruleDirection }) {
         <div><small>Backers P/L</small><strong className={pnlCls(side.backersPnl)}>{side.backersPnl == null ? 'Unavailable' : fmtRs(side.backersPnl, formatTotalBets)}</strong></div>
       </div>
       <dl className="match-column-stakes">
-        <div><dt>Back volume</dt><dd title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</dd></div>
-        <div><dt>Lay volume</dt><dd title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</dd></div>
+        <div className="is-back"><dt>Back volume</dt><dd title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</dd></div>
+        <div className="is-lay"><dt>Lay volume</dt><dd title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</dd></div>
+        <div className="is-ratio"><dt>Back/Lay ratio</dt><dd>{formatRatio(side.backLayRatio)}</dd></div>
       </dl>
       <div className="match-column-matched">
         <div><small>Matched on this selection</small><strong>€{fmt(side.money)}</strong></div>
@@ -247,8 +249,6 @@ function MarketWorkbench({
   const aLay = am1.lay || 0
   const bBack = am2.back || 0
   const bLay = am2.lay || 0
-  const aRatio = aLay > 0 ? aBack / aLay : null
-  const bRatio = bLay > 0 ? bBack / bLay : null
   const aTotalBL = aBack + aLay
   const bTotalBL = bBack + bLay
   const aBackPct = aTotalBL > 0 ? (aBack / aTotalBL) * 100 : 50
@@ -274,6 +274,7 @@ function MarketWorkbench({
     ...(hasDraw ? [{ name: drawName, odds: drawOdds, money: marketMoneyDraw, moneyPct: marketMoneyPctDraw, bets: null, back: drawMetrics?.back, lay: drawMetrics?.lay }] : []),
   ].map(side => ({
     ...side,
+    backLayRatio: side.back != null && side.lay > 0 ? side.back / side.lay : null,
     backersPnl: getSelectionBackersPnl(backersPnl, side.name),
   }))
 
@@ -320,7 +321,7 @@ function MarketWorkbench({
     { label: 'Bookie P/L', values: [pl1, pl2], format: 'signed', missingLabel: 'Price history unavailable' },
     { label: 'Back stake', values: [am1.back, am2.back], format: 'currency', tone: 'back' },
     { label: 'Lay stake', values: [am1.lay, am2.lay], format: 'currency', tone: 'lay' },
-    { label: 'Back / lay ratio', values: [aRatio, bRatio], format: 'ratio' },
+    { label: 'Back / lay ratio', values: [marketSelections[0].backLayRatio, marketSelections[1].backLayRatio], format: 'ratio' },
     { label: 'Back / lay share', values: [aTotalBL > 0 ? aBackPct : null, bTotalBL > 0 ? bBackPct : null], format: 'split' },
     { label: 'Net exposure', values: [exp1.netExposure, exp2.netExposure], format: 'signed' },
     { label: 'Back risk', values: [exp1.backExposure, exp2.backExposure], format: 'currency', tone: 'back' },
@@ -378,7 +379,7 @@ function MarketWorkbench({
     if (row.format === 'stake-total') return exactStakeVolume(value)
     if (row.format === 'currency-exact') return value == null ? '—' : `€${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     if (row.format === 'currency') return value == null ? '—' : value > 0 && value < .005 ? '<€0.01' : `€${fmt(value)}`
-    if (row.format === 'ratio') return value == null ? '—' : `${value.toFixed(2)}×`
+    if (row.format === 'ratio') return formatRatio(value)
     if (row.format === 'split') return value == null ? '—' : `${value.toFixed(0)}% / ${(100 - value).toFixed(0)}%`
     if (row.format === 'percent') return value == null ? '—' : `${Number(value).toFixed(1)}%`
     return fmt(value)
@@ -420,6 +421,7 @@ function MarketWorkbench({
                 <div className="match-market-team-stats match-market-team-volumes">
                   <div className="is-back"><small>Back volume</small><strong aria-label={side.name + ' back volume'} title={exactStakeVolume(side.back)}>{formatStakeVolume(side.back)}</strong></div>
                   <div className="is-lay"><small>Lay volume</small><strong aria-label={side.name + ' lay volume'} title={exactStakeVolume(side.lay)}>{formatStakeVolume(side.lay)}</strong></div>
+                  <div className="is-ratio"><small>Back/Lay ratio</small><strong>{formatRatio(side.backLayRatio)}</strong></div>
                 </div>
                 <div className="match-market-team-matched">
                   <div><small>Total matched</small><strong>€{fmt(side.money)}</strong><span>of €{fmt(marketMoneyTotal)}</span></div>

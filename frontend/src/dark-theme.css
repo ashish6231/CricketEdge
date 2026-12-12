@@ -762,11 +762,11 @@
   border-color: rgba(251, 113, 133, 0.3);
 }
 
-:root[data-theme="dark"] .match-market-team-volumes > div:first-child {
+:root[data-theme="dark"] .match-market-team-volumes > div.is-back {
   background: rgba(14, 165, 233, 0.14);
 }
 
-:root[data-theme="dark"] .match-market-team-volumes > div:last-child {
+:root[data-theme="dark"] .match-market-team-volumes > div.is-lay {
   background: rgba(244, 63, 94, 0.14);
 }
 
@@ -1361,13 +1361,11 @@
 }
 
 :root[data-theme="dark"] .match-market-team-stats > div.is-back strong,
-:root[data-theme="dark"] .match-market-team-volumes > div:first-child strong,
 :root[data-theme="dark"] .match-market-team-odds > div:first-child strong {
   color: #38bdf8;
 }
 
 :root[data-theme="dark"] .match-market-team-stats > div.is-lay strong,
-:root[data-theme="dark"] .match-market-team-volumes > div:last-child strong,
 :root[data-theme="dark"] .match-market-team-odds > div + div strong {
   color: #fb7185;
 }

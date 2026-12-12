@@ -129,6 +129,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.match-column-stakes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .match-column-results > div,
 .match-column-stakes > div {
   display: grid;
@@ -163,13 +167,13 @@
 
 .match-column-stakes dd {
   margin: 0;
-  color: var(--color-back);
   font-size: 13px;
   font-weight: 750;
   overflow-wrap: anywhere;
 }
 
-.match-column-stakes > div:last-child dd { color: var(--color-lay); }
+.match-column-stakes > .is-back dd { color: var(--color-back); }
+.match-column-stakes > .is-lay dd { color: var(--color-lay); }
 
 .match-column-matched {
   display: grid;
@@ -359,6 +363,8 @@
   }
 
   .match-team-column .match-column-results strong { font-size: clamp(11px, 4cqi, 14px); }
+  .match-column-stakes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .match-column-stakes > .is-ratio { grid-column: 1 / -1; }
   .match-team-column .match-column-stakes dt { font-size: 9px; }
   .match-team-column .match-column-stakes dd { font-size: 10px; }
   .match-team-column .match-column-matched { column-gap: 4px; }
