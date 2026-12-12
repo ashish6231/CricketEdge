@@ -14,7 +14,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts'
-import { bucketHistory, formatHistoryTime, formatHistoryTooltipTime, getHistoryTicks } from '../utils/priceVolumeHistory'
+import { bucketHistoryFlow, formatHistoryTime, formatHistoryTooltipTime, getHistoryTicks } from '../utils/priceVolumeHistory'
 
 const money = value => value == null ? '—' : `€${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const odds = value => value == null ? '—' : Number(value).toFixed(2)
@@ -42,6 +42,20 @@ function HistoryChartTooltip({ active, payload, metricMode }) {
         <span>Traded volume</span>
         <strong>{money(point.volume)}</strong>
       </div>
+      {(point.backVol > 0 || point.layVol > 0) && (
+        <>
+          <div className="bf-tooltip__row">
+            <span>Back / Lay</span>
+            <strong>{money(point.backVol)} / {money(point.layVol)}</strong>
+          </div>
+          {point.cumBackPct != null && (
+            <div className="bf-tooltip__row">
+              <span>Window Back %</span>
+              <strong>{point.cumBackPct.toFixed(1)}%</strong>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
@@ -65,7 +79,8 @@ export default function SelectionVolumeChart({
     const plotWidth = Math.max(100, (chartWidth ?? 420) - 115)
     const fullHour = timeDomain[1] - timeDomain[0] === 60 * 60_000
     const binCount = fullHour ? 60 : Math.max(16, Math.min(120, Math.floor(plotWidth / 7)))
-    const data = bucketed ? bucketHistory(timeSeries, timeDomain, binCount) : timeSeries
+    const data = bucketed ? bucketHistoryFlow(timeSeries, timeDomain, binCount) : timeSeries
+    const hasSideFlow = data.some(item => (item.backVol || 0) + (item.layVol || 0) > 0)
     const showDots = data.length <= 4
     const showDate = timeDomain[1] - timeDomain[0] >= 18 * 60 * 60 * 1000
     const axisColor = 'var(--color-text-secondary)'
@@ -121,18 +136,59 @@ export default function SelectionVolumeChart({
           {bucketed && matchStart != null && matchStart >= timeDomain[0] && matchStart <= timeDomain[1] && (
             <ReferenceLine yAxisId="price" x={matchStart} stroke="var(--color-profit)" label={{ value: 'In Play', position: 'insideTopLeft', fill: 'var(--color-profit)', fontSize: 11 }} />
           )}
-          <Bar
-            yAxisId="vol"
-            dataKey="volume"
-            name="Volume"
-            fill="var(--price-volume-team-color, var(--color-primary-light))"
-            fillOpacity={bucketed ? 0.62 : 0.48}
-            minPointSize={bucketed ? 2 : 0}
-            barSize={barWidth}
-            // Closely timed trades can make Recharts shrink every bar to a fraction of a pixel.
-            shape={props => <Rectangle {...props} x={props.x + (props.width - barWidth) / 2} width={barWidth} />}
-            isAnimationActive={false}
-          />
+          {hasSideFlow ? (
+            <>
+              <Bar
+                yAxisId="vol"
+                stackId="flow"
+                dataKey="backVol"
+                name="Back"
+                fill="var(--color-back)"
+                fillOpacity={0.72}
+                barSize={barWidth}
+                shape={props => <Rectangle {...props} x={props.x + (props.width - barWidth) / 2} width={barWidth} />}
+                isAnimationActive={false}
+              />
+              <Bar
+                yAxisId="vol"
+                stackId="flow"
+                dataKey="layVol"
+                name="Lay"
+                fill="var(--color-lay)"
+                fillOpacity={0.68}
+                barSize={barWidth}
+                shape={props => <Rectangle {...props} x={props.x + (props.width - barWidth) / 2} width={barWidth} />}
+                isAnimationActive={false}
+              />
+            </>
+          ) : (
+            <Bar
+              yAxisId="vol"
+              dataKey="volume"
+              name="Volume"
+              fill="var(--price-volume-team-color, var(--color-primary-light))"
+              fillOpacity={bucketed ? 0.62 : 0.48}
+              minPointSize={bucketed ? 2 : 0}
+              barSize={barWidth}
+              // Closely timed trades can make Recharts shrink every bar to a fraction of a pixel.
+              shape={props => <Rectangle {...props} x={props.x + (props.width - barWidth) / 2} width={barWidth} />}
+              isAnimationActive={false}
+            />
+          )}
+          {isProb && hasSideFlow && (
+            <Line
+              yAxisId="price"
+              type="monotone"
+              dataKey="cumBackPct"
+              name="Back Load %"
+              stroke="var(--color-profit)"
+              strokeWidth={1.6}
+              strokeDasharray="4 3"
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
+          )}
           <Line
             yAxisId="price"
             type="linear"

@@ -208,7 +208,14 @@ function isWBBLMatchLeague(name, input = null) {
   return /\bwbbl\b/.test(comp)
     || comp.includes("women's big bash")
     || comp.includes('womens big bash')
-    || (comp.includes('big bash') && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
+    || ((comp.includes('big bash') || /\bbbl\b/.test(comp)) && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
+}
+
+export function isMensBigBashLeague(name, input = null) {
+  const comp = String(name || '').trim().toLowerCase();
+  if (!comp || isWBBLMatchLeague(comp, input)) return false;
+  if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
+  return comp.includes('big bash') || /\bbbl\b/.test(comp);
 }
 
 function readPnlValues(input, getPairValues) {
@@ -415,6 +422,7 @@ function isProfitInPlayMatchLeague(name, input = null) {
   if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
   return isOmanD20MatchLeague(name)
     || isSyedMushtaqAliTrophy(name)
+    || isMensBigBashLeague(name, input)
     || PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(internationalLeague);
 }
 
@@ -454,7 +462,7 @@ export function isHigherLoadTossLeague(input) {
 }
 
 export function getTossPlRuleDirection(input) {
-  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
+  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName) || isMensBigBashLeague(input?.competitionName, input)) return null;
   if (isWomensMatch(input)) return 'loss';
   if (isOmanD20MatchLeague(input.competitionName) || isSyedMushtaqAliTrophy(input.competitionName)) return 'loss';
   return getMatchRuleDirection(input);

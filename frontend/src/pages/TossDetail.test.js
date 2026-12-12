@@ -32,8 +32,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(detailHtml, /Market overview/)
     const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
     assert.match(detailHtml, /Predicted toss winner/)
-    assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2>/)
-    assert.deepEqual(tossPlCells(detailHtml), [['+€60.00', 'text-profit'], ['−€60.00', 'text-loss']])
+    assert.match(detailHtml, /Predicted toss winner.*?<h2>Alpha<\/h2>/)
+    assert.deepEqual(tossPlCells(detailHtml), [['−€60.00', 'text-loss'], ['+€60.00', 'text-profit']])
     assert.match(detailHtml, /Matched Back\/Lay trades by odds/)
     assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
     const ilt20 = renderToStaticMarkup(createElement(TossSnapshotDetails, {
@@ -42,6 +42,30 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       isEmbedded: true,
     }))
     assert.match(ilt20, /Predicted toss winner<\/small><h2>Beta<\/h2>/)
+    const bblPending = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: { ...comparison, competitionName: 'Twenty20 Big Bash League' },
+      isEmbedded: true,
+    }))
+    assert.match(bblPending, /Prediction shows when Matched volume, Total bets &amp; positive Backers P\/L updates/)
+    const bblPick = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: {
+        ...comparison,
+        competitionName: 'Twenty20 Big Bash',
+        deepMetrics: { totals: { team1: 4000, team2: 1200 } },
+        teams: {
+          Alpha: { trades: [{ type: 'lay', price: 2, size: 100, updatedAt: 10 }, { type: 'back', price: 2, size: 20, updatedAt: 11 }] },
+          Beta: comparison.teams.Beta,
+        },
+      },
+      isEmbedded: true,
+    }))
+    assert.match(bblPick, /Predicted toss winner.*?match-pnl-rule-icon is-profit.*?<h2>Alpha<\/h2>/)
+    const unoffTossHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      snap: { ...comparison, competitionName: 'Unofficial International Matches' },
+      isEmbedded: true,
+    }))
+    assert.deepEqual(tossPlCells(unoffTossHtml), [['−€60.00', 'text-loss'], ['+€60.00', 'text-profit']])
+    assert.match(unoffTossHtml, /Predicted toss winner.*?<h2>Beta<\/h2>/)
     assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
@@ -89,7 +113,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
     assert.match(standalone, /Toss: Brisbane Heat W/)
     assert.match(standalone, /Backers P\/L/)
-    assert.deepEqual(tossPlCells(standalone), [['+€120.00', 'text-profit'], ['−€40.00', 'text-loss']])
+    assert.deepEqual(tossPlCells(standalone), [['−€120.00', 'text-loss'], ['+€40.00', 'text-profit']])
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
@@ -129,8 +153,10 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
+    assert.match(matchOverviewHtml, /Flip Hoga Ya Wapas Bounce\?/)
+    assert.doesNotMatch(matchOverviewHtml, /2\. Abhi Kya Karein\?|Safe Side Par Hai|Rate Kiska Neeche|Asli Book \(Bookie Profit Side\)|match-flip-reasons|Detailed Numbers|Aakhri 1m|Kis Rate Par Asli Paisa Laga/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
-    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
+    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['−€20.00', 'text-loss'], ['−€20.00', 'text-loss']])
 
     const stakeSnapshot = { ...fullLevelsSnap, advancedMetrics: {
       team1: { back: 571300, lay: 610800 },
@@ -206,6 +232,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       'Syed Mushtaq Ali Trophy Elite 2026',
       'Syed Mushtaq Ali Trophy',
       'Unofficial International Matches',
+      'Twenty20 Big Bash',
+      'Big Bash League',
     ].entries()) {
       const endedProfitPick = renderMatchDetail('ended-profit-pick-' + index, {
         competitionName,
@@ -311,7 +339,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         ],
       },
     }))
-    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€250.00', '−€440.00', '+€500.00'])
+    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['−€250.00', '+€440.00', '−€500.00'])
     assert.match(matchWithDrawTrades, /Matched Back\/Lay trades by odds/)
 
     const matchWithoutTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
@@ -421,6 +449,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       sessionTrades: sessionMarketTrades,
     }))
     assert.doesNotMatch(tossIgnoresSessionsHtml, /aria-label="Recorded market"/)
+    assert.doesNotMatch(tossIgnoresSessionsHtml, /Flip Hoga Ya Wapas Bounce\?/)
 
   } finally {
     await vite.close()

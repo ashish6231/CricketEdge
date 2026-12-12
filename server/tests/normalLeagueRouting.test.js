@@ -149,3 +149,49 @@ test('Unofficial International category applies Profit rule to completed women A
   assert.equal(predictMatchWinner(input).ruleDirection, 'profit');
   assert.equal(getMatchRuleDirection(input), 'profit');
 });
+
+test('Mens Big Bash uses Profit (higher In-play P/L) while WBBL keeps Loss and BBL toss rule is unchanged', () => {
+  const { getMatchRuleDirection, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+  for (const competitionName of ['Twenty20 Big Bash', 'Twenty20 Big Bash League', 'Big Bash League', 'BBL']) {
+    const preMatch = {
+      competitionName,
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      status: 'upcoming',
+      inPlay: false,
+      inPlayPnl: { team1: 1200, team2: -850 },
+    };
+    assert.equal(predictMatchWinner(preMatch), null, competitionName);
+    assert.equal(getMatchRuleDirection(preMatch), 'profit', competitionName);
+    assert.equal(getTossPlRuleDirection(preMatch), null, competitionName);
+
+    const live = predictMatchWinner({
+      ...preMatch,
+      status: 'live',
+      inPlay: true,
+    });
+    assert.equal(live.winner, 'Perth Scorchers', competitionName);
+    assert.equal(live.ruleDirection, 'profit', competitionName);
+    assert.equal(live.tier, 'IN_PLAY_HIGHER_PNL', competitionName);
+
+    const ended = predictMatchWinner({
+      ...preMatch,
+      status: 'completed',
+      inPlayPnl: { team1: -400, team2: 950 },
+    });
+    assert.equal(ended.winner, 'Sydney Sixers', competitionName);
+    assert.equal(ended.ruleDirection, 'profit', competitionName);
+  }
+
+  for (const competitionName of ['WBBL', 'BBL']) {
+    const wbblInput = {
+      competitionName,
+      teamNames: ['Perth Scorchers W', 'Sydney Sixers W'],
+      inPlay: true,
+      inPlayPnl: { team1: 1200, team2: -850 },
+    };
+    const pred = predictMatchWinner(wbblInput);
+    assert.equal(pred.winner, 'Sydney Sixers W', competitionName);
+    assert.equal(pred.ruleDirection, 'loss', competitionName);
+    assert.equal(getMatchRuleDirection(wbblInput), 'loss', competitionName);
+  }
+});

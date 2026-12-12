@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bucketHistory, formatHistoryTime, getHistoryTicks, getHistoryWindow, groupHistoryTrades, moveHistoryWindow } from './priceVolumeHistory.js'
+import { bucketHistory, bucketHistoryFlow, formatHistoryTime, getHistoryTicks, getHistoryWindow, groupHistoryFlow, groupHistoryTrades, moveHistoryWindow } from './priceVolumeHistory.js'
 
 const minute = 60_000
 const end = Date.parse('2026-12-05T18:30:00Z')
@@ -67,5 +67,22 @@ test('intervals sum recorded volume and keep the closing price, including the fi
   const bins = bucketHistory(points, [0, 30], 3)
   assert.deepEqual(bins.map(({ price, volume, timestamp }) => [price, volume, timestamp]), [
     [3, 20, 5], [4, 10, 15], [5, 10, 25],
+  ])
+})
+
+test('groupHistoryFlow and bucketHistoryFlow preserve Back/Lay split and cumulative Back Load %', () => {
+  const flow = groupHistoryFlow([
+    { timestamp: end - 2 * minute, price: 4, volume: 100, backVol: 100, layVol: 0, side: 'back' },
+    { timestamp: end - minute, price: 2.5, volume: 100, backVol: 0, layVol: 100, side: 'lay' },
+    { timestamp: end, price: 2.0, volume: 200, backVol: 200, layVol: 0, side: 'back' },
+  ])
+  assert.equal(flow[0].cumBackPct, 100)
+  assert.equal(flow[1].cumBackPct, 50)
+  assert.equal(flow[2].cumBackPct, 75)
+
+  const bins = bucketHistoryFlow(flow, [end - 2 * minute, end], 2)
+  assert.deepEqual(bins.map(b => [b.backVol, b.layVol, b.cumBackPct]), [
+    [100, 0, 100],
+    [200, 100, 75],
   ])
 })

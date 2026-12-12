@@ -30,12 +30,12 @@ test('predictTossWinner for ILT20 uses lesser Total matched and picks profit Bac
     assert.equal(lesserMatched?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
     assert.equal(lesserMatched?.ruleDirection, null, comp);
 
-    // 2) Same / 50%-50% matched volume (including UI-rounded 49.6% vs 50.4%): profit/higher PL wins
+    // 2) Same / 50%-50% matched volume (including UI-rounded 49.6% vs 50.4%): profit/higher Backers P/L wins
     const fiftyFifty = predictTossWinner(snap(comp, 50.55, 89.58, {
       alphaTrades: [trade(1822.16)],
       betaTrades: [trade(1853.14)],
     }));
-    assert.equal(fiftyFifty?.winnerName, 'Beta', comp);
+    assert.equal(fiftyFifty?.winnerName, 'Alpha', comp);
     assert.equal(fiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
     assert.equal(fiftyFifty?.ruleDirection, 'profit', comp);
 
@@ -43,7 +43,7 @@ test('predictTossWinner for ILT20 uses lesser Total matched and picks profit Bac
       alphaTrades: [trade(1000, 'back', 2.4)],
       betaTrades: [trade(1000, 'back', 1.8)],
     }));
-    assert.equal(exactFiftyFifty?.winnerName, 'Alpha', comp);
+    assert.equal(exactFiftyFifty?.winnerName, 'Beta', comp);
     assert.equal(exactFiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
     assert.equal(exactFiftyFifty?.ruleDirection, 'profit', comp);
 
@@ -71,17 +71,13 @@ test('predictTossWinner for ILT20 uses lesser Total matched and picks profit Bac
 });
 
 test('predictTossWinner picks higher Backers P/L with profit ruleDirection for Unofficial Internationals and One Day Internationals', () => {
-  for (const comp of [
-    'Unofficial International Matches',
-    'One Day Internationals',
-    'ODI',
-  ]) {
+  for (const comp of ['One Day Internationals', 'ODI', 'Unofficial International Matches']) {
     assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'profit', comp);
     const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
-    assert.equal(pred1?.winnerName, 'Alpha', comp);
+    assert.equal(pred1?.winnerName, 'Beta', comp);
     assert.equal(pred1?.ruleDirection, 'profit', comp);
     const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
-    assert.equal(pred2?.winnerName, 'Beta', comp);
+    assert.equal(pred2?.winnerName, 'Alpha', comp);
     assert.equal(pred2?.ruleDirection, 'profit', comp);
   }
 });
@@ -133,10 +129,10 @@ test('predictTossWinner picks lower Backers P/L with loss ruleDirection for othe
   ]) {
     assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'loss', comp);
     const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
-    assert.equal(pred1?.winnerName, 'Beta', comp);
+    assert.equal(pred1?.winnerName, 'Alpha', comp);
     assert.equal(pred1?.ruleDirection, 'loss', comp);
     const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
-    assert.equal(pred2?.winnerName, 'Alpha', comp);
+    assert.equal(pred2?.winnerName, 'Beta', comp);
     assert.equal(pred2?.ruleDirection, 'loss', comp);
   }
 });
@@ -153,4 +149,106 @@ test('P/L rules abstain on provider-only, incomplete, equal, or cancelled toss s
     alphaTrades: [trade(100)], betaTrades: [trade(40)], status: 'cancelled',
   })), null);
   assert.equal(getTossRuleDirection({ competitionName: 'One Day Internationals', status: 'abandoned' }), null);
+});
+
+test('predictTossWinner for Twenty20 Big Bash requires higher matched volume, higher bets, and higher positive Backers P/L', () => {
+  for (const comp of [
+    'Twenty20 Big Bash',
+    'Twenty20 Big Bash League',
+    'Big Bash League',
+    'BBL',
+  ]) {
+    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), null, comp);
+    assert.equal(getTossBetsRule(snap(comp, 500, -200))?.mode, 'bbl_confluence', comp);
+
+    // 1) All 3 signals align on Alpha (higher matched, higher Total bets, higher positive Backers P/L)
+    const alphaWin = predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      deepMetrics: { totals: { team1: 5000, team2: 1800 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(1200, 'lay', 2)] },
+        'Sydney Sixers': { trades: [trade(600, 'back', 2)] },
+      },
+    });
+    assert.equal(alphaWin?.winnerName, 'Perth Scorchers', comp);
+    assert.equal(alphaWin?.tier, 'BBL_TOSS_HIGHER_MATCHED_BETS_PROFIT', comp);
+    assert.equal(alphaWin?.ruleDirection, 'profit', comp);
+
+    // 2) All 3 signals align on team2
+    const betaWin = predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      deepMetrics: { totals: { team1: 1200, team2: 4200 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(400, 'back', 2)] },
+        'Sydney Sixers': { trades: [trade(1500, 'lay', 2)] },
+      },
+    });
+    assert.equal(betaWin?.winnerName, 'Sydney Sixers', comp);
+
+    // 3) Signals split: higher matched + bets on team1, but Backers P/L favors team2 -> abstain
+    assert.equal(predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      deepMetrics: { totals: { team1: 5000, team2: 1800 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(1200, 'back', 2)] },
+        'Sydney Sixers': { trades: [trade(600, 'back', 2)] },
+      },
+    }), null, comp);
+
+    // 4) Signals split: higher matched + positive P/L on team1, but Total bets higher on team2 -> abstain
+    assert.equal(predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      deepMetrics: { totals: { team1: 1500, team2: 5000 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(1200, 'lay', 2)] },
+        'Sydney Sixers': { trades: [trade(600, 'back', 2)] },
+      },
+    }), null, comp);
+
+    // 5) Missing bets, non-positive leading P/L (both sides <= 0), or cancelled -> abstain
+    assert.equal(predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      teams: {
+        'Perth Scorchers': { trades: [trade(1200, 'lay', 2)] },
+        'Sydney Sixers': { trades: [trade(600, 'back', 2)] },
+      },
+    }), null, comp);
+    assert.equal(predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      deepMetrics: { totals: { team1: 5000, team2: 1800 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(100, 'back', 2), trade(100, 'lay', 2)] },
+        'Sydney Sixers': { trades: [trade(50, 'back', 2), trade(50, 'lay', 2)] },
+      },
+    }), null, comp);
+    assert.equal(predictTossWinner({
+      teamNames: ['Perth Scorchers', 'Sydney Sixers'],
+      competitionName: comp,
+      status: 'cancelled',
+      deepMetrics: { totals: { team1: 5000, team2: 1800 } },
+      teams: {
+        'Perth Scorchers': { trades: [trade(1200, 'lay', 2)] },
+        'Sydney Sixers': { trades: [trade(600, 'back', 2)] },
+      },
+    }), null, comp);
+  }
+
+  // Women's teams under Big Bash League still retain WBBL Higher Load rule
+  const wbblByTeam = predictTossWinner({
+    teamNames: ['Perth Scorchers W', 'Sydney Sixers W'],
+    competitionName: 'Big Bash League',
+    deepMetrics: { totals: { team1: 5000, team2: 1800 } },
+    teams: {
+      'Perth Scorchers W': { trades: [trade(300, 'lay', 2)] },
+      'Sydney Sixers W': { trades: [trade(900, 'back', 2)] },
+    },
+  });
+  assert.equal(wbblByTeam?.winnerName, 'Perth Scorchers W');
+  assert.equal(wbblByTeam?.tier, 'TOSS_HIGHER_LOAD');
 });
