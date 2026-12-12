@@ -1774,3 +1774,38 @@
   background: rgba(245, 158, 11, 0.2);
   color: #fcd34d;
 }
+
+:root[data-theme="dark"] .match-top-overview {
+  background: #0f172a;
+  border-color: #24324a;
+}
+
+:root[data-theme="dark"] .match-top-overview .match-v2-prediction {
+  background: transparent;
+  border-inline-end-color: #1e293b;
+}
+
+:root[data-theme="dark"] .match-top-overview .total-bet-load {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root[data-theme="dark"] .match-flip-confidence {
+  background: #111a2e;
+  border-color: #24324a;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .match-flip-confidence strong {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .match-flip-meter-panel {
+  border-top-color: #1e293b;
+}
+
+@media (max-width: 760px) {
+  :root[data-theme="dark"] .match-top-overview .match-v2-prediction {
+    border-bottom-color: #1e293b;
+  }
+}

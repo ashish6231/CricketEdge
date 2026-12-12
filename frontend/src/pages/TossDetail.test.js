@@ -153,8 +153,9 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
+    assert.match(matchOverviewHtml, /match-flip-meter-panel/)
     assert.match(matchOverviewHtml, /Flip Hoga Ya Wapas Bounce\?/)
-    assert.doesNotMatch(matchOverviewHtml, /2\. Abhi Kya Karein\?|Safe Side Par Hai|Rate Kiska Neeche|Asli Book \(Bookie Profit Side\)|match-flip-reasons|Detailed Numbers|Aakhri 1m|Kis Rate Par Asli Paisa Laga/)
+    assert.doesNotMatch(matchOverviewHtml, /class="[^"]*\bmatch-flip-answer(?=[" ])|2\. Abhi Kya Karein\?|Safe Side Par Hai|Rate Kiska Neeche|Asli Book \(Bookie Profit Side\)|match-flip-reasons|Detailed Numbers|Aakhri 1m|Kis Rate Par Asli Paisa Laga/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
     assert.deepEqual(backersPnlCells(matchOverviewHtml), [['−€20.00', 'text-loss'], ['−€20.00', 'text-loss']])
 
@@ -221,6 +222,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
     const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
+    assert.match(profitPick, /class="match-top-overview".*?class="match-v2-prediction".*?class="match-top-load"/)
     assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)
     const omanPick = renderMatchDetail('oman-profit-pick', {

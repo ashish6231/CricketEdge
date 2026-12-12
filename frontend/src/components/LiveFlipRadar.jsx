@@ -60,25 +60,22 @@ export default function LiveFlipRadar({
         </span>
       </header>
 
-      <div className="match-flip-answers">
-        {/* Flip vs Bounce */}
-        <article className="match-flip-answer">
-          <div className="match-flip-answer-top">
-            <small>Flip Hoga Ya Wapas Bounce?</small>
-            <strong className={`match-flip-status-word is-${analysis.verdictTone}`}>
-              {analysis.flipGuidance.statusWord}
-            </strong>
-          </div>
-          <div className="match-flip-meter" aria-hidden="true">
-            <span className="is-flip" style={{ width: `${analysis.flipScore}%` }} />
-            <span className="is-bounce" style={{ width: `${analysis.bounceRiskPct}%` }} />
-          </div>
-          <div className="match-flip-meter-labels">
-            <span className="is-flip-score">Real Flip {analysis.flipScore}%</span>
-            <span className="is-bounce-score">Bounce {analysis.bounceRiskPct}%</span>
-          </div>
-          <p className="match-flip-answer-note">{analysis.flipGuidance.triggerText}</p>
-        </article>
+      <div className="match-flip-meter-panel">
+        <div className="match-flip-answer-top">
+          <small>Flip Hoga Ya Wapas Bounce?</small>
+          <strong className={`match-flip-status-word is-${analysis.verdictTone}`}>
+            {analysis.flipGuidance.statusWord}
+          </strong>
+        </div>
+        <div className="match-flip-meter" aria-hidden="true">
+          <span className="is-flip" style={{ width: `${analysis.flipScore}%` }} />
+          <span className="is-bounce" style={{ width: `${analysis.bounceRiskPct}%` }} />
+        </div>
+        <div className="match-flip-meter-labels">
+          <span className="is-flip-score">Real Flip {analysis.flipScore}%</span>
+          <span className="is-bounce-score">Bounce {analysis.bounceRiskPct}%</span>
+        </div>
+        <p className="match-flip-answer-note">{analysis.flipGuidance.triggerText}</p>
       </div>
     </section>
   )

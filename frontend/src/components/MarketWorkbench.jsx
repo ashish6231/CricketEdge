@@ -133,6 +133,7 @@ function MarketWorkbench({
   snapshot,
   sport = 'cricket',
   matchRuleDirection,
+  predictionSlot = null,
   loadLabel = 'Match Load',
   isToss = false,
   liveOdds = null,
@@ -485,7 +486,12 @@ function MarketWorkbench({
 
   return (
     <div className="match-v2-shell match-column-workbench">
-      {load}
+      {predictionSlot ? (
+        <div className="match-top-overview">
+          {predictionSlot}
+          <div className="match-top-load">{load}</div>
+        </div>
+      ) : load}
       <LiveFlipRadar
         snapshot={effectiveSnapshot}
         t1={t1}

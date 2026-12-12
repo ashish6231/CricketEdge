@@ -647,6 +647,24 @@ export default function MatchDetail({ sport }) {
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
   const PredictionIcon = matchPrediction ? Trophy : Clock
 
+  const predictionBanner = (
+    <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
+      <PredictionIcon size={18} aria-hidden="true" />
+      <div className="match-v2-pick">
+        <small>
+          Predicted winner
+          {predictionDirection && (
+            <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
+              role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
+          )}
+        </small>
+        {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
+          <p>Can&apos;t predict</p>
+        )}
+      </div>
+    </section>
+  )
+
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
     sport === 'cricket' && crexData ? {
@@ -761,25 +779,11 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
-            <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
-              <PredictionIcon size={18} aria-hidden="true" />
-              <div className="match-v2-pick">
-                <small>
-                  Predicted winner
-                  {predictionDirection && (
-                    <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-                      role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
-                  )}
-                </small>
-                {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
-                  <p>Can&apos;t predict</p>
-                )}
-              </div>
-            </section>
             <MarketWorkbench
               snapshot={snapshot}
               sport={sport}
               matchRuleDirection={matchRuleDirection}
+              predictionSlot={predictionBanner}
               loadLabel="Match Load"
               liveOdds={liveOdds}
               startTime={matchStartTime}
