@@ -11,7 +11,8 @@ const { hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { isEndedMatch } = require('../lib/guestMatchAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 const telegramService = require('./telegramService');
-const { fingerprintMatchBundle } = require('../utils/matchBundleFingerprint');
+const { fingerprintMatchBundle, fingerprintBundleSection, fingerprintBundleSections, diffMatchBundle } = require('../utils/matchBundleFingerprint');
+const { pickCrexListOdds } = require('../utils/payloadTrim');
 const { snapshotFeed, diffFeed } = require('../utils/feedDelta');
 
 async function passesTelegramGate(user) {
@@ -270,12 +271,17 @@ function init(io) {
 
         if (bundle) {
           socket.emit('match:bundle', bundle);
+          const midKey = String(matchId);
           socket.lastBundleFingerprint = fingerprintMatchBundle(bundle);
+          socket.lastBundleFingerprints ||= new Map();
+          socket.lastBundleFingerprints.set(midKey, socket.lastBundleFingerprint);
+          socket.lastBundleSections ||= new Map();
+          socket.lastBundleSections.set(midKey, fingerprintBundleSections(bundle));
           // Start the room cadence only for its first subscriber. A later viewer
           // must not postpone the minute update for viewers already in the room.
           if (!roomAlreadyActive) {
-            _lastBundleFps.set(String(matchId), fingerprintMatchBundle(bundle));
-            _lastBundleBroadcastAt.set(String(matchId), Date.now());
+            _lastBundleFps.set(midKey, socket.lastBundleFingerprint);
+            _lastBundleBroadcastAt.set(midKey, Date.now());
           }
         }
       } catch (err) {
@@ -291,6 +297,8 @@ function init(io) {
         const mid = String(matchId);
         socket.matchRequests?.delete(mid);
         socket.matchSports?.delete(mid);
+        socket.lastBundleSections?.delete(mid);
+        socket.lastBundleFingerprints?.delete(mid);
         socket.leave(`match:${matchId}`);
         if (!(_io?.sockets?.adapter?.rooms?.get(`match:${mid}`)?.size > 0)) {
           const timer = _bundleTrailingTimers.get(mid);
@@ -402,10 +410,18 @@ async function _broadcastMatchBundle(matchId, options = {}) {
         socket.leave(roomName);
         return;
       }
-      const fingerprint = fingerprintMatchBundle(bundle);
-      if (fingerprint === socket.lastBundleFingerprint) return;
-      socket.lastBundleFingerprint = fingerprint;
-      socket.emit('match:bundle', bundle);
+      const prevSections = socket.lastBundleSections?.get(mid) || null;
+      const { payload: patch, sections: nextSections } = diffMatchBundle(prevSections, bundle);
+      if (!patch) return;
+      const supportsSectionDeltas = socket.handshake?.auth?.bundleDeltas === true;
+      const outgoing = supportsSectionDeltas ? patch : bundle;
+      const fp = fingerprintMatchBundle(bundle);
+      socket.lastBundleFingerprint = fp;
+      socket.lastBundleFingerprints ||= new Map();
+      socket.lastBundleFingerprints.set(mid, fp);
+      socket.lastBundleSections ||= new Map();
+      socket.lastBundleSections.set(mid, nextSections);
+      socket.emit('match:bundle', outgoing);
       sent = true;
     } catch { /* Retry authorization on the next update; do not send protected data. */ }
   }));
@@ -531,7 +547,8 @@ async function broadcastCrexUpdates() {
 
       const scorecard = matchPayloadService.alignScorecardTeams(detail.scorecard, m.matchName) || detail.scorecard;
 
-      const fp = `${scorecard?.team1?.score}_${scorecard?.team2?.score}_${scorecard?.runningBall || detail.runningBall}_${scorecard?.statusEquation || detail.statusText}_${JSON.stringify(detail.odds || '')}`;
+      const listOdds = pickCrexListOdds(detail.odds);
+      const fp = `${scorecard?.team1?.score}_${scorecard?.team2?.score}_${scorecard?.runningBall || detail.runningBall}_${scorecard?.statusEquation || detail.statusText}_${JSON.stringify(listOdds || '')}`;
       if (fp === _lastCrexLiveFps.get(mid)) continue;
       _lastCrexLiveFps.set(mid, fp);
 
@@ -541,7 +558,7 @@ async function broadcastCrexUpdates() {
         score2: scorecard?.team2?.score || detail.score2 || null,
         statusText: scorecard?.statusEquation || scorecard?.matchResult || detail.statusText || null,
         runningBall: scorecard?.runningBall || detail.runningBall || null,
-        odds: detail.odds || null,
+        odds: listOdds || null,
         team1Name: scorecard?.team1?.name || detail.team1Name || null,
         team2Name: scorecard?.team2?.name || detail.team2Name || null,
         team1Short: scorecard?.team1?.shortName || detail.team1Short || null,
@@ -609,11 +626,18 @@ async function broadcastCrexForMatch(matchId, detail) {
   const mid = String(matchId);
   const room = _io.sockets.adapter?.rooms?.get(`match:${mid}`);
   if (room?.size > 0) {
+    const crexFp = fingerprintBundleSection(detail);
     await Promise.all([...room].map(async id => {
       const socket = _io.sockets.sockets.get(id);
       if (!socket) return;
       try {
-        if (await mayReceiveDetailUpdate(socket, mid, 'cricket') && socket.connected && socket.rooms.has(`match:${mid}`)) socket.emit(`match:crex:${mid}`, detail);
+        if (socket.lastBundleSections?.get(mid)?.crex === crexFp) return;
+        if (await mayReceiveDetailUpdate(socket, mid, 'cricket') && socket.connected && socket.rooms.has(`match:${mid}`)) {
+          socket.lastBundleSections ||= new Map();
+          const sections = socket.lastBundleSections.get(mid) || {};
+          socket.lastBundleSections.set(mid, { ...sections, crex: crexFp });
+          socket.emit(`match:crex:${mid}`, detail);
+        }
       } catch { /* Do not deliver private details when authorization fails. */ }
     }));
   }

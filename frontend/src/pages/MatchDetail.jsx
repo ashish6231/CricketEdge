@@ -107,6 +107,7 @@ export default function MatchDetail({ sport }) {
   const [, setLastUpdated] = useState(null)
   const [crexData, setCrexData] = useState(seedCrex)
   const [liveOdds, setLiveOdds] = useState(null)
+  const hasLiveOddsRef = useRef(false)
   const crexDataRef = useRef(seedCrex)
   const tabRefs = useRef(new Map())
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem(`tab_${matchId}`) || 'simple')
@@ -315,6 +316,7 @@ export default function MatchDetail({ sport }) {
 
   useEffect(() => {
     setLiveOdds(null)
+    hasLiveOddsRef.current = false
     if (sport !== 'cricket' || !matchId || !authReady || !isLoggedIn || requiresLogin || requiresPro || subscriptionBlocked || matchEnded) return
     let cancelled = false
     let requestInFlight = false
@@ -324,21 +326,34 @@ export default function MatchDetail({ sport }) {
     const onOddsUpdate = (data) => {
       if (cancelled) return
       if (String(data?.matchId) === String(matchId) && data?.odds) {
+        hasLiveOddsRef.current = true
         setLiveOdds(data)
+      }
+    }
+
+    const onBundleOdds = (bundle) => {
+      if (cancelled) return
+      if (String(bundle?.matchId) === String(matchId) && bundle?.cricket?.runners?.length) {
+        hasLiveOddsRef.current = true
       }
     }
 
     socket.on('match:odds', onOddsUpdate)
     socket.on(`match:odds:${matchId}`, onOddsUpdate)
+    socket.on(`match:bundle:${matchId}`, onBundleOdds)
+    socket.on('match:bundle', onBundleOdds)
 
     const refreshOdds = async () => {
       if (cancelled || requestInFlight || document.hidden) return
       // When socket is connected and already delivering live updates, skip redundant HTTP polling
-      if (socket.connected && liveOdds) return
+      if (socket.connected && hasLiveOddsRef.current) return
       requestInFlight = true
       try {
         const data = await getCricketOdds(matchId)
-        if (!cancelled && data?.odds && !data.error) setLiveOdds(data)
+        if (!cancelled && data?.odds && !data.error) {
+          hasLiveOddsRef.current = true
+          setLiveOdds(data)
+        }
       } catch {
         // The full bundle remains the fallback if the lightweight odds request fails.
       } finally {
@@ -347,10 +362,10 @@ export default function MatchDetail({ sport }) {
     }
 
     const onVisibilityChange = () => {
-      if (!document.hidden) refreshOdds()
+      if (!document.hidden && !socket.connected) refreshOdds()
     }
 
-    refreshOdds()
+    if (!socket.connected) refreshOdds()
     const oddsTimer = setInterval(refreshOdds, 20000)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
@@ -359,6 +374,8 @@ export default function MatchDetail({ sport }) {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       socket.off('match:odds', onOddsUpdate)
       socket.off(`match:odds:${matchId}`, onOddsUpdate)
+      socket.off(`match:bundle:${matchId}`, onBundleOdds)
+      socket.off('match:bundle', onBundleOdds)
     }
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 

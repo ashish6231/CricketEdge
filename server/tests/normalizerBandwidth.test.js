@@ -51,3 +51,30 @@ test('unchanged cricket and tennis snapshots skip duplicate Redis writes and bun
   assert.equal(publications.length, afterFirst);
   assert.equal(ttls.get('match:ended-dedup:bundle'), 6 * 60 * 60);
 });
+
+test('allTrades bloat is stripped on ingestion and unchanged list feeds skip Redis rewrites', async () => {
+  const beforePubs = publications.length;
+  const bloated = {
+    teamNames: ['Team A', 'Team B'],
+    teams: { 'Team A': { trades: [{ type: 'back', price: 1.9, size: 50 }] } },
+    allTrades: Array.from({ length: 500 }, (_, i) => ({ id: i, size: 10, price: 1.9 })),
+  };
+  await ingest('cricket:snapshot', bloated, 'trim-test');
+  const stored = rows.get('match:trim-test:bundle').cricket;
+  assert.equal('allTrades' in stored, false);
+  assert.equal(stored.teams['Team A'].trades.length, 1);
+
+  const list = [{ matchId: 'l-1', matchName: 'Team A v Team B', status: 'live' }];
+  await ingest('cricket:matches', list);
+  const afterListFirst = publications.length;
+  assert.ok(afterListFirst > beforePubs);
+  await ingest('cricket:matches', structuredClone(list));
+  assert.equal(publications.length, afterListFirst);
+
+  const tossList = [{ matchId: 't-1', matchName: 'Team A v Team B', status: 'live' }];
+  await ingest('toss:matches', tossList);
+  const afterTossFirst = publications.length;
+  assert.equal(afterTossFirst, afterListFirst + 1);
+  await ingest('toss:matches', structuredClone(tossList));
+  assert.equal(publications.length, afterTossFirst);
+});

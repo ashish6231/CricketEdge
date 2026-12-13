@@ -17,6 +17,7 @@ const { getSiteModeSync } = require('../lib/siteSettings');
 const { getTossMarketSummary } = require('../utils/tossMarketSummary.mjs');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const { hasCompleteCardOdds, repairCompletedCardOdds, savedBackOdds } = require('../utils/endedMatchOdds.mjs');
+const { stripUnusedSnapshotFields, pickCricketMeta, pickCrexListOdds, pickCrexTossMeta } = require('../utils/payloadTrim');
 
 // Persistent cache for ended matches
 const ENDED_MATCHES_CACHE_FILE = path.join(__dirname, '../data/ended_matches_cache.json');
@@ -388,7 +389,7 @@ async function getCricketMatchesPayload() {
             status: liveDetail?.status || cm.status,
             statusText: sc?.statusEquation || sc?.matchResult || liveDetail?.statusText || cm.statusText,
             venue: cm.venue,
-            odds: liveDetail?.odds || m.snapshot?.crex?.odds || cm.odds,
+            odds: pickCrexListOdds(liveDetail?.odds || m.snapshot?.crex?.odds || cm.odds),
             runningBall: sc?.runningBall || liveDetail?.runningBall || cm.runningBall || null,
           };
         }
@@ -474,8 +475,7 @@ async function getTossMatchesPayload() {
         inPlay: !isEnded && Boolean(m.inPlay || m.status === 'in-play'),
         startTime: m.startTime || m.openDate || snap?.startTime || null,
         totalMatched: load?.totalMatched ?? null,
-        runners: m.runners || [],
-        matchLoad: load,
+        runners: compactRunners(m.runners || []),
         tossLoad: load,
         ...(actualWinner ? { actualWinner } : {}),
         ...(tossText ? { tossText } : {}),
@@ -596,8 +596,13 @@ async function getSessionMatchesPayload() {
     const normalizedStatus = normalizeSessionStatus(match);
     const summary = summarizeSessionData(sessionData, match);
     return {
-      ...match,
       matchId,
+      ...(match.marketId ? { marketId: match.marketId } : {}),
+      matchName: match.matchName,
+      ...(match.team1 ? { team1: match.team1 } : {}),
+      ...(match.team2 ? { team2: match.team2 } : {}),
+      competitionName: match.competitionName || 'Other',
+      startTime: match.startTime ?? match.openDate ?? null,
       ...normalizedStatus,
       ...summary,
     };
@@ -626,7 +631,20 @@ async function getSessionMatchesPayload() {
  */
 async function getTennisMatchesPayload() {
   const data = dataCache.getTennisMatches();
-  const matches = Array.isArray(data) ? data : [];
+  const matches = (Array.isArray(data) ? data : []).map(m => ({
+    matchId: String(m.matchId || m.id || ''),
+    ...(m.marketId ? { marketId: m.marketId } : {}),
+    matchName: m.matchName,
+    ...(m.team1 ? { team1: m.team1 } : {}),
+    ...(m.team2 ? { team2: m.team2 } : {}),
+    competitionName: m.competitionName || 'Other',
+    format: m.format || 'TENNIS',
+    startTime: m.startTime || m.openDate || null,
+    status: m.status || (m.inPlay ? 'live' : 'upcoming'),
+    inPlay: Boolean(m.inPlay),
+    totalMatched: Number(m.totalMatched || 0),
+    ...(Array.isArray(m.runners) && m.runners.length ? { runners: compactRunners(m.runners) } : {}),
+  }));
   return {
     total: matches.length,
     matches,
@@ -670,10 +688,10 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
       } catch { }
     }
     const attached = snap
-      ? await getDefaultProviderTotalStore().attach(
-        attachMatchMeta({ ...snap, sport: 'tennis' }, tInfo),
+      ? stripUnusedSnapshotFields(await getDefaultProviderTotalStore().attach(
+        attachMatchMeta({ ...stripUnusedSnapshotFields(snap), sport: 'tennis' }, tInfo),
         { matchId: mid, market: 'tennis', matchInfo: tInfo },
-      )
+      ))
       : null;
     return {
       matchId: mid,
@@ -718,7 +736,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   let cricket = (!cricketRaw || cricketRaw.error)
     ? null
-    : attachMatchMeta(cricketRaw, matchInfo);
+    : attachMatchMeta(stripUnusedSnapshotFields(cricketRaw), matchInfo);
 
   if (!cricket || (!sessionRaw || sessionRaw.error)) {
     const isEndedInfo = isEndedMatch(matchInfo);
@@ -753,7 +771,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
             : await dataCache.getCricketSnapshot(mid);
           if (refetched && !refetched.error) {
             cricketRaw = refetched;
-            cricket = attachMatchMeta(cricketRaw, matchInfo);
+            cricket = attachMatchMeta(stripUnusedSnapshotFields(cricketRaw), matchInfo);
           }
         }
       } catch { }
@@ -779,6 +797,42 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   // Non-blocking: If detailed Crex scorecard is missing, fetch in background without delaying cricket odds/trades response
   if (mayViewCricket && (!crex || !crex.scorecard) && matchInfo) {
     triggerBackgroundCrexFetch(matchInfo, mid);
+  }
+
+  if (sport === 'toss') {
+    return {
+      matchId: mid,
+      cricket: cricket ? pickCricketMeta(cricket) : null,
+      toss,
+      session: null,
+      crex: pickCrexTossMeta(crex),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  if (sport === 'session') {
+    const compactSessionCrex = crex ? {
+      ...(crex.team1Name ? { team1Name: crex.team1Name } : {}),
+      ...(crex.team2Name ? { team2Name: crex.team2Name } : {}),
+      ...(crex.status ? { status: crex.status } : {}),
+      ...(crex.statusText ? { statusText: crex.statusText } : {}),
+      ...(crex.scorecard ? {
+        scorecard: {
+          ...(crex.scorecard.tossText ? { tossText: crex.scorecard.tossText } : {}),
+          ...(crex.scorecard.statusEquation ? { statusEquation: crex.scorecard.statusEquation } : {}),
+          ...(crex.scorecard.team1 ? { team1: crex.scorecard.team1 } : {}),
+          ...(crex.scorecard.team2 ? { team2: crex.scorecard.team2 } : {}),
+        },
+      } : {}),
+    } : null;
+    return {
+      matchId: mid,
+      cricket: cricket ? pickCricketMeta(cricket) : null,
+      toss: null,
+      session,
+      crex: compactSessionCrex,
+      updatedAt: new Date().toISOString(),
+    };
   }
 
   return {

@@ -51,39 +51,44 @@ function init() {
 
   const onMessage = async (channel, message) => {
     try {
+      const normalizer = require('../normalizer/normalizer');
+      let parsed = null;
+      if (typeof message === 'string' && message.startsWith('{')) {
+        try { parsed = JSON.parse(message); } catch {}
+      } else if (message && typeof message === 'object') {
+        parsed = message;
+      }
+      const isLocalOrigin = Boolean(parsed?.o && parsed.o === normalizer.LOCAL_INSTANCE_ID);
+
       if (LIST_CHANNELS.includes(channel)) {
-        await require('../normalizer/normalizer').syncCachedState();
+        if (!isLocalOrigin) await normalizer.syncCachedState();
         // Any match list update → coalesced broadcast (max 1 per 500ms)
         _debounced('lists', () => socketService.broadcastAllMatches().catch(() => {}));
 
       } else if (channel === CREX_CHANNEL) {
+        if (!isLocalOrigin) await normalizer.syncCachedState();
         _debounced('crex', () => socketService.broadcastCrexUpdates().catch(() => {}));
 
       } else if (channel === ODDS_CHANNEL) {
-        try {
-          const data = typeof message === 'string' ? JSON.parse(message) : message;
-          if (data?.matchId && data?.odds) {
-            socketService.broadcastMatchOdds(data.matchId, data.odds);
-          }
-        } catch {}
+        if (parsed?.matchId && parsed?.odds) {
+          socketService.broadcastMatchOdds(parsed.matchId, parsed.odds);
+        }
 
       } else if (channel === BUNDLE_CHANNEL) {
         // Individual match bundle update → broadcast only if room has active subscribers!
-        try {
-          const data = typeof message === 'string' ? JSON.parse(message) : message;
-          const matchId = String(data?.matchId || '');
-          if (!matchId) return;
-          await require('../normalizer/normalizer').syncCachedBundle(matchId,{force:true});
+        const matchId = String(parsed?.matchId || '');
+        if (!matchId) return;
 
-          const io = socketService.getIo();
-          if (!io) return;
-          const room = io.sockets.adapter?.rooms?.get(`match:${matchId}`);
-          if (!room || room.size === 0) return; // Nobody watching this match -> zero CPU/bandwidth waste
+        const io = socketService.getIo();
+        if (!io) return;
+        const room = io.sockets.adapter?.rooms?.get(`match:${matchId}`);
+        if (!room || room.size === 0) return; // Nobody watching this match -> zero CPU/Redis/bandwidth waste
 
-          _debounced(`bundle:${matchId}`, () => {
-            socketService.broadcastMatchBundle(matchId).catch(() => {});
-          }, 500);
-        } catch {}
+        if (!isLocalOrigin) await normalizer.syncCachedBundle(matchId, { force: true });
+
+        _debounced(`bundle:${matchId}`, () => {
+          socketService.broadcastMatchBundle(matchId).catch(() => {});
+        }, 500);
       }
     } catch (err) {
       console.warn(`⚠️  [API-Broadcast] pub/sub handler error on ${channel}:`, err.message);

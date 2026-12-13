@@ -112,6 +112,8 @@ export default function TossPage() {
   const debouncedSearch = useDebouncedValue(searchQuery)
   const now = useVisibilityClock()
   const scrollRef = useRef(null)
+  const hasTossListRef = useRef(Boolean(initialCache?.sorted?.length))
+  const isDetailView = Boolean(matchId)
 
   useHubScrollRestore({
     prefix: 'toss',
@@ -128,6 +130,7 @@ export default function TossPage() {
 
     setAllMatches(sorted)
     setCompetitions(grouped)
+    hasTossListRef.current = sorted.length > 0
 
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved && (saved === 'ALL' || grouped[saved])) {
@@ -139,13 +142,20 @@ export default function TossPage() {
   }
 
   useEffect(() => {
+    if (isDetailView) {
+      if (!hasTossListRef.current && !document.hidden) {
+        getTossMatches().then(data => processMatches(data)).catch(() => {})
+      }
+      return undefined
+    }
+
     const socket = getSocket()
     let cancelled = false
     let receivedFeed = false
     const fallbackTimer = setTimeout(() => {
       if (cancelled || receivedFeed || document.hidden) return
       getTossMatches().then(data => { if (!cancelled && !receivedFeed) processMatches(data) }).catch(error => { if (!cancelled && !receivedFeed) { setLoadError(error?.detail || 'Toss data is temporarily unavailable. Please try again.'); setLoading(false) } })
-    }, 200)
+    }, 1200)
 
     const onTossUpdate = (payload) => {
       receivedFeed = true
@@ -162,7 +172,7 @@ export default function TossPage() {
       socket.off('toss:matches', onTossUpdate)
       releaseFeed('toss')
     }
-  }, [matchId])
+  }, [isDetailView])
 
   const handleCompSelect = (comp) => {
     setSelectedComp(comp)

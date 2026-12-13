@@ -58,6 +58,8 @@ export default function TennisPage() {
     return (saved === 'ALL' || initialGrouped[saved]) ? saved : 'ALL'
   })
   const scrollRef = useRef(null)
+  const hasTennisListRef = useRef(Boolean(initialGrouped))
+  const isDetailView = Boolean(matchId)
 
   useHubScrollRestore({
     prefix: 'tennis',
@@ -71,6 +73,7 @@ export default function TennisPage() {
     setLoadError('')
     const grouped = groupTennisMatches(data)
     setCompetitions(grouped)
+    hasTennisListRef.current = Object.keys(grouped).length > 0
     const saved = localStorage.getItem(STORAGE_KEY)
     setSelectedComp(saved && (saved === 'ALL' || grouped[saved]) ? saved : 'ALL')
     setLoading(false)
@@ -78,13 +81,20 @@ export default function TennisPage() {
 
   useEffect(() => {
     if (!authReady) return
+    if (isDetailView) {
+      if (!hasTennisListRef.current && !document.hidden) {
+        getTennisMatches().then(data => processMatches(data)).catch(() => {})
+      }
+      return undefined
+    }
+
     const socket = getSocket()
     let cancelled = false
     let receivedFeed = false
     const fallbackTimer = setTimeout(() => {
       if (cancelled || receivedFeed || document.hidden) return
       getTennisMatches().then(data => { if (!cancelled && !receivedFeed) processMatches(data) }).catch(error => { if (!cancelled && !receivedFeed) { setLoadError(error?.detail || 'Tennis data is temporarily unavailable. Please try again.'); setLoading(false) } })
-    }, 250)
+    }, 1200)
 
     const onTennisUpdate = (payload) => {
       receivedFeed = true
@@ -101,7 +111,7 @@ export default function TennisPage() {
       socket.off('tennis:matches', onTennisUpdate)
       releaseFeed('tennis')
     }
-  }, [isLoggedIn, authReady])
+  }, [isLoggedIn, authReady, isDetailView])
 
   const handleCompSelect = (comp) => {
     setSelectedComp(comp)

@@ -347,7 +347,9 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     tllWorker.start().catch((err) => console.warn('⚠️  [TLL-Worker] start error:', err.message));
     crexWorker.start();
 
-    // Start Telegram bot updates poller
-    telegramService.startBotPoller();
+    // Start Telegram bot updates poller only when the Telegram gate is active
+    if (telegramService.GATE_ENABLED) {
+      telegramService.startBotPoller();
+    }
   }
 })();

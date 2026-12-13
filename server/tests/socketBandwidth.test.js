@@ -211,3 +211,50 @@ test('throttled bundle updates schedule a trailing flush instead of dropping fre
   assert.equal(immediateAfterNoop, true);
   assert.equal(socket.sent.at(-1).data.cricket.deepMetrics.simplePL.team1_win, 1800);
 });
+
+test('section bundle deltas send only changed crex updates and suppress duplicate crex frames', async () => {
+  const { connect } = setup();
+  let crexRuns = '45-1';
+  const cricketSection = {
+    teamNames: ['Alpha', 'Beta'],
+    teams: { Alpha: { trades: Array.from({ length: 50 }, (_, i) => ({ price: 2, size: i + 1 })) } },
+  };
+  bundleBuilder = async id => ({
+    matchId: id,
+    cricket: cricketSection,
+    toss: { totalMatched: 500 },
+    session: { trades: [] },
+    crex: { scorecard: { team1: { score: crexRuns } } },
+  });
+
+  const modern = connect('bundle-delta-viewer');
+  modern.handshake.auth.bundleDeltas = true;
+  await modern.receive('match:subscribe', { matchId: 'sec-1', sport: 'cricket' });
+  assert.equal(modern.sent.length, 1);
+  assert.ok(modern.sent[0].data.cricket);
+
+  // Only CREX changed: patch must omit unchanged cricket/toss/session sections
+  crexRuns = '51-1';
+  await service.broadcastMatchBundle('sec-1', { force: true });
+  assert.equal(modern.sent.length, 2);
+  const patch = modern.sent[1].data;
+  assert.equal('cricket' in patch, false);
+  assert.equal('toss' in patch, false);
+  assert.equal('session' in patch, false);
+  assert.equal(patch.crex.scorecard.team1.score, '51-1');
+
+  // Matching CREX frame via broadcastCrexForMatch is deduplicated instead of re-sending
+  currentSocketUser = { role: 'admin', subPlanSlug: 'pro' };
+  modern.token = 'admin-token';
+  await service.broadcastCrexForMatch('sec-1', { scorecard: { team1: { score: '51-1' } } });
+  assert.equal(modern.sent.length, 2);
+
+  // Newer CREX frame via broadcastCrexForMatch delivers once and updates section baseline
+  await service.broadcastCrexForMatch('sec-1', { scorecard: { team1: { score: '57-1' } } });
+  assert.equal(modern.sent.length, 3);
+  assert.equal(modern.sent[2].event, 'match:crex:sec-1');
+  crexRuns = '57-1';
+  await service.broadcastMatchBundle('sec-1', { force: true });
+  assert.equal(modern.sent.length, 3);
+  currentSocketUser = null;
+});

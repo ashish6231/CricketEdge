@@ -132,9 +132,10 @@ export default function TossDetail({ isEmbedded = false }) {
     const fallbackTimer = setTimeout(() => {
       if (!cancelled && (!receivedBundle || !resolved) && !document.hidden) loadFromHttp()
     }, 6000)
-    // Keep checking this open detail only while toss is open/pending; stop once closed & resolved.
+    // Keep HTTP fallback only when the socket has not delivered an active bundle.
     const refreshOpenMarket = () => {
       if (cancelled || document.hidden || isTossResolvedClosed()) return
+      if (socket.connected && receivedBundle) return
       sync.refreshNow()
     }
     const refreshTimer = setInterval(refreshOpenMarket, 15000)

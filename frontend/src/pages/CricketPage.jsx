@@ -215,6 +215,7 @@ export default function CricketPage() {
     return []
   })
   const allMatchesRef = useRef(allMatches)
+  const hasSidebarCompsRef = useRef(false)
   const [competitions, setCompetitions] = useState({})
   const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
   const now = useVisibilityClock()
@@ -342,6 +343,7 @@ export default function CricketPage() {
     })
 
     setCompetitions(grouped)
+    hasSidebarCompsRef.current = Object.keys(grouped).length > 0
 
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved && (saved === 'ALL' || grouped[saved])) {
@@ -363,7 +365,17 @@ export default function CricketPage() {
       })
   }
 
+  const isDetailView = Boolean(matchId)
+
   useEffect(() => {
+    if (isDetailView) {
+      let cancelled = false
+      if (!hasSidebarCompsRef.current && !document.hidden) {
+        getCricketMatches().then((data) => { if (!cancelled) processMatches(data) }).catch(() => {})
+      }
+      return () => { cancelled = true }
+    }
+
     const socket = getSocket()
     let cancelled = false
     let receivedFeed = false
@@ -377,7 +389,7 @@ export default function CricketPage() {
           setLoading(false)
         }
       })
-    }, 200)
+    }, 1200)
 
     const onMatchesUpdate = (payload) => {
       receivedFeed = true
@@ -416,7 +428,7 @@ export default function CricketPage() {
       socket.off('crex:live', onCrexLive)
       releaseFeed('cricket')
     }
-  }, [matchId])
+  }, [isDetailView])
 
   // Bulk odds for cards — already embedded in cricket:matches socket payload via runners field
   // No separate API call needed
