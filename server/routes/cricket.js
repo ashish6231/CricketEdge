@@ -12,7 +12,6 @@ const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEnde
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const crexService = require('../services/crexService');
 const matchPayloadService = require('../services/matchPayloadService');
-const { stripUnusedSnapshotFields } = require('../utils/payloadTrim');
 
 // Persistent cache for completed/ended matches so their trades & amounts are served instantly (0ms)
 const ENDED_MATCHES_CACHE_FILE = path.join(__dirname, '../data/ended_matches_cache.json');
@@ -294,7 +293,7 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
   if (data?.error) {
     return upstreamUnavailable(res, data);
   }
-  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...stripUnusedSnapshotFields(data) }, matchInfo),
+  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo),
     { matchId, market: 'cricket', matchInfo });
   try {
     const crex = await getCrexForMatch(matchInfo, matchId);
@@ -649,7 +648,7 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   if (data?.error) return upstreamUnavailable(res, data);
 
   const responseData = await getDefaultProviderTotalStore().attach(
-    attachMatchMeta({ ...stripUnusedSnapshotFields(data), sport: 'tennis' }, matchInfo),
+    attachMatchMeta({ ...data, sport: 'tennis' }, matchInfo),
     { matchId, market: 'tennis', matchInfo },
   );
   res.json(responseData);

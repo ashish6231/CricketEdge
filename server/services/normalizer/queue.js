@@ -10,64 +10,36 @@ const { EventEmitter } = require('events');
 const QUEUE_NAME = 'cricket-ingest-queue';
 
 class InMemoryQueue extends EventEmitter {
-  constructor(concurrency = 5) {
+  constructor() {
     super();
     this.name = QUEUE_NAME;
     this.handler = null;
     this.isMock = true;
-    this.concurrency = concurrency;
-    this._pending = [];
-    this._active = 0;
   }
 
-  _drain() {
-    while (this._active < this.concurrency && this._pending.length > 0 && typeof this.handler === 'function') {
-      const item = this._pending.shift();
-      this._active++;
-      setImmediate(async () => {
+  async add(name, data, opts = {}) {
+    // Process asynchronously to simulate worker queue behavior
+    setImmediate(async () => {
+      if (typeof this.handler === 'function') {
         try {
-          await this.handler(item);
+          await this.handler({ name, data, id: `mock-${Date.now()}` });
         } catch (err) {
           console.error('[InMemoryQueue] processing error:', err.message);
-        } finally {
-          this._active--;
-          this._drain();
         }
-      });
-    }
-  }
-
-  async add(name, data, _opts = {}) {
-    this._pending.push({ name, data, id: `local-${Date.now()}` });
-    this._drain();
-    return { id: `local-${Date.now()}` };
+      }
+    });
+    return { id: `mock-${Date.now()}` };
   }
 
   process(handler) {
     this.handler = handler;
-    this._drain();
   }
 }
 
 let _queue = null;
 let _worker = null;
-const _localQueue = new InMemoryQueue(5);
-let _inProcessWorkerActive = false;
-
-function shouldUseRedisQueue() {
-  if (_inProcessWorkerActive) return false;
-  if (process.env.REDIS_INGEST_QUEUE === 'true') return true;
-  if (!REDIS_URL) return false;
-  // Single-process host runs normalizer in-process alongside scrapers; avoid serializing
-  // 400KB+ snapshots through Redis BullMQ unless split across separate worker containers.
-  return process.env.INGESTION_ENABLED === 'false';
-}
 
 function getIngestQueue() {
-  if (_inProcessWorkerActive) return _localQueue;
-  if (!shouldUseRedisQueue()) {
-    return _localQueue;
-  }
   if (_queue) return _queue;
 
   const redis = getRedisClient();
@@ -87,17 +59,11 @@ function getIngestQueue() {
     }
   }
 
-  return _localQueue;
+  _queue = new InMemoryQueue();
+  return _queue;
 }
 
 function createIngestWorker(processHandler) {
-  if (process.env.REDIS_INGEST_QUEUE !== 'true') {
-    _inProcessWorkerActive = true;
-    _localQueue.process(processHandler);
-    console.log('✅ [Normalizer-Worker] running on in-process queue (zero Redis queue overhead).');
-    return _localQueue;
-  }
-
   const redis = getRedisClient();
   const queue = getIngestQueue();
 

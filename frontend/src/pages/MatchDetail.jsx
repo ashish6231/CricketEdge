@@ -107,7 +107,6 @@ export default function MatchDetail({ sport }) {
   const [, setLastUpdated] = useState(null)
   const [crexData, setCrexData] = useState(seedCrex)
   const [liveOdds, setLiveOdds] = useState(null)
-  const hasLiveOddsRef = useRef(false)
   const crexDataRef = useRef(seedCrex)
   const tabRefs = useRef(new Map())
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem(`tab_${matchId}`) || 'simple')
@@ -316,7 +315,6 @@ export default function MatchDetail({ sport }) {
 
   useEffect(() => {
     setLiveOdds(null)
-    hasLiveOddsRef.current = false
     if (sport !== 'cricket' || !matchId || !authReady || !isLoggedIn || requiresLogin || requiresPro || subscriptionBlocked || matchEnded) return
     let cancelled = false
     let requestInFlight = false
@@ -326,34 +324,21 @@ export default function MatchDetail({ sport }) {
     const onOddsUpdate = (data) => {
       if (cancelled) return
       if (String(data?.matchId) === String(matchId) && data?.odds) {
-        hasLiveOddsRef.current = true
         setLiveOdds(data)
-      }
-    }
-
-    const onBundleOdds = (bundle) => {
-      if (cancelled) return
-      if (String(bundle?.matchId) === String(matchId) && bundle?.cricket?.runners?.length) {
-        hasLiveOddsRef.current = true
       }
     }
 
     socket.on('match:odds', onOddsUpdate)
     socket.on(`match:odds:${matchId}`, onOddsUpdate)
-    socket.on(`match:bundle:${matchId}`, onBundleOdds)
-    socket.on('match:bundle', onBundleOdds)
 
     const refreshOdds = async () => {
       if (cancelled || requestInFlight || document.hidden) return
       // When socket is connected and already delivering live updates, skip redundant HTTP polling
-      if (socket.connected && hasLiveOddsRef.current) return
+      if (socket.connected && liveOdds) return
       requestInFlight = true
       try {
         const data = await getCricketOdds(matchId)
-        if (!cancelled && data?.odds && !data.error) {
-          hasLiveOddsRef.current = true
-          setLiveOdds(data)
-        }
+        if (!cancelled && data?.odds && !data.error) setLiveOdds(data)
       } catch {
         // The full bundle remains the fallback if the lightweight odds request fails.
       } finally {
@@ -362,10 +347,10 @@ export default function MatchDetail({ sport }) {
     }
 
     const onVisibilityChange = () => {
-      if (!document.hidden && !socket.connected) refreshOdds()
+      if (!document.hidden) refreshOdds()
     }
 
-    if (!socket.connected) refreshOdds()
+    refreshOdds()
     const oddsTimer = setInterval(refreshOdds, 20000)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
@@ -374,8 +359,6 @@ export default function MatchDetail({ sport }) {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       socket.off('match:odds', onOddsUpdate)
       socket.off(`match:odds:${matchId}`, onOddsUpdate)
-      socket.off(`match:bundle:${matchId}`, onBundleOdds)
-      socket.off('match:bundle', onBundleOdds)
     }
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 
@@ -664,24 +647,6 @@ export default function MatchDetail({ sport }) {
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
   const PredictionIcon = matchPrediction ? Trophy : Clock
 
-  const predictionBanner = (
-    <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
-      <PredictionIcon size={18} aria-hidden="true" />
-      <div className="match-v2-pick">
-        <small>
-          Predicted winner
-          {predictionDirection && (
-            <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-              role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
-          )}
-        </small>
-        {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
-          <p>Can&apos;t predict</p>
-        )}
-      </div>
-    </section>
-  )
-
   const availableTabs = [
     { key: 'simple', label: 'Market', icon: <BookOpen size={13} /> },
     sport === 'cricket' && crexData ? {
@@ -796,11 +761,25 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
+            <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
+              <PredictionIcon size={18} aria-hidden="true" />
+              <div className="match-v2-pick">
+                <small>
+                  Predicted winner
+                  {predictionDirection && (
+                    <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
+                      role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
+                  )}
+                </small>
+                {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
+                  <p>Can&apos;t predict</p>
+                )}
+              </div>
+            </section>
             <MarketWorkbench
               snapshot={snapshot}
               sport={sport}
               matchRuleDirection={matchRuleDirection}
-              predictionSlot={predictionBanner}
               loadLabel="Match Load"
               liveOdds={liveOdds}
               startTime={matchStartTime}

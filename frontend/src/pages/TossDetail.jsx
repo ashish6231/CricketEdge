@@ -132,10 +132,9 @@ export default function TossDetail({ isEmbedded = false }) {
     const fallbackTimer = setTimeout(() => {
       if (!cancelled && (!receivedBundle || !resolved) && !document.hidden) loadFromHttp()
     }, 6000)
-    // Keep HTTP fallback only when the socket has not delivered an active bundle.
+    // Keep checking this open detail only while toss is open/pending; stop once closed & resolved.
     const refreshOpenMarket = () => {
       if (cancelled || document.hidden || isTossResolvedClosed()) return
-      if (socket.connected && receivedBundle) return
       sync.refreshNow()
     }
     const refreshTimer = setInterval(refreshOpenMarket, 15000)
@@ -232,12 +231,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
   }
   const prediction = predictTossWinner(marketSnapshot)
   const waitingRule = !prediction && !marketStatus.closed ? getTossBetsRule(marketSnapshot) : null
-  const pendingMetric = {
-    load: 'Toss Load',
-    matched: 'Total matched',
-    pl: 'Backers P/L',
-    bbl_confluence: 'Matched volume, Total bets & positive Backers P/L',
-  }[waitingRule?.mode]
+  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Backers P/L' }[waitingRule?.mode]
   const direction = prediction ? prediction.ruleDirection : waitingRule?.ruleDirection
   const RuleIcon = direction === 'profit' ? ArrowUp : ArrowDown
   const StatusIcon = prediction ? Trophy : Clock

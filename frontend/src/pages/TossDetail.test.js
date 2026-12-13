@@ -31,53 +31,17 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
     const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
-    assert.doesNotMatch(detailHtml, /toss-rule-prediction|Rule-selected team|Predicted toss winner|match-top-overview/)
-    assert.match(detailHtml, /Toss Load/)
-    assert.match(detailHtml, /toss-load-radar/)
-    assert.match(detailHtml, /Heavy Load Follow/)
-    assert.match(detailHtml, /Flat Rate — Load Lean: Alpha/)
-    assert.match(detailHtml, /Coin-Toss Risk \(62%\)/)
-    assert.match(detailHtml, /Full Toss Load Score/)
-    assert.match(detailHtml, /toss-load-toggle-bar" aria-expanded="false"/)
-    assert.doesNotMatch(detailHtml, /toss-load-signal-chips|match-flip-meter"/)
-    assert.deepEqual(tossPlCells(detailHtml), [['−€60.00', 'text-loss'], ['+€60.00', 'text-profit']])
+    assert.match(detailHtml, /Predicted toss winner/)
+    assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2>/)
+    assert.deepEqual(tossPlCells(detailHtml), [['+€60.00', 'text-profit'], ['−€60.00', 'text-loss']])
     assert.match(detailHtml, /Matched Back\/Lay trades by odds/)
+    assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
     const ilt20 = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: { ...comparison, competitionName: 'Other' },
       matchInfo: { competitionName: 'International League T20' },
       isEmbedded: true,
     }))
-    assert.doesNotMatch(ilt20, /toss-rule-prediction|Rule-selected team|Predicted toss winner/)
-    assert.match(ilt20, /ILT20 Lesser-Matched/)
-    assert.match(ilt20, /Flat Rate — Load Lean: Beta/)
-    const bblPending = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: { ...comparison, competitionName: 'Twenty20 Big Bash League' },
-      isEmbedded: true,
-    }))
-    assert.doesNotMatch(bblPending, /toss-rule-prediction|Prediction shows|Rule-selected team|Predicted toss winner/)
-    assert.match(bblPending, /BBL Load &amp; Profit/)
-    const bblPick = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: {
-        ...comparison,
-        competitionName: 'Twenty20 Big Bash',
-        deepMetrics: { totals: { team1: 4000, team2: 1200 } },
-        teams: {
-          Alpha: { trades: [{ type: 'lay', price: 2, size: 100, updatedAt: 10 }, { type: 'back', price: 2, size: 20, updatedAt: 11 }] },
-          Beta: comparison.teams.Beta,
-        },
-      },
-      isEmbedded: true,
-    }))
-    assert.doesNotMatch(bblPick, /toss-rule-prediction|Rule-selected team|Predicted toss winner/)
-    assert.match(bblPick, /BBL Load &amp; Profit/)
-    const unoffTossHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      snap: { ...comparison, competitionName: 'Unofficial International Matches' },
-      isEmbedded: true,
-    }))
-    assert.deepEqual(tossPlCells(unoffTossHtml), [['−€60.00', 'text-loss'], ['+€60.00', 'text-profit']])
-    assert.doesNotMatch(unoffTossHtml, /toss-rule-prediction|Rule-selected team|Predicted toss winner/)
-    assert.match(unoffTossHtml, /ODI Profit &amp; Counter/)
-    assert.match(unoffTossHtml, /Flat Rate — Load Lean: Beta/)
+    assert.match(ilt20, /Predicted toss winner<\/small><h2>Beta<\/h2>/)
     assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
@@ -121,11 +85,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isEmbedded: false,
     }))
-    assert.doesNotMatch(standalone, /Rule-selected team|Predicted toss winner|toss-rule-prediction|match-pnl-rule-icon/)
-    assert.match(standalone, /toss-load-radar/)
+    assert.match(standalone, /Rule-selected team<\/small><h2>Melbourne Renegades W<\/h2>/)
+    assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
     assert.match(standalone, /Toss: Brisbane Heat W/)
     assert.match(standalone, /Backers P\/L/)
-    assert.deepEqual(tossPlCells(standalone), [['−€120.00', 'text-loss'], ['+€40.00', 'text-profit']])
+    assert.deepEqual(tossPlCells(standalone), [['+€120.00', 'text-profit'], ['−€40.00', 'text-loss']])
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
@@ -141,7 +105,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isEmbedded: true,
     }))
-    assert.doesNotMatch(example, /Prediction shows when Backers P\/L updates|Rule-selected team|Predicted toss winner|toss-rule-prediction/)
+    assert.match(example, /Prediction shows when Backers P\/L updates/)
     assert.deepEqual(tossPlCells(example), [['Unavailable', 'text-text-muted'], ['Unavailable', 'text-text-muted']])
     assert.doesNotMatch(example, /Book P\/L stake basis/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
@@ -165,16 +129,13 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
-    assert.doesNotMatch(matchOverviewHtml, /Live Rate Aur Flip Guide|Flip Hoga Ya Wapas Bounce\?|match-flip-meter-panel|match-flip-radar|Data Level:/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
-    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['−€20.00', 'text-loss'], ['−€20.00', 'text-loss']])
+    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
 
-    const stakeSnapshot = {
-      ...fullLevelsSnap, advancedMetrics: {
-        team1: { back: 571300, lay: 610800 },
-        team2: { back: 100, lay: 0 },
-      }
-    }
+    const stakeSnapshot = { ...fullLevelsSnap, advancedMetrics: {
+      team1: { back: 571300, lay: 610800 },
+      team2: { back: 100, lay: 0 },
+    } }
     for (const isToss of [false, true]) {
       const html = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: stakeSnapshot, isToss }))
       const ratios = Array.from(html.matchAll(/Back\/Lay ratio<\/(?:dt|small)><(?:dd|strong)>([^<]+)</g), match => match[1])
@@ -234,7 +195,6 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
     const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
-    assert.match(profitPick, /class="match-top-overview".*?class="match-v2-prediction".*?class="match-top-load"/)
     assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)
     const omanPick = renderMatchDetail('oman-profit-pick', {
@@ -246,8 +206,6 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       'Syed Mushtaq Ali Trophy Elite 2026',
       'Syed Mushtaq Ali Trophy',
       'Unofficial International Matches',
-      'Twenty20 Big Bash',
-      'Big Bash League',
     ].entries()) {
       const endedProfitPick = renderMatchDetail('ended-profit-pick-' + index, {
         competitionName,
@@ -341,11 +299,9 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         totalMatched: 3000,
         backersPnl: [{ runnerName: 'Dubai Capitals', pnl: 999 }],
         teams: {
-          'Dubai Capitals': {
-            trades: [
-              { type: 'back', size: 100, price: 2 }, { type: 'lay', size: 100, price: 2 }, { type: 'back', size: 100, price: 2.5 },
-            ]
-          },
+          'Dubai Capitals': { trades: [
+            { type: 'back', size: 100, price: 2 }, { type: 'lay', size: 100, price: 2 }, { type: 'back', size: 100, price: 2.5 },
+          ] },
           'Gulf Giants': { trades: [{ type: 'lay', size: 200, price: 2.2 }] },
           'The Draw': { trades: [{ type: 'back', size: 100, price: 5 }] },
         },
@@ -355,7 +311,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         ],
       },
     }))
-    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['−€250.00', '+€440.00', '−€500.00'])
+    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€250.00', '−€440.00', '+€500.00'])
     assert.match(matchWithDrawTrades, /Matched Back\/Lay trades by odds/)
 
     const matchWithoutTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
@@ -440,18 +396,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         competitionName: 'ILT20',
         startTime: preMatchStart,
         teams: {
-          'Dubai Capitals': {
-            trades: [
-              { type: 'back', size: 100, price: 2, updatedAt: preMatchStart - 1000 },
-              { type: 'back', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
-            ]
-          },
-          'Gulf Giants': {
-            trades: [
-              { type: 'lay', size: 50, price: 2, updatedAt: preMatchStart - 1000 },
-              { type: 'lay', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
-            ]
-          },
+          'Dubai Capitals': { trades: [
+            { type: 'back', size: 100, price: 2, updatedAt: preMatchStart - 1000 },
+            { type: 'back', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
+          ] },
+          'Gulf Giants': { trades: [
+            { type: 'lay', size: 50, price: 2, updatedAt: preMatchStart - 1000 },
+            { type: 'lay', size: 5000, price: 2, updatedAt: preMatchStart + 1000 },
+          ] },
         },
       },
       isToss: false,
@@ -468,9 +420,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       activeSessions: ['6 Over Runs'],
       sessionTrades: sessionMarketTrades,
     }))
-    assert.match(tossIgnoresSessionsHtml, /toss-load-radar/)
     assert.doesNotMatch(tossIgnoresSessionsHtml, /aria-label="Recorded market"/)
-    assert.doesNotMatch(tossIgnoresSessionsHtml, /Flip Hoga Ya Wapas Bounce\?/)
 
   } finally {
     await vite.close()

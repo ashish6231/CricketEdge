@@ -12,13 +12,9 @@ const crexService = require('../crexService');
 const prisma = require('../../db/prisma');
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
-const { stripUnusedSnapshotFields, pickCrexListOdds } = require('../../utils/payloadTrim');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
 const { isEndedMatch } = require('../../shared/matchStatus');
 const ENDED_REDIS_TTL_SECONDS = 6 * 60 * 60;
-const BUNDLE_RESYNC_INTERVAL_MS = 15000;
-const LOCAL_INSTANCE_ID = crypto.randomBytes(2).toString('hex');
-const LIST_PING_PAYLOAD = JSON.stringify({ o: LOCAL_INSTANCE_ID });
 const bundleTtlSeconds = (matchInfo, snapshot) => (isEndedMatch(matchInfo) || isEndedMatch(snapshot) ? ENDED_REDIS_TTL_SECONDS : 120);
 
 // In-memory caches for fast normalization & merging
@@ -49,7 +45,6 @@ const _sessionTrades = new TouchedMap();
 const _sessionTradeFingerprints = new TouchedMap();
 const _bundleReads = new Map();
 const _bundleReadTimes = new Map();
-const _locallyIngestedIds = new Set();
 const CACHE_RETENTION_MS = Math.max(10 * 60 * 1000, parseInt(process.env.MATCH_CACHE_RETENTION_MS, 10) || 6 * 60 * 60 * 1000);
 const CACHE_PRUNE_INTERVAL_MS = 10 * 60 * 1000;
 
@@ -80,7 +75,6 @@ function pruneCaches({ now = Date.now(), retentionMs = CACHE_RETENTION_MS } = {}
     if (now - (_touchedAt.get(key) || 0) <= retentionMs) continue;
     for (const map of maps) map.delete(key);
     _bundleReadTimes.delete(key);
-    _locallyIngestedIds.delete(key);
     _touchedAt.delete(key);
     removed++;
   }
@@ -96,7 +90,7 @@ function applyCachedBundle(mid,bundle) {
 }
 async function syncCachedBundles(ids) {
   if(!REDIS_URL)return;
-  const now=Date.now(),missing=[...new Set(ids.map(String))].filter(id=>!_locallyIngestedIds.has(id) && now-(_bundleReadTimes.get(id)||0)>BUNDLE_RESYNC_INTERVAL_MS);
+  const now=Date.now(),missing=[...new Set(ids.map(String))].filter(id=>now-(_bundleReadTimes.get(id)||0)>2000);
   const {decodeCacheValue}=require('../../shared/redisCacheCodec');
   for(let offset=0;offset<missing.length;offset+=100) {
     const batch=missing.slice(offset,offset+100);
@@ -144,11 +138,8 @@ async function syncCachedBundle(matchId,{force=false}={}) {
   })().finally(()=>_bundleReads.delete(mid));
   _bundleReads.set(mid,pending);return pending;
 }
-let _crexOverviewFingerprint = null;
-let _cricketMatchesFingerprint = null;
-let _tossMatchesFingerprint = null;
-let _tennisMatchesFingerprint = null;
-let _sessionMatchesFingerprint = null;
+let _crexOverviewFingerprint = '';
+let _sessionMatchesFingerprint = '';
 
 function fingerprint(value) {
   return crypto.createHash('sha1').update(JSON.stringify(value)).digest('base64');
@@ -201,12 +192,6 @@ async function processIngestJob(job) {
       return norm;
     });
 
-    const nextFingerprint = fingerprint(normalized);
-    if (_cricketMatchesFingerprint === nextFingerprint) {
-      await redis.expire?.('matches:cricket', 60);
-      return;
-    }
-    _cricketMatchesFingerprint = nextFingerprint;
     _cricketMatches = normalized;
     _cricketMatchesUpdatedAt = new Date().toISOString();
 
@@ -215,7 +200,7 @@ async function processIngestJob(job) {
 
     // Pub/Sub carries invalidation signals; the bridge reads the local cache.
     // Sending another full copy here wastes egress to external Redis services.
-    await redis.publish('cricket:matches', LIST_PING_PAYLOAD);
+    await redis.publish('cricket:matches', '{}');
   }
 
   else if (type === 'crex:overview' && Array.isArray(data)) {
@@ -226,7 +211,7 @@ async function processIngestJob(job) {
     _crexOverviewFingerprint = nextOverviewFingerprint;
 
     await redis.set('crex:overview', JSON.stringify(data), 'EX', 30);
-    await redis.publish('crex:overview', LIST_PING_PAYLOAD);
+    await redis.publish('crex:overview', '{}');
 
     // Re-correlate cricket matches with fresh CREX data
     if (_cricketMatches.length > 0) {
@@ -246,65 +231,50 @@ async function processIngestJob(job) {
         }
       }
       if (updated) {
-        _cricketMatchesFingerprint = fingerprint(_cricketMatches);
         _cricketMatchesUpdatedAt = new Date().toISOString();
         await redis.set('matches:cricket', JSON.stringify({ matches: _cricketMatches,updatedAt:_cricketMatchesUpdatedAt }), 'EX', 60);
-        await redis.publish('cricket:matches', LIST_PING_PAYLOAD);
+        await redis.publish('cricket:matches', '{}');
       }
     }
   }
 
   else if (type === 'toss:matches' && Array.isArray(data)) {
-    const nextFingerprint = fingerprint(data);
-    if (_tossMatchesFingerprint === nextFingerprint) {
-      await redis.expire?.('matches:toss', 60);
-      return;
-    }
-    _tossMatchesFingerprint = nextFingerprint;
     _tossMatches = data;
     _tossMatchesUpdatedAt = new Date().toISOString();
     await redis.set('matches:toss', JSON.stringify({matches:data,updatedAt:_tossMatchesUpdatedAt}), 'EX', 60);
-    await redis.publish('toss:matches', LIST_PING_PAYLOAD);
+    await redis.publish('toss:matches', '{}');
   }
 
   else if (type === 'session:matches') {
     const list = Array.isArray(data) ? data : (data?.matches || []);
     const nextFingerprint = fingerprint(list);
     if (_sessionMatchesFingerprint === nextFingerprint) {
-      await redis.expire?.('matches:session', 60);
+      await redis.expire('matches:session', 60);
       return;
     }
     _sessionMatchesFingerprint = nextFingerprint;
     _sessionMatches = list;
     _sessionMatchesUpdatedAt = new Date().toISOString();
     await redis.set('matches:session', JSON.stringify({matches:list,updatedAt:_sessionMatchesUpdatedAt}), 'EX', 60);
-    await redis.publish('session:matches', LIST_PING_PAYLOAD);
+    await redis.publish('session:matches', '{}');
   }
 
   else if (type === 'tennis:matches' && Array.isArray(data)) {
-    const nextFingerprint = fingerprint(data);
-    if (_tennisMatchesFingerprint === nextFingerprint) {
-      await redis.expire?.('matches:tennis', 60);
-      return;
-    }
-    _tennisMatchesFingerprint = nextFingerprint;
     _tennisMatches = data;
     _tennisMatchesUpdatedAt = new Date().toISOString();
     await redis.set('matches:tennis', JSON.stringify({matches:data,updatedAt:_tennisMatchesUpdatedAt}), 'EX', 60);
-    await redis.publish('tennis:matches', LIST_PING_PAYLOAD);
+    await redis.publish('tennis:matches', '{}');
   }
 
   else if (type === 'toss:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _tossMatches.find(match => String(match.matchId || match.id) === mid)
       || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
-    const snapshot = await getDefaultProviderTotalStore().attach(stripUnusedSnapshotFields(data), {matchId:mid,market:'toss',matchInfo});
+    const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
     const prevToss = _tossSnapshots.get(mid) || null;
     const changed = !prevToss || fingerprint(prevToss) !== fingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _tossSnapshots.set(mid, snapshot);
-    _locallyIngestedIds.add(mid);
-    _bundleReadTimes.set(mid, Date.now());
     if (!changed) {
       await redis.expire?.(`match:${mid}:toss`, ttl);
       await redis.expire?.(`match:${mid}:bundle`, ttl);
@@ -314,11 +284,10 @@ async function processIngestJob(job) {
 
     const bundle = getMatchBundle(mid);
     await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
-    const ping = JSON.stringify({ matchId: mid, o: LOCAL_INSTANCE_ID });
-    await redis.publish(`match:bundle:${mid}`, ping);
-    await redis.publish('match:bundle', ping);
+    await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
+    await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
     _tossMatchesUpdatedAt = new Date().toISOString();
-    await redis.publish('toss:matches', LIST_PING_PAYLOAD);
+    await redis.publish('toss:matches', '{}');
   }
 
   else if (type === 'session:trades' && matchId && data) {
@@ -331,29 +300,24 @@ async function processIngestJob(job) {
     if (_sessionTradeFingerprints.get(mid) === nextFingerprint) return;
     _sessionTradeFingerprints.set(mid, nextFingerprint);
     _sessionTrades.set(mid, compactData);
-    _locallyIngestedIds.add(mid);
-    _bundleReadTimes.set(mid, Date.now());
     await redis.set(`match:${mid}:session`, JSON.stringify(compactData), 'EX', ttl);
 
     if (notifySubscribers) {
       const bundle = getMatchBundle(mid);
       await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
-      const ping = JSON.stringify({ matchId: mid, o: LOCAL_INSTANCE_ID });
-      await redis.publish(`match:bundle:${mid}`, ping);
-      await redis.publish('match:bundle', ping);
+      await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
+      await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
     }
   }
 
   else if (type === 'tennis:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _tennisMatches.find(match => String(match.matchId || match.id) === mid);
-    const snapshot = await getDefaultProviderTotalStore().attach(stripUnusedSnapshotFields(data), {matchId:mid,market:'tennis',matchInfo});
+    const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'tennis',matchInfo});
     const prevTennis = _cricketSnapshots.get(mid) || null;
     const changed = !prevTennis || fingerprint(prevTennis) !== fingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
-    _locallyIngestedIds.add(mid);
-    _bundleReadTimes.set(mid, Date.now());
     if (!changed) {
       await redis.expire?.(`match:${mid}:bundle`, ttl);
       return;
@@ -369,21 +333,18 @@ async function processIngestJob(job) {
       updatedAt: Date.now(),
     };
     await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
-    const ping = JSON.stringify({ matchId: mid, o: LOCAL_INSTANCE_ID });
-    await redis.publish(`match:bundle:${mid}`, ping);
-    await redis.publish('match:bundle', ping);
+    await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
+    await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
   }
 
   else if (type === 'cricket:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
-    const snapshot = await getDefaultProviderTotalStore().attach(stripUnusedSnapshotFields(data), {matchId:mid,market:'cricket',matchInfo});
+    const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
     const prevCricket = _cricketSnapshots.get(mid) || null;
     const changed = !prevCricket || fingerprint(prevCricket) !== fingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
-    _locallyIngestedIds.add(mid);
-    _bundleReadTimes.set(mid, Date.now());
     if (!changed) {
       await redis.expire?.(`match:${mid}:bundle`, ttl);
       return;
@@ -411,9 +372,8 @@ async function processIngestJob(job) {
     await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', ttl);
 
     // Publish to specific match channel & bundle channel
-    const ping = JSON.stringify({ matchId: mid, o: LOCAL_INSTANCE_ID });
-    await redis.publish(`match:bundle:${mid}`, ping);
-    await redis.publish('match:bundle', ping);
+    await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
+    await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
   }
 
   else if (type === 'crex:detail' && data) {
@@ -430,7 +390,6 @@ async function processIngestJob(job) {
 
     // Correlate with any active cricket matches
     let matchedDetailChanged = false;
-    let listSummaryChanged = false;
     for (const m of _cricketMatches) {
       const mCid = String(m.crex?.crexMatchId || '');
       const mSlug = String(m.crex?.slug || '');
@@ -445,31 +404,14 @@ async function processIngestJob(job) {
           : (mid === slug ? previousSlugDetail : _crexDetails.get(mid));
         const detailChanged = !previousDetail || fingerprint(previousDetail) !== detailFingerprint;
         _crexDetails.set(mid, detail);
-        _locallyIngestedIds.add(mid);
-        _bundleReadTimes.set(mid, Date.now());
 
         if (detail.scorecard) {
           if (!m.crex) m.crex = {};
-          const prevListFp = fingerprint({
-            score1: m.crex.score1,
-            score2: m.crex.score2,
-            statusText: m.crex.statusText,
-            runningBall: m.crex.runningBall,
-            odds: m.crex.odds,
-          });
+          m.crex.scorecard = detail.scorecard;
           m.crex.score1 = detail.scorecard.team1?.score || m.crex.score1;
           m.crex.score2 = detail.scorecard.team2?.score || m.crex.score2;
           m.crex.statusText = detail.scorecard.statusEquation || detail.scorecard.matchResult || m.crex.statusText;
           m.crex.runningBall = detail.scorecard.runningBall || detail.runningBall || m.crex.runningBall;
-          if (detail.odds) m.crex.odds = pickCrexListOdds(detail.odds);
-          const nextListFp = fingerprint({
-            score1: m.crex.score1,
-            score2: m.crex.score2,
-            statusText: m.crex.statusText,
-            runningBall: m.crex.runningBall,
-            odds: m.crex.odds,
-          });
-          if (prevListFp !== nextListFp) listSummaryChanged = true;
         }
 
         if (!detailChanged) continue;
@@ -477,21 +419,20 @@ async function processIngestJob(job) {
 
         const serializedDetail = JSON.stringify(detail);
         await redis.set(`match:${mid}:crex`, serializedDetail, 'EX', 60);
+        await redis.publish(`match:crex:${mid}`, serializedDetail);
 
         const bundle = getMatchBundle(mid);
         await redis.set(`match:${mid}:bundle`, JSON.stringify(bundle), 'EX', 120);
-        const ping = JSON.stringify({ matchId: mid, o: LOCAL_INSTANCE_ID });
-        await redis.publish(`match:bundle:${mid}`, ping);
-        await redis.publish('match:bundle', ping);
+        await redis.publish(`match:bundle:${mid}`, JSON.stringify({ matchId: mid }));
+        await redis.publish('match:bundle', JSON.stringify({ matchId: mid }));
       }
     }
 
-    // Re-broadcast updated cricket matches list only when card-level CREX summary actually changed
-    if (matchedDetailChanged && listSummaryChanged && _cricketMatches.length > 0) {
-      _cricketMatchesFingerprint = fingerprint(_cricketMatches);
+    // Re-broadcast updated cricket matches list so home screen cards get fresh scores
+    if (matchedDetailChanged && _cricketMatches.length > 0) {
       _cricketMatchesUpdatedAt = new Date().toISOString();
       await redis.set('matches:cricket', JSON.stringify({ matches: _cricketMatches,updatedAt:_cricketMatchesUpdatedAt }), 'EX', 60);
-      await redis.publish('cricket:matches', LIST_PING_PAYLOAD);
+      await redis.publish('cricket:matches', '{}');
     }
   }
 }
@@ -573,7 +514,6 @@ function setCrexDetail(key, detail) {
 }
 
 module.exports = {
-  LOCAL_INSTANCE_ID,
   pruneCaches,
   syncCachedState,
   syncCachedBundle,

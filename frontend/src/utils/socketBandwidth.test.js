@@ -27,7 +27,7 @@ function browser(hidden = false) {
     applyFeedDelta, isCompleteMatchBundle,
     io: (_url, options) => { socket.auth = options.auth; socket.options = options; return socket },
   }
-  vm.runInNewContext(`${source}\nthis.api = {getSocket, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth, setMatchBundle, getMatchBundle};`, context)
+  vm.runInNewContext(`${source}\nthis.api = {getSocket, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth};`, context)
   const api = context.api
   api.getSocket()
   return { api, socket, document, visibility: () => documentHandlers.get('visibilitychange')() }
@@ -87,11 +87,4 @@ test('hidden initial tabs do not auto-connect; auth updates retain protocol capa
   document.hidden = false
   visibility()
   assert.equal(socket.connectCalls, 1)
-  assert.equal(socket.auth.bundleDeltas, true)
-
-  api.setMatchBundle('m1', { matchId: 'm1', cricket: { teamNames: ['A', 'B'] }, toss: null, crex: { status: 'live' } })
-  api.setMatchBundle('m1', { matchId: 'm1', crex: { status: 'completed' } })
-  const merged = api.getMatchBundle('m1')
-  assert.deepEqual(merged.cricket, { teamNames: ['A', 'B'] })
-  assert.equal(merged.crex.status, 'completed')
 })

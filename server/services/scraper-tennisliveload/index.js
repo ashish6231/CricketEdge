@@ -36,7 +36,7 @@ const _upcomingSnapshotLastAttempt = new Map();
 const _tennisSnapshotLastAttempt = new Map();
 const UPCOMING_SNAPSHOT_REFRESH_MS = parseInt(process.env.TLL_UPCOMING_SNAPSHOT_REFRESH_MS, 10) || 3 * 60 * 1000;
 const LIVE_IDLE_SNAPSHOT_REFRESH_MS = Math.max(10000,parseInt(process.env.TLL_LIVE_IDLE_SNAPSHOT_REFRESH_MS,10)||60000);
-const LIVE_FEED_SNAPSHOT_REFRESH_MS = Math.max(10000,parseInt(process.env.TLL_LIVE_FEED_SNAPSHOT_REFRESH_MS,10)||30000);
+const LIVE_FEED_SNAPSHOT_REFRESH_MS = Math.max(10000,parseInt(process.env.TLL_LIVE_FEED_SNAPSHOT_REFRESH_MS,10)||15000);
 const SESSION_SUBSCRIBED_REFRESH_MS = parseInt(process.env.TLL_SESSION_SUBSCRIBED_REFRESH_MS, 10) || 10 * 1000;
 const SESSION_LIVE_IDLE_REFRESH_MS = parseInt(process.env.TLL_SESSION_LIVE_IDLE_REFRESH_MS, 10) || 5 * 60 * 1000;
 const SESSION_UPCOMING_REFRESH_MS = parseInt(process.env.TLL_SESSION_UPCOMING_REFRESH_MS, 10) || 30 * 60 * 1000;
@@ -187,7 +187,6 @@ async function runPollCycle() {
     let subscribedTennisMatchIds = new Set();
     let watchingCricketFeed = false;
     let watchingTossFeed = false;
-    let watchingTennisFeed = false;
     try {
       const socketService = require('../socketService');
       await socketService.refreshClusterDemand?.();
@@ -203,7 +202,6 @@ async function runPollCycle() {
       clientsCount = socketService.getConnectedClientsCount?.() || 0;
       watchingCricketFeed = socketService.hasActiveFeedSubscribers?.('cricket') || false;
       watchingTossFeed = socketService.hasActiveFeedSubscribers?.('toss') || false;
-      watchingTennisFeed = socketService.hasActiveFeedSubscribers?.('tennis') || false;
     } catch {}
 
     const normalizer = require('../normalizer/normalizer');
@@ -289,7 +287,7 @@ async function runPollCycle() {
         if (isEndedMatch(match)) {
           return subscribedTennisMatchIds.has(mid) && !getBundleCached(mid)?.cricket;
         }
-        return subscribedTennisMatchIds.has(mid) || watchingTennisFeed;
+        return subscribedTennisMatchIds.has(mid) || !idle;
       });
     for (const matchId of subscribedTennisMatchIds) {
       const mid = String(matchId);

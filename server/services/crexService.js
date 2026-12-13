@@ -1222,7 +1222,7 @@ async function getCrexMatchDetail(slugOrUrl) {
         lambi2: sv3.L ? sv3.L.split('.')[0] : (sv3.lambi2 && sv3.lambi2 !== '--' ? sv3.lambi2 : null),
         sessionTable,
       },
-      ballFeeds: formattedFeeds.slice(0, 150),
+      ballFeeds: formattedFeeds,
     };
 
     detailCache.set(cacheKey, { time: Date.now(), data: resultData });

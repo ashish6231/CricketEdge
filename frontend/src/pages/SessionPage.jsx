@@ -81,8 +81,6 @@ export default function SessionPage() {
   const [leagueQuery, setLeagueQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState(() => readHubStatus('session', { defaultStatus: 'live' }))
   const scrollRef = useRef(null)
-  const hasSessionListRef = useRef(Boolean(initialGrouped))
-  const isDetailView = Boolean(matchId)
 
   useHubScrollRestore({
     prefix: 'session',
@@ -93,44 +91,36 @@ export default function SessionPage() {
   })
 
   useEffect(() => {
+    const socket = getSocket()
+    let cancelled = false
+    let receivedFeed = false
+
     const applySessionMatches = (payload) => {
+      if (cancelled) return
       if (!payload?.matches) return
       setLoadError('')
       const grouped = groupSessionMatches(payload.matches)
       setCompetitions(grouped)
-      hasSessionListRef.current = payload.matches.length > 0
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved === ALL_COMPETITIONS || (saved && grouped[saved])) setSelectedComp(saved)
       else setSelectedComp(ALL_COMPETITIONS)
       setLoading(false)
     }
 
-    if (isDetailView) {
-      if (!hasSessionListRef.current && !document.hidden) {
-        getSessionMatches().then(applySessionMatches).catch(() => {})
-      }
-      return undefined
-    }
-
-    const socket = getSocket()
-    let cancelled = false
-    let receivedFeed = false
-
     const fallbackTimer = setTimeout(() => {
       if (cancelled || receivedFeed || document.hidden) return
       getSessionMatches()
         .then(payload => {
-          if (!cancelled && !receivedFeed) applySessionMatches(payload)
+          if (!receivedFeed) applySessionMatches(payload)
         })
         .catch(error => {
           if (cancelled || receivedFeed) return
           setLoadError(error?.detail || 'Session data is temporarily unavailable. Please try again.')
           setLoading(false)
         })
-    }, 1200)
+    }, 200)
 
     const onSessionUpdate = (payload) => {
-      if (cancelled) return
       receivedFeed = true
       applySessionMatches(payload)
     }
@@ -145,7 +135,7 @@ export default function SessionPage() {
       socket.off('session:matches', onSessionUpdate)
       releaseFeed('session')
     }
-  }, [isDetailView])
+  }, [])
 
   const handleCompSelect = (comp) => {
     setSelectedComp(comp)
