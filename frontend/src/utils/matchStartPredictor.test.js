@@ -227,7 +227,7 @@ test('general Cricket ignores pre-match ledger when In-play P/L is live and refr
   assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Guyana Amazon Warriors' }, { inPlay: true }).winnerName, 'Trinbago Knight Riders')
 })
 
-test('International Twenty20, One Day Internationals, and Unofficial International Matches select higher/positive In-play P/L with Profit ruleDirection', () => {
+test('International match predictions use the league-specific In-play P/L direction', () => {
   const pred = predictMatchStart({
     sport: 'cricket',
     competitionName: 'International Twenty20 Matches',
@@ -246,11 +246,14 @@ test('International Twenty20, One Day Internationals, and Unofficial Internation
     inPlay: true,
     inPlayPnl: { team1: 500, team2: -1000 },
   }
-  assert.equal(getMatchRuleDirection(odiSnap), 'profit')
+  assert.equal(getMatchRuleDirection(odiSnap), 'loss')
   const odiPred = predictMatchStart(odiSnap)
-  assert.equal(odiPred.winnerName, 'Australia')
-  assert.equal(odiPred.ruleDirection, 'profit')
-  assert.match(odiPred.signals[0].sublabel, /Higher In-play P\/L/)
+  assert.equal(odiPred.winnerName, 'England')
+  assert.equal(odiPred.ruleDirection, 'loss')
+  assert.match(odiPred.signals[0].sublabel, /Lower In-play P\/L/)
+  assert.equal(lockMatchStartPrediction(odiPred, {
+    winnerName: 'Australia', ruleDirection: 'profit',
+  }, { inPlay: true }).winnerName, 'England')
 
   const unofficialSnap = {
     sport: 'cricket',

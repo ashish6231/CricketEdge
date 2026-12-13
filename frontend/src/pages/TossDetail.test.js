@@ -217,6 +217,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       })
       assert.match(endedProfitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
     }
+    const completedOdi = renderMatchDetail('completed-odi', {
+      competitionName: 'One Day Internationals',
+      teamNames: ['India', 'Australia'],
+      status: 'completed',
+      inPlayPnl: { team1: -800, team2: 1400 },
+      aiPrediction: { winnerName: 'Australia', ruleDirection: 'profit' },
+    })
+    assert.match(completedOdi, /Predicted winner.*?aria-label="Loss rule".*?<h2>India<\/h2>/)
     const completedWomenA = renderMatchDetail('36395224', {
       teamNames: ['India A W', 'England A W'],
       competitionName: 'Unofficial International Matches',

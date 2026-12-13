@@ -90,25 +90,27 @@ test('International Twenty20 Matches uses Profit (higher In-play P/L) while Wome
   assert.equal(unofficial.winner, 'India U19');
   assert.equal(unofficial.ruleDirection, 'profit');
   assert.equal(unofficial.tier, 'IN_PLAY_HIGHER_PNL');
+});
 
+test('ODIs use lower In-play P/L for live and completed matches', () => {
   const odi = predictMatchWinner({
     competitionName: 'One Day Internationals',
     teamNames: ['India', 'Australia'],
     inPlay: true,
     inPlayPnl: { team1: -800, team2: 1400 },
   });
-  assert.equal(odi.winner, 'Australia');
-  assert.equal(odi.ruleDirection, 'profit');
-  assert.equal(odi.tier, 'IN_PLAY_HIGHER_PNL');
+  assert.equal(odi.winner, 'India');
+  assert.equal(odi.ruleDirection, 'loss');
+  assert.equal(odi.tier, 'IN_PLAY_LOWER_PNL');
 
   const odiAlias = predictMatchWinner({
     competitionName: 'ODI',
     teamNames: ['India', 'Australia'],
-    inPlay: true,
-    inPlayPnl: { team1: 900, team2: -400 },
+    status: 'completed',
+    inPlayPnl: { team1: -90, team2: -400 },
   });
-  assert.equal(odiAlias.winner, 'India');
-  assert.equal(odiAlias.ruleDirection, 'profit');
+  assert.equal(odiAlias.winner, 'Australia');
+  assert.equal(odiAlias.ruleDirection, 'loss');
 
   const wodi = predictMatchWinner({
     competitionName: 'Womens One Day Internationals',

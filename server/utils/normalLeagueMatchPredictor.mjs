@@ -400,7 +400,6 @@ function predictProviderTotalMatch(input) {
 
 const PROFIT_INPLAY_INTERNATIONAL_LEAGUES = new Set([
   'International Twenty20 Matches',
-  'One Day Internationals',
   'Unofficial International Matches',
 ]);
 
@@ -463,6 +462,7 @@ export function getTossPlRuleDirection(input) {
   if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
   if (isWomensMatch(input)) return 'loss';
   const name = input.competitionName;
+  if (resolveInternationalMatchLeague(name) === 'One Day Internationals') return 'profit';
   if (isOmanD20MatchLeague(name) || isTwenty20BigBashMatchLeague(name) || isSyedMushtaqAliTrophy(name)) return 'loss';
   return getMatchRuleDirection(input);
 }

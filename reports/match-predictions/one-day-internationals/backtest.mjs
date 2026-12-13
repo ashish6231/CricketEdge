@@ -54,12 +54,12 @@ export function runOdiBacktest(dataset) {
     const snapshot = record.snapshot || {};
     const input = {
       competitionName: record.competitionName,
-      teamNames: [record.team1, record.team2],
+      teamNames: snapshot.teamNames ?? [record.team1, record.team2],
+      status: record.status,
+      inPlayPnl: snapshot.inPlayPnl,
       preMatchVolume: snapshot.preMatchVolume,
       preMatchPnl: snapshot.preMatchPnl,
       preMatchTotalBets: snapshot.preMatchTotalBets,
-      preMatchProviderTotals: snapshot.preMatchProviderTotals,
-      deepMetrics: snapshot.deepMetrics?.preMatchTotals ? {preMatchTotals:snapshot.deepMetrics.preMatchTotals} : undefined,
     };
     const prediction = predictNormalLeagueMatch(input);
     if (!prediction?.winner) throw new Error(`No ODI prediction for match ${record.matchId}`);
@@ -77,7 +77,7 @@ export function runOdiBacktest(dataset) {
       reason: prediction.reason,
       ruleFamily: prediction.ruleFamily,
       inputTiming: prediction.inputTiming,
-      providerTotalEvidence: prediction.providerTotalEvidence,
+      inPlayPnlEvidence: prediction.inPlayPnlEvidence,
       evidence: {
         ...evidence,
         signalsSupportingCurrentPick: `${supportingSignals}/${evidence.leaders.filter(Boolean).length}`,
@@ -98,7 +98,7 @@ export function runOdiBacktest(dataset) {
     generatedAt: dataset.updatedAt,
     league: LEAGUE,
     predictorVersion: PREDICTOR_VERSION,
-    scope: 'All independently verified ODI match records; frozen pre-match fields only',
+    scope: 'Retrospective comparison using recorded In-play P/L for verified ODI matches',
     summary: {
       verifiedMatches: rows.length,
       currentRuleCorrect: correct,
@@ -110,10 +110,10 @@ export function runOdiBacktest(dataset) {
       verdict: rows.length > 0 && correct === rows.length ? 'PASS' : 'FAIL',
     },
     indiaWestIndiesAudit: indiaWestIndies || null,
-    conclusion: 'The active ODI rule selects the lower frozen pre-match provider total. Cross-market evidence is retained as a separate historical benchmark.',
+    conclusion: 'The ODI match rule selects the team with lower In-play P/L.',
     limitations: [
       'Five verified matches are a small retrospective sample and do not guarantee the next ODI result.',
-      'No in-play trades, final odds, match result, or post-match field is passed into the predictor.',
+      'The recorded In-play P/L may differ from the values available earlier in the match.',
     ],
     rows,
   };
