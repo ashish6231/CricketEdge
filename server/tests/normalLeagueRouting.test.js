@@ -136,6 +136,29 @@ test('Oman D20 match winner uses Profit rule while its toss retains the existing
   assert.equal(predictMatchWinner({ ...input, competitionName: 'Emirates D20 League 2026' }).ruleDirection, 'loss');
 });
 
+test('Twenty20 Big Bash selects the higher In-play P/L for match predictions', () => {
+  const { getMatchRuleDirection, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+  const input = {
+    competitionName: 'Twenty20 Big Bash',
+    teamNames: ['Perth Scorchers', 'Brisbane Heat'],
+    status: 'live',
+    inPlayPnl: { team1: -150, team2: -80 },
+  };
+  for (const competitionName of ['Twenty20 Big Bash', 'Twenty20 Big Bash 2026-27', 'Big Bash League', 'BBL']) {
+    const snapshot = { ...input, competitionName };
+    assert.equal(predictMatchWinner(snapshot).winner, 'Brisbane Heat', competitionName);
+    assert.equal(getMatchRuleDirection(snapshot), 'profit');
+    assert.equal(getTossPlRuleDirection(snapshot), 'loss');
+  }
+  assert.equal(predictMatchWinner({ ...input, inPlayPnl: { team1: -80, team2: -80 } }), null);
+  assert.equal(predictMatchWinner({ ...input, inPlayPnl: { team1: -80 } }), null);
+  assert.equal(predictMatchWinner({
+    ...input,
+    competitionName: "Women's Big Bash League",
+    teamNames: ['Perth Scorchers W', 'Brisbane Heat W'],
+  }).winner, 'Perth Scorchers W');
+});
+
 test('Unofficial International category applies Profit rule to completed women A-team matches', () => {
   const { getMatchRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
   const input = {

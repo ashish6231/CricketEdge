@@ -12215,14 +12215,14 @@
         "name": "Melbourne Renegades",
         "money": 36646062,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "team2": {
         "name": "Perth Scorchers",
         "money": 36646063,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "totalMatched": 73292125

@@ -409,11 +409,17 @@ function isOmanD20MatchLeague(name) {
   return key === 'omand20' || key === 'omand20league';
 }
 
+function isTwenty20BigBashMatchLeague(name) {
+  const key = normalize(name).replace(/20\d{2}(?:20\d{2}|\d{2})?$/, '');
+  return /^(?:(?:twenty20|t20)?bigbash(?:league)?|bbl)$/.test(key);
+}
+
 function isProfitInPlayMatchLeague(name, input = null) {
   const internationalLeague = resolveInternationalMatchLeague(name);
   if (internationalLeague === 'Unofficial International Matches') return true;
   if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
   return isOmanD20MatchLeague(name)
+    || isTwenty20BigBashMatchLeague(name)
     || isSyedMushtaqAliTrophy(name)
     || PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(internationalLeague);
 }
@@ -456,7 +462,8 @@ export function isHigherLoadTossLeague(input) {
 export function getTossPlRuleDirection(input) {
   if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
   if (isWomensMatch(input)) return 'loss';
-  if (isOmanD20MatchLeague(input.competitionName) || isSyedMushtaqAliTrophy(input.competitionName)) return 'loss';
+  const name = input.competitionName;
+  if (isOmanD20MatchLeague(name) || isTwenty20BigBashMatchLeague(name) || isSyedMushtaqAliTrophy(name)) return 'loss';
   return getMatchRuleDirection(input);
 }
 

@@ -205,6 +205,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       'Oman D20 League 2026',
       'Syed Mushtaq Ali Trophy Elite 2026',
       'Syed Mushtaq Ali Trophy',
+      'Twenty20 Big Bash',
       'Unofficial International Matches',
     ].entries()) {
       const endedProfitPick = renderMatchDetail('ended-profit-pick-' + index, {
