@@ -1,4 +1,5 @@
 import { getMatchRuleDirection, predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
+export { matchFormula, windowReady } from '../../../server/shared/leagueFormulas.mjs'
 export { getMatchRuleDirection, PREDICTOR_VERSION, hasMatchInPlayState, isLaPazChallenger } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
@@ -159,13 +160,16 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       validation: prediction.validation,
       trainingSamples: prediction.trainingSamples,
     }),
-    timing: prediction.inputTiming === 'in-play-pnl' ? 'in_play'
+    timing: prediction.inputTiming === 'in-play-pnl' || prediction.inputTiming?.startsWith('first-') ? 'in_play'
       : prediction.inputTiming === 'prematch-counterparty-bookie-pl' ? 'match_start'
       : prediction.inputTiming === 'counterparty-bookie-pl' ? 'live_bookie_pl' : 'match_start',
     lockedAt: 'match_open',
     moreBetted: publicTeam, apiMoreBetted: m.moreBetted,
     publicOverridden, msDisagreesPublic, extremeDogFade, algorithmDisagreesMarket,
-    signals: prediction.ilt20PlEvidence ? [{
+    signals: prediction.formulaId ? [{
+      label: 'League condition', sublabel: prediction.condition, active: true,
+      v1: winner === t1 ? 'Pick' : '—', v2: winner === t2 ? 'Pick' : '—',
+    }] : prediction.ilt20PlEvidence ? [{
       label: 'In-play P/L', sublabel: 'Higher In-play P/L selects the ILT20 winner (Profit rule)', active: true,
       v1: prediction.ilt20PlEvidence.team1.toFixed(2),
       v2: prediction.ilt20PlEvidence.team2.toFixed(2),
@@ -220,7 +224,7 @@ const REASON_PRIORITY = {
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
   if (!current?.winnerName) return locked
-  if (!locked?.winnerName || current.ilt20PlEvidence || current.wbblPlEvidence || current.inPlayPnlEvidence) {
+  if (!locked?.winnerName || current.formulaId || current.ilt20PlEvidence || current.wbblPlEvidence || current.inPlayPnlEvidence) {
     return { ...current, lockedAt: current.lockedAt || 'match_open' }
   }
   // Discard a lock from a previous algorithm, keeping ordinary polling stable.

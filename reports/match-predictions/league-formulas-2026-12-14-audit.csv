@@ -1,0 +1,275 @@
+Match ID,League,Scheduled IST,Team 1,Team 2,Group,Result,Original 10m,Original 15m,Original 30m,Original 60m,Original first signal,Original outcome,Women same men reverse,Alternate outcome,Result source
+35901908,Caribbean Premier League,2026-08-14 05:30,Jamaica Kingsmen,Guyana Amazon Warriors,M,Guyana Amazon Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+35929461,The Hundred - Womens,2026-08-14 18:45,Sunrisers Leeds W,Southern Brave W,W,Sunrisers Leeds W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35933619,The Hundred,2026-08-14 22:30,Manchester Super Giants,Sunrisers Leeds,M,Manchester Super Giants,,,,,,No selection,,No selection,server/data/match_dataset.json
+35931569,Caribbean Premier League,2026-08-15 04:30,St. Lucia Kings,Antigua & Barbuda Falcons,M,St. Lucia Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35913614,Test Matches,2026-08-15 10:00,Sri Lanka,India,M,India,,,,,,No selection,,No selection,server/data/match_dataset.json
+35931559,One Day Internationals,2026-08-15 15:15,Ireland,Afghanistan,M,Afghanistan,,,,,,No selection,,No selection,server/data/match_dataset.json
+35933934,Caribbean Premier League,2026-08-16 05:30,Jamaica Kingsmen,Trinbago Knight Riders,M,Jamaica Kingsmen,,,,,,No selection,,No selection,server/data/match_dataset.json
+35940115,The Hundred - Womens,2026-08-16 18:45,Trent Rockets W,Sunrisers Leeds W,W,Trent Rockets W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35941131,The Hundred,2026-08-16 22:30,Trent Rockets,Manchester Super Giants,M,Manchester Super Giants,,,,,,No selection,,No selection,server/data/match_dataset.json
+35938017,Caribbean Premier League,2026-08-17 04:30,St. Lucia Kings,Barbados Tridents,M,Barbados Tridents,,,,,,No selection,,No selection,server/data/match_dataset.json
+35946930,Caribbean Premier League,2026-08-19 05:30,Jamaica Kingsmen,St. Kitts and Nevis Patriots,M,Jamaica Kingsmen,,,,,,No selection,,No selection,server/data/match_dataset.json
+35913612,Test Matches,2026-08-19 15:30,England,Pakistan,M,England,,,,,,No selection,,No selection,server/data/match_dataset.json
+35948552,Tamil Nadu Premier League,2026-08-19 19:30,Dindigul Dragons,Ruby Trichy Warriors,M,Ruby Trichy Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+35946931,Caribbean Premier League,2026-08-20 04:30,St. Lucia Kings,Guyana Amazon Warriors,M,Guyana Amazon Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+35955958,Tamil Nadu Premier League,2026-08-20 15:30,Madurai Panthers,Tiruppur Tamizhans,M,Tiruppur Tamizhans,,,,,,No selection,,No selection,server/data/match_dataset.json
+35950773,Tamil Nadu Premier League,2026-08-20 19:30,Nellai Royal Kings,Salem Spartans,M,Nellai Royal Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35954424,Caribbean Premier League,2026-08-21 04:30,Antigua & Barbuda Falco,St. Kitts and Nevis Pat,M,Antigua & Barbuda Falco,,,,,,No selection,,No selection,server/data/match_dataset.json
+35958414,Tamil Nadu Premier League,2026-08-21 15:30,Lyca Kovai Kings,Dindigul Dragons,M,Lyca Kovai Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35958346,Tamil Nadu Premier League,2026-08-21 19:30,Ruby Trichy Warriors,Chepauk Super Gillies,M,Ruby Trichy Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+35962894,Caribbean Premier League,2026-08-22 04:30,St. Lucia Kings,Jamaica Kingsmen,M,St. Lucia Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35947011,Test Matches,2026-08-22 05:30,Australia,Bangladesh,M,Australia,,,,,,No selection,,No selection,server/data/match_dataset.json
+35962365,Tamil Nadu Premier League,2026-08-22 15:30,Tiruppur Tamizhans,Salem Spartans,M,Salem Spartans,,,,,,No selection,,No selection,server/data/match_dataset.json
+35962407,Tamil Nadu Premier League,2026-08-22 19:30,Nellai Royal Kings,Madurai Panthers,M,Madurai Panthers,,,,,,No selection,,No selection,server/data/match_dataset.json
+35972909,Caribbean Premier League,2026-08-26 04:30,Antigua & Barbuda Falc,Barbados Tridents,M,Antigua & Barbuda Falc,,,,,,No selection,,No selection,server/data/match_dataset.json
+35972917,Caribbean Premier League,2026-08-27 04:30,Trinbago Knight Riders,St. Lucia Kings,M,St. Lucia Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35977014,European T20 Premier League,2026-08-27 15:00,Belfast Wolves,Dublin Guardians,M,Belfast Wolves,,,,,,No selection,,No selection,server/data/match_dataset.json
+35966902,Test Matches,2026-08-27 15:30,England,Pakistan,M,England,,,,,,No selection,,No selection,server/data/match_dataset.json
+35979895,European T20 Premier League,2026-08-27 18:45,Edinburgh Castle Rockers,Glasgow Cosmic,M,Edinburgh Castle Rockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+35970079,Caribbean Premier League,2026-08-28 04:30,St. Kitts and Nevis Patriots,Jamaica Kingsmen,M,Jamaica Kingsmen,,,,,,No selection,,No selection,server/data/match_dataset.json
+35988970,Kerala Cricket League,2026-08-28 14:30,Alleppey Ripples,Calicut Globstars,M,Alleppey Ripples,,,,,,No selection,,No selection,server/data/match_dataset.json
+35989920,Womens One Day Internationals,2026-08-28 15:30,Scotland W,Netherlands W,W,Netherlands W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35977921,International Twenty20 Matches,2026-08-28 17:30,Namibia,South Africa,M,Namibia,,,,,,No selection,,No selection,server/data/match_dataset.json
+35989822,Kerala Cricket League,2026-08-28 18:45,Thrissur Titans,Trivandrum Royals,M,Trivandrum Royals,,,,,,No selection,,No selection,server/data/match_dataset.json
+35988292,Delhi Premier League,2026-08-28 19:00,Central Delhi Kings,Purani Delhi 6,M,Central Delhi Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35987416,Uttar Pradesh Premier League,2026-08-28 19:30,Kashi Rudras,Noida Super Kings,M,Kashi Rudras,,,,,,No selection,,No selection,server/data/match_dataset.json
+35988179,Tamil Nadu Premier League,2026-08-28 19:30,Madurai Panthers,Lyca Kovai Kings,M,Lyca Kovai Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35982250,Womens International Twenty20 Matches,2026-08-28 20:00,Hong Kong W,Thailand W,W,Thailand W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35986052,Caribbean Premier League,2026-08-29 05:30,Trinbago Knight Riders,Barbados Tridents,M,Trinbago Knight Riders,,,,,,No selection,,No selection,server/data/match_dataset.json
+35987242,Netherlands Topklasse T20,2026-08-29 13:30,Excelsior 20,Vcc,M,Vcc,Excelsior 20,,,,Excelsior 20,Loss,Vcc,Win,server/data/match_dataset.json
+35987261,Netherlands Topklasse T20,2026-08-29 14:30,Rotterdam Cricket Club,Hermes-Dvs,M,Rotterdam Cricket Club,,,,,,No selection,,No selection,server/data/match_dataset.json
+35989974,European T20 Premier League,2026-08-29 15:00,Glasgow Cosmic,Dublin Guardians,M,Glasgow Cosmic,,,,,,No selection,,No selection,server/data/match_dataset.json
+35982142,Women's T20 County Cup,2026-08-29 15:30,The Blaze W,Essex W,W,The Blaze W,,The Blaze W,,The Blaze W,The Blaze W,Win,The Blaze W,Win,server/data/match_dataset.json
+35993805,International Twenty20 Matches,2026-08-29 17:30,South Africa,Zimbabwe,M,South Africa,South Africa,South Africa,South Africa,South Africa,South Africa,Win,Zimbabwe,Loss,server/data/match_dataset.json
+35993903,Kerala Cricket League,2026-08-29 18:45,Aries Kollam Sailors,Alleppey Ripples,M,Alleppey Ripples,Alleppey Ripples,Alleppey Ripples,Alleppey Ripples,Alleppey Ripples,Alleppey Ripples,Win,Aries Kollam Sailors,Loss,server/data/match_dataset.json
+35994069,Uttar Pradesh Premier League,2026-08-29 19:30,Kanpur Superstar,Noida Super Kings,M,Kanpur Superstar,,,,,,No selection,,No selection,server/data/match_dataset.json
+35982257,Womens International Twenty20 Matches,2026-08-29 20:00,United Arab Emirates W,Sri Lanka W,W,Sri Lanka W,Sri Lanka W,Sri Lanka W,Sri Lanka W,Sri Lanka W,Sri Lanka W,Win,Sri Lanka W,Win,server/data/match_dataset.json
+35997363,Caribbean Premier League,2026-08-30 04:30,Trinbago Knight Riders,Jamaica Kingsmen,M,Jamaica Kingsmen,,,,Trinbago Knight Riders,Trinbago Knight Riders,Loss,Jamaica Kingsmen,Win,server/data/match_dataset.json
+35997338,Kerala Cricket League,2026-08-30 14:00,Kochi Blue Tigers,Calicut Globstars,M,Calicut Globstars,,,,,,No selection,,No selection,server/data/match_dataset.json
+35998885,European T20 Premier League,2026-08-30 15:00,Amsterdam Flames,Belfast Wolves,M,Belfast Wolves,,,,,,No selection,,No selection,server/data/match_dataset.json
+35997459,Uttar Pradesh Premier League,2026-08-30 15:00,Gorakhpur Lions,Lucknow Falcons,M,Lucknow Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+35997404,Kerala Cricket League,2026-08-30 18:00,Trivandrum Royals,Aries Kollam Sailors,M,Trivandrum Royals,,,,,,No selection,,No selection,server/data/match_dataset.json
+35997455,European T20 Premier League,2026-08-30 18:45,Edinburgh Castle Rockers,Dublin Guardians,M,Edinburgh Castle Rockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+35997903,Uttar Pradesh Premier League,2026-08-30 19:30,Noida Super Kings,Meerut Mavericks,M,Noida Super Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+35982267,Womens International Twenty20 Matches,2026-08-30 20:00,India W,Thailand W,W,India W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35997496,ACC Mens Premier Cup,2026-08-31 07:00,Bahrain,Nepal,M,Nepal,Nepal,Nepal,Nepal,Nepal,Nepal,Win,Bahrain,Loss,server/data/match_dataset.json
+35994846,ACC Mens Premier Cup,2026-08-31 07:00,Qatar,United Arab Emirates,M,United Arab Emirates,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004150,Kerala Cricket League,2026-08-31 14:30,Alleppey Ripples,Trivandrum Royals,M,Trivandrum Royals,,,,,,No selection,,No selection,server/data/match_dataset.json
+35994097,Womens One Day Internationals,2026-08-31 15:30,Scotland W,Netherlands W,W,Scotland W,,,,,,No selection,,No selection,server/data/match_dataset.json
+35998050,International Twenty20 Matches,2026-08-31 17:30,Namibia,Zimbabwe,M,Zimbabwe,Zimbabwe,Zimbabwe,Zimbabwe,,Zimbabwe,Win,Namibia,Loss,server/data/match_dataset.json
+36004153,Kerala Cricket League,2026-08-31 18:45,Thrissur Titans,Calicut Globstars,M,Thrissur Titans,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004132,Sher E Punjab T20 League,2026-08-31 19:00,Mohali Kings,Bathinda Royals,M,Bathinda Royals,,,,,,No selection,,No selection,server/data/match_dataset.json
+36005017,Uttar Pradesh Premier League,2026-08-31 19:30,Kanpur Superstar,Lucknow Falcons,M,Lucknow Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+35982279,Womens International Twenty20 Matches,2026-08-31 20:00,Bangladesh W,Indonesia W,W,Bangladesh W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004104,Caribbean Premier League,2026-09-01 02:30,Trinbago Knight Riders,Guyana Amazon Warriors,M,Guyana Amazon Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004378,ACC Mens Premier Cup,2026-09-01 07:00,Saudi Arabia,Malaysia,M,Malaysia,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004170,ACC Mens Premier Cup,2026-09-01 07:00,Singapore,Kuwait,M,Kuwait,Kuwait,Kuwait,Kuwait,Kuwait,Kuwait,Win,Singapore,Loss,server/data/match_dataset.json
+36015981,Sher E Punjab T20 League,2026-09-01 13:00,Bathinda Royals,Ludhiana Lion,M,Ludhiana Lion,,,,,,No selection,,No selection,server/data/match_dataset.json
+36015975,Kerala Cricket League,2026-09-01 14:30,Aries Kollam Sailors,Thrissur Titans,M,Thrissur Titans,,,,Thrissur Titans,Thrissur Titans,Win,Aries Kollam Sailors,Loss,server/data/match_dataset.json
+36013979,Uttar Pradesh Premier League,2026-09-01 15:00,Meerut Mavericks,Kashi Rudras,M,Kashi Rudras,,,,,,No selection,,No selection,server/data/match_dataset.json
+36013997,International Twenty20 Matches,2026-09-01 17:30,Zimbabwe,South Africa,M,South Africa,,,,,,No selection,,No selection,server/data/match_dataset.json
+35994441,Womens One Day Internationals,2026-09-01 17:30,England W,Ireland W,W,England W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36016326,Kerala Cricket League,2026-09-01 18:45,Alleppey Ripples,Kochi Blue Tigers,M,Kochi Blue Tigers,,,,,,No selection,,No selection,server/data/match_dataset.json
+35998693,European T20 Premier League,2026-09-01 18:45,Glasgow Cosmic,Rotterdam Dockers,M,Rotterdam Dockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36007810,Womens International Twenty20 Matches,2026-09-01 20:00,Pakistan W,Thailand W,W,Pakistan W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36004314,Caribbean Premier League,2026-09-02 04:30,St Kitts & Nevis Pats,Barbados Tridents,M,St Kitts & Nevis Pats,,,,Barbados Tridents,Barbados Tridents,Loss,St Kitts & Nevis Pats,Win,server/data/match_dataset.json
+36015021,ACC Mens Premier Cup,2026-09-02 07:00,Bahrain,Hong Kong,M,Bahrain,,,,,,No selection,,No selection,server/data/match_dataset.json
+36015221,ACC Mens Premier Cup,2026-09-02 07:00,Qatar,Oman,M,Oman,,,,,,No selection,,No selection,server/data/match_dataset.json
+36018467,Sher E Punjab T20 League,2026-09-02 13:00,Mohali Kings,Ludhiana Lion,M,Ludhiana Lion,,,,,,No selection,,No selection,server/data/match_dataset.json
+36018427,Kerala Cricket League,2026-09-02 14:30,Kochi Blue Tigers,Trivandrum Royals,M,Trivandrum Royals,Kochi Blue Tigers,Kochi Blue Tigers,Kochi Blue Tigers,Kochi Blue Tigers,Kochi Blue Tigers,Loss,Trivandrum Royals,Win,server/data/match_dataset.json
+36020340,European T20 Premier League,2026-09-02 15:00,Dublin Guardians,Rotterdam Dockers,M,Rotterdam Dockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36016128,European T20 Premier League,2026-09-02 18:45,Belfast Wolves,Edinburgh Castle Rockers,M,Edinburgh Castle Rockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36019525,Kerala Cricket League,2026-09-02 18:45,Calicut Globstars,Aries Kollam Sailors,M,Aries Kollam Sailors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36019307,Sher E Punjab T20 League,2026-09-02 19:00,Fazilka Falcons,Amritsar Soormas,M,Amritsar Soormas,,,,,,No selection,,No selection,server/data/match_dataset.json
+36018220,Womens International Twenty20 Matches,2026-09-02 20:00,Indonesia W,Sri Lanka W,W,Sri Lanka W,,,,Sri Lanka W,Sri Lanka W,Win,Sri Lanka W,Win,server/data/match_dataset.json
+36018454,Caribbean Premier League,2026-09-03 04:30,Trinbago Knight Riders,Antigua & Barbuda Falcs,M,Antigua & Barbuda Falcs,,,,,,No selection,,No selection,server/data/match_dataset.json
+36019441,ACC Mens Premier Cup,2026-09-03 07:00,Kuwait,United Arab Emirates,M,United Arab Emirates,,,,United Arab Emirates,United Arab Emirates,Win,Kuwait,Loss,server/data/match_dataset.json
+36019572,ACC Mens Premier Cup,2026-09-03 07:00,Malaysia,Nepal,M,Nepal,,,,Nepal,Nepal,Win,Malaysia,Loss,server/data/match_dataset.json
+36020656,Sher E Punjab T20 League,2026-09-03 13:00,Bathinda Royals,Jalandhar Warriors,M,Jalandhar Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36020698,Uttar Pradesh Premier League,2026-09-03 14:30,Meerut Mavericks,Lucknow Falcons,M,Lucknow Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022021,Kerala Cricket League,2026-09-03 14:30,Trivandrum Royals,Calicut Globstars,M,Calicut Globstars,,,,,,No selection,,No selection,server/data/match_dataset.json
+36019728,Metro Bank Womens One Day Cup,2026-09-03 15:00,Durham W,Hampshire W,W,Hampshire W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36020284,Metro Bank Womens One Day Cup,2026-09-03 15:00,Warwickshire W,Essex W,W,Warwickshire W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36020883,Metro Bank Womens One Day Cup,2026-09-03 15:00,Yorkshire W,Somerset W,W,Somerset W,Yorkshire W,Yorkshire W,Yorkshire W,Yorkshire W,Yorkshire W,Loss,Yorkshire W,Loss,server/data/match_dataset.json
+36020183,Metro Bank Womens One Day Cup,2026-09-03 15:00,Lancashire Thunder W,Surrey W,W,Lancashire Thunder W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36020245,International Twenty20 Matches,2026-09-03 17:30,Namibia,Zimbabwe,M,Zimbabwe,Zimbabwe,Zimbabwe,Zimbabwe,Zimbabwe,Zimbabwe,Win,Namibia,Loss,server/data/match_dataset.json
+36020432,European T20 Premier League,2026-09-03 18:45,Amsterdam Flames,Glasgow Cosmic,M,Amsterdam Flames,,,,,,No selection,,No selection,server/data/match_dataset.json
+36021391,Kerala Cricket League,2026-09-03 18:45,Thrissur Titans,Alleppey Ripples,M,Alleppey Ripples,,,Alleppey Ripples,Alleppey Ripples,Alleppey Ripples,Win,Thrissur Titans,Loss,server/data/match_dataset.json
+36021300,Womens One Day Internationals,2026-09-03 18:49,England W,Ireland W,W,England W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022046,Sher E Punjab T20 League,2026-09-03 19:00,Fazilka Falcons,Mohali Kings,M,Mohali Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+36020715,Uttar Pradesh Premier League,2026-09-03 19:30,Kashi Rudras,Noida Super Kings,M,Noida Super Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+36021032,Womens International Twenty20 Matches,2026-09-03 20:00,Hong Kong W,India W,W,India W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36019390,Caribbean Premier League,2026-09-04 04:30,St Kitts & Nevis Pats,St. Lucia Kings,M,St Kitts & Nevis Pats,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022061,ACC Mens Premier Cup,2026-09-04 07:00,Saudi Arabia,Bahrain,M,Saudi Arabia,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022080,ACC Mens Premier Cup,2026-09-04 07:00,Singapore,Qatar,M,Qatar,,,Qatar,Qatar,Qatar,Win,Singapore,Loss,server/data/match_dataset.json
+36026448,International Twenty20 Matches,2026-09-04 17:30,Namibia,South Africa,M,South Africa,,,,,,No selection,,No selection,server/data/match_dataset.json
+36028568,Kerala Cricket League,2026-09-04 18:35,Alleppey Ripples,Calicut Globstars,M,Calicut Globstars,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027092,European T20 Premier League,2026-09-04 18:45,Glasgow Cosmic,Belfast Wolves,M,Belfast Wolves,,,,,,No selection,,No selection,server/data/match_dataset.json
+36026793,Sher E Punjab T20 League,2026-09-04 19:00,Ludhiana Lion,Jalandhar Warriors,M,Jalandhar Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36029181,Uttar Pradesh Premier League,2026-09-04 19:30,Meerut Mavericks,Noida Super Kings,M,Meerut Mavericks,Meerut Mavericks,Meerut Mavericks,Meerut Mavericks,Meerut Mavericks,Meerut Mavericks,Win,Noida Super Kings,Loss,server/data/match_dataset.json
+36023009,Women's Asia Cup T20,2026-09-04 20:00,United Arab Emirates W,Indonesia W,W,United Arab Emirates W,,,,United Arab Emirates W,United Arab Emirates W,Win,United Arab Emirates W,Win,server/data/match_dataset.json
+36019388,Caribbean Premier League,2026-09-05 04:30,Guyana Amazon Warriors,Jamaica Kingsmen,M,Guyana Amazon Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027510,ACC Mens Premier Cup,2026-09-05 07:00,Hong Kong,Malaysia,M,Hong Kong,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027100,ACC Mens Premier Cup,2026-09-05 07:00,Oman,Kuwait,M,Kuwait,,,,,,No selection,,No selection,server/data/match_dataset.json
+36029487,Sher E Punjab T20 League,2026-09-05 13:00,Fazilka Falcons,Bathinda Royals,M,Fazilka Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023515,European T20 Premier League,2026-09-05 15:00,Rotterdam Dockers,Edinburgh Castle Rockers,M,Edinburgh Castle Rockers,,,Rotterdam Dockers,Rotterdam Dockers,Rotterdam Dockers,Loss,Edinburgh Castle Rockers,Win,server/data/match_dataset.json
+36023020,Netherlands Topklasse T20,2026-09-05 17:30,Hermes-Dvs,SV Kampong Cricket,M,Hermes-Dvs,,,,,,No selection,,No selection,server/data/match_dataset.json
+36030087,Netherlands Topklasse T20,2026-09-05 17:30,Vra,Excelsior 20,M,Vra,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023022,Netherlands Topklasse T20,2026-09-05 18:30,Vcc,HCC,M,HCC,Vcc,,Vcc,Vcc,Vcc,Loss,HCC,Win,server/data/match_dataset.json
+36027440,European T20 Premier League,2026-09-05 18:45,Dublin Guardians,Amsterdam Flames,M,Amsterdam Flames,,,,,,No selection,,No selection,server/data/match_dataset.json
+36030307,Sher E Punjab T20 League,2026-09-05 19:00,Jalandhar Warriors,Mohali Kings,M,Mohali Kings,,,,,,No selection,,No selection,server/data/match_dataset.json
+36032393,Kerala Cricket League,2026-09-05 19:00,Thrissur Titans,Calicut Globstars,M,Thrissur Titans,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027587,Women's Asia Cup T20,2026-09-05 20:00,India W,Pakistan W,W,India W,,,India W,India W,India W,Win,India W,Win,server/data/match_dataset.json
+36023098,Women's Caribbean Premier League,2026-09-06 00:30,Barbados Tridents W,Trinbago Knight Riders W,W,Trinbago Knight Riders W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023549,Caribbean Premier League,2026-09-06 05:30,Barbados Tridents,Trinbago Knight Riders,M,Trinbago Knight Riders,,,,Trinbago Knight Riders,Trinbago Knight Riders,Win,Barbados Tridents,Loss,server/data/match_dataset.json
+36029386,ACC Mens Premier Cup,2026-09-06 07:00,Nepal,Saudi Arabia,M,Nepal,,,,,,No selection,,No selection,server/data/match_dataset.json
+36029407,ACC Mens Premier Cup,2026-09-06 07:00,United Arab Emirates,Singapore,M,United Arab Emirates,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034145,Sher E Punjab T20 League,2026-09-06 13:00,Bathinda Royals,Jalandhar Warriors,M,Bathinda Royals,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034430,Netherlands Topklasse T20,2026-09-06 14:30,Vcc,Rotterdam Cricket Club,M,Rotterdam Cricket Club,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034286,European T20 Premier League,2026-09-06 15:00,Glasgow Cosmic,Edinburgh Castle Rockers,M,Edinburgh Castle Rockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023082,Metro Bank Womens One Day Cup,2026-09-06 15:00,Middlesex W,Glamorgan W,W,Middlesex W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023505,Metro Bank Womens One Day Cup,2026-09-06 15:00,Worcestershire Rapids W,Gloucestershire W,W,Gloucestershire W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022934,Metro Bank Womens One Day Cup,2026-09-06 15:00,Derbyshire Falcons W,Northamptonshire W,W,Northamptonshire W,Northamptonshire W,Northamptonshire W,,,Northamptonshire W,Win,Northamptonshire W,Win,server/data/match_dataset.json
+36027911,Womens One Day Internationals,2026-09-06 15:00,England W,Ireland W,W,England W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027752,Metro Bank Womens One Day Cup,2026-09-06 15:00,Hampshire W,Yorkshire W,W,Hampshire W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023006,Metro Bank Womens One Day Cup,2026-09-06 15:00,Kent W,Leicestershire Foxes W,W,Kent W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36027698,Metro Bank Womens One Day Cup,2026-09-06 15:00,The Blaze W,Somerset W,W,The Blaze W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36032174,International Twenty20 Matches,2026-09-06 17:30,South Africa,Zimbabwe,M,South Africa,South Africa,South Africa,South Africa,South Africa,South Africa,Win,Zimbabwe,Loss,server/data/match_dataset.json
+36035088,Netherlands Topklasse T20,2026-09-06 18:30,Rotterdam Cricket Club,HCC,M,Rotterdam Cricket Club,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034385,European T20 Premier League,2026-09-06 18:45,Amsterdam Flames,Rotterdam Dockers,M,Amsterdam Flames,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034192,Sher E Punjab T20 League,2026-09-06 19:00,Ludhiana Lion,Fazilka Falcons,M,Fazilka Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023506,Women's Caribbean Premier League,2026-09-06 19:30,Guyana Amazon Warriors W,Jamaica Empress W,W,Jamaica Empress W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36023089,Women's Asia Cup T20,2026-09-06 20:00,Bangladesh W,Sri Lanka W,W,Sri Lanka W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36032328,Uttar Pradesh Premier League,2026-09-06 20:00,Lucknow Falcons,Meerut Mavericks,M,Meerut Mavericks,,,,,,No selection,,No selection,server/data/match_dataset.json
+36029412,Caribbean Premier League,2026-09-07 00:30,Guyana Amazon Warriors,St Kitts & Nevis Pats,M,Guyana Amazon Warriors,Guyana Amazon Warriors,Guyana Amazon Warriors,Guyana Amazon Warriors,Guyana Amazon Warriors,Guyana Amazon Warriors,Win,St Kitts & Nevis Pats,Loss,server/data/match_dataset.json
+36034130,Caribbean Premier League,2026-09-07 04:30,Barbados Tridents,St. Lucia Kings,M,Barbados Tridents,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034274,ACC Mens Premier Cup,2026-09-07 07:00,Kuwait,Qatar,M,Qatar,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034235,ACC Mens Premier Cup,2026-09-07 07:00,Malaysia,Bahrain,M,Malaysia,,,,,,No selection,,No selection,server/data/match_dataset.json
+36034463,Women's Asia Cup T20,2026-09-07 20:00,Hong Kong W,Pakistan W,W,Pakistan W,Pakistan W,Pakistan W,Pakistan W,Pakistan W,Pakistan W,Win,Pakistan W,Win,server/data/match_dataset.json
+36038691,ACC Mens Premier Cup,2026-09-08 07:00,Nepal,Hong Kong,M,Hong Kong,,,,,,No selection,,No selection,server/data/match_dataset.json
+36038694,ACC Mens Premier Cup,2026-09-08 07:00,United Arab Emirates,Oman,M,United Arab Emirates,,,,,,No selection,,No selection,server/data/match_dataset.json
+36043141,Sher E Punjab T20 League,2026-09-08 13:00,Amritsar Soormas,Mohali Kings,M,Amritsar Soormas,,,,,,No selection,,No selection,server/data/match_dataset.json
+36039224,T20 African Continental Cup,2026-09-08 13:00,Rwanda,Botswana,M,Rwanda,Rwanda,Rwanda,Rwanda,Rwanda,Rwanda,Win,Botswana,Loss,server/data/match_dataset.json
+36039256,T20 African Continental Cup,2026-09-08 17:00,Kenya,Sierra Leone,M,Kenya,,,,Kenya,Kenya,Win,Sierra Leone,Loss,server/data/match_dataset.json
+36044252,Sher E Punjab T20 League,2026-09-08 19:00,Ludhiana Lion,Jalandhar Warriors,M,Jalandhar Warriors,,,,Jalandhar Warriors,Jalandhar Warriors,Win,Ludhiana Lion,Loss,server/data/match_dataset.json
+36039351,Women's Asia Cup T20,2026-09-08 20:00,United Arab Emirates W,Bangladesh W,W,Bangladesh W,,,,Bangladesh W,Bangladesh W,Win,Bangladesh W,Win,server/data/match_dataset.json
+36051784,International Twenty20 Matches,2026-09-10 13:00,Botswana,Uganda,M,Uganda,Uganda,Uganda,Uganda,Uganda,Uganda,Win,Botswana,Loss,server/data/match_dataset.json
+36052400,Sher E Punjab T20 League,2026-09-10 13:00,Jalandhar Warriors,Amritsar Soormas,M,Amritsar Soormas,,,,,,No selection,,No selection,server/data/match_dataset.json
+36040032,European T20 Premier League,2026-09-10 15:00,Rotterdam Dockers,Glasgow Cosmic,M,Rotterdam Dockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36051787,International Twenty20 Matches,2026-09-10 17:00,Rwanda,Sierra Leone,M,Rwanda,Rwanda,Rwanda,Rwanda,Rwanda,Rwanda,Win,Sierra Leone,Loss,server/data/match_dataset.json
+36045869,European T20 Premier League,2026-09-10 18:45,Belfast Wolves,Amsterdam Flames,M,Belfast Wolves,,,,,,No selection,,No selection,server/data/match_dataset.json
+36052409,Sher E Punjab T20 League,2026-09-10 19:00,Fazilka Falcons,Bathinda Royals,M,Fazilka Falcons,,,,,,No selection,,No selection,server/data/match_dataset.json
+36040305,Women's Caribbean Premier League,2026-09-10 19:30,Jamaica Empress W,Trinbago Knight Riders W,W,Trinbago Knight Riders W,Trinbago Knight Riders W,Trinbago Knight Riders W,Trinbago Knight Riders W,Trinbago Knight Riders W,Trinbago Knight Riders W,Win,Trinbago Knight Riders W,Win,server/data/match_dataset.json
+36049475,Women's Asia Cup T20,2026-09-10 20:00,India W,Bangladesh W,W,India W,,India W,India W,India W,India W,Win,India W,Win,server/data/match_dataset.json
+36054876,International Twenty20 Matches,2026-09-11 17:00,Botswana,Kenya,M,Kenya,,,,Kenya,Kenya,Win,Botswana,Loss,server/data/match_dataset.json
+36050870,Womens International Twenty20 Matches,2026-09-11 17:00,Zimbabwe W,South Africa W,W,South Africa W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36045879,European T20 Premier League,2026-09-11 18:45,Dublin Guardians,Edinburgh Castle Rockers,M,Edinburgh Castle Rockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36054928,Sher E Punjab T20 League,2026-09-11 19:00,Amritsar Soormas,Ludhiana Lion,M,Ludhiana Lion,,,,,,No selection,,No selection,server/data/match_dataset.json
+36049024,Women's Asia Cup T20,2026-09-11 20:00,Sri Lanka W,Pakistan W,W,Sri Lanka W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36050868,T20 Matches,2026-09-11 23:00,England Lions,Sri Lanka,M,England Lions,,,,,,No selection,,No selection,server/data/match_dataset.json
+36054787,Caribbean Premier League,2026-09-12 04:30,Guyana Amazon Warriors,Trinbago Knight Riders,M,Guyana Amazon Warriors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36054944,ACC Men's Premier Cup,2026-09-12 07:00,Nepal,United Arab Emirates,M,Nepal,,,,,,No selection,,No selection,server/data/match_dataset.json
+36054945,ACC Men's Premier Cup,2026-09-12 07:00,Oman,Hong Kong,M,Hong Kong,,,,,,No selection,,No selection,server/data/match_dataset.json
+36055698,European T20 Premier League,2026-09-12 15:00,Belfast Wolves,Rotterdam Dockers,M,Rotterdam Dockers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36052441,Metro Bank Womens One Day Cup,2026-09-12 15:00,Yorkshire W,Lancashire Thunder W,W,Lancashire Thunder W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36051729,Metro Bank Womens One Day Cup,2026-09-12 15:00,Durham W,Warwickshire W,W,Durham W,,,Warwickshire W,Warwickshire W,Warwickshire W,Loss,Warwickshire W,Loss,server/data/match_dataset.json
+36059692,One Day Matches,2026-09-12 15:00,England U19,Pakistan U19,M,Pakistan U19,,,,,,No selection,,No selection,server/data/match_dataset.json
+36051845,Metro Bank Womens One Day Cup,2026-09-12 15:00,Surrey W,Somerset W,W,Surrey W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36022943,Test Matches,2026-09-12 15:30,England,Pakistan,M,England,England,England,England,England,England,Win,Pakistan,Loss,server/data/match_dataset.json
+36058639,International Twenty20 Matches,2026-09-12 17:00,Botswana,Sierra Leone,M,Botswana,,,,Botswana,Botswana,Win,Sierra Leone,Loss,server/data/match_dataset.json
+36062380,Womens International Twenty20 Matches,2026-09-12 18:00,India A W,Australia A W,W,Australia A W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36057946,European T20 Premier League,2026-09-12 18:45,Dublin Guardians,Glasgow Cosmic,M,Glasgow Cosmic,,,,Glasgow Cosmic,Glasgow Cosmic,Win,Dublin Guardians,Loss,server/data/match_dataset.json
+36060868,Sher E Punjab T20 League,2026-09-12 19:00,Ludhiana Lion,Jalandhar Warriors,M,Ludhiana Lion,,,,,,No selection,,No selection,server/data/match_dataset.json
+36054985,Women's Caribbean Premier League,2026-09-12 19:30,Guyana Amazon Warriors W,Trinbago Knight Riders W,W,Guyana Amazon Warriors W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36055328,Women's Caribbean Premier League,2026-09-13 00:30,Barbados Tridents W,Jamaica Empress W,W,Barbados Tridents W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36085029,Caribbean Premier League,2026-09-19 04:30,Guyana Amazon Warriors,Jamaica Kingsmen,M,Jamaica Kingsmen,,,,,,No selection,,No selection,server/data/match_dataset.json
+36067248,International Twenty20 Matches,2026-09-19 06:30,Japan,Hong Kong,M,Hong Kong,,,,,,No selection,,No selection,server/data/match_dataset.json
+36070909,Australia One Day Cup,2026-09-19 09:30,Queensland Bulls,Victoria,M,Victoria,,,,,,No selection,,No selection,server/data/match_dataset.json
+36082549,Metro Bank Womens One Day Cup,2026-09-19 15:00,The Blaze W,Hampshire W,W,The Blaze W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36087032,International Twenty20 Matches,2026-09-19 17:00,Uganda,Kenya,M,Kenya,,,,,,No selection,,No selection,server/data/match_dataset.json
+36082765,Womens International Twenty20 Matches,2026-09-19 17:00,Zimbabwe W,South Africa W,W,South Africa W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36082473,ILT20 Development Tournament,2026-09-19 18:30,Sharjah Warriorz Dev,Gulf Giants Dev,M,Gulf Giants Dev,,,,,,No selection,,No selection,server/data/match_dataset.json
+36084485,European T20 Premier League,2026-09-19 18:45,Amsterdam Flames,Belfast Wolves,M,Belfast Wolves,Amsterdam Flames,Amsterdam Flames,Amsterdam Flames,Amsterdam Flames,Amsterdam Flames,Loss,Belfast Wolves,Win,server/data/match_dataset.json
+36082542,International Twenty20 Matches,2026-09-19 19:00,England,Sri Lanka,M,England,England,England,England,England,England,Win,Sri Lanka,Loss,server/data/match_dataset.json
+36082580,ILT20 Development Tournament,2026-09-19 22:30,Abu Dhabi Knight Riders,Dubai Capitals Dev,M,Dubai Capitals Dev,,,,,,No selection,,No selection,server/data/match_dataset.json
+36086084,Asian Games Women,2026-09-20 06:30,Pakistan W,Sri Lanka W,W,Sri Lanka W,,,Sri Lanka W,Sri Lanka W,Sri Lanka W,Win,Sri Lanka W,Win,server/data/match_dataset.json
+36086124,Asian Games Women,2026-09-20 10:30,Bangladesh W,India W,W,India W,India W,India W,India W,India W,India W,Win,India W,Win,server/data/match_dataset.json
+36085924,Australia One Day Cup,2026-09-20 11:30,Western Australia,Tasmania Tigers,M,Tasmania Tigers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36074960,CSA One-Day Challenge Div 2,2026-09-20 12:30,Mpumalanga Rhinos,Garden Route Badgers,M,Garden Route Badgers,,,,,,No selection,,No selection,server/data/match_dataset.json
+36085898,One Day Internationals,2026-09-20 13:00,Zimbabwe,Australia,M,Australia,,,,,,No selection,,No selection,server/data/match_dataset.json
+36075053,CSA One-Day Challenge Div 2,2026-09-20 13:30,Eastern Storm,Eastern Cape Linyathi,M,Eastern Storm,,,,,,No selection,,No selection,server/data/match_dataset.json
+36091321,Women's One Day Matches,2026-09-20 14:00,India A W,Australia A W,W,India A W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36082557,Metro Bank Womens One Day Cup,2026-09-20 15:00,Middlesex W,Glamorgan W,W,Middlesex W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36075087,Metro Bank One Day Cup,2026-09-20 15:30,Leicestershire,Middlesex,M,Middlesex,,,,,,No selection,,No selection,server/data/match_dataset.json
+36090798,ILT20 Development Tournament,2026-09-20 18:30,Desert Vipers Dev,Abu Dhabi Knight Riders,M,Abu Dhabi Knight Riders,,,,,,No selection,,No selection,server/data/match_dataset.json
+36092701,European T20 Premier League,2026-09-20 18:45,Edinburgh Castle Rockers,Belfast Wolves,M,Edinburgh Castle Rockers,,,,Edinburgh Castle Rockers,Edinburgh Castle Rockers,Win,Belfast Wolves,Loss,server/data/match_dataset.json
+36090931,ILT20 Development Tournament,2026-09-20 22:30,Sharjah Warriorz Dev,Mi Emirates Dev,M,Mi Emirates Dev,,,,,,No selection,,No selection,server/data/match_dataset.json
+36090636,Caribbean Premier League,2026-09-21 04:30,Antigua & Barbuda Falcs,Jamaica Kingsmen,M,Antigua & Barbuda Falcs,,,,Antigua & Barbuda Falcs,Antigua & Barbuda Falcs,Win,Jamaica Kingsmen,Loss,server/data/match_dataset.json
+36086137,Unofficial International Matches,2026-09-21 09:00,India U19,Australia U19,M,India U19,India U19,India U19,India U19,India U19,India U19,Win,Australia U19,Loss,server/data/match_dataset.json
+36103490,Womens One Day Internationals,2026-09-24 13:00,Zimbabwe W,West Indies W,W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,Win,West Indies W,Win,server/data/match_dataset.json
+36083840,One Day Internationals,2026-09-24 13:30,South Africa,Australia,M,South Africa,,,,,,No selection,,No selection,server/data/match_dataset.json
+36107189,Uttarakhand Premier League,2026-09-24 15:00,Haridwar Elmas,Rishikesh River Kings,M,Haridwar Elmas,,,,Haridwar Elmas,Haridwar Elmas,Win,Rishikesh River Kings,Loss,server/data/match_dataset.json
+36103843,One Day Internationals,2026-09-24 17:00,England,Sri Lanka,M,Sri Lanka,,,,,,No selection,,No selection,server/data/match_dataset.json
+36110045,ILT20 Development Tournament,2026-09-24 20:30,Gulf Giants Development,Desert Vipers Developme,M,Gulf Giants Development,,,,,,No selection,,No selection,server/data/match_dataset.json
+36098847,Asian Games Men,2026-09-25 05:30,Hong Kong,Oman,M,Hong Kong,Hong Kong,Hong Kong,Hong Kong,Hong Kong,Hong Kong,Win,Oman,Loss,server/data/match_dataset.json
+36101712,First Class Matches,2026-09-25 09:30,India A,Australia A,M,India A,,,,,,No selection,,No selection,server/data/match_dataset.json
+36098736,Australia One Day Cup,2026-09-25 09:30,Victoria,New South Wales Blues,M,New South Wales Blues,,,,,,No selection,,No selection,server/data/match_dataset.json
+36108897,Asian Games T20,2026-09-25 10:30,Afghanistan,Nepal,M,Nepal,Afghanistan,Afghanistan,Afghanistan,Afghanistan,Afghanistan,Loss,Nepal,Win,server/data/match_dataset.json
+36107251,Women's One Day Matches,2026-09-25 14:00,India A W,Australia A W,W,India A W,,,,,,No selection,,No selection,server/data/match_dataset.json
+36115215,International Twenty20 Matches,2026-09-25 14:30,Ghana,Sierra Leone,M,Sierra Leone,,,,,,No selection,,No selection,server/data/match_dataset.json
+36099057,South Africa T20 Challenge,2026-09-25 17:30,Warriors,North West Dragons,M,North West Dragons,,,,,,No selection,,No selection,server/data/match_dataset.json
+36115223,International Twenty20 Matches,2026-09-25 18:30,Nigeria,Nigeria A,M,Nigeria,,,,,,No selection,,No selection,server/data/match_dataset.json
+36099060,South Africa T20 Challenge,2026-09-25 21:30,Titans,Western Province,M,Titans,,,,,,No selection,,No selection,server/data/match_dataset.json
+36116022,International Twenty20 Matches,2026-09-26 14:30,Sierra Leone,Nigeria A,M,Nigeria A,Nigeria A,Nigeria A,Nigeria A,Nigeria A,Nigeria A,Win,Sierra Leone,Loss,server/data/match_dataset.json
+36116026,International Twenty20 Matches,2026-09-26 18:30,Ghana,Nigeria,M,Nigeria,,,,,,No selection,,No selection,server/data/match_dataset.json
+36119703,International Twenty20 Matches,2026-09-27 00:00,Bahamas,Bermuda,M,Bermuda,Bermuda,Bermuda,Bermuda,Bermuda,Bermuda,Win,Bahamas,Loss,server/data/match_dataset.json
+36142171,Canada Super 60,2026-10-03 04:30,Vancouver Anchors,Toronto Sixers,M,Vancouver Anchors,,,,,,No selection,,No selection,server/data/match_dataset.json
+36139329,Asian Games T20,2026-10-03 05:30,Bangladesh,Sri Lanka,M,Sri Lanka,,,,Bangladesh,Bangladesh,Loss,Sri Lanka,Win,server/data/match_dataset.json
+36139325,Asian Games T20,2026-10-03 10:00,Pakistan,India,M,India,India,India,India,India,India,Win,Pakistan,Loss,server/data/match_dataset.json
+36142189,Canada Super 60,2026-10-03 11:15,Brampton Blitz,Mississauga Masters,M,Mississauga Masters,,,,,,No selection,,No selection,server/data/match_dataset.json
+36137653,One Day Internationals,2026-10-03 14:00,India,West Indies,M,West Indies,,,,,,No selection,,No selection,server/data/match_dataset.json
+36141679,Emirates D10,2026-10-03 16:30,Emirates Blues,Emirates Red,M,Emirates Blues,,,,,,No selection,,No selection,server/data/match_dataset.json
+36135356,Womens International Twenty20 Matches,2026-10-03 16:30,Zimbabwe W,West Indies W,W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,Win,West Indies W,Win,server/data/match_dataset.json
+36146963,Canada Super 60,2026-10-04 04:30,Mississauga Masters,Toronto Sixers,M,Mississauga Masters,Mississauga Masters,Mississauga Masters,Mississauga Masters,Mississauga Masters,Mississauga Masters,Win,Toronto Sixers,Loss,server/data/match_dataset.json
+36147082,Canada Super 60 Women,2026-10-04 07:00,Vancouver Warriors W,Toronto Sixers W,W,Toronto Sixers W,,,,Vancouver Warriors W,Vancouver Warriors W,Loss,Vancouver Warriors W,Loss,server/data/match_dataset.json
+36147109,Canada Super 60,2026-10-04 11:15,Brampton Blitz,Montreal Royal Tigers,M,Brampton Blitz,,,,,,No selection,,No selection,server/data/match_dataset.json
+36134105,South Africa T20 Challenge,2026-10-04 16:30,Limpopo,Dolphins,M,Dolphins,Dolphins,Dolphins,Dolphins,Dolphins,Dolphins,Win,Limpopo,Loss,server/data/match_dataset.json
+36151560,Canada Super 60,2026-10-05 02:00,Mississauga Masters,Toronto Sixers,M,Toronto Sixers,,,Mississauga Masters,Mississauga Masters,Mississauga Masters,Loss,Toronto Sixers,Win,server/data/match_dataset.json
+36151569,Canada Super 60,2026-10-05 04:30,Vancouver Anchors,Brampton Blitz,M,Vancouver Anchors,Vancouver Anchors,Vancouver Anchors,Vancouver Anchors,Vancouver Anchors,Vancouver Anchors,Win,Brampton Blitz,Loss,server/data/match_dataset.json
+36147968,Womens International Twenty20 Matches,2026-10-05 15:30,Zimbabwe W,West Indies W,W,West Indies W,,,,West Indies W,West Indies W,Win,West Indies W,Win,server/data/match_dataset.json
+36151664,Emirates D10,2026-10-05 16:30,Emirates Red,Dubai,M,Dubai,,,,,,No selection,,No selection,server/data/match_dataset.json
+36150877,South Africa T20 Challenge,2026-10-05 16:30,Limpopo,Garden Route Badgers,M,Garden Route Badgers,Garden Route Badgers,Garden Route Badgers,Garden Route Badgers,Garden Route Badgers,Garden Route Badgers,Win,Limpopo,Loss,server/data/match_dataset.json
+36171669,International Twenty20 Matches,2026-10-11 18:30,Pakistan,Sri Lanka,M,Pakistan,,,,Pakistan,Pakistan,Win,Sri Lanka,Loss,server/data/match_dataset.json
+36172444,International Twenty20 Matches,2026-10-11 19:00,India,West Indies,M,India,,,,,,No selection,,No selection,server/data/match_dataset.json
+36166395,South Africa T20 Challenge,2026-10-11 21:30,Titans,Eastern Storm,M,Titans,Titans,Titans,Titans,Titans,Titans,Win,Eastern Storm,Loss,server/data/match_dataset.json
+36171601,Women's T20 Spring Challenge,2026-10-12 09:00,Sydney Thunder W,Melbourne Stars W,W,Sydney Thunder W,Sydney Thunder W,Sydney Thunder W,Sydney Thunder W,Sydney Thunder W,Sydney Thunder W,Win,Sydney Thunder W,Win,server/data/match_dataset.json
+36175487,South Africa T20 Challenge,2026-10-16 16:30,Garden Route Badgers,Warriors,M,Warriors,Warriors,Warriors,Warriors,Warriors,Warriors,Win,Garden Route Badgers,Loss,server/data/match_dataset.json
+36420254,International Twenty20 Matches,2026-12-12 18:30,Gambia,Mali,M,Gambia,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/177901/gm-vs-mali-1st-t20i-mali-tour-of-gambia-2026
+36423123,International Twenty20 Matches,2026-12-12 21:30,South Africa,Bangladesh,M,No result,,South Africa,South Africa,,South Africa,Excluded,Bangladesh,Excluded,https://www.cricbuzz.com/live-cricket-scorecard/148017/rsa-vs-ban-2nd-t20i-bangladesh-tour-of-south-africa-2026
+36431795,International Twenty20 Matches,2026-12-13 21:30,South Africa,Bangladesh,M,Pending,South Africa,South Africa,South Africa,South Africa,South Africa,Excluded,Bangladesh,Excluded,https://www.hindustantimes.com/cricket/live-full-scorecard-sa-vs-ban-ban-in-sa-3-t20is-2026-3rd-t20i-south-africa-vs-bangladesh-t20-saba12132026269806
+36422632,ICC World Cup Qualifier,2026-12-13 08:45,Uganda,Kuwait,M,Uganda,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/178317/uga-vs-kuw-15th-match-icc-cricket-world-cup-qualifier-play-off-2026
+36422573,ICC World Cup Qualifier,2026-12-13 08:45,United Arab Emirates,Italy,M,United Arab Emirates,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/178320/ita-vs-uae-16th-match-icc-cricket-world-cup-qualifier-play-off-2026
+36423144,Unofficial International Matches,2026-12-12 14:30,Bangladesh W U19,Sri Lanka U19 W,W,Sri Lanka U19 W,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/180744/banwu19-vs-slwu19-4th-match-group-b-acc-womens-u19-asia-cup-2026
+36425494,Unofficial International Matches,2026-12-13 14:30,India U19 W,Pakistan U19 W,W,India U19 W,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/180764/indwu19-vs-pakwu19-6th-match-group-a-acc-womens-u19-asia-cup-2026
+36419111,International League T20,2026-12-12 20:00,Abu Dhabi Knight Riders,Desert Vipers,M,Abu Dhabi Knight Riders,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/175430/dv-vs-adkr-27th-match-international-league-t20-2026
+36426154,International League T20,2026-12-13 15:30,Dubai Capitals,MI Emirates,M,Dubai Capitals,MI Emirates,MI Emirates,MI Emirates,MI Emirates,MI Emirates,Loss,Dubai Capitals,Win,https://www.cricbuzz.com/live-cricket-scorecard/175440/mie-vs-dcp-28th-match-international-league-t20-2026
+36431899,International League T20,2026-12-13 20:00,Desert Vipers,Gulf Giants,M,Desert Vipers,,,Gulf Giants,Gulf Giants,Gulf Giants,Loss,Desert Vipers,Win,https://www.cricbuzz.com/live-cricket-scorecard/175443/dv-vs-gg-29th-match-international-league-t20-2026
+36422134,Womens International Twenty20 Matches,2026-12-13 04:00,West Indies W,Pakistan W,W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,West Indies W,Win,West Indies W,Win,https://www.pcb.com.pk/news-detail/west-indies-beat-pakistan-by-three-wickets-to-take-wt20i-series-2-1.html
+36371982,Twenty20 Big Bash,2026-12-12 15:20,Melbourne Renegades,Perth Scorchers,M,Perth Scorchers,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/167427/mlr-vs-prs-1st-match-big-bash-league-2026-27
+36422981,Oman D20,2026-12-12 16:00,Ias Invincibles,Yalla Shabab Giants,M,Yalla Shabab Giants,,,,,,No selection,,No selection,https://khelnow.com/cricket/competition/oman-d20-league-1583/fixtures-and-results?competition=1583
+36422986,Oman D20,2026-12-12 20:30,Mustafa Fragrance,Royal Oman Stallions,M,Royal Oman Stallions,,,,,,No selection,,No selection,https://khelnow.com/cricket/competition/oman-d20-league-1583/fixtures-and-results?competition=1583
+36430037,Oman D20,2026-12-13 11:30,Majees Titan,Yalla Shabab Giants,M,Yalla Shabab Giants,,,,,,No selection,,No selection,https://khelnow.com/cricket/competition/oman-d20-league-1583/fixtures-and-results?competition=1583
+36430051,Oman D20,2026-12-13 16:00,Ias Invincibles,Royal Oman Stallions,M,Royal Oman Stallions,,,,,,No selection,,No selection,https://khelnow.com/cricket/competition/oman-d20-league-1583/fixtures-and-results?competition=1583
+36430062,Oman D20,2026-12-13 20:30,Mustafa Fragrance,Muscat Thunders,M,Muscat Thunders,Mustafa Fragrance,,,,Mustafa Fragrance,Loss,Muscat Thunders,Win,https://www.cricketworld.com/cricket/mustafa-fragrance-vs-muscat-thunders/match/scorecard/100654
+36408932,One Day Internationals,2026-12-13 14:00,India,Sri Lanka,M,Sri Lanka,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/151613/ind-vs-sl-1st-odi-sri-lanka-tour-of-india-2026
+36383185,Test Matches,2026-12-13 07:50,Australia,New Zealand,M,Draw,,,,,,Excluded,,Excluded,https://www.cricbuzz.com/live-cricket-scorecard/151217/aus-vs-nz-1st-test-new-zealand-tour-of-australia-2026-27
+36424916,Super 90,2026-12-12 16:30,Delhi Royals,Meru Thunders,M,Unverified,,,,,,Excluded,,Excluded,https://crictime.com/series/super-90-league-2026
+36430439,Super 90,2026-12-13 17:00,Nairobi Lions,Punjab Titans,M,Nairobi Lions,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/185755/pt-vs-nl-final-super-90-league-2026
+36430394,T20 Matches,2026-12-13 09:00,Maldives,Thailand,M,Maldives,Thailand,Thailand,Thailand,Thailand,Thailand,Loss,Maldives,Win,https://www.maldivescricket.org/maldives-v-thailand-play-off/
+36430301,T20 Matches,2026-12-13 13:00,Bahrain,Nepal A,M,Nepal A,,,,,,No selection,,No selection,https://www.cricbuzz.com/live-cricket-scorecard/185707/nep-a-vs-bhr-final-gelephu-mens-t20i-series-2026
+36415221,CSA One-Day Challenge Div 2,2026-12-13 12:30,Tuskers,Mpumalanga Rhinos,M,No result,,,,,,Excluded,,Excluded,https://crex.com/cricket-live-score/rno-vs-tus-10th-list-a-csa-provincial-one-day-challenge-division-two-2026-27-match-updates-14AK
+36415345,CSA One-Day Challenge Div 2,2026-12-13 13:30,Garden Route Badgers,Northern Cape,M,Garden Route Badgers,,,,,,No selection,,No selection,https://dbcrics.com/cricket-match-results/?window=2026-12-07&year=2026
+36415243,CSA One-Day Challenge Div 2,2026-12-13 13:30,Limpopo,Eastern Storm,M,Limpopo,,,,,,No selection,,No selection,https://www.hisporty.com/full-scorecard/easterns-vs-limpopo-odi-13072009895
+36410981,First Class Matches,2026-12-13 13:30,South Africa A,England Lions,M,Draw,,,,,,Excluded,,Excluded,https://www.coverwales.com/story/glamorgan-asa-tribe-151-england-lions-south-africa-a-pretoria
+36428503,CSA Womens T20,2026-12-13 13:30,Western Province W,Warriors W,W,Western Province W,Western Province W,Western Province W,Western Province W,Western Province W,Western Province W,Win,Western Province W,Win,https://en.sportsand.me/cricket/csa-pro20-women/western-province-women-warriors-eastern-cape-women-185603

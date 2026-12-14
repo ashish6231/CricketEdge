@@ -254,6 +254,7 @@ function attachMatchMeta(data, matchInfo, isToss = false) {
   if (start != null && start !== '') data.startTime = start;
 
   if (!isToss) {
+    require('../services/leagueRegistry').attachLeagueFormula(data);
     const prediction = predictMatchWinner(data);
     if (prediction) {
       data.aiPrediction = prediction;

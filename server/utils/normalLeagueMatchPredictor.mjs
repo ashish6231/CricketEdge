@@ -1,3 +1,4 @@
+import { matchFormula, formulaPrediction, leagueInfo, fixedLeagueNames } from '../shared/leagueFormulas.mjs';
 import { splitMatchOutcomes } from './bookiePl.mjs';
 import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
 import {
@@ -11,7 +12,7 @@ import {
   createMensProviderTotalProfile,
 } from './providerTotalMatchPredictor.mjs';
 
-export const PREDICTOR_VERSION = 'match-v20-cricket-inplay-only';
+export const PREDICTOR_VERSION = 'match-v22-league-formulas';
 export const DEFAULT_MATCH_MODE = 'rules';
 const normalize = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const slugId = league => `match-${league.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-independent-v1`;
@@ -94,10 +95,12 @@ const REGISTERED_LEAGUE_NAMES = [
 ];
 
 function buildLeagueProfile(league) {
-  if (league === 'One Day Internationals') {
-    return createProviderTotalMatchProfile(league, 'match-one-day-internationals-independent-lower-v2', {
-      selection: 'lower',
-      scope: 'international',
+  const { key, rule } = leagueInfo(league);
+  if (rule) {
+    return Object.freeze({
+      league, algorithmId: 'cricket-' + key + '-' + rule, strategy: rule,
+      parameters: Object.freeze({ formulaId: rule }),
+      predict: input => predictNormalLeagueMatch({ ...input, competitionName: league }),
     });
   }
   const id = slugId(league);
@@ -108,7 +111,7 @@ function buildLeagueProfile(league) {
   return createMensProviderTotalProfile(league, id);
 }
 
-export const LEAGUE_MATCH_ALGORITHMS = Object.freeze(REGISTERED_LEAGUE_NAMES.map(league => {
+export const LEAGUE_MATCH_ALGORITHMS = Object.freeze([...new Set([...REGISTERED_LEAGUE_NAMES, ...fixedLeagueNames])].map(league => {
   const profile = buildLeagueProfile(league);
   return Object.freeze({
     league,
@@ -162,10 +165,12 @@ function womensAlgorithm(name, base = null) {
 }
 
 export function getLeagueMatchAlgorithm(name) {
+  const fixed = leagueInfo(name);
+  if (fixed.rule) return registry.get(normalize(fixed.name));
   if (isEmiratesD20League(name)) return EMIRATES_D20_ALGORITHM;
   if (!isWomensCompetition(name) && isSyedMushtaqAliTrophy(name)) return SYED_MUSHTAQ_ALI_ALGORITHM;
   const international = resolveInternationalMatchLeague(name);
-  let algorithm = international ? registry.get(normalize(international)) : null;
+  let algorithm = international && !leagueInfo(international).rule ? registry.get(normalize(international)) : null;
   if (!algorithm && isWorldLegendsLeague(name)) algorithm = registry.get(normalize(WORLD_LEGENDS_LEAGUE));
   if (!algorithm && isWomensSpringT20(name)) algorithm = registry.get(normalize(WOMENS_SPRING_LEAGUE));
   if (!algorithm && isWNCLLeague(name)) algorithm = registry.get(normalize(WNCL_LEAGUE));
@@ -177,7 +182,9 @@ export function getLeagueMatchAlgorithm(name) {
 
 const unregisteredMensAlgorithms = new Map();
 function getInputMatchAlgorithm(input) {
-  const algorithm = getLeagueMatchAlgorithm(input?.competitionName);
+  const entry = getLeagueMatchAlgorithm(input?.competitionName);
+  // Tennis feeds can reuse a cricket league name. Do not re-enter the cricket predictor.
+  const algorithm = entry?.parameters?.formulaId && isTennisMatchInput(input) ? null : entry;
   if (isWomensMatch(input)) return womensAlgorithm(input?.competitionName, algorithm);
   if (algorithm) return algorithm;
   const league = String(input?.competitionName || 'Mens Matches').trim();
@@ -193,7 +200,17 @@ function getInputMatchAlgorithm(input) {
 }
 
 export function predictNormalLeagueMatch(input) {
-  return predictProviderTotalMatch(input);
+  const rule = matchFormula(input);
+  if (rule) {
+    const prediction = formulaPrediction(input, rule);
+    return prediction && { ...prediction, predictorVersion: PREDICTOR_VERSION, profileVersion: PREDICTOR_VERSION,
+      modelScope: 'rules', mode: DEFAULT_MATCH_MODE };
+  }
+  const prediction = predictProviderTotalMatch(input);
+  if (prediction?.inputTiming === 'in-play-pnl') {
+    prediction.condition = prediction.ruleDirection === 'profit' ? 'Higher in-play P/L' : 'Lower in-play P/L';
+  }
+  return prediction;
 }
 
 export function isILT20MatchLeague(name) {
@@ -292,40 +309,6 @@ function predictInPlayPnlRule(input, config) {
   return predictPnlPairRule(readInPlayPnlPair(input), input, config);
 }
 
-function predictILT20PositivePlMatch(input) {
-  if (!isILT20MatchLeague(input?.competitionName)) return null;
-  return predictInPlayPnlRule(input, {
-    direction: 'profit',
-    requireInPlayState: false,
-    tier: 'ILT20_HIGHER_POSITIVE_BOOKIE_PL',
-    ruleFamily: 'ilt20-higher-inplay-pnl',
-    evidenceKey: 'ilt20PlEvidence',
-    confidence: 'ILT20 Higher In-play P/L (Profit rule)',
-    algorithmId: 'match-ilt20-higher-inplay-pnl-v2',
-    defaultLeague: 'International League T20',
-    profileVersion: 'ilt20-higher-inplay-pnl-v2',
-    algorithmStrategy: 'higher-inplay-pnl-profit',
-    formatReason: (winner, p1, p2) => `${winner} selected by higher In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
-  });
-}
-
-function predictWBBLMostLossMatch(input) {
-  if (!isWBBLMatchLeague(input?.competitionName, input)) return null;
-  return predictInPlayPnlRule(input, {
-    direction: 'loss',
-    requireInPlayState: false,
-    tier: 'WBBL_GREATER_BOOKIE_LOSS',
-    ruleFamily: 'wbbl-lower-inplay-pnl',
-    evidenceKey: 'wbblPlEvidence',
-    confidence: 'WBBL Lower In-play P/L (Loss rule)',
-    algorithmId: 'match-wbbl-lower-inplay-pnl-v2',
-    defaultLeague: "Women's Big Bash League",
-    profileVersion: 'wbbl-lower-inplay-pnl-v2',
-    algorithmStrategy: 'lower-inplay-pnl-loss',
-    formatReason: (winner, p1, p2) => `${winner} selected by lower In-play P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
-  });
-}
-
 function isTennisMatchInput(input) {
   if (String(input?.sport || '').trim().toLowerCase() === 'tennis') return true;
   const comp = String(input?.competitionName || '').trim().toLowerCase();
@@ -358,20 +341,6 @@ function predictLaPazChallenger(input) {
 }
 
 function predictProviderTotalMatch(input) {
-  if (isILT20MatchLeague(input?.competitionName)) {
-    const ilt20Pick = predictILT20PositivePlMatch(input);
-    return ilt20Pick ? {
-      ...ilt20Pick, predictorVersion: PREDICTOR_VERSION,
-      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
-    } : null;
-  }
-  if (isWBBLMatchLeague(input?.competitionName, input)) {
-    const wbblPick = predictWBBLMostLossMatch(input);
-    return wbblPick ? {
-      ...wbblPick, predictorVersion: PREDICTOR_VERSION,
-      leagueRegistered: true, modelScope: 'rules', mode: DEFAULT_MATCH_MODE
-    } : null;
-  }
   const isTennis = isTennisMatchInput(input);
   if (isTennis) {
     if (isLaPazChallenger(input?.competitionName)) {
@@ -424,6 +393,10 @@ function isProfitInPlayMatchLeague(name, input = null) {
 }
 
 export function getMatchRuleDirection(input) {
+  return matchFormula(input) ? null : legacyDirection(input);
+}
+
+function legacyDirection(input) {
   if (!input) return null;
   if (isTennisMatchInput(input)) return isLaPazChallenger(input.competitionName) ? 'loss' : null;
   if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayMatchLeague(input?.competitionName, input)) {
@@ -464,7 +437,7 @@ export function getTossPlRuleDirection(input) {
   const name = input.competitionName;
   if (resolveInternationalMatchLeague(name) === 'One Day Internationals') return 'profit';
   if (isOmanD20MatchLeague(name) || isTwenty20BigBashMatchLeague(name) || isSyedMushtaqAliTrophy(name)) return 'loss';
-  return getMatchRuleDirection(input);
+  return legacyDirection(input);
 }
 
 /**

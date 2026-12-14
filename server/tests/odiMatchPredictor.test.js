@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('current ODI rule follows lower In-play P/L on every verified retained ODI match', async () => {
+test('current ODI rule follows lower pre-match Lay on every verified retained ODI match', async () => {
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/match_dataset.json'), 'utf8'));
   const { runOdiBacktest } = await import('../../reports/match-predictions/one-day-internationals/backtest.mjs');
   const report = runOdiBacktest(dataset);
@@ -12,26 +12,26 @@ test('current ODI rule follows lower In-play P/L on every verified retained ODI 
   assert.equal(report.summary.currentRuleCorrect + report.summary.currentRuleWrong, report.summary.verifiedMatches);
   for (const row of report.rows) {
     const record = dataset.records.find(record => String(record.matchId) === row.matchId);
-    const { team1, team2 } = record.snapshot.inPlayPnl;
-    assert.equal(row.currentPrediction, record.snapshot.teamNames[team1 < team2 ? 0 : 1]);
-    assert.equal(row.ruleFamily, 'in-play-lower-pnl');
+    const { team1, team2 } = record.snapshot.preMatchVolume;
+    assert.equal(row.currentPrediction, record.snapshot.teamNames[team1.lay < team2.lay ? 0 : 1]);
+    assert.equal(row.ruleFamily, 'league-formula');
   }
-  assert.ok(report.rows.every(row => row.inputTiming === 'in-play-pnl'));
+  assert.ok(report.rows.every(row => row.inputTiming === 'pre-match'));
 });
 
-test('India v West Indies 3rd ODI follows lower In-play P/L', async () => {
+test('India v West Indies 3rd ODI follows lower pre-match Lay', async () => {
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/match_dataset.json'), 'utf8'));
   const { runOdiBacktest } = await import('../../reports/match-predictions/one-day-internationals/backtest.mjs');
   const report = runOdiBacktest(dataset);
   const row = report.indiaWestIndiesAudit;
 
   assert.equal(row.savedPrediction, 'India');
-  assert.equal(row.currentPrediction, 'India');
+  assert.equal(row.currentPrediction, 'West Indies');
   assert.equal(row.actualWinner, 'West Indies');
-  assert.equal(row.verdict, 'Wrong');
+  assert.equal(row.verdict, 'Correct');
   assert.equal(row.evidence.prediction, 'West Indies');
   assert.equal(row.evidence.bookmakerPressureTeam, 'West Indies');
-  assert.equal(row.evidence.signalsSupportingCurrentPick, '0/3');
+  assert.equal(row.evidence.signalsSupportingCurrentPick, '3/3');
   assert.deepEqual(row.evidence.correctedSupportPct, [47.5, 52.5]);
   assert.deepEqual(row.evidence.preMatchActivityPct, [13.3, 86.7]);
 });

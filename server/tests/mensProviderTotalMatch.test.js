@@ -28,23 +28,30 @@ test('unregistered mens categories use the same rule and disclose their fallback
   }
 });
 
-test('old volume, trap, P/L, fitted adjustments, results and live totals cannot override any mens pick', () => {
+test('unrelated market fields, results and live totals cannot override a league’s pre-match selection', () => {
   for (const algorithm of men) {
-    const original = input(algorithm.league);
+    const original = {...input(algorithm.league),
+      preMatchVolume:{team1:{back:150,lay:20},team2:{back:10,lay:40}}};
     const changed = {...original,actualWinner:'Alpha',inPlayTotalBets:{team1:999999,team2:0},
-      preMatchVolume:{team1:{back:999999,lay:999999},team2:{back:1,lay:0}},
+      preMatchVolume:{team1:{...original.preMatchVolume.team1,total:1},team2:{...original.preMatchVolume.team2,total:99999}},
       preMatchPnl:{team1:-99999,team2:99999},marketSignals:{prediction:{prediction:'Alpha'}},
       deepMetrics:{totals:{team1:999999,team2:1}}};
     assert.deepEqual(predictMatchWinner(changed),predictMatchWinner(original),algorithm.league);
   }
 });
 
-test('missing, equal and invalid pre-match totals abstain for every mens league without live fallback', () => {
+test('missing, equal and invalid pre-match inputs abstain for each configured metric', () => {
   for (const name of [...men.map(algorithm => algorithm.league),'Unknown Mens League']) {
     for (const values of [undefined,{team1:0,team2:0},{team1:10,team2:10},{team1:10},
       {team1:-1,team2:10},{team1:NaN,team2:10},{team1:'',team2:10}]) {
+      const id=men.find(a=>a.league===name)?.parameters.formulaId;
+      const field=id==='low-lay'?'lay':'back';
+      const volume={team1:{back:100,lay:0},team2:{back:1,lay:0}};
+      if (['high-back','low-back','high-stake','low-lay'].includes(id)) {
+        for (const key of ['team1','team2']) volume[key][field]=values?.[key];
+      }
       assert.equal(predictMatchWinner({...input(name),preMatchTotalBets:values,
-        preMatchVolume:{team1:{back:100,lay:0},team2:{back:1,lay:0}},
+        preMatchVolume:volume,
         deepMetrics:{totals:{team1:999,team2:1}}}),null,name);
     }
   }

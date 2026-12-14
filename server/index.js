@@ -268,6 +268,7 @@ if (staticDir) {
 }
 
 const PORT = process.env.PORT || 5000;
+let stopLeagueRegistry;
 let shuttingDown = false;
 let shutdownComplete = false;
 
@@ -277,6 +278,7 @@ function shutdown(signal) {
   console.log(`\n${signal} received, shutting down...`);
   tllWorker?.stop();
   crexWorker?.stop();
+  stopLeagueRegistry?.();
   normalizer?.stop();
   telegramService.stopBotPoller();
 
@@ -325,6 +327,10 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     console.log('⚠️  DB seed skipped:', e.message);
   }
 
+
+  stopLeagueRegistry = await require('./services/leagueRegistry').startLeagueRegistry(
+    prisma, require('./services/normalizer/normalizer'), ingestionEnabled
+  );
 
   server.listen(PORT, '0.0.0.0', () => {
     const { getApiPublicUrl, getFrontendUrl } = require('./lib/publicUrl');

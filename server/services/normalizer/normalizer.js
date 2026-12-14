@@ -151,6 +151,7 @@ function buildCrexField(cm) {
     matched: true,
     isReversed: Boolean(cm.isReversed),
     crexMatchId: cm.crexMatchId,
+    startTime: cm.startTime,
     slug: cm.slug,
     url: cm.url,
     team1Name: cm.team1Name,

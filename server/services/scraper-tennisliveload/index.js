@@ -219,7 +219,11 @@ async function runPollCycle() {
         const sub = subscribedCricketIds.has(mid);
         const ended = isEndedMatch(m);
         if (ended && (!sub || Boolean(getBundleCached(mid)?.cricket))) return false;
-        return !idle || (_completePreMatchCaptures.get(mid) !== providerStartTime(m)
+        // Keep the four opening windows observable even when no page is open.
+        const start = providerStartTime(m);
+        const elapsed = start == null ? -1 : Date.now() - start;
+        const collecting = !ended && elapsed >= 0 && elapsed <= 65 * 60000;
+        return !idle || collecting || (_completePreMatchCaptures.get(mid) !== providerStartTime(m)
           && shouldCapturePreMatch(m, { includeStarted: true }));
       });
 

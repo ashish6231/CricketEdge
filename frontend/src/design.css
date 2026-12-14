@@ -4267,6 +4267,15 @@ input[type="search"]::-webkit-search-cancel-button {
   overflow-wrap: anywhere;
 }
 
+.match-v2-condition {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .match-v2-pick p { margin: 2px 0 0; font-size: 13px; }
 
 .match-market-layout {

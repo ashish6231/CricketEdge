@@ -1,63 +1,38 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { predictNormalLeagueMatch } = require('../utils/normalLeagueMatchPredictor.mjs');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
+const { attachLeagueFormula } = require('../services/leagueRegistry');
 
-const wbblSnap = (overrides = {}) => ({
+const base = {
   teamNames: ['Brisbane Heat W', 'Perth Scorchers W'],
   competitionName: 'WBBL',
-  inPlay: true,
-  // Pre-match exposure opposes In-play P/L to ensure In-play tab P/L decides WBBL
   preMatchPnl: { team1: 50000, team2: -90000 },
-  inPlayPnl: { team1: -168000, team2: 373000 },
-  ...overrides,
-});
+  inPlayPnl: { team1: 168000, team2: -373000 },
+};
 
-test('WBBL selects winner strictly by lower In-play P/L (Loss rule)', async () => {
-  const pred = predictNormalLeagueMatch(wbblSnap());
-  assert.ok(pred);
-  assert.equal(pred.winner, 'Brisbane Heat W');
-  assert.equal(pred.winnerIdx, 0);
-  assert.equal(pred.ruleDirection, 'loss');
-  assert.equal(pred.tier, 'WBBL_GREATER_BOOKIE_LOSS');
-  assert.equal(pred.inputTiming, 'in-play-pnl');
-
-  const backendPred = predictMatchWinner(wbblSnap({ competitionName: "Women's Big Bash League" }));
-  assert.equal(backendPred?.winner, 'Brisbane Heat W');
-  assert.equal(backendPred?.ruleDirection, 'loss');
-
+test('WBBL uses higher pre-match P/L across backend, frontend and generic Big Bash feeds', async () => {
   const { predictMatchStart } = await import('../../frontend/src/utils/matchStartPredictor.js');
-  const startPred = predictMatchStart(wbblSnap({ competitionName: 'WBBL 2026' }));
-  assert.equal(startPred?.winnerName, 'Brisbane Heat W');
-  assert.equal(startPred?.ruleDirection, 'loss');
-  assert.equal(startPred?.signals?.[0]?.label, 'In-play P/L');
-
-  // Both losses -> larger negative (lower P/L) wins
-  const bothLosses = predictNormalLeagueMatch(wbblSnap({
-    inPlayPnl: { team1: -168000, team2: -389000 },
-  }));
-  assert.equal(bothLosses?.winner, 'Perth Scorchers W');
-  assert.equal(bothLosses?.ruleDirection, 'loss');
-
-  // Both profits -> lower profit wins
-  const bothProfits = predictNormalLeagueMatch(wbblSnap({
-    inPlayPnl: { team1: 320, team2: 115 },
-  }));
-  assert.equal(bothProfits?.winner, 'Perth Scorchers W');
-  assert.equal(bothProfits?.ruleDirection, 'loss');
-
-  // Works for generic 'Big Bash League' when women team names match
-  const bblWomen = predictMatchStart(wbblSnap({
-    competitionName: 'Big Bash League',
-    teamNames: ['Adelaide Strikers W', 'Hobart Hurricanes W'],
-    inPlayPnl: { team1: 38320, team2: -389000 },
-  }));
-  assert.equal(bblWomen?.winnerName, 'Hobart Hurricanes W');
+  for (const competitionName of ['WBBL', "Women's Big Bash League", 'WBBL 2026', 'Big Bash League', 'Womens Twenty20 Big Bash']) {
+    const s = {...base, competitionName};
+    attachLeagueFormula(s);
+    assert.equal(s.leagueFormula.key,'womensbigbashleague');
+    assert.equal(s.leagueFormula.id,'high-pnl');
+    for (const [team1,team2,i] of [[50000,-90000,0], [-25,-10,1], [10,30,1], [0,-5,0]]) {
+      const snap = {...s, preMatchPnl:{team1,team2}};
+      const pred = predictMatchWinner(snap);
+      assert.equal(pred.winner,base.teamNames[i]);
+      assert.equal(pred.inputTiming,'pre-match');
+      assert.equal(pred.formulaId,'high-pnl');
+      assert.equal(predictMatchStart(snap).winnerName,pred.winner);
+      assert.equal(predictMatchStart(snap).condition,'Higher pre-match P/L');
+      assert.equal(predictMatchWinner({...snap, inPlayPnl:null}).winner,pred.winner);
+    }
+  }
 });
 
-test('WBBL abstains when In-play P/L is missing, zero/zero, tied, or cancelled', () => {
-  assert.equal(predictNormalLeagueMatch(wbblSnap({ inPlayPnl: {} })), null);
-  assert.equal(predictNormalLeagueMatch(wbblSnap({ inPlayPnl: { team1: 0, team2: 0 } })), null);
-  assert.equal(predictNormalLeagueMatch(wbblSnap({ inPlayPnl: { team1: -500, team2: -500 } })), null);
-  assert.equal(predictNormalLeagueMatch(wbblSnap({ status: 'abandoned' })), null);
+test('WBBL abstains on missing or tied pre-match P/L even with a live signal', () => {
+  for (const preMatchPnl of [null,{}, {team1:1}, {team1:0,team2:0}, {team1:-50,team2:-50}]) {
+    assert.equal(predictMatchWinner({...base,preMatchPnl}),null);
+  }
+  assert.equal(predictMatchWinner({...base,status:'abandoned'}),null);
 });

@@ -23,10 +23,10 @@ for (const predict of [predictMatchWinner,predictNormalLeagueMatch]) {
   });
 }
 
-test('equal, missing, partial or malformed pre-match values abstain without a live fallback', () => {
+test('women’s international T20 abstains on missing, tied or malformed provider bets even with complete volumes', () => {
   for (const values of [undefined,{team1:0,team2:0},{team1:10,team2:10},{team1:10},
     {team1:10,team2:null},{team1:-1,team2:10},{team1:10,team2:NaN},{team1:10,team2:Infinity},{team1:'',team2:10}]) {
-    assert.equal(predictMatchWinner({...input,preMatchTotalBets:values,
+    assert.equal(predictMatchWinner({...input,competitionName:'WT20I',preMatchTotalBets:values,
       preMatchVolume:{team1:{back:100,lay:1},team2:{back:1,lay:0}},
       inPlayTotalBets:{team1:999,team2:1},deepMetrics:{totals:{team1:999,team2:1}}}),null);
   }

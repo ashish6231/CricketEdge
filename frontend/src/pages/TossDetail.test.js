@@ -194,15 +194,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       aiPrediction: { winner: 'Gray Voelzke', ruleDirection: 'loss' },
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
-    const profitPick = renderMatchDetail('profit-pick', { status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
-    assert.match(profitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+    const profitPick = renderMatchDetail('pre-lay-pick', { status: 'upcoming', preMatchVolume: { team1: {back: 5, lay: 80}, team2: {back: 60, lay: 25} } })
+    assert.match(profitPick, /Predicted winner.*?<h2>Gulf Giants<\/h2>.*?Lower pre-match Lay/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)
     const omanPick = renderMatchDetail('oman-profit-pick', {
       competitionName: 'Oman D20 League 2026', status: 'live', inPlayPnl: { team1: -85, team2: 70 },
     })
-    assert.match(omanPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+    assert.match(omanPick, /Waiting for the first 30 minutes.*?Higher first 30 min Lay/)
     for (const [index, competitionName] of [
-      'Oman D20 League 2026',
       'Syed Mushtaq Ali Trophy Elite 2026',
       'Syed Mushtaq Ali Trophy',
       'Twenty20 Big Bash',
@@ -219,12 +218,13 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     const completedOdi = renderMatchDetail('completed-odi', {
       competitionName: 'One Day Internationals',
+      preMatchVolume: { team1: {lay: 20}, team2: {lay: 50} },
       teamNames: ['India', 'Australia'],
       status: 'completed',
       inPlayPnl: { team1: -800, team2: 1400 },
       aiPrediction: { winnerName: 'Australia', ruleDirection: 'profit' },
     })
-    assert.match(completedOdi, /Predicted winner.*?aria-label="Loss rule".*?<h2>India<\/h2>/)
+    assert.match(completedOdi, /Predicted winner.*?<h2>India<\/h2>.*?Lower pre-match Lay/)
     const completedWomenA = renderMatchDetail('36395224', {
       teamNames: ['India A W', 'England A W'],
       competitionName: 'Unofficial International Matches',
@@ -234,8 +234,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       aiPrediction: { winnerName: 'England A W', ruleDirection: 'loss' },
     })
     assert.match(completedWomenA, /Predicted winner.*?aria-label="Profit rule".*?<h2>India A W<\/h2>/)
-    const lossPick = renderMatchDetail('loss-pick', { competitionName: 'WBBL', status: 'live', inPlayPnl: { team1: -85, team2: 70 } })
-    assert.match(lossPick, /Predicted winner.*?aria-label="Loss rule".*?<h2>Dubai Capitals<\/h2>/)
+    const wbblPick = renderMatchDetail('wbbl-pick', { competitionName: 'WBBL', status: 'live', preMatchPnl: { team1: -5, team2: 10 }, inPlayPnl: { team1: -85, team2: 70 } })
+    assert.match(wbblPick, /Predicted winner.*?<h2>Gulf Giants<\/h2>.*?Higher pre-match P\/L/)
     const cantPredict = /Predicted winner.*?<p>Can&#x27;t predict<\/p>/
     assert.match(renderMatchDetail('pending-pick', {
       status: 'upcoming', startTime: Date.now() - 60000, inPlayPnl: { team1: -85, team2: 70 },
@@ -251,11 +251,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       ['live-with-completed-crex', { status: 'live', inPlay: true }, { status: 'completed' }],
     ]) {
       assert.match(renderMatchDetail(key, {
-        ...fields, inPlayPnl: { team1: -85, team2: 70 },
+        ...fields, competitionName: 'Twenty20 Big Bash', inPlayPnl: { team1: -85, team2: 70 },
       }, crex), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
     }
     assert.match(renderMatchDetail('completed-loss-pick', {
-      competitionName: 'WBBL', status: 'completed', inPlay: false, inPlayPnl: { team1: -85, team2: 70 },
+      competitionName: 'WBBL', status: 'completed', inPlay: false, preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 },
     }), /Predicted winner.*?<h2>Dubai Capitals<\/h2>/)
     assert.match(renderMatchDetail('completed-without-pl', { status: 'completed' }), cantPredict)
     assert.match(renderMatchDetail('completed-with-partial-pl', {

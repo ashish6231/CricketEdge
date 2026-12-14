@@ -187,14 +187,15 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   const result = { ...snapshot };
   if (matchInfo) {
-    if (!result.competitionName && matchInfo.competitionName) result.competitionName = matchInfo.competitionName;
-    if (!result.startTime && matchInfo.startTime) result.startTime = matchInfo.startTime;
-    if (!result.status && matchInfo.status) result.status = matchInfo.status;
-    if (result.inPlay === undefined && matchInfo.inPlay !== undefined) result.inPlay = matchInfo.inPlay;
+    if ((!isToss || !result.competitionName) && matchInfo.competitionName) result.competitionName = matchInfo.competitionName;
+    if ((!isToss || !result.startTime) && matchInfo.startTime) result.startTime = matchInfo.startTime;
+    if ((!isToss || !result.status) && matchInfo.status) result.status = matchInfo.status;
+    if ((!isToss || result.inPlay === undefined) && matchInfo.inPlay !== undefined) result.inPlay = matchInfo.inPlay;
     if (!result.matchName && matchInfo.matchName) result.matchName = matchInfo.matchName;
   }
   if (!isToss) {
     try {
+      require('./leagueRegistry').attachLeagueFormula(result);
       const prediction = predictMatchWinner(result);
       if (prediction) result.aiPrediction = prediction;
       else delete result.aiPrediction;

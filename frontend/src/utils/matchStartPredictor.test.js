@@ -227,30 +227,32 @@ test('general Cricket ignores pre-match ledger when In-play P/L is live and refr
   assert.equal(lockMatchStartPrediction(prediction, { winnerName: 'Guyana Amazon Warriors' }, { inPlay: true }).winnerName, 'Trinbago Knight Riders')
 })
 
-test('International match predictions use the league-specific In-play P/L direction', () => {
+test('International match predictions use the selected pre-match data', () => {
   const pred = predictMatchStart({
     sport: 'cricket',
     competitionName: 'International Twenty20 Matches',
+    preMatchVolume: { team1:{back:5,lay:25}, team2:{back:20,lay:1} },
     teamNames: ['India', 'England'],
     inPlay: true,
     inPlayPnl: { team1: 4200, team2: -1900 },
   })
   assert.equal(pred.winnerName, 'India')
-  assert.equal(pred.ruleDirection, 'profit')
-  assert.match(pred.signals[0].sublabel, /Higher In-play P\/L/)
+  assert.equal(pred.formulaId, 'high-stake')
+  assert.equal(pred.signals[0].sublabel, 'Higher pre-match Back + Lay')
 
   const odiSnap = {
     sport: 'cricket',
     competitionName: 'One Day Internationals',
+    preMatchVolume: { team1:{lay:30}, team2:{lay:10} },
     teamNames: ['Australia', 'England'],
     inPlay: true,
     inPlayPnl: { team1: 500, team2: -1000 },
   }
-  assert.equal(getMatchRuleDirection(odiSnap), 'loss')
+  assert.equal(getMatchRuleDirection(odiSnap), null)
   const odiPred = predictMatchStart(odiSnap)
   assert.equal(odiPred.winnerName, 'England')
-  assert.equal(odiPred.ruleDirection, 'loss')
-  assert.match(odiPred.signals[0].sublabel, /Lower In-play P\/L/)
+  assert.equal(odiPred.formulaId, 'low-lay')
+  assert.match(odiPred.signals[0].sublabel, /Lower pre-match Lay/)
   assert.equal(lockMatchStartPrediction(odiPred, {
     winnerName: 'Australia', ruleDirection: 'profit',
   }, { inPlay: true }).winnerName, 'England')
@@ -270,7 +272,7 @@ test('International match predictions use the league-specific In-play P/L direct
 })
 
 test('Profit-rule leagues refresh live and ended predictions from current rules', () => {
-  for (const competitionName of ['Oman D20 League 2026', 'Oman D20 League', 'Oman D20', 'Syed Mushtaq Ali Trophy Elite 2026', 'Syed Mushtaq Ali Trophy Elite', 'SMAT Elite', 'Unofficial International Matches']) {
+  for (const competitionName of ['Syed Mushtaq Ali Trophy Elite 2026', 'Syed Mushtaq Ali Trophy Elite', 'SMAT Elite', 'Unofficial International Matches']) {
     const snapshot = {
       competitionName,
       teamNames: [teamA, teamB],

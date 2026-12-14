@@ -7,52 +7,30 @@ const ilt20Snap = (overrides = {}) => ({
   teamNames: ['Sharjah Warriors', 'Dubai Capitals'],
   competitionName: 'International League T20',
   inPlay: true,
-  // Pre-match exposure opposes In-play P/L to ensure In-play tab P/L decides ILT20
-  preMatchPnl: { team1: -50000, team2: 90000 },
-  inPlayPnl: { team1: 12500, team2: -8400 },
+  preMatchVolume: {team1:{back:80,lay:30},team2:{back:10,lay:60}},
+  inPlayPnl: { team1: -450, team2: 90 },
   ...overrides,
 });
 
-test('ILT20 picks the team with higher In-play P/L (Profit rule)', async () => {
-  const pred = predictNormalLeagueMatch(ilt20Snap());
-  assert.ok(pred);
-  assert.equal(pred.winner, 'Sharjah Warriors');
-  assert.equal(pred.winnerIdx, 0);
-  assert.equal(pred.ruleDirection, 'profit');
-  assert.equal(pred.tier, 'ILT20_HIGHER_POSITIVE_BOOKIE_PL');
-  assert.equal(pred.inputTiming, 'in-play-pnl');
-
-  const backendPred = predictMatchWinner(ilt20Snap({ competitionName: 'DP World ILT20' }));
-  assert.equal(backendPred?.winner, 'Sharjah Warriors');
-  assert.equal(backendPred?.ruleDirection, 'profit');
-
+test('ILT20 picks lower pre-match Lay across API and frontend, regardless of live P/L', async () => {
   const { predictMatchStart } = await import('../../frontend/src/utils/matchStartPredictor.js');
-  const startPred = predictMatchStart(ilt20Snap());
-  assert.equal(startPred?.winnerName, 'Sharjah Warriors');
-  assert.equal(startPred?.ruleDirection, 'profit');
-  assert.equal(startPred?.signals?.[0]?.label, 'In-play P/L');
-
-  // Both positive -> higher P/L wins
-  const bothPos = predictNormalLeagueMatch(ilt20Snap({
-    inPlayPnl: { team1: 120, team2: 450 },
-  }));
-  assert.equal(bothPos?.winner, 'Dubai Capitals');
-  assert.equal(bothPos?.ruleDirection, 'profit');
-
-  // Both negative -> higher (less negative) P/L wins
-  const bothNeg = predictNormalLeagueMatch(ilt20Snap({
-    inPlayPnl: { team1: -100, team2: -500 },
-  }));
-  assert.equal(bothNeg?.winner, 'Sharjah Warriors');
-  assert.equal(bothNeg?.ruleDirection, 'profit');
+  for (const competitionName of ['ILT20','DP World ILT20','International League T20']) {
+    const s = ilt20Snap({competitionName});
+    const result = predictNormalLeagueMatch(s);
+    assert.equal(result.winner,'Sharjah Warriors');
+    assert.equal(result.winnerIdx,0);
+    assert.equal(result.formulaId,'low-lay');
+    assert.deepEqual(predictMatchWinner(s),result);
+    assert.equal(predictMatchStart(s).winnerName,result.winner);
+    assert.equal(predictMatchStart(s).condition,'Lower pre-match Lay');
+    assert.equal(predictMatchWinner({...s,inPlayPnl:null}).winner,result.winner);
+    assert.equal(predictMatchWinner({...s,preMatchVolume:{team1:{lay:55},team2:{lay:10}}}).winner,'Dubai Capitals');
+  }
 });
 
-test('ILT20 abstains when In-play P/L is missing, zero/zero, tied, or cancelled', () => {
-  assert.equal(predictNormalLeagueMatch(ilt20Snap({ inPlayPnl: {} })), null);
-  assert.equal(predictNormalLeagueMatch(ilt20Snap({ inPlayPnl: { team1: 0, team2: 0 } })), null);
-  assert.equal(predictNormalLeagueMatch(ilt20Snap({ inPlayPnl: { team1: 100, team2: 100 } })), null);
-  assert.equal(predictNormalLeagueMatch(ilt20Snap({ status: 'cancelled' })), null);
-
-  // ILT20 Development Tournament keeps its own registered profile
+test('ILT20 abstains for invalid or tied Lay and cancelled matches', () => {
+  for (const preMatchVolume of [null,{}, {team1:{lay:10}}, {team1:{lay:0},team2:{lay:0}}, {team1:{lay:1},team2:{lay:1}}])
+    assert.equal(predictNormalLeagueMatch(ilt20Snap({preMatchVolume})),null);
+  assert.equal(predictNormalLeagueMatch(ilt20Snap({status:'cancelled'})),null);
   assert.equal(getLeagueMatchAlgorithm('ILT20 Development Tournament')?.league, 'ILT20 Development Tournament');
 });

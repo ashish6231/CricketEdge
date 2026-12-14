@@ -22,9 +22,9 @@ test('normal is the default and unknown prediction modes are rejected', () => {
 });
 
 test('registered leagues have independent profiles and unregistered leagues disclose fallback', () => {
-  assert.equal(LEAGUE_MATCH_ALGORITHMS.length, 43);
-  assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.algorithmId)).size, 43);
-  assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.parameters)).size, 43);
+  assert.equal(LEAGUE_MATCH_ALGORITHMS.length, 47);
+  assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.algorithmId)).size, LEAGUE_MATCH_ALGORITHMS.length);
+  assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.parameters)).size, LEAGUE_MATCH_ALGORITHMS.length);
   for (const record of records) {
     const algorithm = getLeagueMatchAlgorithm(record.competitionName);
     const prediction = predictMatchWinner({...record.snapshot, competitionName: record.competitionName});
@@ -34,8 +34,8 @@ test('registered leagues have independent profiles and unregistered leagues disc
   }
 });
 
-test('Cricket waits for In-play P/L while Tennis still uses pre-match provider totals', () => {
-  assert.equal(predictMatchWinner({...snapshot, competitionName: 'Womens International Twenty20 Matches'}), null);
+test('Women’s T20I and tennis can use pre-match inputs', () => {
+  assert.equal(predictMatchWinner({...snapshot, competitionName: 'Womens International Twenty20 Matches'}).winner, 'India');
   assert.equal(predictMatchWinner({...snapshot, competitionName: "Women's Asia Cup T20"}), null);
   const tennisMens = predictMatchWinner({...snapshot, sport: 'tennis', competitionName: 'ATP Tour'});
   assert.equal(tennisMens.winner, 'Sri Lanka');
@@ -52,88 +52,27 @@ test('known aliases resolve and unknown leagues disclose fallback when In-play P
   assert.equal(prediction.ruleDirection, 'loss');
 });
 
-test('International Twenty20 Matches uses Profit (higher In-play P/L) while Womens T20I keeps Loss', () => {
-  const t20i = predictMatchWinner({
-    competitionName: 'International Twenty20 Matches',
-    teamNames: ['India', 'Australia'],
-    inPlay: true,
-    inPlayPnl: { team1: 1500, team2: -1200 },
-  });
-  assert.equal(t20i.winner, 'India');
-  assert.equal(t20i.ruleDirection, 'profit');
-  assert.equal(t20i.tier, 'IN_PLAY_HIGHER_PNL');
-
-  const t20iAlias = predictMatchWinner({
-    competitionName: 'T20I',
-    teamNames: ['India', 'Australia'],
-    inPlay: true,
-    inPlayPnl: { team1: -800, team2: 950 },
-  });
-  assert.equal(t20iAlias.winner, 'Australia');
-  assert.equal(t20iAlias.ruleDirection, 'profit');
-
-  const wt20i = predictMatchWinner({
-    competitionName: 'Womens International Twenty20 Matches',
-    teamNames: ['India Women', 'Australia Women'],
-    inPlay: true,
-    inPlayPnl: { team1: 1500, team2: -1200 },
-  });
-  assert.equal(wt20i.winner, 'Australia Women');
-  assert.equal(wt20i.ruleDirection, 'loss');
-
-  const unofficial = predictMatchWinner({
-    competitionName: 'Unofficial International Matches',
-    teamNames: ['India U19', 'Australia U19'],
-    inPlay: true,
-    inPlayPnl: { team1: 1500, team2: -1200 },
-  });
-  assert.equal(unofficial.winner, 'India U19');
-  assert.equal(unofficial.ruleDirection, 'profit');
-  assert.equal(unofficial.tier, 'IN_PLAY_HIGHER_PNL');
+test('International matches use their specific pre-match values, never live P/L', () => {
+  for (const [name,id,winner] of [
+    ['International Twenty20 Matches','high-stake','India'], ['T20I','high-stake','India'],
+    ['Womens International Twenty20 Matches','low-bets','India'],
+    ['One Day Internationals','low-lay','Sri Lanka'], ['ODI','low-lay','Sri Lanka'],
+    ['Womens One Day Internationals','low-bets','India'],
+  ]) {
+    for (const status of ['upcoming','live','completed']) {
+      const input = { ...snapshot, competitionName:name, status, inPlayPnl:{team1:-100,team2:200} };
+      assert.equal(predictMatchWinner(input).winner, winner, name);
+      assert.equal(predictMatchWinner(input).formulaId, id);
+    }
+  }
 });
 
-test('ODIs use lower In-play P/L for live and completed matches', () => {
-  const odi = predictMatchWinner({
-    competitionName: 'One Day Internationals',
-    teamNames: ['India', 'Australia'],
-    inPlay: true,
-    inPlayPnl: { team1: -800, team2: 1400 },
-  });
-  assert.equal(odi.winner, 'India');
-  assert.equal(odi.ruleDirection, 'loss');
-  assert.equal(odi.tier, 'IN_PLAY_LOWER_PNL');
-
-  const odiAlias = predictMatchWinner({
-    competitionName: 'ODI',
-    teamNames: ['India', 'Australia'],
-    status: 'completed',
-    inPlayPnl: { team1: -90, team2: -400 },
-  });
-  assert.equal(odiAlias.winner, 'Australia');
-  assert.equal(odiAlias.ruleDirection, 'loss');
-
-  const wodi = predictMatchWinner({
-    competitionName: 'Womens One Day Internationals',
-    teamNames: ['India Women', 'Australia Women'],
-    inPlay: true,
-    inPlayPnl: { team1: 1500, team2: -1200 },
-  });
-  assert.equal(wodi.winner, 'Australia Women');
-  assert.equal(wodi.ruleDirection, 'loss');
-});
-
-test('Oman D20 match winner uses Profit rule while its toss retains the existing rule', () => {
+test('Oman D20 requires first 30 minutes of Lay while its toss retains the existing rule', () => {
   const { getMatchRuleDirection, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
-  const input = {
-    competitionName: 'Oman D20 League 2026',
-    teamNames: ['Muscat Thunders', 'Yalla Shabab Giants'],
-    status: 'live',
-    inPlayPnl: { team1: -150, team2: 230 },
-  };
-  const prediction = predictMatchWinner(input);
-  assert.equal(prediction.winner, 'Yalla Shabab Giants');
-  assert.equal(prediction.ruleDirection, 'profit');
-  assert.equal(getMatchRuleDirection(input), 'profit');
+  const input = { ...snapshot, competitionName: 'Oman D20 League 2026', status:'live',
+    inPlayPnl: { team1:-150,team2:230 } };
+  assert.equal(predictMatchWinner(input), null);
+  assert.equal(getMatchRuleDirection(input), null);
   assert.equal(getTossPlRuleDirection(input), 'loss');
   assert.equal(predictMatchWinner({ ...input, competitionName: 'Emirates D20 League 2026' }).ruleDirection, 'loss');
 });
@@ -157,6 +96,7 @@ test('Twenty20 Big Bash selects the higher In-play P/L for match predictions', (
   assert.equal(predictMatchWinner({
     ...input,
     competitionName: "Women's Big Bash League",
+    preMatchPnl: { team1: 25, team2: -40 },
     teamNames: ['Perth Scorchers W', 'Brisbane Heat W'],
   }).winner, 'Perth Scorchers W');
 });

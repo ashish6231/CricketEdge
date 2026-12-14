@@ -12,7 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
+import { matchFormula, windowReady, getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -384,8 +384,9 @@ export default function MatchDetail({ sport }) {
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
+  const formula = sport === 'cricket' ? matchFormula(periodSnapshot) : null
   const currentPrediction = useMemo(() => {
-    if ((!predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
+    if ((!formula && !predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
     const totals = preMatchFields?.providerTotals
     const providerTotals = totals?.some(value => value != null) ? { team1: totals[0], team2: totals[1] } : null
     return predictMatchStart({
@@ -400,7 +401,7 @@ export default function MatchDetail({ sport }) {
       preMatchPeriod: preMatchFields,
       inPlay: predictionInPlay,
     })
-  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay, laPazCompetition])
+  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay, laPazCompetition, formula])
 
   const predictionKey = `match_start_${PREDICTOR_VERSION}_${matchId}`
   const matchPrediction = useMemo(() => {
@@ -641,7 +642,7 @@ export default function MatchDetail({ sport }) {
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
-  const matchRuleDirection = isMatchCancelled
+  const matchRuleDirection = isMatchCancelled || formula
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
   const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
@@ -772,7 +773,11 @@ export default function MatchDetail({ sport }) {
                   )}
                 </small>
                 {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
-                  <p>Can&apos;t predict</p>
+                  <p>{formula?.minutes && !isMatchCancelled && !windowReady(periodSnapshot, formula.minutes)
+                    ? `Waiting for the first ${formula.minutes} minutes` : "Can't predict"}</p>
+                )}
+                {!isMatchCancelled && (formula || matchPrediction?.condition) && (
+                  <span className="match-v2-condition">{matchPrediction?.condition || formula.label}</span>
                 )}
               </div>
             </section>

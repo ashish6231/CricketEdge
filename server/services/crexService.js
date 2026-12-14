@@ -363,7 +363,7 @@ function parseCrexOverview(homeHtml, schedState = null) {
       score1: f.team1Score1 ? `${f.team1Score1} (${f.team1Over1 || '0.0'})` : (f.s1 ? `${f.s1} (${f.o1 || ''})` : null),
       score2: f.team2Score1 ? `${f.team2Score1} (${f.team2Over1 || '0.0'})` : (f.s2 ? `${f.s2} (${f.o2 || ''})` : null),
       status: isLive ? 'live' : (isCompleted ? 'completed' : 'upcoming'),
-      statusText: f.statusText || (isLive ? 'Live' : ''),
+      statusText: (isCompleted && f.result) || f.statusText || (isLive ? 'Live' : ''),
       venue: f.venue || '',
       format: f.fo || f.formats || '',
       startTime: f.t || null,
