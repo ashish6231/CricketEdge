@@ -5,7 +5,7 @@ import { adminGetSubscriptionLogs } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 import { SubscriptionLogEntry } from './SubscriptionLogList'
 
-export default function AdminSubscriptionLogs() {
+export default function AdminSubscriptionLogs({ paidMonth }) {
   const toast = useToast()
   const [logs, setLogs]           = useState([])
   const [pagination, setPagination] = useState({})
@@ -13,7 +13,8 @@ export default function AdminSubscriptionLogs() {
   const [search, setSearch]       = useState('')
   const debouncedSearch = useDebouncedValue(search)
   const loadVersion = useRef(0)
-  const [paymentStatus, setPaymentStatus] = useState('')
+  const [paymentStatus, setPaymentStatus] = useState(paidMonth ? 'paid' : '')
+  const [month, setMonth] = useState(paidMonth && paidMonth !== 'all' ? paidMonth : '')
   const [planSlug, setPlanSlug]   = useState('')
   const [subStatus, setSubStatus] = useState('')
   const [page, setPage]           = useState(1)
@@ -21,11 +22,16 @@ export default function AdminSubscriptionLogs() {
   const load = useCallback(() => {
     const version = ++loadVersion.current
     setLoading(true)
-    adminGetSubscriptionLogs({ page, limit: 50, search: debouncedSearch, paymentStatus, planSlug, status: subStatus })
+    adminGetSubscriptionLogs({ page, limit: 50, search: debouncedSearch, month, paymentStatus, planSlug, status: subStatus })
       .then(res => { if (version !== loadVersion.current) return; setLogs(res.data); setPagination(res.pagination) })
-      .catch(e => version === loadVersion.current && toast.error(e.detail || 'Failed to load'))
+      .catch(e => {
+        if (version !== loadVersion.current) return
+        setLogs([])
+        setPagination({})
+        toast.error(e.detail || 'Failed to load')
+      })
       .finally(() => { if (version === loadVersion.current) setLoading(false) })
-  }, [page, debouncedSearch, paymentStatus, planSlug, subStatus, toast])
+  }, [page, debouncedSearch, month, paymentStatus, planSlug, subStatus, toast])
 
   useEffect(() => { load(); return () => { loadVersion.current++ } }, [load])
 
@@ -33,7 +39,7 @@ export default function AdminSubscriptionLogs() {
     <div className="space-y-4">
 
       <div className="admin-notice-bar is-emerald">
-        Complete subscription history — every plan purchase, renewal, admin grant, failed attempt, and cancellation.
+        Payment dates use IST. Paid plans include completed INR purchases. Zero-value plans and trials have separate labels.
       </div>
 
       <div className="admin-toolbar">
@@ -45,9 +51,13 @@ export default function AdminSubscriptionLogs() {
             placeholder="Search user name or email…"
           />
         </div>
-        <select value={paymentStatus} onChange={e => { setPaymentStatus(e.target.value); setPage(1) }} className="admin-select">
+        <input type="month" aria-label="Payment month in IST" className="admin-select" value={month}
+          onChange={e => { setMonth(e.target.value); setPage(1) }} />
+        <select aria-label="Payment type" value={paymentStatus} onChange={e => { setPaymentStatus(e.target.value); setPage(1) }} className="admin-select">
           <option value="">All Payments</option>
-          <option value="completed">Paid</option>
+          <option value="paid">Paid plans</option>
+          <option value="zero">₹0 plans &amp; trials</option>
+          <option value="completed">All completed</option>
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
         </select>
@@ -56,6 +66,7 @@ export default function AdminSubscriptionLogs() {
           <option value="lite">CricEdge Lite</option>
           <option value="pro">CricEdge Pro</option>
           <option value="free">Free</option>
+          <option value="trial">Trial</option>
         </select>
         <select value={subStatus} onChange={e => { setSubStatus(e.target.value); setPage(1) }} className="admin-select">
           <option value="">All Status</option>
@@ -64,6 +75,9 @@ export default function AdminSubscriptionLogs() {
           <option value="cancelled">Cancelled</option>
           <option value="pending">Pending</option>
         </select>
+        {(search || paymentStatus || month || planSlug || subStatus) && <button type="button" className="admin-btn-secondary" onClick={() => {
+          setSearch(''); setPaymentStatus(''); setMonth(''); setPlanSlug(''); setSubStatus(''); setPage(1)
+        }}>Clear filters</button>}
       </div>
 
       {!loading && (

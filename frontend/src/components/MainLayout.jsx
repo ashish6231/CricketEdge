@@ -1,3 +1,4 @@
+import MemberName, { MembershipBadge } from './MemberName'
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom'
 import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot, Moon, Sun, RefreshCw } from 'lucide-react'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
@@ -662,9 +663,10 @@ export default function MainLayout() {
                   {/* Avatar circle */}
                   <span className="site-account-avatar">
                     {initials}
+                    <MembershipBadge user={authUser} compact />
                   </span>
                   <span className="site-account-name hidden sm:block text-xs font-semibold text-text-primary max-w-24 truncate">
-                    {authUser.name}
+                    <MemberName user={authUser} />
                   </span>
                   <ChevronDown size={12} className="text-text-muted" />
                 </button>
@@ -673,7 +675,7 @@ export default function MainLayout() {
                   <div id="site-account-menu" className="site-account-menu">
                     {/* User info */}
                     <div className="px-4 py-3 border-b border-border/60">
-                      <div className="font-bold text-sm text-text-primary truncate">{authUser.name}</div>
+                      <div className="font-bold text-sm text-text-primary truncate"><MemberName user={authUser} /></div>
                       <div className="text-xs text-text-muted truncate">{authUser.email}</div>
                       <div className="flex items-center gap-1 mt-1">
                         {authUser.role !== 'user' && (
@@ -681,17 +683,13 @@ export default function MainLayout() {
                             {authUser.role}
                           </span>
                         )}
-                        <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                          isFree
+                        {(isFree || !paidPro) && (
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${isFree
                             ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30'
-                            : onTrial
-                              ? 'bg-violet-100 text-violet-700'
-                              : paidPro
-                                ? 'bg-yellow-100 text-yellow-700'
-                                : 'bg-gray-100 text-gray-500'
-                        }`}>
-                          {isFree ? 'Free Access' : planLabel}
-                        </span>
+                            : onTrial ? 'bg-violet-100 text-violet-700' : 'bg-gray-100 text-gray-500'}`}>
+                            {isFree ? 'Free Access' : planLabel}
+                          </span>
+                        )}
                       </div>
                     </div>
 

@@ -1,6 +1,8 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
-import { Shield, LayoutDashboard, Users, CreditCard, Tag, Settings, ScrollText, LoaderCircle, Crown, UserMinus, Receipt, ShieldCheck, QrCode, Sparkles } from 'lucide-react'
+import { LayoutDashboard, Users, CreditCard, Tag, Settings, ScrollText, LoaderCircle, Crown, UserMinus, Receipt, ShieldCheck, QrCode } from 'lucide-react'
+import { adminGetPermissions } from '../api'
+import './admin/workspace.css'
 import AdminDashboard from './admin/AdminDashboard'
 import AdminUsers from './admin/AdminUsers'
 import AdminProUsers from './admin/AdminProUsers'
@@ -15,16 +17,16 @@ import AdminPaymentRequests from './admin/AdminPaymentRequests'
 
 const ALL_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'users',     label: 'Users',     icon: Users },
-  { id: 'pro_users',   label: 'Subscribers',    icon: Crown },
-  { id: 'lapsed_users', label: 'Expired Plans', icon: UserMinus },
-  { id: 'sub_logs',    label: 'Sub Logs',   icon: Receipt },
-  { id: 'admins',    label: 'Admins',    icon: ShieldCheck, superadminOnly: true },
+  { id: 'users',     label: 'Users',     icon: Users, right: 'users' },
+  { id: 'pro_users',   label: 'Active plans',    icon: Crown, right: 'users' },
+  { id: 'lapsed_users', label: 'Expired Plans', icon: UserMinus, right: 'history' },
+  { id: 'sub_logs',    label: 'Payment history',   icon: Receipt, right: 'history' },
+  { id: 'admins',    label: 'Roles & access',    icon: ShieldCheck, superadminOnly: true },
   { id: 'plans',     label: 'Plans',     icon: CreditCard, superadminOnly: true },
   { id: 'payments',  label: 'UPI Payments', icon: QrCode, superadminOnly: true },
-  { id: 'coupons',   label: 'Coupons',   icon: Tag, superadminOnly: true },
+  { id: 'coupons',   label: 'Coupons',   icon: Tag, right: 'coupons' },
   { id: 'settings',  label: 'Settings',  icon: Settings, superadminOnly: true },
-  { id: 'audit',     label: 'Audit Logs',icon: ScrollText },
+  { id: 'audit',     label: 'Audit Logs',icon: ScrollText, right: 'audit' },
 ]
 
 const TAB_GROUPS = [
@@ -39,10 +41,21 @@ export default function AdminPage() {
   const { isLoggedIn, user } = useOutletContext()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab') || 'dashboard'
-  const tab = ALL_TABS.some(item => item.id === requestedTab) ? requestedTab : 'dashboard'
-  const setTab = useCallback(value => setSearchParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next }, { replace: true }), [setSearchParams])
+  const [access, setAccess] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const identity = user ? JSON.stringify([user.id, user.email, user.role]) : null
+  const policy = access?.identity === identity ? access : null
+  const rights = policy?.rights || []
+  const setTab = useCallback((value, paidMonth) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous)
+    next.set('tab', value)
+    if (paidMonth) next.set('paidMonth', paidMonth)
+    else next.delete('paidMonth')
+    return next
+  }, { replace: true }), [setSearchParams])
   const isSuperAdmin = user?.role === 'superadmin'
-  const tabs = ALL_TABS.filter(t => isSuperAdmin || !t.superadminOnly)
+  const tabs = ALL_TABS.filter(t => (!t.superadminOnly || isSuperAdmin) && (!t.right || rights.includes(t.right)))
+  const tab = tabs.some(t => t.id === requestedTab) ? requestedTab : 'dashboard'
   const activeTabMeta = tabs.find(item => item.id === tab) || tabs[0]
   const ActiveIcon = activeTabMeta?.icon || LayoutDashboard
 
@@ -53,12 +66,33 @@ export default function AdminPage() {
   }, [isLoggedIn, user, navigate])
 
   useEffect(() => {
-    if (!isSuperAdmin && ['admins', 'plans', 'payments', 'coupons', 'settings'].includes(tab)) {
-      setTab('dashboard')
+    if (!identity || !isLoggedIn) return
+    let version = 0
+    const refresh = async () => {
+      const id = ++version
+      try {
+        const { data } = await adminGetPermissions()
+        if (id === version) setAccess(Array.isArray(data?.rights) ? { identity, ...data } : { identity, error: true })
+      } catch {
+        if (id === version) setAccess({ identity, error: true })
+      }
     }
-  }, [tab, isSuperAdmin, setTab])
+    refresh()
+    window.addEventListener('focus', refresh)
+    const timer = setInterval(refresh, 60000)
+    return () => { version++; clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [identity, isLoggedIn, retry])
 
-  if (!user) return (
+  useEffect(() => {
+    if (policy?.rights && requestedTab !== tab) setTab(tab)
+  }, [policy, requestedTab, tab, setTab])
+
+  if (policy?.error || (policy && policy.role !== user?.role)) return (
+    <div role="alert" className="p-8 text-center text-text-secondary">
+      Could not verify admin access. <button className="admin-btn-secondary" onClick={() => setRetry(n => n + 1)}>Retry</button>
+    </div>
+  )
+  if (!user || !policy?.rights) return (
     <div className="flex h-[80vh] items-center justify-center">
       <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
     </div>
@@ -68,31 +102,10 @@ export default function AdminPage() {
 
   return (
     <div className="admin-workspace fade-in">
-      {/* 21st.dev Bento Command Header */}
-      <header className="admin-workspace-heading">
-        <div className="admin-heading-left">
-          <div className="admin-heading-icon">
-            <Shield size={20} />
-          </div>
-          <div>
-            <div className="admin-eyebrow-row">
-              <span className="admin-eyebrow-pill">
-                <Sparkles size={10} />
-                Workspace
-              </span>
-              <span className={`admin-role-pill ${isSuperAdmin ? 'is-superadmin' : 'is-admin'}`}>
-                {user?.role}
-              </span>
-            </div>
-            <h1>Administration</h1>
-            <p className="admin-heading-email">{user?.email}</p>
-          </div>
-        </div>
-        <div className="admin-heading-meta">
-          <div className="admin-section-badge">
-            <ActiveIcon size={14} />
-            <span>{activeTabMeta?.label}</span>
-          </div>
+      <header className="ce-admin-header">
+        <div><span>Administration</span><h1><ActiveIcon size={22} /> {activeTabMeta.label}</h1></div>
+        <div className="ce-admin-account"><span>{user.email}</span>
+          <span className={`admin-role-pill ${isSuperAdmin ? 'is-superadmin' : 'is-admin'}`}>{user.role}</span>
         </div>
       </header>
 
@@ -141,25 +154,16 @@ export default function AdminPage() {
         </nav>
 
         <section className="admin-content" aria-label={activeTabMeta?.label || 'Dashboard'}>
-          <div className="admin-section-heading">
-            <span className="admin-breadcrumb-root">Admin workspace</span>
-            <span className="admin-breadcrumb-sep">/</span>
-            <strong className="admin-breadcrumb-current">
-              <ActiveIcon size={13} />
-              <span>{activeTabMeta?.label}</span>
-            </strong>
-          </div>
-
-          <div key={tab} className="admin-tab-stage">
-            {tab === 'dashboard'    && <AdminDashboard isSuperAdmin={isSuperAdmin} />}
-            {tab === 'users'        && <AdminUsers isSuperAdmin={isSuperAdmin} />}
-            {tab === 'pro_users'    && <AdminProUsers isSuperAdmin={isSuperAdmin} />}
-            {tab === 'lapsed_users' && <AdminLapsedUsers isSuperAdmin={isSuperAdmin} />}
-            {tab === 'sub_logs'     && <AdminSubscriptionLogs />}
-            {tab === 'admins'       && isSuperAdmin && <AdminAdmins />}
+          <div key={JSON.stringify([tab, identity, rights])} className="admin-tab-stage">
+            {tab === 'dashboard'    && <AdminDashboard isSuperAdmin={isSuperAdmin} setTab={setTab} access={policy} />}
+            {tab === 'users'        && <AdminUsers rights={rights} isSuperAdmin={isSuperAdmin} />}
+            {tab === 'pro_users'    && <AdminProUsers rights={rights} isSuperAdmin={isSuperAdmin} />}
+            {tab === 'lapsed_users' && <AdminLapsedUsers rights={rights} isSuperAdmin={isSuperAdmin} />}
+            {tab === 'sub_logs'     && <AdminSubscriptionLogs paidMonth={searchParams.get('paidMonth')} />}
+            {tab === 'admins'       && isSuperAdmin && <AdminAdmins matrix={policy.matrix} />}
             {tab === 'plans'        && <AdminPlans isSuperAdmin={isSuperAdmin} />}
             {tab === 'payments'     && isSuperAdmin && <AdminPaymentRequests />}
-            {tab === 'coupons'      && <AdminCoupons />}
+            {tab === 'coupons'      && <AdminCoupons canEdit={isSuperAdmin} />}
             {tab === 'settings'     && <AdminSettings isSuperAdmin={isSuperAdmin} />}
             {tab === 'audit'        && <AdminAuditLogs />}
           </div>

@@ -1,3 +1,4 @@
+import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { LoaderCircle, Search, ChevronLeft, ChevronRight, Crown, Ban, CheckCircle, PauseCircle, Clock, MoreVertical, X } from 'lucide-react'
@@ -19,13 +20,6 @@ const STATUS_CFG = {
   banned:    { label: 'Banned',    color: '#ef4444', bg: 'rgba(239,68,68,0.12)' },
   suspended: { label: 'Suspended', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
 }
-const PLAN_CFG = {
-  pro:   { label: 'CricEdge Pro',  color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
-  lite:  { label: 'CricEdge Lite', color: '#0f766e', bg: 'rgba(15,118,110,0.12)' },
-  trial: { label: 'Trial',   color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
-  free:  { label: 'Free',    color: '#64748b', bg: 'rgba(100,116,139,0.10)' },
-}
-
 const Chip = ({ cfg }) => (
   <span className="admin-pill" style={{ color: cfg.color, background: cfg.bg }}>
     {cfg.icon && cfg.icon}{cfg.label}
@@ -47,7 +41,9 @@ const ActionMenuItem = ({ onClick, disabled, color, icon, label, loading }) => (
   </button>
 )
 
-export default function AdminProUsers({ isSuperAdmin }) {
+export default function AdminProUsers({ isSuperAdmin, rights }) {
+  const canModerate = rights.includes('moderate')
+  const canGrant = rights.includes('grants')
   const toast = useToast()
   const [users, setUsers]         = useState([])
   const [pagination, setPagination] = useState({})
@@ -126,7 +122,7 @@ export default function AdminProUsers({ isSuperAdmin }) {
         <div className="space-y-2.5 relative">
           {users.map(u => {
             const statusCfg = STATUS_CFG[u.status || 'active']
-            const planCfg   = PLAN_CFG[u.subPlanSlug] || PLAN_CFG.free
+            const canManage = (u.role === 'user' && (canGrant || canModerate)) || (isSuperAdmin && u.role === 'admin')
             const isOpen    = expanded === u.id
             const isActing  = acting === u.id
             const remaining = getRemainingTime(u.subExpiresAt)
@@ -144,7 +140,7 @@ export default function AdminProUsers({ isSuperAdmin }) {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-text-primary text-sm truncate">{u.name}</span>
+                      <span className="font-bold text-text-primary text-sm truncate"><MemberName user={u} /></span>
                       <span
                         className="admin-pill"
                         style={{
@@ -159,16 +155,15 @@ export default function AdminProUsers({ isSuperAdmin }) {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                    <Chip cfg={planCfg} />
                     <Chip cfg={statusCfg} />
-                    <button
+                    {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
                       aria-label={`Manage ${u.name}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -178,7 +173,7 @@ export default function AdminProUsers({ isSuperAdmin }) {
                     <div className="admin-popover-menu">
                       <div className="admin-popover-title">Manage User</div>
 
-                      {(u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
+                      {canModerate && (u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<CheckCircle size={14} />} label="Activate"
                             onClick={() => act(u.id, adminUpdateUserStatus, u.id, 'active', 'Admin action')} />
@@ -193,7 +188,7 @@ export default function AdminProUsers({ isSuperAdmin }) {
                         )}
                       </>)}
 
-                      {u.role === 'user' && (
+                      {canGrant && u.role === 'user' && (
                         <>
                           <div className="admin-popover-divider" />
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#64748b" icon={<X size={14} />} label="Revoke subscription"

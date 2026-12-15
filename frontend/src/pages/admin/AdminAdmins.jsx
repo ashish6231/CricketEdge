@@ -1,10 +1,11 @@
+import MemberName from '../../components/MemberName'
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../../server/shared/accountEmail.mjs'
 import { useEffect, useState, useCallback } from 'react'
 import {
   LoaderCircle, Shield, ShieldCheck, UserPlus, ArrowDownCircle,
-  Check, X, Mail, Lock, User, Search, Crown, Sparkles, Users, Eye, EyeOff,
+  Mail, Lock, User, Search, Crown, Sparkles, Users, Eye, EyeOff,
 } from 'lucide-react'
-import { adminGetPermissions, adminGetAdmins, adminCreateAdmin, adminGetUsers, adminUpdateUserRole } from '../../api'
+import { adminUpdateRights, adminGetAdmins, adminCreateAdmin, adminGetUsers, adminUpdateUserRole } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
@@ -66,9 +67,54 @@ const Field = ({ icon: Icon, label, type, ...props }) => {
   )
 }
 
-export default function AdminAdmins() {
+function RightsEditor({ admin, matrix, onSaved }) {
   const toast = useToast()
-  const [permissions, setPermissions] = useState(null)
+  const [draft, setDraft] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const requiresUsers = ['moderate', 'grants', 'history']
+  const toggle = key => {
+    const next = new Set(draft)
+    if (next.delete(key)) {
+      if (key === 'users') requiresUsers.forEach(k => next.delete(k))
+    } else {
+      next.add(key)
+      if (requiresUsers.includes(key)) next.add('users')
+    }
+    setDraft([...next])
+  }
+  const save = async () => {
+    setSaving(true)
+    try {
+      const { data } = await adminUpdateRights(admin.id, draft)
+      onSaved(data.rights)
+      setDraft(null)
+      toast.success('Permissions saved')
+    } catch (err) {
+      toast.error(err.detail || 'Could not save permissions')
+    } finally {
+      setSaving(false)
+    }
+  }
+  if (!draft) return <button className="admin-btn-secondary" onClick={() => setDraft(admin.rights)}>
+    <ShieldCheck size={14} /> Manage access · {admin.rights.length}
+  </button>
+  return <div className="ce-rights">
+    <div className="ce-row"><h3>Permissions for <MemberName user={admin} /></h3>
+      <button className="ce-control" disabled={saving} onClick={() => setDraft([])}>Dashboard only</button>
+    </div>
+    <p>All admins can see dashboard counts. Account actions and payment history require user access.</p>
+    <div className="ce-checks">{matrix.map(({ key, feature }) =>
+      <label key={key}><input type="checkbox" checked={draft.includes(key)} disabled={saving} onChange={() => toggle(key)} />{feature}</label>
+    )}</div>
+    <div className="ce-tools">
+      <button className="admin-btn-primary" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save permissions'}</button>
+      <button className="admin-btn-secondary" disabled={saving} onClick={() => setDraft(null)}>Cancel</button>
+    </div>
+  </div>
+}
+
+export default function AdminAdmins({ matrix }) {
+  const toast = useToast()
   const [admins, setAdmins]           = useState([])
   const [loading, setLoading]         = useState(true)
   const [acting, setActing]           = useState(null)
@@ -82,9 +128,8 @@ export default function AdminAdmins() {
 
   const load = useCallback(() => {
     setLoading(true)
-    Promise.all([adminGetPermissions(), adminGetAdmins()])
-      .then(([perm, adminRes]) => {
-        setPermissions(perm.data)
+    adminGetAdmins()
+      .then(adminRes => {
         setAdmins(adminRes.data || [])
       })
       .catch(e => toast.error(e.detail || 'Failed to load'))
@@ -137,7 +182,7 @@ export default function AdminAdmins() {
   }
 
   const promote = async (userId) => {
-    if (!window.confirm('Make this user an Admin? They will NOT get Pro — only admin panel access.')) return
+    if (!window.confirm('Promote this user with dashboard counts only? You can then assign permissions in Roles & access.')) return
     setActing(userId)
     try {
       await adminUpdateUserRole(userId, 'admin')
@@ -175,28 +220,16 @@ export default function AdminAdmins() {
     )
   }
 
-  const matrix = permissions?.matrix || []
   const superCount = admins.filter(a => a.role === 'superadmin').length
   const adminCount = admins.filter(a => a.role === 'admin').length
 
   return (
     <div className="space-y-5">
 
-      {/* Hero banner */}
-      <div className="admin-hero-banner">
-        <div className="admin-hero-glow is-blue" />
-        <div className="admin-hero-glow is-purple" />
-        <div className="relative flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="admin-hero-badge">
-            <ShieldCheck size={22} />
-          </div>
-          <div className="flex-1">
-            <h2 className="text-lg font-black text-text-primary tracking-tight">Admin Management</h2>
-            <p className="text-xs text-text-secondary mt-1 max-w-lg leading-relaxed">
-              <span className="text-primary font-bold">Pro ≠ Admin.</span> Subscription access aur admin panel access alag cheezein hain — yahan sirf admin roles manage hote hain.
-            </p>
-          </div>
-        </div>
+      <div className="ce-panel ce-access-note">
+        <h3>Team permissions</h3>
+        <p>New admins start with dashboard counts only in this panel. Choose Manage access to assign individual permissions. Changes apply on the next request and are recorded in Audit Logs.</p>
+        <p>Only superadmins can approve payments, manage roles, set passwords, create accounts, grant trials in bulk or edit plans, coupons and site settings.</p>
       </div>
 
       {/* Stats */}
@@ -206,70 +239,76 @@ export default function AdminAdmins() {
         <StatPill icon={Sparkles} label="Superadmins" value={superCount} color="#a855f7" />
       </div>
 
-      {/* Permissions matrix */}
+      {/* Admin roster */}
       <div className="admin-card overflow-hidden">
         <div className="admin-card-head">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={16} className="text-primary" />
-            <span className="admin-card-title">Role Permissions</span>
+          <span className="admin-card-title">Team Roster</span>
+          <span className="admin-pill" style={{ color: '#6366f1', background: 'rgba(99,102,241,0.12)' }}>
+            {admins.length} members
+          </span>
+        </div>
+
+        {admins.length === 0 ? (
+          <div className="flex flex-col items-center py-14 text-text-muted gap-2">
+            <Shield size={36} className="opacity-20" />
+            <p className="text-sm">No admins found</p>
           </div>
-          <span className="admin-chip">{matrix.length} permissions</span>
-        </div>
+        ) : (
+          <div className="p-3 space-y-2.5">
+            {admins.map(a => {
+              const cfg = ROLE_CFG[a.role] || ROLE_CFG.admin
+              const statusCfg = STATUS_CFG[a.status || 'active']
+              const isActing = acting === a.id
 
-        {/* Desktop table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Feature</th>
-                <th className="text-center w-28">
-                  <span className="admin-pill inline-flex" style={{ color: '#3b82f6', background: 'rgba(59,130,246,0.12)' }}>
-                    <Shield size={10} /> Admin
-                  </span>
-                </th>
-                <th className="text-center w-32">
-                  <span className="admin-pill inline-flex" style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
-                    <Sparkles size={10} /> Superadmin
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {matrix.map(row => (
-                <tr key={row.feature}>
-                  <td className="font-medium text-text-secondary">{row.feature}</td>
-                  <td className="text-center">
-                    <span className={`admin-matrix-cell ${row.admin ? 'is-yes' : 'is-no'}`}>
-                      {row.admin ? <Check size={13} /> : <X size={13} />}
-                    </span>
-                  </td>
-                  <td className="text-center">
-                    <span className={`admin-matrix-cell ${row.superadmin ? 'is-yes' : 'is-no'}`}>
-                      {row.superadmin ? <Check size={13} /> : <X size={13} />}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              return (
+                <div key={a.id} className="admin-sub-box px-4 py-3.5 flex flex-wrap items-center gap-3 ce-member">
+                  <div
+                    className="admin-avatar w-11 h-11"
+                    style={{ background: cfg.gradient, borderColor: `${cfg.color}44`, color: cfg.color }}
+                  >
+                    {a.name?.[0]?.toUpperCase() || '?'}
+                  </div>
 
-        {/* Mobile cards */}
-        <div className="md:hidden admin-list-divide">
-          {matrix.map(row => (
-            <div key={row.feature} className="px-4 py-3 flex items-center justify-between gap-3">
-              <span className="text-xs text-text-secondary font-medium flex-1">{row.feature}</span>
-              <div className="flex gap-2">
-                <span title="Admin" className={`admin-matrix-cell ${row.admin ? 'is-yes' : 'is-no'}`}>
-                  {row.admin ? <Check size={12} /> : <X size={12} />}
-                </span>
-                <span title="Superadmin" className={`admin-matrix-cell ${row.superadmin ? 'is-yes' : 'is-no'}`}>
-                  {row.superadmin ? <Check size={12} /> : <X size={12} />}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-sm text-text-primary truncate"><MemberName user={a} /></span>
+                      <Chip cfg={cfg} />
+                      <Chip cfg={statusCfg} />
+                    </div>
+                    <div className="text-xs text-text-muted truncate mt-0.5">{a.email}</div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-text-muted mt-1">
+                      <span>Joined {fmtDate(a.createdAt)}</span>
+                      {a.lastLoginAt && <span>Last login {fmtDate(a.lastLoginAt)}</span>}
+                      {a.subPlanSlug === 'pro' && (
+                        <span className="flex items-center gap-1 text-amber-500 font-semibold">
+                          <Crown size={10} /> Pro till {fmtDate(a.subExpiresAt)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {a.role === 'admin' ? (<>
+                    <RightsEditor admin={a} matrix={matrix} onSaved={rights => setAdmins(list => list.map(member => member.id === a.id ? { ...member, rights } : member))} />
+                    <button
+                      type="button"
+                      onClick={() => demote(a.id, a.email)}
+                      disabled={isActing}
+                      className="admin-btn-danger shrink-0"
+                    >
+                      {isActing ? <LoaderCircle size={13} className="animate-spin" /> : <ArrowDownCircle size={13} />}
+                      Demote
+                    </button>
+                  </>
+                  ) : (
+                    <span className="admin-pill shrink-0" style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
+                      Protected
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {/* Actions panel */}
@@ -355,7 +394,7 @@ export default function AdminAdmins() {
                           {u.name?.[0]?.toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="font-bold text-sm text-text-primary truncate">{u.name}</div>
+                          <div className="font-bold text-sm text-text-primary truncate"><MemberName user={u} /></div>
                           <div className="text-xs text-text-muted truncate">{u.email}</div>
                           <div className="text-[10px] text-text-muted mt-0.5 capitalize">{u.subPlanSlug || 'free'} · {u.status || 'active'}</div>
                         </div>
@@ -378,75 +417,6 @@ export default function AdminAdmins() {
         </div>
       </div>
 
-      {/* Admin roster */}
-      <div className="admin-card overflow-hidden">
-        <div className="admin-card-head">
-          <span className="admin-card-title">Team Roster</span>
-          <span className="admin-pill" style={{ color: '#6366f1', background: 'rgba(99,102,241,0.12)' }}>
-            {admins.length} members
-          </span>
-        </div>
-
-        {admins.length === 0 ? (
-          <div className="flex flex-col items-center py-14 text-text-muted gap-2">
-            <Shield size={36} className="opacity-20" />
-            <p className="text-sm">No admins found</p>
-          </div>
-        ) : (
-          <div className="p-3 space-y-2.5">
-            {admins.map(a => {
-              const cfg = ROLE_CFG[a.role] || ROLE_CFG.admin
-              const statusCfg = STATUS_CFG[a.status || 'active']
-              const isActing = acting === a.id
-
-              return (
-                <div key={a.id} className="admin-sub-box px-4 py-3.5 flex items-center gap-3">
-                  <div
-                    className="admin-avatar w-11 h-11"
-                    style={{ background: cfg.gradient, borderColor: `${cfg.color}44`, color: cfg.color }}
-                  >
-                    {a.name?.[0]?.toUpperCase() || '?'}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-text-primary truncate">{a.name}</span>
-                      <Chip cfg={cfg} />
-                      <Chip cfg={statusCfg} />
-                    </div>
-                    <div className="text-xs text-text-muted truncate mt-0.5">{a.email}</div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-text-muted mt-1">
-                      <span>Joined {fmtDate(a.createdAt)}</span>
-                      {a.lastLoginAt && <span>Last login {fmtDate(a.lastLoginAt)}</span>}
-                      {a.subPlanSlug === 'pro' && (
-                        <span className="flex items-center gap-1 text-amber-500 font-semibold">
-                          <Crown size={10} /> Pro till {fmtDate(a.subExpiresAt)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {a.role === 'admin' ? (
-                    <button
-                      type="button"
-                      onClick={() => demote(a.id, a.email)}
-                      disabled={isActing}
-                      className="admin-btn-danger shrink-0"
-                    >
-                      {isActing ? <LoaderCircle size={13} className="animate-spin" /> : <ArrowDownCircle size={13} />}
-                      Demote
-                    </button>
-                  ) : (
-                    <span className="admin-pill shrink-0" style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
-                      Protected
-                    </span>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
     </div>
   )
 }

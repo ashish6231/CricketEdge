@@ -1,4 +1,8 @@
 export const AUDIT_ACTION_COLORS = {
+  admin_rights_update: 'bg-blue-100 text-blue-700',
+  admin_create: 'bg-green-100 text-green-700',
+  admin_demote: 'bg-yellow-100 text-yellow-700',
+  plan_change: 'bg-purple-100 text-purple-700',
   user_ban: 'bg-red-100 text-red-600',
   user_suspend: 'bg-yellow-100 text-yellow-700',
   user_unsuspend: 'bg-green-100 text-green-700',

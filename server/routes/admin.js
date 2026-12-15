@@ -5,8 +5,9 @@ const { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } = require('../shared/accou
 const express = require('express');
 const router = express.Router();
 router.use(require('./subscriptionPayments').adminRouter);
-const { requireAdmin, requireSuperAdmin } = require('../middleware/admin');
-const { PERMISSION_MATRIX, ADMIN_CAPABILITIES } = require('../lib/adminPermissions');
+const { requireAdmin, requireSuperAdmin, requireRight } = require('../middleware/admin');
+const { loadSales, paymentDates } = require('../lib/adminSales');
+const { PERMISSION_MATRIX, PREFIX, effectiveRights, rightsKey, saveRights, validRights } = require('../lib/adminPermissions');
 const prisma = require('../db/prisma');
 const { grantTrialIfEligible, grantTrialToAllEligible, grantTrialToNewUser, getTrialConfig, PAID_PLAN_SLUGS } = require('../lib/subscriptionAccess');
 const { validateTrialSetting, validateTrialDuration, TRIAL_SETTING_KEYS } = require('../lib/trialConfig');
@@ -124,7 +125,7 @@ async function auditLog(admin, action, targetType, targetId, targetIdentifier, c
 // ==================== DASHBOARD ====================
 router.get('/dashboard', requireAdmin, async (req, res) => {
   try {
-    const [totalUsers, proSubscribers, lapsedProUsers, trialUsers, freeUsers, activeUsers, bannedUsers, recentUsers] = await Promise.all([
+    const [totalUsers, proSubscribers, lapsedProUsers, trialUsers, freeUsers, activeUsers, bannedUsers, recentUsers, sales, pendingPayments, expiringSoon] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { subPlanSlug: { in: [...PAID_PLAN_SLUGS] }, subStatus: 'active', subExpiresAt: { gt: new Date() } } }),
       prisma.user.count({ where: lapsedProWhere() }),
@@ -132,12 +133,16 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
       prisma.user.count({ where: { subPlanSlug: 'free' } }),
       prisma.user.count({ where: { status: 'active' } }),
       prisma.user.count({ where: { status: 'banned' } }),
-      prisma.user.findMany({
+      req.rights.includes('users') ? prisma.user.findMany({
         orderBy: { createdAt: 'desc' }, take: 5,
-        select: { id: true, name: true, email: true, role: true, status: true, subPlanSlug: true, createdAt: true }
-      })
+        select: { id: true, name: true, email: true, role: true, status: true, subPlanSlug: true, subStatus: true, subExpiresAt: true, createdAt: true }
+      }) : [],
+      loadSales(prisma, PAID_PLAN_SLUGS, req.rights.includes('reports')),
+      req.user.role === 'superadmin' ? prisma.subscriptionPaymentRequest.count({ where: { status: 'pending' } }) : null,
+      prisma.user.count({ where: { subPlanSlug: { in: [...PAID_PLAN_SLUGS] }, subStatus: 'active',
+        subExpiresAt: { gt: new Date(), lte: new Date(Date.now() + 7 * 86400000) } } }),
     ]);
-    res.json({ success: true, data: { stats: { totalUsers, proSubscribers, lapsedProUsers, trialUsers, freeUsers, activeUsers, bannedUsers }, recent: { users: recentUsers } } });
+    res.json({ success: true, data: { sales, pendingPayments, expiringSoon, stats: { totalUsers, proSubscribers, lapsedProUsers, trialUsers, freeUsers, activeUsers, bannedUsers }, recent: { users: recentUsers } } });
   } catch (err) {
     console.error('Admin dashboard query failed:', err.code || err.name);
     res.status(500).json({ success: false, message: 'Unable to load the admin dashboard. Please try again.' });
@@ -145,9 +150,10 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
 });
 
 // ==================== USERS ====================
-router.get('/users', requireAdmin, async (req, res) => {
+router.get('/users', requireRight('users'), async (req, res) => {
   try {
     if (req.query.segment === 'lapsed') {
+      if (!req.rights.includes('history')) return res.status(403).json({ success: false, message: 'Subscription history access required' });
       const result = await fetchLapsedUsers(req.query);
       return res.json({ success: true, ...result });
     }
@@ -159,7 +165,9 @@ router.get('/users', requireAdmin, async (req, res) => {
     if (searchWhere) Object.assign(where, searchWhere);
     if (['user', 'admin', 'superadmin'].includes(role)) where.role = role;
     if (['active', 'banned', 'suspended'].includes(status)) where.status = status;
-    if (plan === 'paid') where.subPlanSlug = { in: [...PAID_PLAN_SLUGS] };
+    if (plan === 'paid') Object.assign(where, {
+      subPlanSlug: { in: [...PAID_PLAN_SLUGS] }, subStatus: 'active', subExpiresAt: { gt: new Date() },
+    });
     else if (['free', 'trial', ...PAID_PLAN_SLUGS].includes(plan)) where.subPlanSlug = plan;
 
     const orderBy = plan === 'paid' || plan === 'pro' ? { subExpiresAt: 'asc' } : { createdAt: 'desc' };
@@ -217,7 +225,7 @@ router.post('/users', requireSuperAdmin, async (req, res) => {
 });
 
 // Alias for Former Pro tab (same handler as GET /users?segment=lapsed)
-router.get('/lapsed-users', requireAdmin, async (req, res) => {
+router.get('/lapsed-users', requireRight('history'), async (req, res) => {
   try {
     const result = await fetchLapsedUsers(req.query);
     res.json({ success: true, ...result });
@@ -227,7 +235,7 @@ router.get('/lapsed-users', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/users/:id/subscriptions', requireAdmin, async (req, res) => {
+router.get('/users/:id/subscriptions', requireRight('history'), async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
@@ -250,7 +258,7 @@ router.get('/users/:id/subscriptions', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/users/:id', requireAdmin, async (req, res) => {
+router.get('/users/:id', requireRight('users'), async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
@@ -267,7 +275,7 @@ router.get('/users/:id', requireAdmin, async (req, res) => {
   }
 });
 
-router.patch('/users/:id/status', requireAdmin, async (req, res) => {
+router.patch('/users/:id/status', requireRight('moderate'), async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
@@ -348,7 +356,8 @@ router.get('/permissions', requireAdmin, (req, res) => {
     data: {
       role: req.user.role,
       matrix: PERMISSION_MATRIX,
-      capabilities: ADMIN_CAPABILITIES[req.user.role] || [],
+      rights: req.rights,
+      capabilities: PERMISSION_MATRIX.filter(p => req.rights.includes(p.key)).map(p => p.feature),
     },
   });
 });
@@ -360,13 +369,44 @@ router.get('/admins', requireSuperAdmin, async (req, res) => {
       orderBy: { createdAt: 'asc' },
       select: {
         id: true, name: true, email: true, role: true, status: true,
-        subPlanSlug: true, subExpiresAt: true, createdAt: true, lastLoginAt: true,
+        subPlanSlug: true, subStatus: true, subExpiresAt: true, createdAt: true, lastLoginAt: true,
       },
     });
-    res.json({ success: true, data: admins });
+    const records = await prisma.siteSettings.findMany({
+      where: { key: { in: admins.map(a => rightsKey(a.id)) } }, select: { key: true, value: true },
+    });
+    const policies = new Map(records.map(r => [r.key, r]));
+    res.json({ success: true, data: admins.map(a => ({
+      ...a, rights: effectiveRights(a.role, policies.get(rightsKey(a.id))),
+    })) });
   } catch (err) {
     console.error('Admin list query failed:', err.message);
     res.status(500).json({ success: false, message: 'Unable to load admins' });
+  }
+});
+
+router.patch('/admins/:id/rights', requireSuperAdmin, async (req, res) => {
+  const id = parseUserId(req.params.id);
+  const rights = req.body?.rights;
+  if (!id || !validRights(rights)) return res.status(400).json({ success: false, message: 'Invalid rights or missing user access' });
+  try {
+    const saved = await prisma.$transaction(async tx => {
+      const target = await tx.user.findUnique({ where: { id }, select: { email: true, role: true } });
+      if (target?.role !== 'admin' || id === req.user.userId) return false;
+      const before = await tx.siteSettings.findUnique({ where: { key: rightsKey(id) } });
+      await saveRights(tx, id, rights, req.user.userId);
+      await tx.adminAuditLog.create({ data: {
+        adminId: req.user.userId, adminEmail: req.user.email, action: 'admin_rights_update',
+        targetType: 'user', targetId: id, targetIdentifier: target.email,
+        changesBefore: { rights: effectiveRights(target.role, before) }, changesAfter: { rights },
+        reason: 'Admin permissions changed', ipAddress: req.ip || '', userAgent: req.headers['user-agent'] || '',
+      } });
+      return true;
+    });
+    if (!saved) return res.status(403).json({ success: false, message: 'Only regular admin permissions can be changed' });
+    res.json({ success: true, data: { rights } });
+  } catch {
+    res.status(500).json({ success: false, message: 'Could not save permissions' });
   }
 });
 
@@ -389,12 +429,16 @@ router.post('/admins', requireSuperAdmin, async (req, res) => {
     const now = new Date();
     const hashed = await bcrypt.hash(password, 12);
 
-    const admin = await prisma.user.create({
-      data: {
-        name: name.trim().slice(0, 120), email, password: hashed,
-        authProvider: 'local', isVerified: true, role: 'admin', status: 'active',
-        subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false,
-      },
+    const admin = await prisma.$transaction(async tx => {
+      const account = await tx.user.create({
+        data: {
+          name: name.trim().slice(0, 120), email, password: hashed,
+          authProvider: 'local', isVerified: true, role: 'admin', status: 'active',
+          subPlanSlug: 'free', subStatus: 'active', subStartedAt: now, subAutoRenew: false,
+        },
+      });
+      await saveRights(tx, account.id, [], req.user.userId);
+      return account;
     });
 
     await auditLog(req.user, 'admin_create', 'user', admin.id, admin.email, { after: { role: 'admin' } }, 'Admin account created', req);
@@ -417,13 +461,14 @@ router.patch('/users/:id/role', requireSuperAdmin, async (req, res) => {
     if (!before) return res.status(404).json({ success: false, message: 'User not found' });
     if (before.role === 'superadmin') return res.status(403).json({ success: false, message: 'Cannot modify a superadmin' });
 
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: {
-        role,
-        // Demotion/promotion must invalidate existing JWT immediately
-        activeToken: null,
-      },
+    if (role === before.role) return res.status(409).json({ success: false, message: 'Role is already assigned' });
+    const user = await prisma.$transaction(async tx => {
+      const changed = await tx.user.update({
+        where: { id: userId, role: before.role }, data: { role, activeToken: null },
+      });
+      // Promotion always starts with dashboard counts only, even after a previous demotion.
+      await saveRights(tx, userId, [], req.user.userId);
+      return changed;
     });
     clearAuthCache();
     require('./auth').clearMeCache();
@@ -437,7 +482,7 @@ router.patch('/users/:id/role', requireSuperAdmin, async (req, res) => {
 });
 
 // ─── GRANT TRIAL TO ONE USER ───
-router.post('/users/:id/grant-trial', requireAdmin, async (req, res) => {
+router.post('/users/:id/grant-trial', requireRight('grants'), async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
@@ -479,7 +524,7 @@ router.post('/users/:id/grant-trial', requireAdmin, async (req, res) => {
 });
 
 // ─── GRANT TRIAL TO ALL ELIGIBLE EXISTING USERS ───
-router.post('/grant-trial-all', requireAdmin, async (req, res) => {
+router.post('/grant-trial-all', requireSuperAdmin, async (req, res) => {
   try {
     const cfg = await getTrialConfig(prisma);
     if (!cfg.enabled) {
@@ -494,7 +539,7 @@ router.post('/grant-trial-all', requireAdmin, async (req, res) => {
     const { eligible, granted } = await grantTrialToAllEligible(prisma);
     clearAuthCache();
     require('./auth').clearMeCache();
-    await auditLog(req.user, 'plan_change', 'system', null, null,
+    await auditLog(req.user, 'plan_change', 'system', 0, null,
       { before: {}, after: { granted, eligible } },
       `Bulk trial grant: ${granted}/${eligible} users`, req);
     res.json({
@@ -509,7 +554,7 @@ router.post('/grant-trial-all', requireAdmin, async (req, res) => {
 });
 
 // ─── CHANGE USER PLAN (subscription only — never changes role) ───
-router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
+router.patch('/users/:id/plan', requireRight('grants'), async (req, res) => {
   try {
     const userId = parseUserId(req.params.id);
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
@@ -559,7 +604,7 @@ router.patch('/users/:id/plan', requireAdmin, async (req, res) => {
 });
 
 // ==================== PLANS ====================
-router.get('/plans', requireAdmin, async (req, res) => {
+router.get('/plans', requireSuperAdmin, async (req, res) => {
   try {
     const plans = await prisma.subscriptionPlan.findMany({ where: { slug: { in: [...PAID_PLAN_SLUGS] } }, orderBy: { displayOrder: 'asc' } });
     res.json({ success: true, data: plans });
@@ -631,7 +676,7 @@ router.patch('/plans/:id', requireSuperAdmin, async (req, res) => {
 });
 
 // ==================== COUPONS ====================
-router.get('/coupons', requireAdmin, async (req, res) => {
+router.get('/coupons', requireRight('coupons'), async (req, res) => {
   try {
     const coupons = await prisma.promoCode.findMany({ orderBy: { createdAt: 'desc' } });
     res.json({ success: true, data: coupons });
@@ -686,9 +731,20 @@ router.patch('/coupons/:id', requireSuperAdmin, async (req, res) => {
 });
 
 // ==================== SETTINGS ====================
-router.get('/settings', requireAdmin, async (req, res) => {
+router.get('/trial-settings', requireRight('grants'), async (_req, res) => {
   try {
-    const settings = await prisma.siteSettings.findMany({ orderBy: [{ category: 'asc' }, { key: 'asc' }] });
+    const data = await prisma.siteSettings.findMany({
+      where: { key: { in: [...trialKeys] } }, select: { key: true, value: true },
+    });
+    res.json({ success: true, data });
+  } catch {
+    res.status(500).json({ success: false, message: 'Unable to load trial settings' });
+  }
+});
+
+router.get('/settings', requireSuperAdmin, async (req, res) => {
+  try {
+    const settings = await prisma.siteSettings.findMany({ where: { category: { not: 'admin_access' } }, orderBy: [{ category: 'asc' }, { key: 'asc' }] });
     res.json({ success: true, data: settings });
   } catch (err) {
     console.error('Admin settings query failed:', err.message);
@@ -699,6 +755,8 @@ router.get('/settings', requireAdmin, async (req, res) => {
 router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
   try {
     let settingKey = req.params.key;
+    if (settingKey.trim().toLowerCase().startsWith(PREFIX.toLowerCase()))
+      return res.status(403).json({ success: false, message: 'Use admin permissions to change access' });
     let settingValue = req.body?.value;
 
     if (settingKey === LEGACY_SIGNUP_KEY) {
@@ -755,13 +813,23 @@ router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
 });
 
 // ==================== SUBSCRIPTION LOGS ====================
-router.get('/subscription-logs', requireAdmin, async (req, res) => {
+router.get('/subscription-logs', requireRight('history'), async (req, res) => {
   try {
     const { page = 1, limit = 50, search = '', paymentStatus = '', planSlug = '', status = '' } = req.query;
     const {page:safePage,limit:safeLimit,skip} = pagination({page,limit},50);
     const where = {};
-    if (paymentStatus) where.paymentStatus = paymentStatus;
-    if (planSlug) where.planSlug = planSlug;
+    if (paymentStatus === 'paid') {
+      Object.assign(where, { paymentStatus: 'completed', currency: 'INR', amount: { gt: 0 },
+        planSlug: { in: [...PAID_PLAN_SLUGS] } });
+    } else if (paymentStatus === 'zero') {
+      Object.assign(where, { paymentStatus: 'completed', amount: 0 });
+    } else if (paymentStatus) where.paymentStatus = paymentStatus;
+    if (req.query.month || paymentStatus === 'paid') {
+      const dates = paymentDates(req.query.month);
+      if (!dates) return res.status(400).json({ success: false, message: 'Choose a valid month' });
+      where.OR = dates;
+    }
+    if (planSlug) where.AND = [{ planSlug }];
     if (status) where.status = status;
     const searchWhere = userSearchWhere(search);
     if (searchWhere) {
@@ -771,7 +839,7 @@ router.get('/subscription-logs', requireAdmin, async (req, res) => {
     const [logs, total] = await Promise.all([
       prisma.userSubscription.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: safeLimit,
         select: {
@@ -779,7 +847,7 @@ router.get('/subscription-logs', requireAdmin, async (req, res) => {
           startedAt: true, expiresAt: true, billingCycle: true, paymentStatus: true, paymentMethod: true,
           gatewayOrderId: true, gatewayPaymentId: true, paidAt: true, status: true,
           cancelledAt: true, cancelReason: true, createdAt: true,
-          user: { select: { id: true, name: true, email: true } },
+          user: { select: { id: true, name: true, email: true, subPlanSlug: true, subStatus: true, subExpiresAt: true } },
         },
       }),
       prisma.userSubscription.count({ where }),
@@ -792,7 +860,7 @@ router.get('/subscription-logs', requireAdmin, async (req, res) => {
 });
 
 // ==================== AUDIT LOGS ====================
-router.get('/audit-logs', requireAdmin, async (req, res) => {
+router.get('/audit-logs', requireRight('audit'), async (req, res) => {
   try {
     const { page = 1, limit = 50, action = '', adminId = '' } = req.query;
     const {page:safePage,limit:safeLimit,skip} = pagination({page,limit},50);
@@ -808,7 +876,9 @@ router.get('/audit-logs', requireAdmin, async (req, res) => {
       prisma.adminAuditLog.findMany({
         where, orderBy: { createdAt: 'desc' },
         skip, take: safeLimit,
-        include: { admin: { select: { name: true, email: true } } }
+        ...(req.user.role === 'superadmin'
+          ? { include: { admin: { select: { name: true, email: true } } } }
+          : { select: { id: true, action: true, createdAt: true, adminEmail: true, targetType: true, targetId: true } }),
       }),
       prisma.adminAuditLog.count({ where })
     ]);

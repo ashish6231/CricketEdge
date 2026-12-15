@@ -1,3 +1,4 @@
+import MemberName from '../components/MemberName'
 import { useOutletContext, Link } from 'react-router-dom'
 import { LoaderCircle, Crown, LogOut, Shield } from 'lucide-react'
 import { isActiveTrial, isPaidPro, getTrialMinutesLeft, formatTrialTimeLeft, getPlanLabel } from '../lib/subscriptionAccess'
@@ -27,16 +28,13 @@ export default function ProfilePage() {
             {user.name?.[0]?.toUpperCase() || '?'}
           </div>
           <div className="min-w-0">
-            <div className="font-black text-lg text-text-primary">{user.name}</div>
+            <div className="font-black text-lg text-text-primary"><MemberName user={user} /></div>
             <div className="text-sm text-text-muted break-all">{user.email}</div>
             <div className="flex items-center gap-1 mt-1">
               {user.role === 'superadmin' && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Superadmin</span>}
               {user.role === 'admin' && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Admin</span>}
               {onTrial && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Trial · {formatTrialTimeLeft(getTrialMinutesLeft(user))} left</span>}
-              {isPro
-                ? <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700">{planName}</span>
-                : !onTrial && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Free</span>
-              }
+              {!isPro && !onTrial && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Free</span>}
             </div>
           </div>
         </div>

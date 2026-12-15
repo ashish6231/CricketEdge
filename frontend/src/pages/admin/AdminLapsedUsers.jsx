@@ -1,3 +1,4 @@
+import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { LoaderCircle, Search, ChevronLeft, ChevronRight, UserMinus, Ban, CheckCircle, PauseCircle, MoreVertical, Crown, History, ChevronDown, ChevronUp } from 'lucide-react'
@@ -50,7 +51,9 @@ const ActionMenuItem = ({ onClick, disabled, color, icon, label, loading }) => (
   </button>
 )
 
-export default function AdminLapsedUsers({ isSuperAdmin }) {
+export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
+  const canModerate = rights.includes('moderate')
+  const canGrant = rights.includes('grants')
   const toast = useToast()
   const [users, setUsers]         = useState([])
   const [pagination, setPagination] = useState({})
@@ -148,6 +151,7 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
         <div className="space-y-2.5 relative">
           {users.map(u => {
             const statusCfg = STATUS_CFG[u.status || 'active']
+            const canManage = (u.role === 'user' && (canGrant || canModerate)) || (isSuperAdmin && u.role === 'admin')
             const isOpen    = expanded === u.id
             const isActing  = acting === u.id
             const lastSub   = u.lastProSub
@@ -167,7 +171,7 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-text-primary text-sm truncate">{u.name}</span>
+                      <span className="font-bold text-text-primary text-sm truncate"><MemberName user={u} /></span>
                       <span className="admin-pill" style={{ color: '#a855f7', background: 'rgba(168,85,247,0.12)' }}>
                         {expiredLabel}
                       </span>
@@ -177,14 +181,14 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
 
                   <div className="flex items-center gap-2 shrink-0">
                     <Chip cfg={statusCfg} />
-                    <button
+                    {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
                       aria-label={`Manage ${u.name}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -192,13 +196,13 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
                   <span>Ended {fmtDate(expiredAt)}</span>
                   {lastSub && (
                     <>
-                      <span>· Last paid {fmtAmount(lastSub.amount)} ({lastSub.billingCycle})</span>
+                      <span>· Last plan {fmtAmount(lastSub.amount)} ({lastSub.billingCycle})</span>
                       {lastSub.paymentMethod === 'wallet' && <span>· Admin grant</span>}
                     </>
                   )}
                   {u.proPurchaseCount > 1 && (
                     <span className="flex items-center gap-1">
-                      <History size={10} /> {u.proPurchaseCount} purchases
+                      <History size={10} /> {u.proPurchaseCount} plan records
                     </span>
                   )}
                   <button
@@ -230,7 +234,7 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
                     <div className="admin-popover-menu">
                       <div className="admin-popover-title">Manage User</div>
 
-                      {(u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
+                      {canModerate && (u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<CheckCircle size={14} />} label="Activate"
                             onClick={() => act(u.id, adminUpdateUserStatus, u.id, 'active', 'Admin action')} />
@@ -245,7 +249,7 @@ export default function AdminLapsedUsers({ isSuperAdmin }) {
                         )}
                       </>)}
 
-                      {u.role === 'user' && (
+                      {canGrant && u.role === 'user' && (
                         <>
                           <div className="admin-popover-divider" />
                           <div className="px-2 py-1">

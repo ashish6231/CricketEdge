@@ -1,9 +1,10 @@
+import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../../server/shared/accountEmail.mjs'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { LoaderCircle, Search, ChevronLeft, ChevronRight, Shield, User, Crown, Ban, CheckCircle, PauseCircle, MoreVertical, X, Gift, UserPlus, Mail, Lock, Eye, EyeOff, KeyRound } from 'lucide-react'
-import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserPlan, adminGrantTrial, adminGrantTrialAll, adminGetSettings, adminCreateUser, adminUpdateUserPassword } from '../../api'
+import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserPlan, adminGrantTrial, adminGrantTrialAll, adminGetTrialSettings, adminCreateUser, adminUpdateUserPassword } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 import { hydrateTrialForm } from '../../utils/trialSettingsAdmin'
 
@@ -99,7 +100,9 @@ const ActionMenuItem = ({ onClick, disabled, color, icon, label, loading }) => (
   </button>
 )
 
-export default function AdminUsers({ isSuperAdmin }) {
+export default function AdminUsers({ isSuperAdmin, rights }) {
+  const canModerate = rights.includes('moderate')
+  const canGrant = rights.includes('grants')
   const toast = useToast()
   const [users, setUsers] = useState([])
   const [pagination, setPagination] = useState({})
@@ -116,7 +119,7 @@ export default function AdminUsers({ isSuperAdmin }) {
   const [trialMinutes, setTrialMinutes] = useState({})
   const [planGrants, setPlanGrants] = useState({})
   const [bulkGranting, setBulkGranting] = useState(false)
-  const [trialEnabled, setTrialEnabled] = useState(true)
+  const [trialEnabled, setTrialEnabled] = useState(false)
   const [defaultTrialMinutes, setDefaultTrialMinutes] = useState(30)
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -137,7 +140,8 @@ export default function AdminUsers({ isSuperAdmin }) {
   useEffect(() => { load(); return () => { loadVersion.current++ } }, [load])
 
   useEffect(() => {
-    adminGetSettings()
+    if (!canGrant) return
+    adminGetTrialSettings()
       .then((res) => {
         const cfg = hydrateTrialForm(res.data)
         setTrialEnabled(cfg.enabled)
@@ -145,7 +149,7 @@ export default function AdminUsers({ isSuperAdmin }) {
         setDefaultTrialMinutes(mins)
       })
       .catch(() => {})
-  }, [])
+  }, [canGrant])
 
   const act = async (userId, fn, ...args) => {
     setActing(userId)
@@ -249,7 +253,7 @@ export default function AdminUsers({ isSuperAdmin }) {
             <UserPlus size={13} /> Create User
           </button>
         )}
-        {trialEnabled && (
+        {isSuperAdmin && trialEnabled && (
           <button type="button" onClick={grantTrialAll} disabled={bulkGranting} className="admin-btn-emerald">
             {bulkGranting ? <LoaderCircle size={13} className="animate-spin" /> : <Gift size={13} />}
             Grant Trial to All
@@ -322,7 +326,7 @@ export default function AdminUsers({ isSuperAdmin }) {
                 <X size={16} />
               </button>
             </div>
-            <p className="text-xs text-text-muted mb-3 truncate">{passwordUser.name} · {passwordUser.email}</p>
+            <p className="text-xs text-text-muted mb-3 truncate"><MemberName user={passwordUser} /> · {passwordUser.email}</p>
             <form onSubmit={changePassword} className="space-y-3.5">
               <CreateField icon={Lock} label="New Password" required type="password" minLength={6} placeholder="Minimum 6 characters"
                 value={passwordValue} onChange={e => setPasswordValue(e.target.value)} autoComplete="new-password" />
@@ -356,6 +360,7 @@ export default function AdminUsers({ isSuperAdmin }) {
           {users.map(u => {
             const roleCfg = ROLE_CFG[u.role] || ROLE_CFG.user
             const statusCfg = STATUS_CFG[u.status || 'active']
+            const canManage = (u.role === 'user' && (canGrant || canModerate)) || (isSuperAdmin && u.role === 'admin')
             const isOpen = expanded === u.id
             const isActing = acting === u.id
             const isExpired = u.subExpiresAt && new Date(u.subExpiresAt) <= new Date()
@@ -378,23 +383,23 @@ export default function AdminUsers({ isSuperAdmin }) {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-text-primary text-sm truncate">{u.name}</span>
+                      <span className="font-bold text-text-primary text-sm truncate"><MemberName user={u} /></span>
                       <Chip cfg={roleCfg} />
                     </div>
                     <div className="text-xs text-text-muted truncate mt-0.5">{u.email}</div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                    <Chip cfg={planCfg} />
+                    {!PAID_PLANS.includes(effectivePlan) && <Chip cfg={planCfg} />}
                     <Chip cfg={statusCfg} />
-                    <button
+                    {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
                       aria-label={`Manage ${u.name}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
-                    </button>
+                    </button>}
                   </div>
                 </div>
 
@@ -414,7 +419,7 @@ export default function AdminUsers({ isSuperAdmin }) {
                           onClick={() => openPassword(u)} />
                       )}
 
-                      {(u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
+                      {canModerate && (u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<CheckCircle size={14} />} label="Activate"
                             onClick={() => act(u.id, adminUpdateUserStatus, u.id, 'active', 'Admin action')} />
@@ -429,7 +434,7 @@ export default function AdminUsers({ isSuperAdmin }) {
                         )}
                       </>)}
 
-                      {u.role === 'user' && (<>
+                      {canGrant && u.role === 'user' && (<>
                         <div className="admin-popover-divider" />
                         {trialEnabled && !PAID_PLANS.includes(effectivePlan) && (
                           <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<Gift size={14} />} label="Grant Free Trial"

@@ -11,7 +11,7 @@ const EMPTY = {
   validFrom: '', validUntil: '', isActive: true,
 }
 
-export default function AdminCoupons() {
+export default function AdminCoupons({ canEdit }) {
   const toast = useToast()
   const [coupons, setCoupons] = useState([])
   const [loading, setLoading] = useState(true)
@@ -69,18 +69,18 @@ export default function AdminCoupons() {
         <span className="admin-count-bar">
           <strong className="text-text-primary">{coupons.length}</strong> coupon{coupons.length !== 1 ? 's' : ''}
         </span>
-        <button
+        {canEdit && <button
           type="button"
           onClick={() => setShowForm(!showForm)}
           className={showForm ? 'admin-btn-secondary' : 'admin-btn-primary'}
         >
           {showForm ? <X size={13} /> : <Plus size={13} />}
           {showForm ? 'Cancel' : 'New Coupon'}
-        </button>
+        </button>}
       </div>
 
       {/* Create Form */}
-      {showForm && (
+      {canEdit && showForm && (
         <div className="admin-card p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Tag size={15} className="text-primary" />
@@ -184,6 +184,7 @@ export default function AdminCoupons() {
                     <td>
                       <button
                         type="button"
+                        disabled={!canEdit}
                         onClick={() => toggle(c)}
                         className="admin-pill cursor-pointer"
                         style={

@@ -12,6 +12,16 @@ export const PLAN_NAMES = Object.freeze({
 const PAID_PLANS = new Set(['lite', 'pro'])
 const DAY_MS = 24 * 60 * 60 * 1000
 
+// Display the current subscription only. Staff access and historical payments are separate.
+export function getMembershipTier(user, now = Date.now()) {
+  const tier = user?.subscription ? user.subscription.planSlug : user?.subPlanSlug
+  const status = user?.subscription ? user.subscription.status : user?.subStatus
+  const expiry = user?.subscription ? user.subscription.expiresAt : user?.subExpiresAt
+  if (!PAID_PLANS.has(tier) || status !== 'active') return null
+  if (expiry !== null && !(new Date(expiry).getTime() > now)) return null
+  return tier
+}
+
 export function getExpiryReminder(user, now = new Date()) {
   if (!user || user.role === 'admin' || user.role === 'superadmin') return null
   const subscription = user.subscription
@@ -84,6 +94,6 @@ export function formatTrialTimeLeft(minutes) {
 export function getPlanLabel(user) {
   if (user?.role === 'admin' || user?.role === 'superadmin') return user.role === 'superadmin' ? 'Superadmin' : 'Admin'
   if (isActiveTrial(user)) return `Trial · ${formatTrialTimeLeft(getTrialMinutesLeft(user))} left`
-  if (isPaidPro(user)) return `⭐ ${PLAN_NAMES[user.subscription.planSlug] || 'Premium'}`
+  if (isPaidPro(user)) return PLAN_NAMES[user.subscription.planSlug] || 'Premium'
   return 'Free'
 }

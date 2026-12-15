@@ -14,6 +14,7 @@ const { createSubscriptionPayments, validatePaymentSettings, PAYMENT_SETTINGS_KE
 const service = createSubscriptionPayments(prisma);
 const userRouter = express.Router();
 const adminRouter = express.Router();
+const memberSelect = { name: true, subPlanSlug: true, subStatus: true, subExpiresAt: true };
 
 const handleError = (res, error) => res.status(error.status || 500).json({ success: false,
   message: error.status ? error.message : 'Payment requests are temporarily unavailable. Please try again.' });
@@ -81,7 +82,7 @@ adminRouter.get('/payment-requests', requireSuperAdmin, async (req, res) => {
     const where = { ...(status !== 'all' ? { status } : {}), ...(search ? { OR: [{ email: { contains: search } }, { utr: { contains: search } }] } : {}) };
     const [data, total, grouped] = await Promise.all([
       prisma.subscriptionPaymentRequest.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: limit,
-        select: { ...requestSelect, user: { select: { name: true, subPlanSlug: true, subExpiresAt: true } }, reviewedBy: { select: { name: true } } } }),
+        select: { ...requestSelect, user: { select: memberSelect }, reviewedBy: { select: memberSelect } } }),
       prisma.subscriptionPaymentRequest.count({ where }),
       prisma.subscriptionPaymentRequest.groupBy({ by: ['status'], _count: { id: true } }),
     ]);

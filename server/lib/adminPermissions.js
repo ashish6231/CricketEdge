@@ -1,22 +1,37 @@
+// Only these actions can be delegated. All other privileged routes stay superadmin-only.
 const PERMISSION_MATRIX = [
-  { feature: 'Dashboard & stats', admin: true, superadmin: true },
-  { feature: 'View / manage users', admin: true, superadmin: true },
-  { feature: 'Grant / revoke Pro (users only)', admin: true, superadmin: true },
-  { feature: 'Pro Users / Former Pro / Sub Logs', admin: true, superadmin: true },
-  { feature: 'Audit logs', admin: true, superadmin: true },
-  { feature: 'View coupons', admin: true, superadmin: true },
-  { feature: 'Create / edit coupons', admin: false, superadmin: true },
-  { feature: 'Plans & pricing', admin: false, superadmin: true },
-  { feature: 'UPI payment requests & QR settings', admin: false, superadmin: true },
-  { feature: 'Site settings', admin: false, superadmin: true },
-  { feature: 'Create / manage admins', admin: false, superadmin: true },
-  { feature: 'Set user password', admin: false, superadmin: true },
-  { feature: 'Promote / demote roles', admin: false, superadmin: true },
-];
+  ['users', 'View users and subscribers', true],
+  ['moderate', 'Ban, suspend or restore users', true],
+  ['grants', 'Grant trials and change individual plans', true],
+  ['history', 'View subscription logs, amounts and payment IDs', true],
+  ['reports', 'View revenue and export monthly reports', false],
+  ['coupons', 'View coupons', true],
+  ['audit', 'Read admin audit logs', true],
+].map(([key, feature, admin]) => ({ key, feature, admin, superadmin: true }));
+const PREFIX = 'adminRights.';
+const rightsKey = id => PREFIX + id;
+const keys = PERMISSION_MATRIX.map(p => p.key);
+const defaults = PERMISSION_MATRIX.filter(p => p.admin).map(p => p.key);
+const dependsOnUsers = ['moderate', 'grants', 'history'];
 
-const ADMIN_CAPABILITIES = {
-  admin: PERMISSION_MATRIX.filter(p => p.admin).map(p => p.feature),
-  superadmin: PERMISSION_MATRIX.filter(p => p.superadmin).map(p => p.feature),
-};
+function validRights(value) {
+  return Array.isArray(value) && value.length === new Set(value).size &&
+    value.every(key => keys.includes(key)) &&
+    (value.includes('users') || !value.some(key => dependsOnUsers.includes(key)));
+}
 
-module.exports = { PERMISSION_MATRIX, ADMIN_CAPABILITIES };
+function effectiveRights(role, record) {
+  if (role === 'superadmin') return [...keys];
+  if (role !== 'admin') return [];
+  if (!record) return [...defaults]; // Existing admins keep their individual-user workflows.
+  return validRights(record.value) ? record.value : [];
+}
+
+async function saveRights(tx, id, value, actor) {
+  if (!validRights(value)) throw new Error('Invalid admin rights');
+  const key = rightsKey(id);
+  const data = { value, updatedBy: actor, category: 'admin_access', isPublic: false };
+  return tx.siteSettings.upsert({ where: { key }, create: { key, ...data }, update: data });
+}
+
+module.exports = { PERMISSION_MATRIX, PREFIX, rightsKey, effectiveRights, validRights, saveRights };

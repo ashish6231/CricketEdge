@@ -12230,6 +12230,27 @@
     "runners": [],
     "totalMatched": 73292125
   },
+  "36371988": {
+    "matchLoad": {
+      "team1": {
+        "name": "Brisbane Heat",
+        "money": 38540977,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Sydney Sixers",
+        "money": 38540978,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 77081955
+    },
+    "runners": [],
+    "totalMatched": 77081955
+  },
   "36372775": {
     "matchLoad": {
       "team1": {
@@ -14036,6 +14057,27 @@
     "runners": [],
     "totalMatched": 101440
   },
+  "36419274": {
+    "matchLoad": {
+      "team1": {
+        "name": "ACT Meteors W",
+        "money": 75366,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "New South Wales Breakers W",
+        "money": 75367,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 150733
+    },
+    "runners": [],
+    "totalMatched": 150733
+  },
   "36419828": {
     "matchLoad": {
       "team1": {
@@ -14435,6 +14477,27 @@
     "runners": [],
     "totalMatched": 1089102
   },
+  "36423145": {
+    "matchLoad": {
+      "team1": {
+        "name": "Sri Lanka W",
+        "money": 5508694,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Australia W",
+        "money": 5508694,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 11017388
+    },
+    "runners": [],
+    "totalMatched": 11017388
+  },
   "36424916": {
     "matchLoad": {
       "team1": {
@@ -14476,6 +14539,27 @@
     },
     "runners": [],
     "totalMatched": 364930
+  },
+  "36425744": {
+    "matchLoad": {
+      "team1": {
+        "name": "India A W",
+        "money": 152048,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "England A W",
+        "money": 152048,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 304096
+    },
+    "runners": [],
+    "totalMatched": 304096
   },
   "36426152": {
     "matchLoad": {
@@ -14624,6 +14708,27 @@
     "runners": [],
     "totalMatched": 3421
   },
+  "36428569": {
+    "matchLoad": {
+      "team1": {
+        "name": "New Zealand W",
+        "money": 2192151,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Bangladesh W",
+        "money": 2192152,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 4384303
+    },
+    "runners": [],
+    "totalMatched": 4384303
+  },
   "36429503": {
     "matchLoad": {
       "team1": {
@@ -14644,6 +14749,27 @@
     },
     "runners": [],
     "totalMatched": 138502
+  },
+  "36429562": {
+    "matchLoad": {
+      "team1": {
+        "name": "Bangladesh W U19",
+        "money": 168351,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Nepal W U19",
+        "money": 168350,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 336701
+    },
+    "runners": [],
+    "totalMatched": 336701
   },
   "36429575": {
     "matchLoad": {
@@ -14875,6 +15001,153 @@
     },
     "runners": [],
     "totalMatched": 164270
+  },
+  "36433403": {
+    "matchLoad": {
+      "team1": {
+        "name": "Bhutan",
+        "money": 30136,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Maldives",
+        "money": 30136,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 60272
+    },
+    "runners": [],
+    "totalMatched": 60272
+  },
+  "36433446": {
+    "matchLoad": {
+      "team1": {
+        "name": "Uganda",
+        "money": 104670,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Italy",
+        "money": 104670,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 209340
+    },
+    "runners": [],
+    "totalMatched": 209340
+  },
+  "36433476": {
+    "matchLoad": {
+      "team1": {
+        "name": "United Arab Emirates",
+        "money": 50038,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Kuwait",
+        "money": 50039,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 100077
+    },
+    "runners": [],
+    "totalMatched": 100077
+  },
+  "36433894": {
+    "matchLoad": {
+      "team1": {
+        "name": "Bhutan",
+        "money": 26127,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Bahrain",
+        "money": 26127,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 52254
+    },
+    "runners": [],
+    "totalMatched": 52254
+  },
+  "36433962": {
+    "matchLoad": {
+      "team1": {
+        "name": "India U19 W",
+        "money": 7488,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Thailand U19 W",
+        "money": 7488,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 14976
+    },
+    "runners": [],
+    "totalMatched": 14976
+  },
+  "36433973": {
+    "matchLoad": {
+      "team1": {
+        "name": "Pakistan W U19",
+        "money": 62698,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Indonesia W U19",
+        "money": 62697,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 125395
+    },
+    "runners": [],
+    "totalMatched": 125395
+  },
+  "36434264": {
+    "matchLoad": {
+      "team1": {
+        "name": "Abu Dhabi Knight Riders",
+        "money": 39988410,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Dubai Capitals",
+        "money": 39988410,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 79976820
+    },
+    "runners": [],
+    "totalMatched": 79976820
   },
   "36435134": {
     "matchLoad": {

@@ -1,10 +1,11 @@
+import MemberName from '../../components/MemberName'
 import { LoaderCircle } from 'lucide-react'
 import { PLAN_NAMES } from '../../lib/subscriptionAccess'
 
-export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+export const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
 export const fmtDateTime = (d) => d
-  ? new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '—'
 
 export const fmtAmount = (amount, currency = 'INR') => {
@@ -32,7 +33,10 @@ const Chip = ({ cfg }) => (
 )
 
 export function SubscriptionLogEntry({ log, showUser = false, compact = false }) {
-  const payCfg = PAYMENT_CFG[log.paymentStatus] || PAYMENT_CFG.pending
+  const isGrant = log.paymentStatus === 'completed' && log.amount === 0
+  const payCfg = isGrant
+    ? { label: log.planSlug === 'trial' ? 'Trial' : '₹0 plan', color: '#9272e1', bg: 'rgba(139,92,246,0.12)' }
+    : PAYMENT_CFG[log.paymentStatus] || PAYMENT_CFG.pending
   const subCfg = SUB_STATUS_CFG[log.status] || SUB_STATUS_CFG.pending
 
   return (
@@ -51,7 +55,7 @@ export function SubscriptionLogEntry({ log, showUser = false, compact = false })
 
         {showUser && log.user && (
           <div className="text-xs text-text-secondary mt-0.5 truncate">
-            {log.user.name} · {log.user.email}
+            <MemberName user={log.user} /> · {log.user.email}
           </div>
         )}
 
@@ -63,7 +67,7 @@ export function SubscriptionLogEntry({ log, showUser = false, compact = false })
 
         {!compact && (
           <div className="text-[11px] text-text-muted mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-            {log.paidAt && <span>Paid: {fmtDateTime(log.paidAt)}</span>}
+            {log.paidAt && <span>{isGrant ? 'Granted' : 'Paid'} {fmtDateTime(log.paidAt)} IST</span>}
             <span>Created: {fmtDateTime(log.createdAt)}</span>
             {log.gatewayPaymentId && <span className="truncate max-w-[180px]">Txn: {log.gatewayPaymentId}</span>}
             {log.cancelReason && <span>Cancel: {log.cancelReason}</span>}
