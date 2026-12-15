@@ -1,5 +1,7 @@
 node_modules/
 .env
+.env.*
+!.env.example
 *.log
 tennis_cookies.json
 scraper_cookies.json
