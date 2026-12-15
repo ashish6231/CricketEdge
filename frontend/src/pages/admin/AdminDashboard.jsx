@@ -65,7 +65,7 @@ function Sales({ sales, canExport, openPayments }) {
             {[...months].reverse().map(m => <option key={m.month} value={m.month}>{label(m.month, true)}</option>)}
           </select>
         </label>
-        {finance && <button className="ce-control" onClick={() => download(sales)}><Download size={15} />Export all CSV</button>}
+        {finance && <button className="ce-control" onClick={() => download(sales)}><Download size={15} />Export CSV</button>}
       </div>
     </div>
     <div className="ce-split">
@@ -104,7 +104,7 @@ function Sales({ sales, canExport, openPayments }) {
           View payments · {label(period.month)} <ArrowUpRight size={14} />
         </button>}
       </div>
-      <div className="ce-scroll" tabIndex={0} aria-label="Monthly summary">
+      <div className="ce-scroll" role="region" aria-label="Monthly subscription figures" tabIndex={0}>
         <table><thead><tr>{['Month', 'Paid', 'First-time', 'Repeat', 'Lite', 'Pro', '₹0 plans', 'Trials', ...(finance ? ['Revenue'] : [])].map(h => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>{summary.map(m => <tr key={m.month} className={m === period ? 'chosen' : ''}>
             <th><button onClick={() => select(m.month)}>{label(m.month)}</button></th>
@@ -118,7 +118,7 @@ function Sales({ sales, canExport, openPayments }) {
   </>
 }
 
-export default function AdminDashboard({ isSuperAdmin, setTab, access }) {
+export default function AdminDashboard({ openDataFeed, isSuperAdmin, setTab, access }) {
   const [data, setData] = useState(null)
   const [scraper, setScraper] = useState(null)
   const [refresh, setRefresh] = useState(0)
@@ -166,8 +166,8 @@ export default function AdminDashboard({ isSuperAdmin, setTab, access }) {
       {recent.users.map(u => <div className="ce-row ce-signup" key={u.id}><div><b><MemberName user={u} /></b><small>{u.email}</small></div><small>{date(u.createdAt)} IST</small></div>)}
       {!recent.users.length && <small>No signups yet.</small>}
     </section>}
-    {isSuperAdmin ? <button className="ce-control" onClick={() => setTab('settings')}>
-      Scraper session · {scraper?.isConnected ? 'Connected' : scraper?.sessionState || 'Unavailable'} {scraper?.hoursLeft != null && scraper.hoursLeft !== 'Unknown' && ' · ' + scraper.hoursLeft + 'h left'} <ArrowUpRight size={14} />
+    {isSuperAdmin ? <button className="ce-control" onClick={openDataFeed}>
+      Data feed · {scraper?.isConnected ? 'Connected' : scraper?.sessionState || 'Unavailable'} {scraper?.hoursLeft != null && scraper.hoursLeft !== 'Unknown' && ' · ' + scraper.hoursLeft + 'h left'} <ArrowUpRight size={14} />
     </button> : <section className="ce-panel"><h3>Your access</h3><small>Dashboard counts{access.capabilities.map(c => ' · ' + c)}</small></section>}
   </div>
 }

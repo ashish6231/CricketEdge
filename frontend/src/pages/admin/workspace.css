@@ -1,24 +1,114 @@
-.admin-workspace {
-  --ce-bg:#fff; --ce-ink:#13223a; --ce-muted:#52647c; --ce-line:#dae3ee;
-  --ce-soft:#f4f7fb; --ce-brand:#225ed1; --ce-pale:#edf4ff; --ce-green:#08775f;
+/* The site's main element already reserves space for the header and mobile nav. */
+.site-main:has(> .ce-console) { overflow: hidden }
+.ce-console {
+  --ce-bg: #fff;
+  --ce-canvas: #f5f7fb;
+  --ce-ink: #14223a;
+  --ce-muted: #52647c;
+  --ce-line: #dfe5ee;
+  --ce-soft: #f3f6fa;
+  --ce-brand: #1b58cc;
+  --ce-pale: #eaf1ff;
+  --ce-green: #08775f;
+  --ce-space: clamp(18px, 2vw, 32px);
+  display: grid;
+  grid-template-columns: clamp(216px, 17vw, 252px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  color: var(--ce-ink);
+  background: var(--ce-canvas);
+  font-variant-numeric: tabular-nums;
 }
-:root[data-theme="dark"] .admin-workspace {
-  --ce-bg:#101b30; --ce-ink:#f2f6fc; --ce-muted:#a0b2cc; --ce-line:#263751;
-  --ce-soft:#18263e; --ce-brand:#83b2ff; --ce-pale:#1b3050; --ce-green:#41dac0;
+:root[data-theme="dark"] .ce-console {
+  --ce-bg: #101b30;
+  --ce-canvas: #0a1222;
+  --ce-ink: #f2f6fc;
+  --ce-muted: #aabbcf;
+  --ce-line: #273750;
+  --ce-soft: #18263e;
+  --ce-brand: #93bcff;
+  --ce-pale: #1b3359;
+  --ce-green: #41dac0;
+  color-scheme: dark;
 }
-.admin-workspace :is(button,select,input):focus-visible { outline:2px solid var(--ce-brand); outline-offset:2px }
-.admin-workspace button:not(:disabled),.ce-control select,.ce-checks label {cursor:pointer}
-.admin-workspace .admin-content,.admin-workspace .admin-tab-stage {min-width:0; container-type:inline-size}
-.ce-admin-header,.ce-row,.ce-tools,.ce-control,.ce-admin-account,.ce-admin-header h1,.ce-toggle,.ce-legend span,.ce-counts button {
-  display:flex; align-items:center; gap:8px;
+.ce-console :is(a,button,select,input,textarea,summary):focus-visible {
+  outline: 2px solid var(--ce-brand);
+  outline-offset: 2px;
 }
-.ce-admin-header,.ce-row {justify-content:space-between; flex-wrap:wrap}
-.ce-admin-header {color:var(--ce-ink);margin-bottom:18px}
-.ce-admin-header>div:first-child>span {font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;color:var(--ce-muted)}
-.ce-admin-header h1 {font-weight:780;letter-spacing:-.04em;font-size:25px}
-.ce-admin-header h1 svg {color:var(--ce-brand)}
-.ce-admin-account {min-width:0;font-size:12px;color:var(--ce-muted)}
-.ce-admin-account>span:first-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ce-console :is(a,summary,button:not(:disabled),select), .ce-checks label {cursor:pointer}
+.ce-desktop-rail {min-height:0; border-right:1px solid var(--ce-line)}
+.ce-rail {
+  height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr); background:var(--ce-bg); color:var(--ce-ink);
+}
+.ce-rail-brand,.ce-rail-user,.ce-rail a,.ce-heading {display:flex; align-items:center; gap:11px}
+.ce-rail-brand {padding:20px 18px; font-size:15px; letter-spacing:-.025em; font-weight:750}
+.ce-rail-brand>span,.ce-rail-user>span {
+  width:33px; height:33px; flex:none; border-radius:10px; display:grid; place-items:center;
+  color:#fff; background:#2463da;
+}
+.ce-rail nav {overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:3px 12px 18px}
+.ce-nav-group+.ce-nav-group {margin-top:22px}
+.ce-nav-group p {
+  padding:0 12px 7px; color:var(--ce-muted); text-transform:uppercase;
+  font-size:10px; font-weight:700; letter-spacing:.11em;
+}
+.ce-rail a {
+  border-radius:8px; min-height:39px; padding:8px 12px; margin:2px 0;
+  font-size:13px; line-height:1.35; font-weight:550; color:var(--ce-muted);
+  text-decoration:none; transition:background-color .12s;
+}
+.ce-rail a:hover {background:var(--ce-soft); color:var(--ce-ink)}
+.ce-rail a[aria-current] {background:var(--ce-pale); color:var(--ce-brand); font-weight:700}
+.ce-rail a[aria-current]::after {content:""; margin-left:auto; width:6px; height:6px; border-radius:50%; background:currentColor}
+.ce-rail-user {padding:16px; border-top:1px solid var(--ce-line); font-size:12px}
+.ce-rail-user>span {background:var(--ce-pale); color:var(--ce-brand); border-radius:50%; font-weight:750}
+.ce-rail-user>div {min-width:0}
+.ce-rail-user strong {display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:650}
+.ce-rail-user small {color:var(--ce-muted); font-size:11px}
+.ce-main {display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr); min-height:0}
+.ce-heading {background:var(--ce-bg); border-bottom:1px solid var(--ce-line); padding:16px var(--ce-space)}
+.ce-heading h1 {font-size:22px; font-weight:750; letter-spacing:-.035em; line-height:1.25}
+.ce-heading p {color:var(--ce-muted); font-size:12px; margin-top:3px}
+.ce-main .admin-content {overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; scroll-padding:16px}
+.ce-main .admin-content:focus-visible {outline:2px solid var(--ce-brand); outline-offset:-2px}
+.ce-stage {
+  width:100%; min-width:0; max-width:1560px; margin:0 auto; padding:var(--ce-space) var(--ce-space) 40px;
+  container-type:inline-size;
+}
+.ce-open-menu,.ce-rail-brand button {
+  display:none; flex:none; place-items:center; width:38px; height:38px;
+  border:1px solid var(--ce-line); border-radius:9px; color:var(--ce-ink);
+}
+.ce-rail-brand button {display:grid; margin-left:auto}
+.ce-drawer {
+  margin:0; padding:0; width:min(312px,88vw); height:100dvh; max-height:100dvh;
+  border:0; background:var(--ce-bg); padding-bottom:env(safe-area-inset-bottom);
+}
+.ce-drawer::backdrop {background:rgb(6 16 35 / .50)}
+@media (max-height:835px) {
+  .ce-rail-brand,.ce-rail-user {padding-block:11px}
+  .ce-nav-group+.ce-nav-group {margin-top:12px}
+  .ce-nav-group p {padding-bottom:4px}
+  .ce-rail a {min-height:34px; padding-block:6px}
+}
+@media (max-width:900px) {
+  .ce-console {grid-template-columns:minmax(0,1fr); --ce-space:16px}
+  .ce-desktop-rail {display:none}
+  .ce-open-menu {display:grid}
+  .ce-heading {padding-block:12px}
+  .ce-heading h1 {font-size:19px}
+  .ce-rail a {min-height:43px}
+  .ce-main .admin-content {scrollbar-gutter:auto}
+}
+@media (max-width:560px) {
+  .ce-console {--ce-space:12px}
+  .ce-heading p {display:none}
+  .ce-heading {padding-block:9px}
+}
+.ce-row,.ce-tools,.ce-control,.ce-toggle,.ce-legend span,.ce-counts button {display:flex; align-items:center; gap:8px}
+.ce-row {justify-content:space-between; flex-wrap:wrap}
 .ce-dashboard,.ce-panel,.ce-rights {color:var(--ce-ink);font-variant-numeric:tabular-nums}
 .ce-dashboard {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .ce-dashboard h2 {font-size:18px;font-weight:750;letter-spacing:-.035em}
@@ -93,3 +183,177 @@
   .ce-bars button {min-width:52px}
   .ce-bar b {font-size:10px}
 }
+
+/* Shared surfaces and controls for the admin sections. */
+:root[data-theme] .ce-stage :is(.ce-panel,.admin-stat-card,.admin-user-card,.admin-plan-card,.admin-card,.admin-settings-card,.admin-payment-settings,.admin-payment-requests,.admin-payment-request) {
+  background:var(--ce-bg);
+  border:1px solid var(--ce-line);
+  border-radius:13px;
+  box-shadow:0 2px 5px rgb(15 35 60 / .025);
+  transform:none;
+  transition:none;
+}
+:root[data-theme] .ce-stage :is(.admin-stat-card,.admin-user-card,.admin-plan-card,.admin-card,.admin-settings-card,.admin-payment-request)::before,
+:root[data-theme] .ce-stage .admin-plan-card.is-featured::after {content:none}
+:root[data-theme] .ce-stage :is(.admin-btn-primary,.admin-btn-emerald,.admin-btn-secondary,.admin-btn-danger,.admin-page-btn,.admin-select,.admin-field-input,.admin-input-shell,.admin-search-box,.admin-textarea,.ce-control,.admin-payment-search) {
+  min-height:38px; max-width:100%; border-radius:8px; font-size:13px; box-shadow:none;
+}
+:root[data-theme] .ce-stage :is(.admin-btn-primary,.admin-btn-emerald,.admin-btn-secondary,.admin-btn-danger):hover:not(:disabled) {transform:none; box-shadow:none}
+:root[data-theme] .ce-stage :is(.admin-btn-primary,.admin-btn-emerald) {background:#225ed1; color:#fff; border-color:#225ed1}
+:root[data-theme] .ce-stage :is(.admin-btn-primary,.admin-btn-emerald):hover:not(:disabled) {background:#164eb7}
+:root[data-theme] .ce-stage :is(.admin-select,.admin-field-input,.admin-input-shell,.admin-search-box,.admin-textarea,.admin-btn-secondary,.admin-page-btn,.admin-payment-search) {
+  background:var(--ce-bg); color:var(--ce-ink); border-color:var(--ce-line);
+}
+:root[data-theme] .ce-stage :is(.admin-search-box,.admin-input-shell,.admin-payment-search):focus-within {
+  border-color:var(--ce-brand); box-shadow:0 0 0 3px var(--ce-pale);
+}
+:root[data-theme] .ce-stage :is(.admin-btn-secondary,.admin-page-btn):hover:not(:disabled) {border-color:var(--ce-brand); color:var(--ce-brand)}
+:root[data-theme] .ce-stage :is(.admin-stat-card,.admin-plan-card,.admin-settings-card,.admin-telemetry-tile,.admin-settings-head,.admin-sub-box,.admin-list-row,.admin-toolbar,.admin-payment-request) {min-width:0; overflow-wrap:anywhere}
+:root[data-theme] .ce-stage .admin-toolbar {gap:10px}
+:root[data-theme] .ce-stage .admin-count-bar {font-size:13px; color:var(--ce-muted)}
+:root[data-theme] .ce-stage .admin-pagination {display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--ce-muted); gap:10px; padding:12px 2px}
+:root[data-theme] .ce-stage .admin-payment-requests .admin-pagination {padding:12px 16px}
+.ce-stage .admin-page-btn {width:38px}
+.ce-stage .admin-page-btn:disabled {opacity:.45; cursor:default}
+:root[data-theme] .ce-stage .ce-control select {min-height:0; border:none; padding:0}
+.ce-stage .ce-toggle button[aria-pressed] {min-height:30px}
+.ce-stage .ce-scroll th button,.ce-stage .ce-counts button {min-height:28px}
+.ce-stage .ce-counts b {margin-top:4px}
+.ce-plan-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr)); gap:16px}
+.ce-access-note summary {font-size:14px; color:var(--ce-ink); font-weight:650}
+.ce-settings-nav {display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--ce-line)}
+.ce-settings-nav button {
+  display:flex; gap:6px; align-items:center; justify-content:center;
+  padding:9px 14px; font-size:13px; font-weight:600; color:var(--ce-muted);
+  border-bottom:2px solid transparent;
+}
+.ce-settings-nav button:hover {background:var(--ce-soft)}
+.ce-settings-nav button[aria-pressed=true] {color:var(--ce-brand); border-color:currentColor}
+.ce-settings-nav svg {color:#c77905}
+.ce-stage .admin-settings-card[hidden] {display:none}
+:root[data-theme] .ce-stage .admin-settings-head {background:var(--ce-soft); flex-wrap:wrap; gap:10px}
+:root[data-theme] .ce-stage .admin-settings-head p {font-size:12px; color:var(--ce-muted)}
+.ce-stage .admin-settings-card .admin-settings-icon {flex-shrink:0}
+.ce-stage .admin-payment-filters {flex-wrap:wrap}
+.ce-stage .admin-payment-search {flex:1 1 auto; width:225px; min-width:0}
+.ce-stage .admin-payment-search input {min-width:0}
+.ce-stage .admin-payment-status-tabs {max-width:100%; flex-wrap:wrap}
+.ce-stage .admin-payment-status-tabs button {justify-content:center}
+.ce-stage .admin-payment-request dd {overflow-wrap:anywhere}
+.ce-stage .admin-payment-settings summary {gap:8px}
+.ce-stage .ce-payment-entry {flex-wrap:wrap}
+.ce-stage .ce-audit-row {width:100%; text-align:left; align-items:center; gap:12px; color:var(--ce-muted)}
+.ce-stage .ce-audit-row:disabled {cursor:default;opacity:1}
+.ce-stage .ce-audit-row[aria-expanded=true] svg {transform:rotate(180deg)}
+.ce-stage .ce-audit-row>span:first-child {max-width:40%; white-space:normal}
+.ce-stage .ce-audit-row[aria-expanded=true] {background:var(--ce-soft)}
+.ce-stage .admin-code-diff {max-width:100%; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere}
+.ce-accounts {border:1px solid var(--ce-line); border-radius:13px; background:var(--ce-bg)}
+:root[data-theme] .ce-accounts .admin-user-card {box-shadow:none; border:0; border-radius:0; background:transparent; z-index:auto}
+:root[data-theme] .ce-accounts .admin-user-card+.admin-user-card {border-top:1px solid var(--ce-line)}
+:root[data-theme] .ce-accounts .admin-user-card:hover {background:var(--ce-soft)}
+.ce-account-row {display:flex; gap:12px; align-items:center; padding:14px 16px}
+.ce-account-row:not(:last-child) {padding-bottom:6px}
+.ce-stage .ce-account-row+div {padding-left:64px; font-size:12px; color:var(--ce-muted)}
+.ce-stage .ce-account-row .admin-avatar {flex:none}
+.ce-stage .ce-account-row .admin-icon-btn {width:36px;height:36px}
+.ce-stage .ce-account-row .truncate {overflow-wrap:anywhere; white-space:normal}
+.ce-actions {
+  margin:auto; width:min(390px,calc(100% - 28px)); max-height:85dvh;
+  border:1px solid var(--ce-line); border-radius:16px; color:var(--ce-ink); background:var(--ce-bg);
+  box-shadow:0 16px 56px #02071b33; overscroll-behavior:contain; padding:0;
+}
+.ce-actions::backdrop {background:rgb(6 16 35 / .48)}
+.ce-actions header {padding:15px 18px; border-bottom:1px solid var(--ce-line); flex-wrap:nowrap}
+.ce-actions header>div {min-width:0; overflow-wrap:anywhere; font-size:15px}
+.ce-actions header small {display:block; color:var(--ce-muted); margin-top:2px}
+.ce-actions header button {flex:none}
+.ce-action-list {padding:10px}
+.ce-action-list .admin-popover-item {min-height:42px; font-size:14px; font-weight:600}
+@container (max-width:740px) {
+  .ce-stage .admin-toolbar>.admin-search-box {flex-basis:100%}
+  .ce-stage .admin-toolbar>:is(button,select,input) {flex:1 1 auto; min-width:0}
+  .ce-stage .admin-payment-filters {flex-direction:row}
+  .ce-stage .admin-payment-status-tabs {flex:1 1 100%}
+  .ce-stage .admin-payment-status-tabs button {flex:1 1 auto}
+  .ce-stage .admin-payment-search {max-width:100%; width:100%}
+  .ce-stage .ce-audit-row {flex-wrap:wrap; gap:7px}
+  .ce-stage .ce-audit-row>span:first-child {max-width:100%}
+  .ce-stage .ce-audit-row>span:nth-child(2) {order:3; flex-basis:100%}
+  .ce-stage .ce-audit-row .admin-mono-date {margin-left:auto}
+  .ce-stage .ce-coupons, .ce-coupons tbody,.ce-coupons tr {display:block; min-width:0; width:100%}
+  .ce-coupons thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  :root[data-theme] .ce-stage .ce-coupons td {
+    display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:5px 14px;
+    white-space:normal; overflow-wrap:anywhere; border:none;
+  }
+  .ce-coupons td::before {content:attr(data-label); width:76px; font-size:12px; font-weight:500; font-family:system-ui,sans-serif; color:var(--ce-muted)}
+  .ce-coupons td div+div {flex-basis:100%; padding-left:80px}
+  .ce-coupons tr {padding-block:10px}
+}
+@container (max-width:540px) {
+  .ce-stage .ce-account-row {display:grid; grid-template-columns:36px minmax(0,1fr); gap:8px 10px; align-items:start; padding:12px}
+  .ce-account-row>div:last-child {grid-column:2; justify-content:flex-start}
+  .ce-account-row>div:last-child button {margin-left:auto}
+  .ce-stage .ce-account-row+div {padding-left:12px}
+  .ce-stage .ce-payment-entry>div:first-child {flex-basis:100%}
+  .ce-stage .ce-payment-entry>div:last-child {text-align:left; display:flex; align-items:center; gap:10px}
+  .ce-stage .admin-settings-card>.p-5 {padding:14px}
+  .ce-settings-nav {display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); border-bottom:none}
+  .ce-settings-nav button {border:1px solid var(--ce-line); border-radius:8px; background:var(--ce-bg); padding:9px}
+  .ce-settings-nav button[aria-pressed=true] {background:var(--ce-pale)}
+  .ce-stage .admin-payment-status-tabs button {flex-basis:45%}
+  .ce-stage .admin-payment-request dl {grid-template-columns:minmax(0,1fr)}
+  .ce-stage .admin-payment-request dl>div {border-left:0}
+}
+
+/* Payment review details use the same color tokens in both themes. */
+:root[data-theme] .ce-stage .admin-payment-status-tabs button {
+  font-size:12px; line-height:1.35; color:var(--ce-muted); background:transparent; min-height:34px;
+}
+:root[data-theme] .ce-stage .admin-payment-status-tabs button[aria-pressed=true] {color:#fff; background:#225ed1}
+.ce-stage .admin-payment-status-tabs span {background:var(--ce-soft); color:var(--ce-ink); font-size:11px}
+.ce-stage .admin-payment-status-tabs [aria-pressed=true] span {background:#ffffff33; color:white}
+:root[data-theme] .ce-stage .admin-payment-search input {color:var(--ce-ink); background:transparent; font-size:13px; outline:none}
+.ce-stage .admin-payment-requests>header h2 {font-size:16px; font-weight:700; color:var(--ce-ink)}
+.ce-stage .admin-payment-settings>summary>span:first-child {font-size:14px}
+.ce-stage .admin-payments :is(.admin-payment-request-main strong,.admin-payment-empty strong,.admin-review-dialog h2) {font-size:14px; color:var(--ce-ink)}
+.ce-stage .admin-payment-list {padding:0 14px 14px; display:grid; gap:12px; grid-template-columns:minmax(0,1fr)}
+.ce-stage .admin-payment-request dl {background:var(--ce-soft); border-color:var(--ce-line)}
+.ce-stage .admin-payment-request dl>div {border-color:var(--ce-line); min-width:0}
+.ce-stage .admin-payments :is(.admin-payment-request dd,.admin-payment-reviewed p,.admin-payment-settings-fields label,.admin-review-dialog label,.admin-review-summary strong) {
+  font-size:13px; color:var(--ce-ink);
+}
+.ce-stage .admin-payments :is(.admin-payment-request dt,.admin-review-summary span) {font-size:10px; color:var(--ce-muted)}
+.ce-stage .admin-payments :is(.admin-payment-request-id,.admin-payment-request small,.admin-payment-requests header p,.admin-payment-reviewed,.admin-payment-settings-fields p,.admin-payment-toggle small,.admin-payment-empty>span) {
+  font-size:12px; color:var(--ce-muted); line-height:1.5;
+}
+.ce-stage .admin-payments :is(.admin-payment-actions button,.admin-review-dialog footer button,.admin-review-warning) {font-size:12px; line-height:1.5}
+.ce-stage .admin-payments :is(.admin-payment-actions,.admin-review-dialog footer) {flex-wrap:wrap}
+.ce-stage .admin-review-dialog {max-height:90dvh; overflow:auto}
+.ce-stage .admin-review-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ce-stage .admin-payments :is(.admin-review-summary,.admin-review-summary>div,.admin-review-dialog footer) {border-color:var(--ce-line)}
+:root[data-theme="dark"] .ce-stage .admin-payments :is(.admin-payment-settings-fields input:not([type=checkbox]),.admin-review-dialog textarea,.admin-payment-toggle,.admin-payment-settings-fields p) {
+  color:var(--ce-ink); background:var(--ce-soft); border-color:var(--ce-line);
+}
+:root[data-theme="dark"] .ce-stage .ce-audit-row>span:first-child {background:var(--ce-pale); color:var(--ce-brand)}
+@container (max-width:600px) {
+  .ce-stage .ce-role-counts {gap:6px}
+  :root[data-theme] .ce-role-counts .admin-stat-card {padding:12px 3px; text-align:center; justify-content:center}
+  .ce-stage .ce-role-counts .admin-stat-icon {display:none}
+  .ce-stage .ce-role-counts .admin-stat-label {font-size:11px}
+  .ce-stage .admin-payment-list {padding:0 9px 10px}
+}
+.ce-stage .admin-review-dialog>header {background:var(--ce-bg); border-color:var(--ce-line)}
+.ce-stage .admin-review-dialog>header span {font-size:10px; color:var(--ce-green)}
+.ce-stage .admin-review-dialog>header button,.ce-stage .admin-payment-requests>header button {
+  background:var(--ce-soft); color:var(--ce-muted);
+}
+.ce-stage .admin-payment-settings>summary {border-color:var(--ce-line)}
+.ce-stage .admin-payment-settings .admin-payment-qr {border-color:var(--ce-line)}
+.ce-stage .admin-payment-qr>span {background:var(--ce-soft); color:var(--ce-muted); border-color:var(--ce-line)}
+.ce-stage .admin-payment-qr>span small {font-size:12px; color:var(--ce-muted)}
+.ce-stage .admin-payment-settings[open] summary .ce-disclosure {transform:rotate(180deg)}
+.ce-stage .admin-payment-settings summary>span:last-child {display:flex; gap:6px; align-items:center}
+.ce-stage .admin-payment-list {border-color:var(--ce-line); padding-top:2px}
+.ce-stage .admin-payment-settings-fields>p svg {flex:none}

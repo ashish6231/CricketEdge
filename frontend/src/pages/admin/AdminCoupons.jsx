@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useAdminList } from './useAdminList'
+import { AdminListError } from './AdminControls'
+import { useState } from 'react'
 import { LoaderCircle, Plus, X, Tag } from 'lucide-react'
 import { adminGetCoupons, adminCreateCoupon, adminUpdateCoupon } from '../../api'
 import { useToast } from '../../components/ToastProvider'
@@ -13,21 +15,11 @@ const EMPTY = {
 
 export default function AdminCoupons({ canEdit }) {
   const toast = useToast()
-  const [coupons, setCoupons] = useState([])
-  const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm]       = useState(EMPTY)
   const [saving, setSaving]   = useState(false)
 
-  const load = () => {
-    setLoading(true)
-    adminGetCoupons()
-      .then(res => setCoupons(res.data))
-      .catch(e => toast.error(e.detail || 'Failed to load'))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => { load() }, [])
+  const { rows: coupons, loading, error, reload: load } = useAdminList(adminGetCoupons)
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
@@ -75,7 +67,7 @@ export default function AdminCoupons({ canEdit }) {
           className={showForm ? 'admin-btn-secondary' : 'admin-btn-primary'}
         >
           {showForm ? <X size={13} /> : <Plus size={13} />}
-          {showForm ? 'Cancel' : 'New Coupon'}
+          {showForm ? 'Cancel' : 'New coupon'}
         </button>}
       </div>
 
@@ -84,7 +76,7 @@ export default function AdminCoupons({ canEdit }) {
         <div className="admin-card p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Tag size={15} className="text-primary" />
-            <span className="font-bold text-sm text-text-primary">Create New Coupon</span>
+            <span className="font-bold text-sm text-text-primary">Create coupon</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
@@ -94,7 +86,7 @@ export default function AdminCoupons({ canEdit }) {
               <div key={f.key}>
                 <label className="admin-field-label block mb-1">{f.label}</label>
                 <input
-                  value={form[f.key]}
+                  aria-label={f.label} value={form[f.key]}
                   onChange={e => set(f.key, e.target.value)}
                   placeholder={f.placeholder}
                   className="admin-field-input"
@@ -105,30 +97,30 @@ export default function AdminCoupons({ canEdit }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="admin-field-label block mb-1">Discount Type</label>
-              <select value={form.discountType} onChange={e => set('discountType', e.target.value)} className="admin-select w-full">
+              <select aria-label="Discount type" value={form.discountType} onChange={e => set('discountType', e.target.value)} className="admin-select w-full">
                 <option value="percentage">Percentage (%)</option>
                 <option value="fixed">Fixed (₹)</option>
               </select>
             </div>
             <div>
               <label className="admin-field-label block mb-1">Discount Value</label>
-              <input type="number" value={form.discountValue} onChange={e => set('discountValue', e.target.value)} className="admin-field-input" />
+              <input type="number" aria-label="Discount value" value={form.discountValue} onChange={e => set('discountValue', e.target.value)} className="admin-field-input" />
             </div>
             <div>
               <label className="admin-field-label block mb-1">Max Discount (₹, 0=unlimited)</label>
-              <input type="number" value={form.maxDiscount} onChange={e => set('maxDiscount', e.target.value)} className="admin-field-input" />
+              <input type="number" aria-label="Maximum discount" value={form.maxDiscount} onChange={e => set('maxDiscount', e.target.value)} className="admin-field-input" />
             </div>
             <div>
               <label className="admin-field-label block mb-1">Usage Limit (0=unlimited)</label>
-              <input type="number" value={form.usageLimit} onChange={e => set('usageLimit', e.target.value)} className="admin-field-input" />
+              <input type="number" aria-label="Usage limit" value={form.usageLimit} onChange={e => set('usageLimit', e.target.value)} className="admin-field-input" />
             </div>
             <div>
               <label className="admin-field-label block mb-1">Valid From</label>
-              <input type="date" value={form.validFrom} onChange={e => set('validFrom', e.target.value)} className="admin-field-input" />
+              <input type="date" aria-label="Valid from" value={form.validFrom} onChange={e => set('validFrom', e.target.value)} className="admin-field-input" />
             </div>
             <div>
               <label className="admin-field-label block mb-1">Valid Until</label>
-              <input type="date" value={form.validUntil} onChange={e => set('validUntil', e.target.value)} className="admin-field-input" />
+              <input type="date" aria-label="Valid until" value={form.validUntil} onChange={e => set('validUntil', e.target.value)} className="admin-field-input" />
             </div>
           </div>
           <button
@@ -138,13 +130,13 @@ export default function AdminCoupons({ canEdit }) {
             className="admin-btn-primary"
           >
             {saving ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />}
-            Create Coupon
+            Create coupon
           </button>
         </div>
       )}
 
       {/* List */}
-      {loading ? (
+      {error ? <AdminListError error={error} retry={load} /> : loading ? (
         <div className="flex justify-center py-10"><LoaderCircle className="animate-spin text-primary" /></div>
       ) : coupons.length === 0 ? (
         <div className="admin-empty-box">
@@ -154,7 +146,7 @@ export default function AdminCoupons({ canEdit }) {
       ) : (
         <div className="admin-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="admin-table">
+            <table className="admin-table ce-coupons" aria-label="Coupons">
               <thead>
                 <tr>
                   <th>Code</th>
@@ -167,23 +159,24 @@ export default function AdminCoupons({ canEdit }) {
               <tbody>
                 {coupons.map(c => (
                   <tr key={c.id}>
-                    <td>
+                    <td data-label="Code">
                       <div className="font-mono font-bold text-text-primary">{c.code}</div>
                       {c.description && <div className="text-xs text-text-muted">{c.description}</div>}
                     </td>
-                    <td className="font-semibold font-mono text-text-primary">
+                    <td data-label="Discount" className="font-semibold font-mono text-text-primary">
                       {c.discountType === 'percentage' ? `${c.discountValue}%` : `₹${c.discountValue}`}
                       {c.maxDiscount > 0 && <span className="text-xs text-text-muted font-sans ml-1">(max ₹{c.maxDiscount})</span>}
                     </td>
-                    <td className="font-mono text-text-secondary">
+                    <td data-label="Usage" className="font-mono text-text-secondary">
                       {c.usageCount}/{c.usageLimit || '∞'}
                     </td>
-                    <td className="text-xs text-text-muted">
+                    <td data-label="Valid" className="text-xs text-text-muted">
                       {fmtDate(c.validFrom)} – {fmtDate(c.validUntil)}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <button
                         type="button"
+                        aria-label={`${c.code} active`} aria-pressed={c.isActive}
                         disabled={!canEdit}
                         onClick={() => toggle(c)}
                         className="admin-pill cursor-pointer"

@@ -1,7 +1,9 @@
+import { useAdminList } from './useAdminList'
+import { AccountActions, AccountFilters, AdminListError, AdminPagination } from './AdminControls'
 import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { LoaderCircle, Search, ChevronLeft, ChevronRight, Crown, Ban, CheckCircle, PauseCircle, Clock, MoreVertical, X } from 'lucide-react'
+import { useEffect, useState, useCallback } from 'react'
+import { LoaderCircle, Crown, Ban, CheckCircle, PauseCircle, Clock, MoreVertical, X } from 'lucide-react'
 import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserPlan } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 
@@ -22,7 +24,7 @@ const STATUS_CFG = {
 }
 const Chip = ({ cfg }) => (
   <span className="admin-pill" style={{ color: cfg.color, background: cfg.bg }}>
-    {cfg.icon && cfg.icon}{cfg.label}
+    {cfg.icon}{cfg.label}
   </span>
 )
 
@@ -45,28 +47,19 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
   const canModerate = rights.includes('moderate')
   const canGrant = rights.includes('grants')
   const toast = useToast()
-  const [users, setUsers]         = useState([])
-  const [pagination, setPagination] = useState({})
-  const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
   const debouncedSearch = useDebouncedValue(search)
-  const loadVersion = useRef(0)
   const [status, setStatus]       = useState('')
   const [page, setPage]           = useState(1)
   const [acting, setActing]       = useState(null)
   const [expanded, setExpanded]   = useState(null)
   const [, setTick]               = useState(0)
 
-  const load = useCallback(() => {
-    const version = ++loadVersion.current
-    setLoading(true)
-    adminGetUsers({ page, limit: 20, search: debouncedSearch, status, plan: 'paid' })
-      .then(res => { if (version !== loadVersion.current) return; setUsers(res.data); setPagination(res.pagination) })
-      .catch(e => version === loadVersion.current && toast.error(e.detail || 'Failed to load'))
-      .finally(() => { if (version === loadVersion.current) setLoading(false) })
-  }, [page, debouncedSearch, status, toast])
-
-  useEffect(() => { load(); return () => { loadVersion.current++ } }, [load])
+  const request = useCallback(
+    () => adminGetUsers({ page, limit: 20, search: debouncedSearch, status, plan: 'paid' }),
+    [page, debouncedSearch, status],
+  )
+  const { rows: users, pagination, loading, error, reload: load } = useAdminList(request)
 
   useEffect(() => {
     const timer = setInterval(() => setTick(t => t + 1), 60000)
@@ -84,22 +77,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
     <div className="space-y-4">
 
       {/* ── Filters ── */}
-      <div className="admin-toolbar">
-        <div className="admin-search-box">
-          <Search size={14} className="text-text-muted shrink-0" />
-          <input
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            placeholder="Search subscribers…"
-          />
-        </div>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className="admin-select">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="banned">Banned</option>
-          <option value="suspended">Suspended</option>
-        </select>
-      </div>
+      <AccountFilters search={search} setSearch={setSearch} status={status} setStatus={setStatus} setPage={setPage} />
 
       {/* ── Stats row ── */}
       {!loading && pagination.total > 0 && (
@@ -111,7 +89,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
       )}
 
       {/* ── User Cards ── */}
-      {loading ? (
+      {error ? <AdminListError error={error} retry={load} /> : loading ? (
         <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-amber-500" /></div>
       ) : users.length === 0 ? (
         <div className="admin-empty-box">
@@ -119,7 +97,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
           <p className="text-sm">No subscribers found.</p>
         </div>
       ) : (
-        <div className="space-y-2.5 relative">
+        <div className="ce-accounts">
           {users.map(u => {
             const statusCfg = STATUS_CFG[u.status || 'active']
             const canManage = (u.role === 'user' && (canGrant || canModerate)) || (isSuperAdmin && u.role === 'admin')
@@ -130,7 +108,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
 
             return (
               <div key={u.id} className={`admin-user-card ${isOpen ? 'is-menu-open' : ''}`}>
-                <div className="flex items-center gap-3 px-4 py-3">
+                <div className="ce-account-row">
                   <div
                     className="admin-avatar w-9 h-9"
                     style={{ background: 'linear-gradient(135deg, #f59e0b38, #f59e0b16)', borderColor: '#f59e0b44', color: '#f59e0b' }}
@@ -159,7 +137,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
                     {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
-                      aria-label={`Manage ${u.name}`}
+                      aria-haspopup="dialog" aria-label={`Manage ${u.name || u.email}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
@@ -168,10 +146,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
                 </div>
 
                 {isOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)} />
-                    <div className="admin-popover-menu">
-                      <div className="admin-popover-title">Manage User</div>
+                  <AccountActions user={u} onDismiss={() => setExpanded(null)}>
 
                       {canModerate && (u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
@@ -195,8 +170,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
                             onClick={() => act(u.id, adminUpdateUserPlan, u.id, 'free', 'Admin revoke')} />
                         </>
                       )}
-                    </div>
-                  </>
+                  </AccountActions>
                 )}
               </div>
             )
@@ -205,20 +179,7 @@ export default function AdminProUsers({ isSuperAdmin, rights }) {
       )}
 
       {/* ── Pagination ── */}
-      {pagination.pages > 1 && (
-        <div className="admin-pagination">
-          <span className="text-xs text-text-muted">{pagination.total} subscribers</span>
-          <div className="admin-pagination-controls">
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="admin-page-btn">
-              <ChevronLeft size={14} />
-            </button>
-            <span className="admin-page-indicator">{page} / {pagination.pages}</span>
-            <button type="button" disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)} className="admin-page-btn">
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+      <AdminPagination pagination={pagination} page={page} setPage={setPage} loading={loading} />
     </div>
   )
 }

@@ -1,9 +1,12 @@
+import { useAdminList } from './useAdminList'
+import { formatJoinedAt } from './formatJoinedAt'
+import { AccountActions, AccountFilters, AdminListError, AdminPagination } from './AdminControls'
 import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../../server/shared/accountEmail.mjs'
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { LoaderCircle, Search, ChevronLeft, ChevronRight, Shield, User, Crown, Ban, CheckCircle, PauseCircle, MoreVertical, X, Gift, UserPlus, Mail, Lock, Eye, EyeOff, KeyRound } from 'lucide-react'
+import { LoaderCircle, Shield, User, Crown, Ban, CheckCircle, PauseCircle, MoreVertical, X, Gift, UserPlus, Mail, Lock, Eye, EyeOff, KeyRound } from 'lucide-react'
 import { adminGetUsers, adminUpdateUserStatus, adminUpdateUserPlan, adminGrantTrial, adminGrantTrialAll, adminGetTrialSettings, adminCreateUser, adminUpdateUserPassword } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 import { hydrateTrialForm } from '../../utils/trialSettingsAdmin'
@@ -53,7 +56,7 @@ function formatTrialMinutesOption(minutes) {
 
 const Chip = ({ cfg }) => (
   <span className="admin-pill" style={{ color: cfg.color, background: cfg.bg }}>
-    {cfg.icon && cfg.icon}{cfg.label}
+    {cfg.icon}{cfg.label}
   </span>
 )
 
@@ -66,6 +69,7 @@ const CreateField = ({ icon: Icon, label, type, ...props }) => {
       <div className="admin-input-shell">
         <Icon size={14} className="text-text-muted shrink-0" />
         <input
+          aria-label={label}
           {...props}
           type={isPassword && showPassword ? 'text' : type}
           className="admin-bare-input"
@@ -104,12 +108,8 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
   const canModerate = rights.includes('moderate')
   const canGrant = rights.includes('grants')
   const toast = useToast()
-  const [users, setUsers] = useState([])
-  const [pagination, setPagination] = useState({})
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search)
-  const loadVersion = useRef(0)
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
@@ -128,16 +128,11 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
   const [passwordValue, setPasswordValue] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
 
-  const load = useCallback(() => {
-    const version = ++loadVersion.current
-    setLoading(true)
-    adminGetUsers({ page, limit: 20, search: debouncedSearch, role, status })
-      .then(res => { if (version !== loadVersion.current) return; setUsers(res.data); setPagination(res.pagination) })
-      .catch(e => version === loadVersion.current && toast.error(e.detail || 'Failed to load'))
-      .finally(() => { if (version === loadVersion.current) setLoading(false) })
-  }, [page, debouncedSearch, role, status, toast])
-
-  useEffect(() => { load(); return () => { loadVersion.current++ } }, [load])
+  const request = useCallback(
+    () => adminGetUsers({ page, limit: 20, search: debouncedSearch, role, status }),
+    [page, debouncedSearch, role, status],
+  )
+  const { rows: users, pagination, loading, error, reload: load } = useAdminList(request)
 
   useEffect(() => {
     if (!canGrant) return
@@ -227,39 +222,20 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
     <div className="space-y-4">
 
       {/* ── Filters ── */}
-      <div className="admin-toolbar">
-        <div className="admin-search-box">
-          <Search size={14} className="text-text-muted shrink-0" />
-          <input
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            placeholder="Search name or email…"
-          />
-        </div>
-        <select value={role} onChange={e => { setRole(e.target.value); setPage(1) }} className="admin-select">
-          <option value="">All Roles</option>
-          <option value="user">User</option>
-          <option value="admin">Admin</option>
-          <option value="superadmin">Superadmin</option>
-        </select>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className="admin-select">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="banned">Banned</option>
-          <option value="suspended">Suspended</option>
-        </select>
+      <AccountFilters search={search} setSearch={setSearch} status={status} setStatus={setStatus} setPage={setPage}
+        role={role} setRole={setRole}>
         {isSuperAdmin && (
           <button type="button" onClick={() => setShowCreate(true)} className="admin-btn-primary">
-            <UserPlus size={13} /> Create User
+            <UserPlus size={13} /> Create user
           </button>
         )}
         {isSuperAdmin && trialEnabled && (
-          <button type="button" onClick={grantTrialAll} disabled={bulkGranting} className="admin-btn-emerald">
+          <button type="button" onClick={grantTrialAll} disabled={bulkGranting} className="admin-btn-secondary">
             {bulkGranting ? <LoaderCircle size={13} className="animate-spin" /> : <Gift size={13} />}
-            Grant Trial to All
+            Grant trial to all
           </button>
         )}
-      </div>
+      </AccountFilters>
 
       {showCreate && createPortal(
         <div
@@ -280,7 +256,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
               <button
                 type="button"
                 onClick={() => !creating && setShowCreate(false)}
-                disabled={creating}
+                disabled={creating} aria-label="Close create user"
                 className="admin-icon-btn"
               >
                 <X size={16} />
@@ -322,7 +298,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
                 </span>
                 <h3 className="font-bold text-sm text-text-primary">Change Password</h3>
               </div>
-              <button type="button" onClick={closePassword} disabled={savingPassword} className="admin-icon-btn">
+              <button type="button" aria-label="Close password form" onClick={closePassword} disabled={savingPassword} className="admin-icon-btn">
                 <X size={16} />
               </button>
             </div>
@@ -353,10 +329,14 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
       )}
 
       {/* ── User Cards ── */}
-      {loading ? (
+      {error ? <AdminListError error={error} retry={load} /> : loading ? (
         <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-primary" /></div>
+      ) : users.length === 0 ? (
+        <div className="admin-empty-box" role="status">
+          <User size={28} /><p>No users found.</p>
+        </div>
       ) : (
-        <div className="space-y-2.5 relative">
+        <div className="ce-accounts">
           {users.map(u => {
             const roleCfg = ROLE_CFG[u.role] || ROLE_CFG.user
             const statusCfg = STATUS_CFG[u.status || 'active']
@@ -369,7 +349,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
 
             return (
               <div key={u.id} className={`admin-user-card ${isOpen ? 'is-menu-open' : ''}`}>
-                <div className="flex items-center gap-3 px-4 py-3">
+                <div className="ce-account-row">
                   <div
                     className="admin-avatar w-9 h-9"
                     style={{
@@ -395,7 +375,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
                     {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
-                      aria-label={`Manage ${u.name}`}
+                      aria-haspopup="dialog" aria-label={`Manage ${u.name || u.email}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
@@ -404,15 +384,12 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
                 </div>
 
                 <div className="px-4 pb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-muted">
-                  <span>Joined {fmtDate(u.createdAt)}</span>
+                  <span>Joined {formatJoinedAt(u.createdAt)}</span>
                   {u.subExpiresAt && <span>· {u.subPlanSlug === 'trial' ? 'Trial until' : 'Plan until'} {fmtDate(u.subExpiresAt)}</span>}
                 </div>
 
                 {isOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)} />
-                    <div className="admin-popover-menu">
-                      <div className="admin-popover-title">Manage User</div>
+                  <AccountActions user={u} onDismiss={() => setExpanded(null)}>
 
                       {isSuperAdmin && u.role !== 'superadmin' && u.authProvider !== 'google' && (
                         <ActionMenuItem disabled={isActing} color="#a855f7" icon={<KeyRound size={14} />} label="Change Password"
@@ -509,8 +486,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
                             onClick={() => act(u.id, adminUpdateUserPlan, u.id, 'free', 'Admin revoke')} />
                         )}
                       </>)}
-                    </div>
-                  </>
+                  </AccountActions>
                 )}
               </div>
             )
@@ -519,20 +495,7 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
       )}
 
       {/* ── Pagination ── */}
-      {pagination.pages > 1 && (
-        <div className="admin-pagination">
-          <span className="text-xs text-text-muted">{pagination.total} users</span>
-          <div className="admin-pagination-controls">
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="admin-page-btn">
-              <ChevronLeft size={14} />
-            </button>
-            <span className="admin-page-indicator">{page} / {pagination.pages}</span>
-            <button type="button" disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)} className="admin-page-btn">
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+      <AdminPagination pagination={pagination} page={page} setPage={setPage} loading={loading} />
     </div>
   )
 }

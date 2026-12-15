@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   LoaderCircle,
   Check,
@@ -39,8 +39,9 @@ import {
   SITE_MODE_OPTIONS,
 } from '../../utils/trialSettingsAdmin'
 
-export default function AdminSettings({ isSuperAdmin }) {
+export default function AdminSettings({ isSuperAdmin, initialSection = 'access' }) {
   const toast = useToast()
+  const [section, setSection] = useState(initialSection)
   const [, setSettings] = useState([])
   const [loading, setLoading]   = useState(true)
   const [trialEnabled, setTrialEnabled] = useState(true)
@@ -52,7 +53,7 @@ export default function AdminSettings({ isSuperAdmin }) {
   const [siteMode, setSiteMode] = useState('paid')
   const [siteModeSaving, setSiteModeSaving] = useState(false)
 
-  // Upstream Scraper Session & Expiry Countdown State
+  // Data feed session Countdown State
   const [scraperStatus, setScraperStatus] = useState(null)
   const [scraperLoading, setScraperLoading] = useState(false)
   const [newCookieInput, setNewCookieInput] = useState('')
@@ -61,7 +62,7 @@ export default function AdminSettings({ isSuperAdmin }) {
   const [emergencyLoading, setEmergencyLoading] = useState(false)
   const [showConfirmLoginModal, setShowConfirmLoginModal] = useState(false)
 
-  const applySettings = (rows) => {
+  const applySettings = useCallback(rows => {
     const list = Array.isArray(rows) ? rows : []
     setSettings(list)
     const trial = hydrateTrialForm(list)
@@ -70,17 +71,17 @@ export default function AdminSettings({ isSuperAdmin }) {
     setTrialUnit(trial.unit)
     setSignupMode(hydrateSignupMode(list))
     setSiteMode(hydrateSiteMode(list))
-  }
+  }, [])
 
-  const load = ({ quiet = false } = {}) => {
+  const load = useCallback(({ quiet = false } = {}) => {
     if (!quiet) setLoading(true)
     adminGetSettings()
       .then(res => applySettings(res.data))
       .catch(e => toast.error(e.detail || 'Failed to load'))
       .finally(() => { if (!quiet) setLoading(false) })
-  }
+  }, [applySettings, toast])
 
-  const loadScraper = () => {
+  const loadScraper = useCallback(() => {
     setScraperLoading(true)
     adminGetScraperStatus()
       .then(res => {
@@ -88,14 +89,14 @@ export default function AdminSettings({ isSuperAdmin }) {
       })
       .catch(() => {})
       .finally(() => setScraperLoading(false))
-  }
+  }, [])
 
   useEffect(() => {
     load()
     loadScraper()
     const timer = setInterval(loadScraper, 15000)
     return () => clearInterval(timer)
-  }, [])
+  }, [load, loadScraper])
 
   const handleSaveCookie = async () => {
     if (!newCookieInput.trim()) return toast.error('Please paste a cookie string')
@@ -200,15 +201,28 @@ export default function AdminSettings({ isSuperAdmin }) {
         </div>
       )}
 
+      <div className="ce-settings-nav" role="group" aria-label="Settings category">
+        {[
+          ['access', 'Site access'], ['registration', 'Registration'],
+          ['trial', 'Free trial'], ['feed', 'Data feed'],
+        ].map(([key, label]) => (
+          <button type="button" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>
+            {label}
+            {key === 'feed' && (isExpiringSoon || scraperStatus?.isConnected === false) &&
+              <AlertTriangle size={14} aria-label="Check data feed" />}
+          </button>
+        ))}
+      </div>
+
       {/* 1. WEBSITE ACCESS MODE (FREE vs PAID) */}
-      <div className="admin-settings-card">
+      <div className="admin-settings-card" hidden={section !== 'access'}>
         <div className={`admin-settings-head ${siteMode === 'free' ? 'is-emerald' : 'is-amber'}`}>
           <div className="flex items-center gap-2.5">
             <div className={`admin-settings-icon ${siteMode === 'free' ? 'is-emerald' : 'is-amber'}`}>
               <Globe size={15} />
             </div>
             <div>
-              <h2 className="font-bold text-text-primary text-sm">Website Access Mode</h2>
+              <h2 className="font-bold text-text-primary text-sm">Website access</h2>
               <p className="text-[11px] text-text-muted">Control whether users need a paid subscription or free access to live matches</p>
             </div>
           </div>
@@ -275,14 +289,14 @@ export default function AdminSettings({ isSuperAdmin }) {
       </div>
 
       {/* 2. UPSTREAM SCRAPER SESSION & EXPIRY COUNTDOWN CARD */}
-      <div className="admin-settings-card">
+      <div className="admin-settings-card" hidden={section !== 'feed'}>
         <div className="admin-settings-head is-blue">
           <div className="flex items-center gap-2.5">
             <div className="admin-settings-icon is-blue">
               <Server size={15} />
             </div>
             <div>
-              <h2 className="font-bold text-text-primary text-sm">Upstream Scraper Session & Expiry</h2>
+              <h2 className="font-bold text-text-primary text-sm">Data feed session</h2>
               <p className="text-[11px] text-text-muted">tennisliveload.com live Betfair feed connection</p>
             </div>
           </div>
@@ -395,7 +409,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 className="admin-btn-secondary"
               >
                 <Key size={13} className="text-primary" />
-                {showCookieInput ? 'Close Input Drawer' : 'Paste New Cookie (Manual)'}
+                {showCookieInput ? 'Close editor' : 'Update cookie'}
               </button>
 
               <button
@@ -405,7 +419,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 className="admin-btn-secondary"
               >
                 <RefreshCw size={13} className={scraperLoading ? 'animate-spin' : ''} />
-                Refresh Status
+                Refresh status
               </button>
 
               <button
@@ -415,7 +429,7 @@ export default function AdminSettings({ isSuperAdmin }) {
                 className="admin-btn-emerald sm:ml-auto"
               >
                 {emergencyLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Zap size={13} />}
-                Auto-Login & Refresh Session Now
+                Sign in and refresh session
               </button>
             </div>
           )}
@@ -458,13 +472,13 @@ export default function AdminSettings({ isSuperAdmin }) {
       </div>
 
       {/* 3. SIGNUP MODE CARD */}
-      <div className="admin-settings-card">
+      <div className="admin-settings-card" hidden={section !== 'registration'}>
         <div className="admin-settings-head">
           <div className="flex items-center gap-2.5">
             <div className="admin-settings-icon is-blue">
               <UserPlus size={15} />
             </div>
-            <h2 className="font-bold text-text-primary text-sm">Signup & Registration Mode</h2>
+            <h2 className="font-bold text-text-primary text-sm">Registration</h2>
           </div>
         </div>
         <div className="p-5 space-y-4">
@@ -517,13 +531,13 @@ export default function AdminSettings({ isSuperAdmin }) {
       </div>
 
       {/* 4. FREE TRIAL SETTINGS CARD */}
-      <div className="admin-settings-card">
+      <div className="admin-settings-card" hidden={section !== 'trial'}>
         <div className="admin-settings-head">
           <div className="flex items-center gap-2.5">
             <div className="admin-settings-icon is-emerald">
               <Gift size={15} />
             </div>
-            <h2 className="font-bold text-text-primary text-sm">Free Trial Configuration</h2>
+            <h2 className="font-bold text-text-primary text-sm">Free trial</h2>
           </div>
         </div>
         <div className="p-5 space-y-4">
@@ -545,13 +559,13 @@ export default function AdminSettings({ isSuperAdmin }) {
                 <input
                   type="number"
                   min="1"
-                  value={trialValue}
+                  aria-label="Trial duration" value={trialValue}
                   onChange={e => setTrialValue(e.target.value)}
                   disabled={!isSuperAdmin || trialSaving}
                   className="admin-field-input w-24"
                 />
                 <select
-                  value={trialUnit}
+                  aria-label="Trial unit" value={trialUnit}
                   onChange={e => setTrialUnit(e.target.value)}
                   disabled={!isSuperAdmin || trialSaving}
                   className="admin-select"

@@ -1,7 +1,9 @@
+import { useAdminList } from './useAdminList'
+import { AccountActions, AccountFilters, AdminListError, AdminPagination } from './AdminControls'
 import MemberName from '../../components/MemberName'
 import useDebouncedValue from '../../lib/useDebouncedValue'
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { LoaderCircle, Search, ChevronLeft, ChevronRight, UserMinus, Ban, CheckCircle, PauseCircle, MoreVertical, Crown, History, ChevronDown, ChevronUp } from 'lucide-react'
+import { useState, useCallback } from 'react'
+import { LoaderCircle, UserMinus, Ban, CheckCircle, PauseCircle, MoreVertical, Crown, History, ChevronDown, ChevronUp } from 'lucide-react'
 import { adminGetLapsedUsers, adminGetUserSubscriptions, adminUpdateUserStatus, adminUpdateUserPlan } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 import { SubscriptionLogTimeline } from './SubscriptionLogList'
@@ -32,7 +34,7 @@ const STATUS_CFG = {
 
 const Chip = ({ cfg }) => (
   <span className="admin-pill" style={{ color: cfg.color, background: cfg.bg }}>
-    {cfg.icon && cfg.icon}{cfg.label}
+    {cfg.icon}{cfg.label}
   </span>
 )
 
@@ -55,12 +57,8 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
   const canModerate = rights.includes('moderate')
   const canGrant = rights.includes('grants')
   const toast = useToast()
-  const [users, setUsers]         = useState([])
-  const [pagination, setPagination] = useState({})
-  const [loading, setLoading]     = useState(true)
   const [search, setSearch]       = useState('')
   const debouncedSearch = useDebouncedValue(search)
-  const loadVersion = useRef(0)
   const [status, setStatus]       = useState('')
   const [page, setPage]           = useState(1)
   const [acting, setActing]       = useState(null)
@@ -71,16 +69,11 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
   const [proMonths, setProMonths] = useState({})
   const [planGrants, setPlanGrants] = useState({})
 
-  const load = useCallback(() => {
-    const version = ++loadVersion.current
-    setLoading(true)
-    adminGetLapsedUsers({ page, limit: 20, search: debouncedSearch, status })
-      .then(res => { if (version !== loadVersion.current) return; setUsers(res.data); setPagination(res.pagination) })
-      .catch(e => version === loadVersion.current && toast.error(e.detail || 'Failed to load'))
-      .finally(() => { if (version === loadVersion.current) setLoading(false) })
-  }, [page, debouncedSearch, status, toast])
-
-  useEffect(() => { load(); return () => { loadVersion.current++ } }, [load])
+  const request = useCallback(
+    () => adminGetLapsedUsers({ page, limit: 20, search: debouncedSearch, status }),
+    [page, debouncedSearch, status],
+  )
+  const { rows: users, pagination, loading, error, reload: load } = useAdminList(request)
 
   const act = async (userId, fn, ...args) => {
     setActing(userId)
@@ -111,26 +104,8 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
   return (
     <div className="space-y-4">
 
-      <div className="admin-notice-bar is-amber">
-        Former Lite and Pro subscribers who no longer have an active subscription.
-      </div>
 
-      <div className="admin-toolbar">
-        <div className="admin-search-box">
-          <Search size={14} className="text-text-muted shrink-0" />
-          <input
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            placeholder="Search former subscribers…"
-          />
-        </div>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1) }} className="admin-select">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="banned">Banned</option>
-          <option value="suspended">Suspended</option>
-        </select>
-      </div>
+      <AccountFilters search={search} setSearch={setSearch} status={status} setStatus={setStatus} setPage={setPage} />
 
       {!loading && pagination.total > 0 && (
         <div className="admin-count-bar">
@@ -140,7 +115,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
         </div>
       )}
 
-      {loading ? (
+      {error ? <AdminListError error={error} retry={load} /> : loading ? (
         <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-purple-500" /></div>
       ) : users.length === 0 ? (
         <div className="admin-empty-box">
@@ -148,7 +123,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
           <p className="text-sm">No former subscribers found.</p>
         </div>
       ) : (
-        <div className="space-y-2.5 relative">
+        <div className="ce-accounts">
           {users.map(u => {
             const statusCfg = STATUS_CFG[u.status || 'active']
             const canManage = (u.role === 'user' && (canGrant || canModerate)) || (isSuperAdmin && u.role === 'admin')
@@ -161,7 +136,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
             return (
               <div key={u.id} className={`admin-user-card ${isOpen ? 'is-menu-open' : ''}`}>
 
-                <div className="flex items-center gap-3 px-4 py-3">
+                <div className="ce-account-row">
                   <div
                     className="admin-avatar w-9 h-9"
                     style={{ background: 'linear-gradient(135deg, #a855f738, #a855f716)', borderColor: '#a855f744', color: '#a855f7' }}
@@ -184,7 +159,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
                     {canManage && <button
                       type="button"
                       onClick={() => setExpanded(isOpen ? null : u.id)}
-                      aria-label={`Manage ${u.name}`}
+                      aria-haspopup="dialog" aria-label={`Manage ${u.name || u.email}`}
                       className={`admin-icon-btn ${isOpen ? 'is-active' : ''}`}
                     >
                       <MoreVertical size={16} />
@@ -207,6 +182,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
                   )}
                   <button
                     type="button"
+                    aria-expanded={historyOpen === u.id}
                     onClick={() => toggleHistory(u.id)}
                     className={`admin-inline-toggle ${historyOpen === u.id ? 'is-open' : ''}`}
                   >
@@ -229,10 +205,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
                 )}
 
                 {isOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setExpanded(null)} />
-                    <div className="admin-popover-menu">
-                      <div className="admin-popover-title">Manage User</div>
+                  <AccountActions user={u} onDismiss={() => setExpanded(null)}>
 
                       {canModerate && (u.role === 'user' || (isSuperAdmin && u.role === 'admin')) && (<>
                         {u.status !== 'active' && (
@@ -283,8 +256,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
                           </div>
                         </>
                       )}
-                    </div>
-                  </>
+                  </AccountActions>
                 )}
 
               </div>
@@ -293,20 +265,7 @@ export default function AdminLapsedUsers({ isSuperAdmin, rights }) {
         </div>
       )}
 
-      {pagination.pages > 1 && (
-        <div className="admin-pagination">
-          <span className="text-xs text-text-muted">{pagination.total} former subscribers</span>
-          <div className="admin-pagination-controls">
-            <button type="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="admin-page-btn">
-              <ChevronLeft size={14} />
-            </button>
-            <span className="admin-page-indicator">{page} / {pagination.pages}</span>
-            <button type="button" disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)} className="admin-page-btn">
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+      <AdminPagination pagination={pagination} page={page} setPage={setPage} loading={loading} />
     </div>
   )
 }

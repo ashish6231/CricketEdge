@@ -1,4 +1,5 @@
 import MemberName from '../../components/MemberName'
+import { formatJoinedAt } from './formatJoinedAt'
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../../server/shared/accountEmail.mjs'
 import { useEffect, useState, useCallback } from 'react'
 import {
@@ -48,6 +49,7 @@ const Field = ({ icon: Icon, label, type, ...props }) => {
       <div className="admin-input-shell">
         <Icon size={14} className="text-text-muted shrink-0" />
         <input
+          aria-label={label}
           {...props}
           type={isPassword && showPassword ? 'text' : type}
           className="admin-bare-input"
@@ -226,23 +228,23 @@ export default function AdminAdmins({ matrix }) {
   return (
     <div className="space-y-5">
 
-      <div className="ce-panel ce-access-note">
-        <h3>Team permissions</h3>
-        <p>New admins start with dashboard counts only in this panel. Choose Manage access to assign individual permissions. Changes apply on the next request and are recorded in Audit Logs.</p>
+      <details className="ce-panel ce-access-note">
+        <summary>How permissions work</summary>
+        <p>New admins can see dashboard counts. Use Manage access to assign permissions. Changes take effect on the next request and appear in Audit logs.</p>
         <p>Only superadmins can approve payments, manage roles, set passwords, create accounts, grant trials in bulk or edit plans, coupons and site settings.</p>
-      </div>
+      </details>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <StatPill icon={Users} label="Total Admins" value={admins.length} color="#6366f1" />
-        <StatPill icon={Shield} label="Regular Admins" value={adminCount} color="#3b82f6" />
+      <div className="grid grid-cols-3 gap-3 ce-role-counts">
+        <StatPill icon={Users} label="Total admins" value={admins.length} color="#6366f1" />
+        <StatPill icon={Shield} label="Admins" value={adminCount} color="#3b82f6" />
         <StatPill icon={Sparkles} label="Superadmins" value={superCount} color="#a855f7" />
       </div>
 
       {/* Admin roster */}
       <div className="admin-card overflow-hidden">
         <div className="admin-card-head">
-          <span className="admin-card-title">Team Roster</span>
+          <span className="admin-card-title">Admin team</span>
           <span className="admin-pill" style={{ color: '#6366f1', background: 'rgba(99,102,241,0.12)' }}>
             {admins.length} members
           </span>
@@ -277,7 +279,7 @@ export default function AdminAdmins({ matrix }) {
                     </div>
                     <div className="text-xs text-text-muted truncate mt-0.5">{a.email}</div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-text-muted mt-1">
-                      <span>Joined {fmtDate(a.createdAt)}</span>
+                      <span>Joined {formatJoinedAt(a.createdAt)}</span>
                       {a.lastLoginAt && <span>Last login {fmtDate(a.lastLoginAt)}</span>}
                       {a.subPlanSlug === 'pro' && (
                         <span className="flex items-center gap-1 text-amber-500 font-semibold">
@@ -325,6 +327,7 @@ export default function AdminAdmins({ matrix }) {
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setActionTab(t.id)}
                   className={`admin-segmented-tab ${active ? 'is-active' : ''}`}
                 >

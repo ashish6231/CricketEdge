@@ -1,6 +1,7 @@
+import { AdminPagination } from './AdminControls'
 import MemberName from '../../components/MemberName'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, CheckCircle, ChevronLeft, ChevronRight, Clock, Copy, ImagePlus, LoaderCircle, QrCode, RefreshCw, Search, ShieldCheck, X, XCircle } from 'lucide-react'
+import { Check, CheckCircle, ChevronDown, Clock, Copy, ImagePlus, LoaderCircle, QrCode, RefreshCw, Search, ShieldCheck, X, XCircle } from 'lucide-react'
 import { adminGetPaymentRequests, adminGetPaymentSettings, adminReviewPaymentRequest, adminSavePaymentSettings } from '../../api'
 import { useToast } from '../../components/ToastProvider'
 import useDebouncedValue from '../../lib/useDebouncedValue'
@@ -8,7 +9,7 @@ import { getSocket } from '../../socket'
 
 const initialSettings = { enabled: false, qrImage: '', payeeName: '', upiId: '' }
 const statusMeta = {
-  pending: { label: 'Awaiting review', Icon: Clock },
+  pending: { label: 'Pending', Icon: Clock },
   approved: { label: 'Approved', Icon: CheckCircle },
   rejected: { label: 'Rejected', Icon: XCircle },
 }
@@ -120,8 +121,14 @@ export default function AdminPaymentRequests() {
   }
 
   return <div className="admin-payments">
-    <details className="admin-payment-settings" open={!settings.enabled}>
-      <summary><span><QrCode size={18} /> UPI checkout settings</span><span className={`payment-status ${settings.enabled ? 'is-approved' : 'is-rejected'}`}>{settings.enabled ? 'Live' : 'Disabled'}</span></summary>
+    <details className="admin-payment-settings">
+      <summary>
+        <span><QrCode size={18} /> UPI checkout settings</span>
+        <span>
+          <span className={`payment-status ${settings.enabled ? 'is-approved' : 'is-rejected'}`}>{settings.enabled ? 'Live' : 'Disabled'}</span>
+          <ChevronDown className="ce-disclosure" size={16} />
+        </span>
+      </summary>
       {settingsLoading ? <div className="admin-payment-loading"><LoaderCircle className="animate-spin" size={20} /> Loading settings…</div> : <form onSubmit={saveSettings}>
         <div className="admin-payment-qr">
           {settings.qrImage ? <img src={settings.qrImage} alt="Configured subscription payment QR" /> : <span><QrCode size={40} /><small>No QR uploaded</small></span>}
@@ -139,12 +146,12 @@ export default function AdminPaymentRequests() {
     </details>
 
     <section className="admin-payment-requests">
-      <header><div><h2>Payment requests</h2><p>Verify payment before approving access.</p></div><button type="button" onClick={loadRequests} disabled={loading} aria-label="Refresh payment requests"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button></header>
+      <header><div><h2>Payment requests</h2><p>Match the amount and UTR with your bank before approval.</p></div><button type="button" onClick={loadRequests} disabled={loading} aria-label="Refresh payment requests"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button></header>
       <div className="admin-payment-filters">
-        <div className="admin-payment-status-tabs" role="tablist" aria-label="Payment request status">
-          {['pending', 'approved', 'rejected', 'all'].map(value => <button type="button" role="tab" aria-selected={status === value} key={value} onClick={() => { setStatus(value); setPage(1) }}>{value === 'all' ? 'All' : statusMeta[value].label}<span>{value === 'all' ? Object.values(counts).reduce((sum, count) => sum + Number(count || 0), 0) : counts[value] || 0}</span></button>)}
+        <div className="admin-payment-status-tabs" role="group" aria-label="Payment request status">
+          {['pending', 'approved', 'rejected', 'all'].map(value => <button type="button" aria-pressed={status === value} key={value} onClick={() => { setStatus(value); setPage(1) }}>{value === 'all' ? 'All' : statusMeta[value].label}<span>{value === 'all' ? Object.values(counts).reduce((sum, count) => sum + Number(count || 0), 0) : counts[value] || 0}</span></button>)}
         </div>
-        <label className="admin-payment-search"><Search size={15} /><input value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search email or UTR…" /></label>
+        <label className="admin-payment-search"><Search size={15} /><input type="search" aria-label="Search by email or UTR" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search email or UTR…" /></label>
       </div>
       {loading ? <div className="admin-payment-loading"><LoaderCircle className="animate-spin" /> Loading requests…</div> : requests.length === 0 ? <div className="admin-payment-empty"><ReceiptIcon /><strong>No {status === 'all' ? '' : status} payment requests</strong><span>New submissions will appear here automatically.</span></div> : <div className="admin-payment-list">
         {requests.map(request => {
@@ -157,7 +164,7 @@ export default function AdminPaymentRequests() {
           </article>
         })}
       </div>}
-      {pagination.pages > 1 && <footer className="admin-payment-pagination"><button disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}><ChevronLeft size={15} /></button><span>Page {pagination.page} of {pagination.pages} · {pagination.total} requests</span><button disabled={page >= pagination.pages || loading} onClick={() => setPage(value => value + 1)}><ChevronRight size={15} /></button></footer>}
+      <AdminPagination pagination={pagination} page={page} setPage={setPage} loading={loading} />
     </section>
 
     {reviewing && <div className="admin-review-backdrop"><form className="admin-review-dialog" role="dialog" aria-modal="true" aria-labelledby="review-payment-title" onSubmit={submitReview}>

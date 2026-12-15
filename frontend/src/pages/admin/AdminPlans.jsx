@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useAdminList } from './useAdminList'
+import { AdminListError } from './AdminControls'
+import { useState } from 'react'
 import { LoaderCircle, CheckCircle, Edit2, X, Check, Crown } from 'lucide-react'
 import { adminGetPlans, adminUpdatePlan } from '../../api'
 import { useToast } from '../../components/ToastProvider'
@@ -7,21 +9,11 @@ const fmt = (n) => Number(n).toLocaleString('en-IN')
 
 export default function AdminPlans({ isSuperAdmin }) {
   const toast = useToast()
-  const [plans, setPlans]   = useState([])
-  const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(null)
   const [form, setForm]     = useState({})
   const [saving, setSaving] = useState(false)
 
-  const load = () => {
-    setLoading(true)
-    adminGetPlans()
-      .then(res => setPlans(res.data))
-      .catch(e => toast.error(e.detail || 'Failed to load'))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => { load() }, [])
+  const { rows: plans, loading, error, reload: load } = useAdminList(adminGetPlans)
 
   const startEdit = (plan) => {
     setEditing(plan.id)
@@ -54,17 +46,19 @@ export default function AdminPlans({ isSuperAdmin }) {
     }
   }
 
+  if (error) return <AdminListError error={error} retry={load} />
   if (loading) return <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-primary" /></div>
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="ce-plan-grid">
+      {!plans.length && <div className="admin-empty-box">No plans available.</div>}
       {plans.map(plan => (
         <div key={plan.id} className={`admin-plan-card ${plan.slug === 'pro' ? 'is-featured' : ''}`}>
           {editing === plan.id ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between mb-1">
                 <span className="font-bold text-text-primary capitalize">{plan.slug} Plan — Edit</span>
-                <button type="button" onClick={() => setEditing(null)} className="admin-icon-btn">
+                <button type="button" aria-label="Cancel plan changes" onClick={() => setEditing(null)} className="admin-icon-btn">
                   <X size={16} />
                 </button>
               </div>
@@ -77,6 +71,7 @@ export default function AdminPlans({ isSuperAdmin }) {
                 <div key={f.key}>
                   <label className="admin-field-label block mb-1">{f.label}</label>
                   <input
+                    aria-label={f.label}
                     type={f.type || 'text'}
                     value={form[f.key]}
                     onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))}
@@ -87,7 +82,7 @@ export default function AdminPlans({ isSuperAdmin }) {
               <div>
                 <label className="admin-field-label block mb-1">Features (one per line)</label>
                 <textarea
-                  rows={5}
+                  aria-label="Features, one per line" rows={5}
                   value={form.features}
                   onChange={e => setForm(p => ({ ...p, features: e.target.value }))}
                   className="admin-textarea resize-none"
@@ -110,7 +105,7 @@ export default function AdminPlans({ isSuperAdmin }) {
             </div>
           ) : (
             <div className="flex flex-col h-full">
-              <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2.5">
                   <span className={`admin-settings-icon ${plan.slug === 'pro' ? 'is-amber' : 'is-blue'}`}>
                     <Crown size={15} />
