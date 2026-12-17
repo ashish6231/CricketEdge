@@ -515,7 +515,7 @@ export default function MatchDetail({ sport }) {
     const hasSimplePl = Boolean(tossSnapshot.deepMetrics?.simplePL && (tossSnapshot.deepMetrics.simplePL.team1_win !== undefined || tossSnapshot.deepMetrics.simplePL.team2_win !== undefined))
     const hasTeamPl = Boolean(tossSnapshot.teams && Object.values(tossSnapshot.teams).some(t => t?.pnlIfWins !== undefined || (Array.isArray(t?.trades) && t.trades.length > 0)))
 
-    return Boolean(mTotal > 0 || hasTrades || hasOdds || hasPnl || hasSynthetic || hasSimplePl || hasTeamPl)
+    return Boolean(tossSnapshot.teamNames?.length === 2 || mTotal > 0 || hasTrades || hasOdds || hasPnl || hasSynthetic || hasSimplePl || hasTeamPl)
   }, [sport, tossSnapshot])
 
 
@@ -719,7 +719,7 @@ export default function MatchDetail({ sport }) {
         {(visitedTabs.has('toss') || resolvedTab === 'toss') && sport === 'cricket' && (
           <div hidden={resolvedTab !== 'toss'} className={resolvedTab === 'toss' ? 'space-y-4' : 'hidden'}>
             {tossSnapshot ? (
-              <TossSnapshotDetails snap={tossSnapshot} isEmbedded matchInfo={{
+              <TossSnapshotDetails matchId={matchId} role={user?.role} snap={tossSnapshot} isEmbedded matchInfo={{
                 competitionName: snapshot?.competitionName,
                 seriesName: snapshot?.seriesName,
                 startTime: snapshot?.startTime,

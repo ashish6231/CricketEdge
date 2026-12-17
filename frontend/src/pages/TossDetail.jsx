@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Clock, LoaderCircle, Trophy } from 'lucide-react'
+import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
@@ -10,7 +10,7 @@ import { getCricketMatchBundle, getTossSnapshot } from '../api'
 import { hasTossSnapshot } from '../utils/matchBundle'
 import { createTossSnapshotSync } from '../utils/tossSnapshotSync'
 import { getTossMarketStatus, formatTossTime } from '../utils/tossMarketStatus'
-import { getTossBetsRule, predictTossWinner } from '../utils/tossBetsPredictor'
+import TossPrediction from '../components/TossPrediction'
 import MarketWorkbench from '../components/MarketWorkbench'
 
 export default function TossDetail({ isEmbedded = false }) {
@@ -193,6 +193,7 @@ export default function TossDetail({ isEmbedded = false }) {
   if (!snap) return (
     <div className="detail-page flex min-h-[65vh] items-center justify-center p-4">
       <div className="glass-card max-w-md w-full rounded-2xl p-6 text-center">
+        <TossPrediction key={matchId} matchId={matchId} role={user?.role} />
         <h2 className="text-lg font-bold text-text-primary">Toss data unavailable</h2>
         <p className="mt-2 text-sm text-text-muted">{loadError || 'The market opened, but its detailed snapshot has not arrived yet.'}</p>
         {location.state?.matchData?.matchName && <p className="mt-3 text-sm font-semibold text-text-secondary">{location.state.matchData.matchName}</p>}
@@ -204,11 +205,11 @@ export default function TossDetail({ isEmbedded = false }) {
     </div>
   )
 
-  return <TossSnapshotDetails snap={snap} matchInfo={marketInfo} isEmbedded={isEmbedded} onBack={() => navigate(-1)} />
+  return <TossSnapshotDetails matchId={matchId} role={user?.role} snap={snap} matchInfo={marketInfo} isEmbedded={isEmbedded} onBack={() => navigate(-1)} />
 }
 
 // Shared by the dedicated toss page and Match Detail's toss section.
-export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, matchInfo, isEmbedded = false, onBack }) {
+export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, matchInfo, matchId, role, isEmbedded = false, onBack }) {
   const [statusNow, setStatusNow] = useState(Date.now)
   const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
   useEffect(() => {
@@ -229,32 +230,11 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
     competitionName: competition || snap.competitionName,
     status: snap.status ?? matchInfo?.status,
   }
-  const prediction = predictTossWinner(marketSnapshot)
-  const waitingRule = !prediction && !marketStatus.closed ? getTossBetsRule(marketSnapshot) : null
-  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Backers P/L' }[waitingRule?.mode]
-  const direction = prediction ? prediction.ruleDirection : waitingRule?.ruleDirection
-  const RuleIcon = direction === 'profit' ? ArrowUp : ArrowDown
-  const StatusIcon = prediction ? Trophy : Clock
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
 
   const workbench = (
     <>
-      {(prediction || pendingMetric) && (
-        <section className="toss-rule-prediction" aria-label="Toss winner prediction">
-          <StatusIcon size={18} aria-hidden="true" />
-          <div>
-            <small>
-              {marketStatus.closed ? 'Rule-selected team' : 'Predicted toss winner'}
-              {direction && (
-                <span className={'match-pnl-rule-icon is-' + direction} aria-label={direction === 'profit' ? 'Higher Backers P/L' : 'Lower Backers P/L'}>
-                  <RuleIcon size={14} aria-hidden="true" />
-                </span>
-              )}
-            </small>
-            {prediction ? <h2>{prediction.winnerName}</h2> : <p>Prediction shows when {pendingMetric} updates</p>}
-          </div>
-        </section>
-      )}
+      <TossPrediction key={matchId} matchId={matchId} role={role} snapshot={marketSnapshot} closed={marketStatus.closed} />
       <MarketWorkbench
         snapshot={marketSnapshot}
         loadLabel="Toss Load"

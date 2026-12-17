@@ -36,6 +36,18 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.deepEqual(tossPlCells(detailHtml), [['+€60.00', 'text-profit'], ['−€60.00', 'text-loss']])
     assert.match(detailHtml, /Matched Back\/Lay trades by odds/)
     assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
+    const { TossPredictionCard } = await vite.ssrLoadModule('/src/components/TossPrediction.jsx')
+    const renderPick = (role, winnerName) => renderToStaticMarkup(createElement(TossPredictionCard, {
+      role, snapshot: comparison, pick: { teams: comparison.teamNames, winnerName },
+    }))
+    for (const role of ['user', 'admin', 'superadmin']) {
+      const manual = renderPick(role, 'Alpha')
+      assert.match(manual, /<h2>Alpha<\/h2>.*Admin pick.*Load by betfair/)
+      assert.doesNotMatch(manual, /match-pnl-rule-icon|<h2>Beta<\/h2>/)
+      assert.equal(manual.includes('Edit prediction'), role !== 'user')
+    }
+    assert.match(renderPick('admin', null), /<h2>Beta<\/h2>.*Edit prediction/)
+    assert.doesNotMatch(renderPick('user', null), /Admin pick|Load by betfair|Edit prediction/)
     const ilt20 = renderToStaticMarkup(createElement(TossSnapshotDetails, {
       snap: { ...comparison, competitionName: 'Other' },
       matchInfo: { competitionName: 'International League T20' },

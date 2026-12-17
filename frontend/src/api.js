@@ -116,6 +116,18 @@ export async function getTossSnapshot(matchId) {
   return fetchAPI(`/toss/match/${matchId}`)
 }
 
+export function getTossPrediction(matchId, signal) {
+  return fetchAPI(`/toss/match/${encodeURIComponent(matchId)}/prediction`, { signal, cache: 'no-store' })
+}
+
+export function updateTossPrediction(matchId, winnerName) {
+  return fetchAPI(`/toss/match/${encodeURIComponent(matchId)}/prediction`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ winnerName }),
+  })
+}
+
 // ──── Auth ────
 
 export async function login(email, password) {

@@ -11,6 +11,7 @@ export const AUDIT_ACTION_COLORS = {
   plan_update: 'bg-purple-100 text-purple-700',
   coupon_create: 'bg-green-100 text-green-700',
   settings_update: 'bg-gray-100 text-gray-600',
+  toss_prediction: 'bg-blue-100 text-blue-700',
   toss_actual_confirmed: 'bg-green-100 text-green-700',
   toss_actual_corrected: 'bg-yellow-100 text-yellow-700',
 }

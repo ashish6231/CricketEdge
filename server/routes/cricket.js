@@ -8,6 +8,9 @@ const { getDefaultProviderTotalStore } = require('../services/providerTotalStore
 const { getDefaultSavedTossStore } = require('../services/savedTossStore');
 const { optionalAuth, requireFeatureSubscription, assertFeatureAccess, assertTelegramMembership } = require('../middleware/auth');
 const { requireAdmin } = require('../middleware/admin');
+const prisma = require('../db/prisma');
+const { getIo } = require('../socketInstance');
+const { tossTeams, readPrediction, savePrediction } = require('../lib/tossPrediction');
 const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEndedMatch } = require('../lib/guestMatchAccess');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const crexService = require('../services/crexService');
@@ -435,7 +438,7 @@ router.get('/toss/matches', optionalAuth, assertTelegramMembership, async (req, 
   }, req.query));
 });
 
-router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
+function tossContext(req, res, next) {
   const matchId = String(req.params.matchId);
   const savedTossStore = getDefaultSavedTossStore();
   const tossMatches = dataCache.getTossMatches();
@@ -447,8 +450,11 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming toss data requires login.', matchId });
   }
   if (!isEnded && !assertFeatureAccess(req, res, 'toss')) return;
+  res.locals.toss = { matchId, savedTossStore, tossInfo, cricketInfo };
+  next();
+}
 
-  // Try scraper snapshot, falling back to saved completed toss snapshots
+async function tossSnapshot({ matchId, savedTossStore }) {
   let data = null;
   try {
     data = await dataCache.getTossSnapshot(matchId);
@@ -458,6 +464,41 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, async
   if (!data || data.error) {
     data = savedTossStore.getSnapshot(matchId) || data;
   }
+  return data;
+}
+
+// Keep picks separate from live market updates and historical results.
+async function tossPrediction(req, res) {
+  res.set('Cache-Control', 'private, no-store');
+  const context = res.locals.toss;
+  const matchId = String(context.tossInfo?.matchId ?? context.cricketInfo?.matchId ?? context.matchId);
+  if (!/^[\w.-]{1,128}$/.test(matchId)) return res.status(400).json({ message: 'Invalid toss ID' });
+  try {
+    const snapshot = await tossSnapshot(context);
+    const teams = tossTeams(snapshot?.error ? null : snapshot, context.tossInfo);
+    if (req.method !== 'PATCH') {
+      return res.json(await readPrediction(prisma, matchId, teams));
+    }
+    if (teams.length !== 2) return res.status(409).json({ message: 'Waiting for both toss teams.' });
+    const winnerName = req.body?.winnerName;
+    if (winnerName !== null && !teams.includes(winnerName)) {
+      return res.status(400).json({ message: 'Select one of the current toss teams.' });
+    }
+    const pick = await savePrediction(prisma, matchId, teams, winnerName, req.user, req.ip);
+    // The socket carries only an invalidation. Reading the pick requires toss access.
+    getIo()?.emit('toss:prediction-changed', { matchId });
+    return res.json(pick);
+  } catch {
+    return res.status(503).json({ message: 'Could not sync the toss prediction. Please retry.' });
+  }
+}
+
+router.get('/toss/match/:matchId/prediction', optionalAuth, assertTelegramMembership, tossContext, tossPrediction);
+router.patch('/toss/match/:matchId/prediction', requireAdmin, tossContext, tossPrediction);
+
+router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, tossContext, async (req, res) => {
+  const { matchId, savedTossStore, tossInfo, cricketInfo } = res.locals.toss;
+  const data = await tossSnapshot(res.locals.toss);
 
   if (!data || data.error) {
     const status = (data?.upstreamStatus === 404 || data?.notFound || !data) ? 404 : 502;
