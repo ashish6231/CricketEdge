@@ -1,5 +1,5 @@
 require('./scripts/fix-agent-base');
-require('dotenv').config();
+const { local } = require('./config/runtime');
 const tracing = require('./lib/tracing');
 
 const fs = require('fs');
@@ -310,19 +310,19 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     await prisma.$connect();
     // Warm up MariaDB connection pool — prevents first-query cold start delay
     await prisma.$queryRaw`SELECT 1`;
-    const dbHost = process.env.DATABASE_URL?.split('@')[1]?.split('?')[0];
-    console.log(`✅ MariaDB connected: ${dbHost}`);
+    console.log(local ? '✅ Local MySQL connected' : '✅ Database connected');
 
-    const { seedDatabase } = require('./seedAdmin');
-    await seedDatabase();
+    if (process.env.SEED_DATABASE !== 'false') {
+      const { seedDatabase } = require('./seedAdmin');
+      await seedDatabase();
+    }
 
     // Pre-warm site settings (siteMode, siteName, signupMode)
     const { getSiteMode, getSiteName, getSignupMode } = require('./lib/siteSettings');
-    await Promise.all([
-      getSiteMode(prisma).catch(() => {}),
-      getSiteName(prisma).catch(() => {}),
-      getSignupMode(prisma).catch(() => {}),
-    ]);
+    // Reuse the warm session instead of expanding the pool on each restart.
+    for (const load of [getSiteMode, getSiteName, getSignupMode]) {
+      await load(prisma).catch(() => {});
+    }
   } catch (e) {
     console.log('⚠️  DB seed skipped:', e.message);
   }
@@ -332,7 +332,7 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     prisma, require('./services/normalizer/normalizer'), ingestionEnabled
   );
 
-  server.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, local ? '127.0.0.1' : '0.0.0.0', () => {
     const { getApiPublicUrl, getFrontendUrl } = require('./lib/publicUrl');
     console.log(`🏏 CricEdge server running on port ${PORT}`);
     console.log(`   API: ${getApiPublicUrl()}`);

@@ -1,6 +1,4 @@
-import { config } from "dotenv";
-import { resolve } from "path";
-config({ path: resolve(__dirname, ".env") });
+import "./config/runtime.js";
 
 import { defineConfig } from "prisma/config";
 

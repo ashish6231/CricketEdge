@@ -1,4 +1,4 @@
-require('dotenv').config({ path: require('node:path').join(__dirname, '../.env'), quiet: true });
+const { isConnectionQuota } = require('../db/connectionQuota');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
@@ -13,6 +13,7 @@ async function withConnectionRetry(fn, { retries = 3, delayMs = 1000, onRetry } 
     try {
       return await fn();
     } catch (error) {
+      if (isConnectionQuota(error)) throw error;
       const code = error?.code || '';
       const message = String(error?.message || '');
       const retryable = RETRYABLE_CODES.has(code)

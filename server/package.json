@@ -6,7 +6,8 @@
   "scripts": {
     "postinstall": "node scripts/fix-agent-base.js",
     "prestart": "node scripts/fix-agent-base.js",
-    "start": "node scripts/fix-agent-base.js && prisma generate && node scripts/migrate_subscription_payments.js && node index.js",
+    "start": "prisma generate && node scripts/start.js",
+    "start:local": "CRICEDGE_USE_LOCAL_DB=true npm start",
     "dev": "nodemon index.js",
     "dev:test": "NODE_ENV=test nodemon index.js",
     "start:test": "NODE_ENV=test node index.js",

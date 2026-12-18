@@ -50,3 +50,35 @@ test('network errors and other resource limits do not trigger the hourly connect
   assert.equal(run(), 1);
   assert.equal(isPoolUnavailable({ code: 'P2039', meta: { driverAdapterError: { cause: { originalCode: '1267' } } } }), false);
 });
+
+test('only a confirmed hourly limit maps the first in-flight pool failure to DB_CONNECTION_QUOTA', async t => {
+  const pool = new EventEmitter();
+  pool.totalConnections = () => 0;
+  t.mock.method(console, 'error', () => {});
+  const guard = connectionQuotaGuard(pool);
+  const timeout = Object.assign(new Error('Pool timeout'), {code:'P2010', meta:{code:'45028'}});
+  const run = query => guard.query.$allOperations({query});
+  await assert.rejects(run(async () => { throw timeout; }), timeout);
+  await assert.rejects(run(async () => {
+    pool.emit('error', quotaError);
+    throw timeout;
+  }), {code:'DB_CONNECTION_QUOTA'});
+});
+
+test('repeated resource exhaustion increases the wait and reconnect resets it', t => {
+  const { pool, run } = setup();
+  let now = 1000;
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(console,'error',()=>{});
+  for (const delay of [60000,120000,240000,300000,300000]) {
+    pool.emit('error',quotaError);
+    now += delay - 1;
+    assert.throws(run,{code:'DB_CONNECTION_QUOTA'});
+    now++;
+    assert.equal(run(),1);
+  }
+  pool.emit('connection');
+  pool.emit('error',quotaError);
+  now += 60000;
+  assert.equal(run(),1);
+});

@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('../config/runtime');
 const { PrismaClient } = require('@prisma/client');
 const { PrismaMariaDb } = require('@prisma/adapter-mariadb');
 const mariadb = require('mariadb');
@@ -26,7 +26,7 @@ if (connectionUrl.startsWith('mysql://')) {
     acquireTimeout: 5000,
     pingTimeout: 2000,
     // MariaDB measures idleTimeout in seconds, unlike the timeouts above.
-    idleTimeout: 45,
+    idleTimeout: Math.max(1, parseInt(process.env.DB_POOL_IDLE_SECONDS, 10) || 300),
     minDelayValidation: 2000,
   });
 } else {
