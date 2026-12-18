@@ -3,19 +3,22 @@ const { PrismaClient } = require('@prisma/client');
 const { PrismaMariaDb } = require('@prisma/adapter-mariadb');
 const mariadb = require('mariadb');
 const { connectionQuotaGuard } = require('./connectionQuota');
+const { poolSize } = require('./poolSize');
 
 const connectionUrl = process.env.DATABASE_URL || '';
 
 let pool;
 if (connectionUrl.startsWith('mysql://')) {
   const url = new URL(connectionUrl);
+  const connectionLimit = poolSize(process.env);
+  console.log(`Database pool limit: ${connectionLimit} per process`);
   pool = mariadb.createPool({
     host: url.hostname,
     port: Number(url.port) || 3306,
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ''),
-    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 4)),
+    connectionLimit,
     // The driver otherwise pre-opens the entire pool and replaces sessions
     // closed by the host, even when no queries are running.
     minimumIdle: 0,
