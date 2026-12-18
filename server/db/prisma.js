@@ -2,6 +2,7 @@ require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
 const { PrismaMariaDb } = require('@prisma/adapter-mariadb');
 const mariadb = require('mariadb');
+const { connectionQuotaGuard } = require('./connectionQuota');
 
 const connectionUrl = process.env.DATABASE_URL || '';
 
@@ -14,10 +15,14 @@ if (connectionUrl.startsWith('mysql://')) {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ''),
-    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 10)),
-    connectTimeout: 15000,
-    acquireTimeout: 15000,
-    // Recycle idle connections before host wait_timeout drops the socket.
+    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 4)),
+    // The driver otherwise pre-opens the entire pool and replaces sessions
+    // closed by the host, even when no queries are running.
+    minimumIdle: 0,
+    connectTimeout: 4000,
+    acquireTimeout: 5000,
+    pingTimeout: 2000,
+    // MariaDB measures idleTimeout in seconds, unlike the timeouts above.
     idleTimeout: 45,
     minDelayValidation: 2000,
   });
@@ -29,18 +34,19 @@ if (connectionUrl.startsWith('mysql://')) {
     password: '',
     database: 'u806822518_sathi_staging',
     connectionLimit: 1,
+    minimumIdle: 0,
   });
 }
 
 // MariaDB 11.8+ binary prepared statements (`execute`) fail on Prisma's
 // `LIKE CONCAT('%', ?, '%')` with errno 1267 (utf8mb4_unicode_ci vs utf8mb4_bin).
 // Using the text protocol (`query`) avoids that prepared-statement collation bug.
-const adapter = new PrismaMariaDb(pool, { useTextProtocol: true });
+const adapter = new PrismaMariaDb(pool, { useTextProtocol: true, disposeExternalPool: true });
 
 let prisma = new PrismaClient({
   adapter,
   log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
-});
+}).$extends(connectionQuotaGuard(pool));
 
 if(process.env.OTEL_EXPORTER_OTLP_ENDPOINT && process.env.OTEL_SDK_DISABLED!=='true') {
   const {trace,SpanStatusCode}=require('@opentelemetry/api');

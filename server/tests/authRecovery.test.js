@@ -12,6 +12,7 @@ test('resolveBearerUser retries transient DB errors, falls back to stale cache, 
   let user2Calls = 0;
   let blipUser1 = false;
   let failUser1 = false;
+  let quotaExceeded = false;
   const u1 = { id: 1, email: 'u1@gmail.com', role: 'user', status: 'active', activeToken: '', subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: null };
   const u2 = { id: 2, email: 'u2@gmail.com', role: 'user', status: 'active', activeToken: '', subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: null };
 
@@ -20,6 +21,7 @@ test('resolveBearerUser retries transient DB errors, falls back to stale cache, 
       findUnique: async ({ where }) => {
         if (where.id === 1) {
           user1Calls++;
+          if (quotaExceeded) throw Object.assign(new Error('Database temporarily unavailable'), { code: 'DB_CONNECTION_QUOTA' });
           if (failUser1) throw new Error('pool timeout');
           if (blipUser1) {
             blipUser1 = false;
@@ -65,4 +67,11 @@ test('resolveBearerUser retries transient DB errors, falls back to stale cache, 
   const unavailable = await resolveBearerUser(token1);
   assert.equal(unavailable.errorStatus, 503);
   assert.equal(unavailable.errorBody.code, 'AUTH_UNAVAILABLE');
+
+  // A known quota outage cannot be resolved with an immediate second lookup.
+  failUser1 = false;
+  quotaExceeded = true;
+  const beforeQuota = user1Calls;
+  assert.equal((await resolveBearerUser(token1)).errorStatus, 503);
+  assert.equal(user1Calls, beforeQuota + 1);
 });

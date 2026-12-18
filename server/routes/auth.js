@@ -7,6 +7,7 @@ const router = express.Router();
 const { generateToken, clearAuthCache, invalidateAuthCache, invalidateUserAuthCache, optionalAuth } = require('../middleware/auth');
 const invalidateUserCache = typeof invalidateUserAuthCache === 'function' ? invalidateUserAuthCache : clearAuthCache;
 const prisma = require('../db/prisma');
+const { isPoolUnavailable } = require('../db/connectionQuota');
 const socketService = require('../services/socketService');
 const {
   grantTrialToNewUser,
@@ -258,6 +259,9 @@ router.post('/login', async (req, res) => {
 
     syncUserTrialState(prisma, user.id).catch(() => {});
   } catch (err) {
+    if (isPoolUnavailable(err)) {
+      return res.status(503).json({ success: false, message: 'Auth service temporarily unavailable', code: 'AUTH_UNAVAILABLE' });
+    }
     console.error('Login error:', err.message);
     res.status(500).json({ success: false, message: 'Server error' });
   }
@@ -415,7 +419,8 @@ async function resolveMeState(token, userId) {
   try {
     try {
       user = await refreshUserSubscriptionState(prisma, userId);
-    } catch {
+    } catch (err) {
+      if (isPoolUnavailable(err)) throw err;
       await new Promise(resolve => setTimeout(resolve, 150));
       user = await refreshUserSubscriptionState(prisma, userId);
     }

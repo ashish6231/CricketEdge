@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../db/prisma');
+const { isPoolUnavailable } = require('../db/connectionQuota');
 const { hasProAccess, hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 
@@ -115,6 +116,7 @@ async function findAuthUserWithRetry(userId) {
   try {
     return await prisma.user.findUnique(query);
   } catch (firstErr) {
+    if (isPoolUnavailable(firstErr)) throw firstErr;
     await new Promise(resolve => setTimeout(resolve, 150));
     return await prisma.user.findUnique(query);
   }

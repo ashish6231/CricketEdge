@@ -7,6 +7,8 @@ function stub(path, exports) {
 }
 let created = [], lookups = [], currentUser = null, existingUser = null;
 const prisma = {
+  $transaction: fn => fn(prisma),
+  siteSettings: { async upsert() {} },
   user: {
     async findUnique(query) { lookups.push(query); return existingUser; },
     async create({ data }) { currentUser = { id: 123, ...data }; created.push(currentUser); return currentUser; },
@@ -23,6 +25,7 @@ stub('../middleware/auth', {
 });
 stub('../services/socketService', { notifySessionReplaced() {} });
 stub('../lib/subscriptionAccess', {
+  ...require('../lib/subscriptionAccess'),
   grantTrialToNewUser: async () => ({ user: currentUser, granted: false }),
   getTrialConfig: async () => ({ label: 'Trial' }), getTrialMinutesLeft: () => 0,
   isActiveTrial: () => false, syncUserTrialState: async () => ({ user: currentUser || existingUser }),
@@ -38,6 +41,27 @@ const admin = require('../routes/admin');
 const handler = (router, path) => router.stack.find(layer => layer.route?.path === path && layer.route.methods.post).route.stack.at(-1).handle;
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 function reset() { created = []; lookups = []; currentUser = null; existingUser = null; }
+
+test('login reports temporary unavailability for pool timeouts and quota cooldowns', async t => {
+  const login = handler(auth, '/login');
+  const req = { body: { email: 'user@gmail.com', password: 'password123' } };
+  for (const error of [
+    { code: 'P2039', meta: { driverAdapterError: { cause: { originalCode: '45028' } } } },
+    { code: 'DB_CONNECTION_QUOTA' },
+  ]) {
+    const lookup = t.mock.method(prisma.user, 'findUnique', async () => { throw error; });
+    const res = response();
+    await login(req, res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.body.code, 'AUTH_UNAVAILABLE');
+    assert.equal(res.body.success, false);
+    lookup.mock.restore();
+  }
+  reset();
+  const res = response();
+  await login(req, res);
+  assert.equal(res.statusCode, 401);
+});
 
 test('register and both admin creation APIs reject malformed or non-Gmail addresses before database writes', async () => {
   for (const [router, path] of [[auth, '/register'], [admin, '/users'], [admin, '/admins']]) {
