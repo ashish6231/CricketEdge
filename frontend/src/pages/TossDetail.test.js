@@ -176,6 +176,17 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
           createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true } }) },
             createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport }) })))))
     }
+    for (const [league, status, player, direction] of [
+      ['ATP Tour', 'live', 'Player A', 'Higher'],
+      ['WTA Finals', 'completed', 'Player B', 'Lower'],
+    ]) {
+      const tennisPick = renderMatchDetail('tennis-' + status, {
+        competitionName: league, status, teamNames: ['Player A', 'Player B'],
+        preMatchProviderTotals: { team1: 500, team2: 200 },
+        inPlayPnl: { team1: 100, team2: -100 },
+      }, null, 'tennis')
+      assert.ok(tennisPick.includes('<h2>' + player + '</h2><span class="match-v2-condition">Rule · ' + direction + ' pre-match provider total</span>'))
+    }
     for (const status of ['upcoming', 'live', 'completed']) {
       const laPazPick = renderMatchDetail(`la-paz-${status}`, {
         competitionName: 'La Paz Challenger 2026',
@@ -185,12 +196,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         inPlayPnl: { team1: -500, team2: 500 },
       }, null, 'tennis')
       assert.match(laPazPick, /Predicted winner.*?lucide-arrow-down.*?aria-label="Lower in-play P\/L".*?<h2>G Voelzke<\/h2>/)
+      assert.match(laPazPick, /<h2>G Voelzke<\/h2><span class="match-v2-condition">Rule · Lower in-play P\/L<\/span>/)
     }
     const laPazTradingStart = 1796571000000
     const unavailableLaPaz = renderMatchDetail('la-paz-missing-prematch', {
       competitionName: 'La Paz Challenger 2026', status: 'live',
     }, null, 'tennis')
     assert.match(unavailableLaPaz, /Predicted winner.*?<p>Can&#x27;t predict<\/p>/)
+    assert.doesNotMatch(unavailableLaPaz, /match-v2-condition/)
     const zeroPreMatchLaPaz = renderMatchDetail('36407455', {
       competitionName: 'La Paz Challenger 2026',
       teamNames: ['Gray Voelzke', 'Franco Arancibia'],
@@ -207,7 +220,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
     const profitPick = renderMatchDetail('pre-lay-pick', { status: 'upcoming', preMatchVolume: { team1: {back: 5, lay: 80}, team2: {back: 60, lay: 25} } })
-    assert.match(profitPick, /Predicted winner.*?<h2>Gulf Giants<\/h2>.*?Lower pre-match Lay/)
+    assert.match(profitPick, /Predicted winner.*?<h2>Gulf Giants<\/h2><span class="match-v2-condition">Rule · Lower pre-match Lay<\/span>/)
     assert.doesNotMatch(profitPick, /Prediction fixture/)
     const omanPick = renderMatchDetail('oman-profit-pick', {
       competitionName: 'Oman D20 League 2026', status: 'live', inPlayPnl: { team1: -85, team2: 70 },

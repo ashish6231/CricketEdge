@@ -138,6 +138,11 @@ test('Tennis uses higher frozen provider total even without In-play P/L', () => 
   assert.equal(prediction.winnerName, teamB)
   assert.equal(prediction.providerTotalEvidence.selection, 'higher')
   assert.equal(prediction.signals.length, 1)
+  assert.equal(prediction.condition, 'Higher pre-match provider total')
+  const oldLock = { ...prediction, winnerName: teamA, winnerIdx: 0, condition: undefined }
+  const restored = lockMatchStartPrediction(prediction, oldLock, { inPlay: true })
+  assert.equal(restored.winnerName, teamA)
+  assert.equal(restored.condition, prediction.condition)
 })
 
 test('Cricket abstains pre-match when In-play P/L has no values yet', () => {

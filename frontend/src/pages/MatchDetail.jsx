@@ -645,6 +645,7 @@ export default function MatchDetail({ sport }) {
   const matchRuleDirection = isMatchCancelled || formula
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
   const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
+  const predictionCondition = matchPrediction?.condition || formula?.label
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
   const PredictionIcon = matchPrediction ? Trophy : Clock
 
@@ -776,8 +777,8 @@ export default function MatchDetail({ sport }) {
                   <p>{formula?.minutes && !isMatchCancelled && !windowReady(periodSnapshot, formula.minutes)
                     ? `Waiting for the first ${formula.minutes} minutes` : "Can't predict"}</p>
                 )}
-                {!isMatchCancelled && (formula || matchPrediction?.condition) && (
-                  <span className="match-v2-condition">{matchPrediction?.condition || formula.label}</span>
+                {!isMatchCancelled && predictionCondition && (
+                  <span className="match-v2-condition">Rule · {predictionCondition}</span>
                 )}
               </div>
             </section>

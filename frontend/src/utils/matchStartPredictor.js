@@ -186,11 +186,11 @@ export function predictMatchStart(snap, { mode = 'rules' } = {}) {
       v1: prediction.inPlayPnlEvidence.team1.toFixed(2),
       v2: prediction.inPlayPnlEvidence.team2.toFixed(2),
     }] : prediction.preMatchTotalVolumeEvidence ? [{
-      label: 'Pre-match Total Vol', sublabel: `${prediction.preMatchTotalVolumeEvidence.selection === 'lower' ? 'Lower' : 'Higher'} pre-match Total Vol selects the winner`, active: true,
+      label: 'Pre-match Total Vol', sublabel: `${prediction.condition} selects the winner`, active: true,
       v1: prediction.preMatchTotalVolumeEvidence.team1.toFixed(2),
       v2: prediction.preMatchTotalVolumeEvidence.team2.toFixed(2),
     }] : prediction.providerTotalEvidence ? [{
-      label: 'Pre-match provider total', sublabel: `${prediction.providerTotalEvidence.selection === 'lower' ? 'Lower' : 'Higher'} provider total selects the winner`, active: true,
+      label: 'Pre-match provider total', sublabel: `${prediction.condition} selects the winner`, active: true,
       v1: prediction.providerTotalEvidence.team1.toFixed(2),
       v2: prediction.providerTotalEvidence.team2.toFixed(2),
     }] : prediction.reportedActivityEvidence ? [{
@@ -237,6 +237,7 @@ export function lockMatchStartPrediction(current, locked, { inPlay = false } = {
   // current predictor. Older session locks may not contain risk/no-bet fields.
   const withFreshSafety = {
     ...locked,
+    condition: locked.condition ?? current.condition,
     risk: current.risk ?? locked.risk,
     confidence: locked.trapOverrideEvidence ? locked.confidence : current.confidence ?? locked.confidence,
     preOdds: locked.preOdds ?? current.preOdds,
