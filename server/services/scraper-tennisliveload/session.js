@@ -194,27 +194,17 @@ async function loadSavedSession() {
   _lastDbSyncAt = Date.now();
   const { ok: dbOk, cookie } = await readSessionRowFromDb({ retries: 2 });
 
-  if (cookie && getCookieExpiryMs(cookie) !== 0) {
-    if (cookie !== getCookies()) {
-      _sessionCookies = cookie;
-      _consecutive401Count = 0;
-      console.log('✅ [TLL-Session] loaded stored session from MariaDB');
-    }
-    return isConnected();
+  if (dbOk && cookie !== getCookies()) {
+    _sessionCookies = cookie;
+    _consecutive401Count = 0;
   }
-  if (!dbOk) return isConnected();
-  return autoLogin({ reason: 'startup_missing_or_expired', failedCookie: cookie });
+  return isConnected();
 }
 
 async function prepareRequest() {
-  if (!getCookies()) {
-    if (Date.now() - _lastDbSyncAt >= 10000) return loadSavedSession();
-    return autoLogin({ reason: 'missing_session' });
-  }
-
+  // A missing, expired or rejected cookie must never consume a login attempt.
   await syncFromDbIfStale(isConnected() ? 60000 : 10000);
-  if (isConnected()) return true;
-  return autoLogin({ reason: 'session_recovery', failedCookie: getCookies() });
+  return isConnected();
 }
 
 async function syncLoginRecoveryStatus() {

@@ -65,7 +65,7 @@ function createFeedHealth({ staleAfterMs = STALE_AFTER_MS, getRedis = getCacheRe
       // failure does not flash a warning.
       const reference = item.lastSuccessAt ?? item.firstAttemptAt ?? item.lastAttemptAt;
       const ageMs = Math.max(0, now - reference);
-      const stale = ageMs > staleAfterMs;
+      const stale = item.lastError === 'HTTP 401' || ageMs > staleAfterMs;
       feeds[feed] = {
         status: stale ? 'stale' : 'ok',
         stale,

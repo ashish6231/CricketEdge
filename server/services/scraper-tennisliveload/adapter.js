@@ -111,11 +111,6 @@ class TennisLiveLoadAdapter extends SourceAdapter {
 
             const count = this.session.record401Failure(usedCookie);
             if (count === 1) console.warn(`⚠️  [TLL-Adapter] upstream rejected the session at ${endpoint} (HTTP 401)`);
-            const ok = await this.session.autoLogin({ reason: `401 on ${endpoint}`, failedCookie: usedCookie });
-            if (ok) {
-              console.log(`✅ [TLL-Adapter] Auto-login succeeded! Retrying ${endpoint} with fresh cookie...`);
-              return await this._request(endpoint, params, method, true);
-            }
           } else {
             this.session.record401Failure(usedCookie);
           }

@@ -407,7 +407,9 @@ async function getCricketMatchesPayload() {
     m.hasToss = tossIdSet.has(String(m.matchId));
   });
 
+  const health = !allMatches.length && await require('./feedHealth').getHealth();
   return {
+    ...(health && health.feeds.cricket.stale ? { feedUnavailable: true } : {}),
     total: allMatches.length,
     matches: allMatches,
     tossMatchIds,

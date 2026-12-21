@@ -227,3 +227,19 @@ test('upstream Retry-After seconds and dates are honored', () => {
   assert.equal(getRateLimitRetryAt('120', now), now + 120000);
   assert.equal(getRateLimitRetryAt('Sun, 06 Dec 2026 10:00:00 GMT', now), now + 7200000);
 });
+
+test('expired session waits for a replacement in MariaDB without login', async t => {
+  let cookie = 'cricket_live_load_session=Fe26.2*1*hash*iv*cipher*1600000000000*sig';
+  stub('../db/prisma', { siteSettings: { findUnique: async () => ({ value: { cookie } }) } });
+  const post = t.mock.method(require('axios'), 'post', async () => { throw Error('unexpected login'); });
+  const id = require.resolve('../services/scraper-tennisliveload/session');
+  delete require.cache[id];
+  const session = require(id);
+  assert.equal(await session.loadSavedSession(), false);
+  assert.equal(session.getStatus().sessionState, 'expired');
+  assert.equal(await session.prepareRequest(), false);
+  cookie = 'cricket_live_load_session=Fe26.2*1*hash*iv*cipher*' + (Date.now() + 60000) + '*sig';
+  await session.syncFromDbIfStale(0);
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(post.mock.callCount(), 0);
+});

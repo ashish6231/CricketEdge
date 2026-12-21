@@ -76,3 +76,11 @@ test('one shared ended/live status definition', () => {
   assert.equal(matchStatus.isLiveMatch({ inPlay: true, status: 'cancelled' }), false);
   assert.equal(matchStatus.isEndedMatch(null), false);
 });
+
+test('authentication failure signals a delay immediately, a valid empty list clears it', () => {
+  const health = createFeedHealth({ getRedis: memoryRedis });
+  health.recordResult('cricket', { error: 'HTTP 401' });
+  assert.equal(health.describe(health.rawState()).feeds.cricket.stale, true);
+  health.recordResult('cricket', []);
+  assert.equal(health.describe(health.rawState()).feeds.cricket.stale, false);
+});

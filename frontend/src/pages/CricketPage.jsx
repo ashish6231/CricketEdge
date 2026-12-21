@@ -244,6 +244,11 @@ export default function CricketPage() {
 
   const processMatches = (data) => {
     if (!data) return
+    if (data.feedUnavailable) {
+      setLoadError('Live cricket data is temporarily unavailable. Matches will appear when the feed reconnects.')
+      setLoading(false)
+      return
+    }
     setLoadError('')
     const rawList = Array.isArray(data?.matches)
       ? data.matches
