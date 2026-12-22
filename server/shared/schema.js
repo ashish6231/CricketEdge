@@ -25,6 +25,7 @@
  */
 
 const { providerStartTime } = require('../utils/providerTotals.mjs');
+const { isMatchResultText } = require('./cricketResult.mjs');
 const { isEndedStatus, isLiveStatus } = require('./matchStatus');
 
 function createNormalizedMatch(raw = {}) {
@@ -45,7 +46,7 @@ function createNormalizedMatch(raw = {}) {
   }
 
   const isEnded = isEndedStatus(raw.status) ||
-    /won by|won the|match drawn|match tied|no result/i.test(raw.crex?.statusText || '');
+    isMatchResultText(raw.crex?.statusText);
 
   const inPlay = Boolean(!isEnded && (raw.inPlay || isLiveStatus(raw.status)));
 

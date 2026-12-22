@@ -12,7 +12,7 @@ const session = require('./session');
 const { getIngestQueue } = require('../normalizer/queue');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const feedHealth = require('../feedHealth');
-const {snapshotPollingPolicy,shouldCapturePreMatch}=require('../../utils/snapshotPolling');
+const {snapshotPollingPolicy,shouldCapturePreMatch,needsOpeningPoll}=require('../../utils/snapshotPolling');
 const {capturePreMatchExposure}=require('../../utils/preMatchExposure.mjs');
 const {providerStartTime}=require('../../utils/providerTotals.mjs');
 const _completePreMatchCaptures=new Map();
@@ -31,6 +31,7 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
 let _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
+let openingPoll = false;
 const _sessionDetailLastAttempt = new Map();
 const _upcomingSnapshotLastAttempt = new Map();
 const _tennisSnapshotLastAttempt = new Map();
@@ -213,12 +214,17 @@ async function runPollCycle() {
     // match page. Use the existing session only for these background captures.
     const idle = clientsCount === 0 && !hasAnySubscribed;
 
+    const openingIds = new Set();
     const activeCricket = (Array.isArray(cricket) ? cricket : [])
       .filter(m => {
         const mid = String(m.id || m.matchId || '');
         const sub = subscribedCricketIds.has(mid);
         const ended = isEndedMatch(m);
         if (ended && (!sub || Boolean(getBundleCached(mid)?.cricket))) return false;
+        if (needsOpeningPoll(m, getBundleCached(mid)?.cricket)) {
+          openingIds.add(mid);
+          return true;
+        }
         // Keep the four opening windows observable even when no page is open.
         const start = providerStartTime(m);
         const elapsed = start == null ? -1 : Date.now() - start;
@@ -227,6 +233,7 @@ async function runPollCycle() {
           && shouldCapturePreMatch(m, { includeStarted: true }));
       });
 
+    openingPoll = openingIds.size > 0;
     for (const subMid of subscribedCricketIds) {
       const mid = String(subMid);
       if (!activeCricket.some(m => String(m.id || m.matchId) === mid)) {
@@ -257,7 +264,7 @@ async function runPollCycle() {
 
         const now = Date.now();
         const lastSnapshotFetch = _upcomingSnapshotLastAttempt.get(String(mid)) || 0;
-        if (now - lastSnapshotFetch < policy.refreshMs) {
+        if (!(openingIds.has(String(mid)) && isLiveMatch(m)) && now - lastSnapshotFetch < policy.refreshMs) {
           return;
         }
         _upcomingSnapshotLastAttempt.set(String(mid), now);
@@ -340,6 +347,7 @@ async function runPollCycle() {
 }
 
 function getEffectivePollInterval() {
+  if (openingPoll) return _pollInterval;
   try {
     const socketService = require('../socketService');
     const clientsCount = socketService.getConnectedClientsCount?.() || 0;

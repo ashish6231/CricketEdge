@@ -6,6 +6,7 @@ import { providerStartTime } from '../utils/providerTotals.mjs'
 // use the same competition keys and aliases, with counts in leaguePnlRules.
 const definitions = [
   ['International Twenty20 Matches', 'high-stake', 'International T20', 'International T20 Matches', 'International Twenty20', 'T20I', 'Mens International Twenty20 Matches', 'Mens T20I'],
+  ['International Twenty20 Matches Grade B', null, 'International T20 Matches Grade B', 'International Twenty20 Grade B', 'International T20 Grade B', 'T20I Grade B'],
   ['Womens International Twenty20 Matches', 'low-bets', 'Womens International T20', 'Womens International T20 Matches', 'Womens T20I', 'WT20I'],
   ['Womens One Day Internationals', 'low-bets', 'Womens One Day International Matches', 'Womens ODI', 'WODI'],
   ['One Day Internationals', 'low-lay', 'One Day International Matches', 'Mens One Day Internationals', 'Mens ODI', 'ODI', 'ODIs'],

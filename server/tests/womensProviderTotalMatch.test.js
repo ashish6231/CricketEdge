@@ -29,7 +29,8 @@ test('the historical lower-total profile remains separate from live predictions'
 test('women’s team labels distinguish Big Bash feeds without applying a generic fallback', () => {
   for (const names of [['India Women', 'England Women'], ['India W', 'England W'], ['IND-W', 'ENG-W']]) {
     assert.equal(predictMatchWinner({...live('Big Bash League'),teamNames:names}).winner,names[0]);
-    assert.equal(predictMatchWinner({...live('Test Matches'),teamNames:names}),null);
+    assert.equal(predictMatchWinner({...live('Test Matches'),teamNames:names}).winner,names[1]);
+    assert.equal(predictMatchWinner({...live('Womens Test Matches'),teamNames:names}),null);
   }
   assert.equal(predictMatchWinner({...live('Big Bash League'),teamNames:['Alpha','Beta']}).winner,'Beta');
 });
@@ -49,7 +50,7 @@ test('women’s categories follow their own saved direction, including ties', ()
   for(const competitionName of ['WBBL',"Women's Asia Cup T20","Women's One Day Matches",'Canada Super 60 Women','WNCL']){
     assert.equal(predictMatchWinner(live(competitionName)).winner,'Alpha W',competitionName);
   }
-  for(const competitionName of ['WCPL','WODI','Asian Games Women','CSA Womens T20',"Women's T20 Spring Challenge"]){
+  for(const competitionName of ['WT20I','WCPL','WODI','Asian Games Women','CSA Womens T20',"Women's T20 Spring Challenge"]){
     const s=live(competitionName);
     const pick=predictMatchWinner(s);
     assert.equal(pick.winner,'Beta W',competitionName);
@@ -57,7 +58,7 @@ test('women’s categories follow their own saved direction, including ties', ()
       marketSignals:{prediction:{prediction:'Alpha W'}},preMatchProviderTotals:{team1:50,team2:0}}));
     assert.equal(getLeagueMatchAlgorithm(competitionName).algorithmId,pick.algorithmId);
   }
-  for(const competitionName of ['WT20I','WPL','The Hundred - Womens','Womens Test Matches']){
+  for(const competitionName of ['WPL','The Hundred - Womens','Womens Test Matches']){
     assert.equal(predictMatchWinner(live(competitionName)),null,competitionName);
   }
   const women=LEAGUE_MATCH_ALGORITHMS.filter(r=>/women/i.test(r.league));

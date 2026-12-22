@@ -10,6 +10,8 @@ const { getCacheRedisClient, REDIS_URL } = require('../../shared/redis');
 const { createNormalizedMatch, createNormalizedOdds, mergeMatches } = require('../../shared/schema');
 const crexService = require('../crexService');
 const prisma = require('../../db/prisma');
+const { createFirstCricketPredictionStore } = require('../firstCricketPrediction');
+const cricketPredictions = createFirstCricketPredictionStore(prisma.siteSettings);
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
@@ -341,7 +343,10 @@ async function processIngestJob(job) {
   else if (type === 'cricket:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
-    const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
+    const market = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
+    const snapshot = await cricketPredictions.attach(market, {
+      matchId: mid, matchInfo, crex: _crexDetails.get(mid), raw: data,
+    });
     const prevCricket = _cricketSnapshots.get(mid) || null;
     const changed = !prevCricket || fingerprint(prevCricket) !== fingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);

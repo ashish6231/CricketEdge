@@ -24,7 +24,7 @@ export const LEAGUE_MATCH_ALGORITHMS = Object.freeze(leaguePnlRules.map(rule => 
   const { key, league, id } = rule;
   const profile = Object.freeze({
     league, algorithmId: 'cricket-' + key + '-' + (id || 'no-pick'),
-    profileVersion: PNL_VERSION, strategy: id, trainingSamples: rule.samples,
+    profileVersion: PNL_VERSION, strategy: id, trainingSamples: rule.manual ? 0 : rule.samples,
     parameters: Object.freeze({ formulaId: id, direction: rule.direction }),
     predict: snapshot => evaluateLeaguePnl({ ...snapshot, competitionName: league }).prediction,
   });

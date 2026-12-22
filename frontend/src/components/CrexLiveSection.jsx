@@ -1,5 +1,6 @@
 import React from 'react'
 import { orderCrexTeamsByInnings } from '../utils/crexScore'
+import { isScorecardFinal, isMatchResultText } from '../../../server/shared/cricketResult.mjs'
 
 /**
  * Clean HTML formatting tags from string
@@ -140,10 +141,8 @@ export function formatCrexOutcome(val, isRunning = false) {
   if (val === null || val === undefined || val === '' || val === '—') return 'Ball'
   const str = String(val).trim()
 
-  // Match completion or stoppage
-  if (/(won by|won the|match drawn|match tied|no result|innings break|concluded)/i.test(str)) {
-    return 'Wicket'
-  }
+  if (isMatchResultText(str)) return 'Match completed'
+  if (/innings break/i.test(str)) return 'Innings break'
   // Toss or non-delivery phrases should never appear as delivery outcome
   if (/opt to|chose to|elected to|won toss|toss|yet to begin/i.test(str)) {
     return 'Ball'
@@ -218,23 +217,15 @@ export function RunningBallBadge({ runningBall, size = 'md', className = '' }) {
 /**
  * Top Scorecard Hero Banner for MatchDetail
  */
-export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
+export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false, matchEnded = false }) {
   if (!crexData) return null
 
   const sc = crexData.scorecard || {}
   const co = crexData.odds || {}
   const runningBall = crexData.runningBall || sc.runningBall || null
 
-  // Only mark completed if we have a full scorecard (has team scores or batters) — prevents
-  // stale lightweight crex from match list triggering false "completed" flash on live matches
-  const hasFullScorecard = Boolean(sc.team1 || sc.team2 || sc.batters?.length > 0 || sc.bowler)
-  // If the match is known to be in-play from Betfair data, never show completed
-  const isCompleted = !matchInPlay && hasFullScorecard && (
-    sc.status === 'completed' || crexData.status === 'completed' ||
-    /won by|won the|match drawn|tied|no result/i.test(sc.statusEquation || sc.matchResult || '')
-  )
-  const isLive = matchInPlay || (!isCompleted && (sc.status === 'live' || crexData.status === 'live'))
-  const matchResultText = sc.matchResult || sc.statusEquation || crexData.statusText || 'Match Completed'
+  const isCompleted = matchEnded || isScorecardFinal(crexData)
+  const isLive = !isCompleted && (matchInPlay || sc.status === 'live' || crexData.status === 'live')
 
   const hasOdds = (co?.rate !== null && co?.rate !== undefined && co?.rate !== '') ||
                   (co?.rate2 !== null && co?.rate2 !== undefined && co?.rate2 !== '') ||
@@ -250,9 +241,11 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
   const layBoxDisplay = resolveRateDisplay(co.rate2 != null && co.rate2 !== '' ? co.rate2 : co.rate, co.lay ?? co.back)
 
   // Active over balls: prioritize currentOverBalls, fallback to latest over from lastovers
-  const displayBalls = (runningBall?.currentOverBalls && runningBall.currentOverBalls.length > 0)
+  const overBalls = (runningBall?.currentOverBalls && runningBall.currentOverBalls.length > 0)
     ? runningBall.currentOverBalls
     : (sc?.lastovers && sc.lastovers.length > 0 ? (sc.lastovers[sc.lastovers.length - 1]?.balls || []) : [])
+
+  const displayBalls = Array.isArray(overBalls) ? overBalls.filter(ball => !isMatchResultText(ball)) : []
 
   // Resolve outcome text, strictly ensuring toss comments don't displace delivery outcomes
   let outcomeCandidate = runningBall?.outcomeText || runningBall?.runs || runningBall?.status || ''
@@ -269,14 +262,14 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
   const teams = orderCrexTeamsByInnings(crexData, t1, t2)
   const status = isLive ? 'live' : isCompleted ? 'completed' : 'upcoming'
   const deliveryTone = isRunning ? 'running' : isWicket ? 'wicket' : isSix ? 'six' : isFour ? 'four' : 'normal'
-  const statusText = isCompleted ? sc.statusEquation && sc.statusEquation !== matchResultText ? sc.statusEquation : null : sc.statusEquation
+  const statusText = isCompleted || isMatchResultText(sc.statusEquation) ? null : sc.statusEquation
 
   return (
-    <section className="crex-scorecard" aria-label="Live match scorecard">
+    <section className="crex-scorecard" aria-label={isCompleted ? 'Final scorecard' : 'Live match scorecard'}>
       <header className="crex-scorecard-header">
         <div className="crex-match-status">
           <span className={`crex-status-pill is-${status}`}><span />{status}</span>
-          <span className="crex-series-name">{crexData.seriesName || 'Live Match'}</span>
+          <span className="crex-series-name">{crexData.seriesName || (isCompleted ? 'Scorecard' : 'Live Match')}</span>
         </div>
         <dl className="crex-match-rates">
           {[["Target", sc.target], ["CRR", sc.crr], ["RRR", sc.rrr]].filter(([, value]) => value != null && value !== '').map(([label, value]) => (
@@ -312,16 +305,16 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
             }) : <span className="crex-between-overs">Between overs</span>}
           </div>
         </div>
-        <div className={`crex-delivery-result is-${isCompleted ? 'completed' : deliveryTone}`}>
-          <span className="crex-section-label">{isCompleted ? 'Result' : isRunning ? 'Live delivery' : 'Last delivery'}</span>
+        {!isCompleted && <div className={`crex-delivery-result is-${deliveryTone}`}>
+          <span className="crex-section-label">{isRunning ? 'Live delivery' : 'Last delivery'}</span>
           <strong>
-            {!isCompleted && isRunning && <span className="crex-running-dot" />}
-            <span>{isCompleted ? matchResultText : outcomeFormatted}</span>
+            {isRunning && <span className="crex-running-dot" />}
+            <span>{outcomeFormatted}</span>
           </strong>
-        </div>
+        </div>}
       </div>}
 
-      {(hasOdds || statusText) && <div className="crex-match-context">
+      {!isCompleted && (hasOdds || statusText) && <div className="crex-match-context">
         {hasOdds && <div className="crex-market-rate">
           <div className="crex-rate-main">
             <span className="crex-rate-team"><CricketBallIcon size={12} />{co.rateTeam || sc.team1?.name || t1}</span>
@@ -361,24 +354,26 @@ export function CrexScorecardBanner({ crexData, t1, t2, matchInPlay = false }) {
 /**
  * Dedicated Live & Ball-by-Ball Commentary Tab
  */
-export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2 }) {
+export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2, matchEnded = false }) {
   if (!crexData) return null
 
   const sc = crexData.scorecard || {}
   const co = crexData.odds || {}
-  const ballFeeds = crexData.ballFeeds || []
-  const runningBall = crexData.runningBall || sc.runningBall || null
+  const isCompleted = matchEnded || isScorecardFinal(crexData)
+  const ballFeeds = (crexData.ballFeeds || []).filter(feed =>
+    ![feed.commentary, feed.bowlerBatter, feed.runs, feed.score].some(isMatchResultText))
+  const runningBall = isCompleted ? null : crexData.runningBall || sc.runningBall || null
   const hasRunningBall = Boolean(runningBall && (runningBall.outcomeText || runningBall.runs || runningBall.status))
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Left Column (2 cols): Ball-by-Ball Commentary Timeline */}
-      <div className="lg:col-span-2 crex-live-card p-4 space-y-3">
+      <div className={`${isCompleted ? 'lg:col-span-3' : 'lg:col-span-2'} crex-live-card p-4 space-y-3`}>
         <div className="crex-live-card-head">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="crex-live-beacon" />
+            {!isCompleted && <span className="crex-live-beacon" />}
             <h3 className="font-bold text-sm md:text-base text-text-primary flex items-center gap-1.5 truncate">
-              Ball-by-Ball Live Commentary
+              {isCompleted ? 'Ball-by-Ball Commentary' : 'Ball-by-Ball Live Commentary'}
             </h3>
           </div>
 
@@ -404,7 +399,7 @@ export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2 })
               </span>
               {runningBall.currentOverBalls && runningBall.currentOverBalls.length > 0 ? (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {runningBall.currentOverBalls.map((b, bIdx) => {
+                  {runningBall.currentOverBalls.filter(b => !isMatchResultText(b)).map((b, bIdx) => {
                     const val = String(b)
                     const isLatest = bIdx === runningBall.currentOverBalls.length - 1
                     const tone = /^w$/i.test(val)
@@ -482,13 +477,13 @@ export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2 })
           </div>
         ) : (
           <div className="p-8 text-center text-text-muted text-xs">
-            Live commentary is warming up for this fixture...
+            {isCompleted ? 'No deliveries available' : 'Live commentary is warming up for this fixture...'}
           </div>
         )}
       </div>
 
       {/* Right Column (1 col): Live Rates & Sessions Desk */}
-      <div className="space-y-4">
+      {!isCompleted && <div className="space-y-4">
         <div className="crex-live-card p-4">
           <h4 className="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-3">
             Live Market Rates
@@ -549,7 +544,7 @@ export const CrexLiveTab = React.memo(function CrexLiveTab({ crexData, t1, t2 })
             Session lines will appear as soon as the session opens.
           </div>
         )}
-      </div>
+      </div>}
     </div>
   )
 })

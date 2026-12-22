@@ -1,4 +1,5 @@
 import { timestamp } from './bookiePl.js'
+import { isScorecardFinal } from '../../../server/shared/cricketResult.mjs'
 
 const ENDED_STATUSES = new Set([
   'ended', 'verified', 'pending', 'completed', 'closed',
@@ -14,9 +15,7 @@ export function getMatchStartTimestamp(match) {
 export function isMatchEnded(match) {
   const status = String(match?.status || '').trim().toLowerCase()
   if (ENDED_STATUSES.has(status)) return true
-  if (String(match?.crex?.status || '').toLowerCase() === 'completed') return true
-  if (String(match?.crex?.scorecard?.status || '').toLowerCase() === 'completed') return true
-  return /won by|won the|match drawn|match tied|no result/i.test(String(match?.crex?.statusText || ''))
+  return isScorecardFinal(match) || isScorecardFinal(match?.crex)
 }
 
 /** A non-ended match becomes live when its scheduled countdown reaches zero. */

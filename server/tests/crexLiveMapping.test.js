@@ -55,7 +55,7 @@ test('Pakistan–Sri Lanka second innings remains live and uses its real schedul
 });
 
 test('fixture lifecycle takes priority over innings for upcoming and completed matches', () => {
-  for (const [changes,expected] of [[{s:0,d:1},'upcoming'],[{s:2,d:1,res:'No Result'},'completed'],[{s:'1',d:2},'live'],[{s:undefined,d:2,res:''},'upcoming']]) {
+  for (const [changes,expected] of [[{s:0,d:1},'upcoming'],[{s:2,d:1,res:'No Result'},'completed'],[{s:1,d:1,res:'Pakistan won the toss'},'live'],[{s:'1',d:2},'live'],[{s:undefined,d:2,res:''},'upcoming']]) {
     assert.equal(crex.parseCrexOverview(html(homeState(changes)))[0].status,expected);
   }
 });
@@ -85,7 +85,7 @@ test('homepage-only live fixtures survive a transient failed homepage refresh', 
 });
 
 test('innings breaks, stumps, delays and run equations never mark live scorecards completed', async t => {
-  const messages=['Innings Break','Stumps','Rain Delay','Sri Lanka need 185 runs in 156 balls'];
+  const messages=['Pakistan won the toss','Sri Lanka need 1 run to win','Innings Break','Stumps','Rain Delay','Sri Lanka need 185 runs in 156 balls'];
   const pages=Object.fromEntries(messages.map((B,index)=>[`https://crex.com/cricket-live-score/live-pause-${index}`,
     html({[scoreKey]:{status:1,B,team1_f_n:'Sri Lanka',team2_f_n:'Pakistan',score1:'121-4',score2:'305-10'}})]));
   pages['https://crex.com/cricket-live-score/real-result']=html({[scoreKey]:{status:2,B:'Pakistan won by 50 runs',team1_f_n:'Sri Lanka',team2_f_n:'Pakistan'}});

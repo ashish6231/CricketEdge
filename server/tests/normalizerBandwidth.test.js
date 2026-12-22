@@ -11,7 +11,11 @@ stub('../shared/redis', { getRedisClient: () => ({
   async expire(key, ttl) { ttls.set(key, ttl); },
   async publish(channel, value) { publications.push({ channel, value }); },
 }) });
-stub('../db/prisma', {});
+const picks = new Map();
+stub('../db/prisma', { siteSettings: {
+  async createMany({ data:[row] }) { picks.set(row.key, row); return { count:1 }; },
+  async findUnique({ where }) { return picks.get(where.key); },
+} });
 stub('../services/crexService', { findCrexMatch: () => null });
 stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
 const { processIngestJob, getMatchBundle } = require('../services/normalizer/normalizer');
@@ -23,8 +27,9 @@ test('Redis invalidations stay tiny while complete cricket, toss and session dat
   const snapshot = { teamNames: ['A', 'B'], teams: { A: { trades: Array.from({ length: 1000 }, (_, i) => ({ price: 2, size: i + 1, updatedAt: i })) } } };
   await ingest('cricket:snapshot', snapshot, matchId);
   await ingest('toss:snapshot', { ...snapshot, totalMatched: 1234 }, matchId);
-  assert.deepEqual(rows.get(`match:${matchId}:bundle`).cricket, snapshot);
-  assert.deepEqual(getMatchBundle(matchId).cricket, snapshot);
+  const expected = { ...snapshot, matchId, competitionName:'Other', firstCricketPrediction:null };
+  assert.deepEqual(rows.get(`match:${matchId}:bundle`).cricket, expected);
+  assert.deepEqual(getMatchBundle(matchId).cricket, expected);
   assert.equal(getMatchBundle(matchId).toss.totalMatched, 1234);
   const notifications = publications.filter(({ channel }) => channel.endsWith(':matches') || channel.startsWith('match:bundle'));
   assert.ok(notifications.length > 0);
@@ -50,4 +55,18 @@ test('unchanged cricket and tennis snapshots skip duplicate Redis writes and bun
   await ingest('cricket:snapshot', structuredClone(snap), 'ended-dedup');
   assert.equal(publications.length, afterFirst);
   assert.equal(ttls.get('match:ended-dedup:bundle'), 6 * 60 * 60);
+});
+
+test('ingestion saves the first rule pick without any open match page and publishes it on later ticks', async () => {
+  const matchId = 'first-live';
+  const info = { matchId, matchName: 'Alpha v Beta', status: 'live', competitionName: 'WBBL' };
+  await ingest('cricket:matches', [info]);
+  const sample = { teamNames: ['Alpha','Beta'], preMatchPnl:{team1:2,team2:-4}, inPlayPnl: { team1:-8, team2:-3 } };
+  await ingest('cricket:snapshot', sample, matchId);
+  const pick = getMatchBundle(matchId).cricket.firstCricketPrediction;
+  assert.equal(pick.winner, 'Alpha');
+  await ingest('cricket:matches', [{ ...info, status:'completed' }]);
+  await ingest('cricket:snapshot', { ...sample, inPlayPnl:{ team1:-1, team2:-10 } }, matchId);
+  assert.deepEqual(rows.get(`match:${matchId}:bundle`).cricket.firstCricketPrediction, pick);
+  assert.equal(picks.size, 1);
 });

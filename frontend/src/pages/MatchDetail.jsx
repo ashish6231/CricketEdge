@@ -305,7 +305,10 @@ export default function MatchDetail({ sport }) {
     }
   }, [matchId, sport, isLoggedIn, isFreeMode, subscriptionBlocked])
 
-  const matchEnded = isMatchEnded(snapshot)
+  const matchState = useMemo(() => sport === 'cricket' && snapshot
+    ? { ...snapshot, sport, matchId, crex: crexData || snapshot.crex }
+    : snapshot, [sport, matchId, snapshot, crexData])
+  const matchEnded = isMatchEnded(matchState)
 
   useEffect(() => {
     if (!matchId || !matchEnded || !snapshot || snapshot._seeded) return
@@ -362,7 +365,7 @@ export default function MatchDetail({ sport }) {
     }
   }, [matchId, sport, authReady, isLoggedIn, requiresLogin, requiresPro, subscriptionBlocked, matchEnded])
 
-  const effectiveInPlay = isMatchLiveByStart(snapshot, timingNow)
+  const effectiveInPlay = isMatchLiveByStart(matchState, timingNow)
   const predictionInPlay = hasMatchInPlayState({ ...snapshot, crex: crexData || snapshot?.crex }, { allowEnded: true })
   const laPazCompetition = sport === 'tennis'
     ? [snapshot?.competitionName, snapshot?.seriesName, seedData?.competitionName].find(isLaPazChallenger)
@@ -384,9 +387,7 @@ export default function MatchDetail({ sport }) {
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
-  const cricketView = useMemo(() => sport === 'cricket' ? cricketPredictionView({
-    ...snapshot, sport, crex: crexData || snapshot?.crex,
-  }) : null, [sport, snapshot, crexData])
+  const cricketView = useMemo(() => sport === 'cricket' ? cricketPredictionView(matchState) : null, [sport, matchState])
   const currentPrediction = useMemo(() => {
     if (cricketView) return cricketView.prediction
     if ((!predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
@@ -647,7 +648,7 @@ export default function MatchDetail({ sport }) {
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
   const matchRuleDirection = isMatchCancelled || cricketView
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
-  const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
+  const predictionDirection = cricketView ? null : matchPrediction?.ruleDirection || matchRuleDirection
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
   const PredictionIcon = matchPrediction ? Trophy : Clock
 
@@ -716,7 +717,7 @@ export default function MatchDetail({ sport }) {
       </header>}
 
       {/* ── Live Scorecard Hero Banner — cricket only ── */}
-      {sport === 'cricket' && resolvedTab !== 'toss' && <CrexScorecardBanner crexData={crexData} t1={t1} t2={t2} matchInPlay={effectiveInPlay} />}
+      {sport === 'cricket' && resolvedTab !== 'toss' && <CrexScorecardBanner crexData={matchState.crex} t1={t1} t2={t2} matchInPlay={effectiveInPlay} matchEnded={matchEnded} />}
 
       <div role="tabpanel" aria-labelledby={`match-tab-${resolvedTab}`} tabIndex={0} className="focus:outline-none">
         {(visitedTabs.has('toss') || resolvedTab === 'toss') && sport === 'cricket' && (
@@ -759,32 +760,32 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('crex') || resolvedTab === 'crex') && sport === 'cricket' && crexData && (
           <div hidden={resolvedTab !== 'crex'} className={resolvedTab === 'crex' ? undefined : 'hidden'}>
-            <CrexLiveTab crexData={crexData} t1={t1} t2={t2} />
+            <CrexLiveTab matchEnded={matchEnded} crexData={crexData} t1={t1} t2={t2} />
           </div>
         )}
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
-            <section className={`match-v2-prediction${matchPrediction ? '' : ' is-pending'}`} aria-label="Match winner prediction">
-              <PredictionIcon size={18} aria-hidden="true" />
+            <section className={`match-v2-prediction${cricketView ? ' is-cricket' : ''}${matchPrediction ? '' : ' is-pending'}`}
+              aria-label="Predicted winner" aria-live="polite"
+              title={cricketView?.prediction?.timing === 'saved' ? 'Calculated from saved pre-match and in-play P&L' : undefined}>
+              {!cricketView && <PredictionIcon size={18} aria-hidden="true" />}
               <div className="match-v2-pick">
                 <small>
                   Predicted winner
                   {predictionDirection && (
                     <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-                      role="img" aria-label={cricketView?.message || (laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule')} />
+                      role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
                   )}
                 </small>
                 {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
-                  <p>{cricketView ? 'No prediction' : "Can't predict"}</p>
+                  <p>{cricketView ? cricketView.message : "Can't predict"}</p>
                 )}
-                {(cricketView || matchPrediction?.condition) && (
-                  <span className="match-v2-condition">
-                    {cricketView?.message || matchPrediction?.condition}
-                    {cricketView?.prediction?.pnlReversalEvidence && cricketView.rule.samples < 5 && ' · Small sample'}
-                  </span>
-                )}
+                {!cricketView && matchPrediction?.condition && <span className="match-v2-condition">{matchPrediction.condition}</span>}
               </div>
+              {cricketView?.tieHint && (
+                <span className="match-v2-tie" title={cricketView.tieHint}>Tie possible</span>
+              )}
             </section>
             <MarketWorkbench
               snapshot={snapshot}

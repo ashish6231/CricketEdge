@@ -10,6 +10,7 @@ import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
 import { getSocket, releaseFeed, requestCricketFeed } from '../socket'
+import { isMatchResultText } from '../../../server/shared/cricketResult.mjs'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 import { routeLoaders } from '../lib/routePrefetch'
@@ -162,7 +163,7 @@ const MatchCard = memo(function MatchCard({ match, crexScore, now, isPro, onNavi
 
       <div className="match-card-bottom fc-foot">
         <span className="fc-foot-left">
-          {((isLive || isEnded) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)}${pct1 != null ? ` · ${pct1}/${pct2}%` : ''}`)}
+          {(isLive && !isMatchResultText(crex?.statusText) && crex?.statusText) || (total == null ? 'Market pending' : `€${formatVolStr(total)}${pct1 != null ? ` · ${pct1}/${pct2}%` : ''}`)}
         </span>
         <span className="fc-foot-right">
           <span className="match-access">{accessType === 'locked' && <Lock size={10} />}{accessType === 'free' ? 'Free' : accessType === 'locked' ? 'Pro' : 'Active'}</span>

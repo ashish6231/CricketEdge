@@ -37,7 +37,7 @@ test('activity, live trades and labels never override a qualifying prediction', 
   }
 });
 
-test('saved observations qualify on distinct same-sign values or a double reversal', () => {
+test('saved observations follow the selected difference, same-sign or reversal rule', () => {
   const records = require('../data/match_dataset.json').records;
   let picks=0;
   for(const record of records){
@@ -45,14 +45,17 @@ test('saved observations qualify on distinct same-sign values or a double revers
     const {team1:a,team2:b}=s.preMatchPnl??{}, {team1:c,team2:d}=s.inPlayPnl??{};
     const pick=predictMatchWinner(s);
     if(!pick)continue;
-    if (c*d>0) {
+    if (pick.pnlDifferenceEvidence) {
+      assert.ok((c-a)*(d-b)<0,record.matchId);
+      assert.equal(pick.winner,s.teamNames[((c-a)>0)===(pick.ruleDirection==='profit')?0:1]);
+    } else if (c*d>0) {
       assert.notEqual(c,d,record.matchId);
       assert.ok(pick.pnlSameSignEvidence,record.matchId);
     } else {
       assert.ok(a*b<0 && a*c<0 && b*d<0,record.matchId);
       assert.ok(pick.pnlReversalEvidence,record.matchId);
     }
-    assert.equal(pick.winner,s.teamNames[(c>d)===(pick.ruleDirection==='profit')?0:1]);
+    if(!pick.pnlDifferenceEvidence) assert.equal(pick.winner,s.teamNames[(c>d)===(pick.ruleDirection==='profit')?0:1]);
     assert.equal(pick.predictorVersion,PREDICTOR_VERSION);
     picks++;
   }

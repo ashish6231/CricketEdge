@@ -14,6 +14,20 @@ test('ended status overrides both time and stale inPlay flag', () => {
   assert.equal(isMatchLiveByStart(match, Date.now()), false)
 })
 
+test('a final scorecard overrides a stale live market, including the last delivery', () => {
+  const match = { status:'live', inPlay:true }
+  for (const crex of [
+    {status:'completed'}, {statusText:'IND Won by 5 wickets'},
+    {scorecard:{ statusEquation:'India won by 5 wickets 🏆' }},
+    {runningBall:{ outcomeText:'Match Ended' }},
+    {scorecard:{ runningBall:{ isCompleted:true } }},
+  ]) {
+    assert.equal(isMatchEnded({ ...match, crex }), true)
+    assert.equal(isMatchLiveByStart({ ...match, crex }), false)
+  }
+  assert.equal(isMatchEnded({ ...match, crex:{ statusText:'India won the toss' } }), false)
+})
+
 test('abandoned match is not promoted to live after its start time', () => {
   const match = { status: 'abandoned', inPlay: false, startTime: 1_791_000_000 }
   assert.equal(isMatchEnded(match), true)

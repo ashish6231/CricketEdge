@@ -6,6 +6,7 @@
 
 const https = require('https');
 const zlib = require('zlib');
+const { isMatchResultText } = require('../shared/cricketResult.mjs');
 
 const CREX_BASE = 'https://crex.com';
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -421,7 +422,7 @@ function parseCrexOverview(homeHtml, schedState = null) {
     // s is the fixture lifecycle (0 upcoming, 1 live, 2 completed).
     // d is the innings number: Pakistan–Sri Lanka has d=2 while still live.
     const lifecycle = Number(m.s ?? m.status);
-    const isCompleted = lifecycle === 2 || /won by|won the|match drawn|match tied|no result/i.test(m.res || '');
+    const isCompleted = lifecycle === 2 || isMatchResultText(m.res);
     const isLive = !isCompleted && (lifecycle === 1 || (!Number.isFinite(lifecycle) && (m.isLive || m.inPlay || scheduled?.status === 'live')));
 
     // Extract rate from flb e.g. "^SN|4.1|1.35" or "^15R|1.01|0"
@@ -1033,13 +1034,12 @@ async function getCrexMatchDetail(slugOrUrl) {
     const aStr = (sv3.A || '').trim();
 
     // Check if bStr is a match completion or outcome statement rather than a live delivery outcome
-    const terminalResult = /(won by|won the|match drawn|match tied|no result|concluded|match (?:over|ended))/i;
-    const isMatchResultStr = terminalResult.test(bStr);
+    const isMatchResultStr = isMatchResultText(bStr);
     // Pauses and long equations are not final results. In particular, innings
     // break, stumps and rain delay must not hide an ongoing match from Live.
     const isStatusMessage = isMatchResultStr || /innings break|rain delay|stumps|lunch|tea break|drinks|bad light/i.test(bStr) || bStr.length > 25;
     const sv3Status = Number(sv3.status);
-    const isCompletedMatch = sv3Status === 2 || isMatchResultStr || terminalResult.test(sv3.comment1 || sv3.res || '');
+    const isCompletedMatch = sv3Status === 2 || isMatchResultStr || [sv3.comment1, sv3.res].some(isMatchResultText);
     const matchStatus = isCompletedMatch ? 'completed' : (sv3Status === 1 ? 'live' : (sv3Status === 3 ? 'abandoned' : 'upcoming'));
 
     // Active over balls extraction: prioritize aStr, fallback to lastovers

@@ -102,7 +102,7 @@ test('the reviewed snapshot supersedes stale stored formulas, including tied lea
   const {initialize} = require('../services/leagueRegistry')
   const rows = new Map([
     ['womensbigbashleague','high-pnl'], ['twenty20bigbash','high-stake'],
-    ['southafricat20challenge','low-bets'], ['unrelated','custom'],
+    ['southafricat20challenge','low-bets'], ['unrelated','custom'], ['internationaltwenty20matches',null],
   ])
   let transactions = 0
   const db = {
@@ -124,14 +124,18 @@ test('the reviewed snapshot supersedes stale stored formulas, including tied lea
   assert.equal(transactions,1)
   assert.equal(rows.get('womensbigbashleague'),'pnl-positive-to-negative')
   assert.equal(rows.get('twenty20bigbash'),'pnl-negative-to-positive')
-  assert.equal(rows.get('southafricat20challenge'),null)
+  assert.equal(rows.get('southafricat20challenge'),'pnl-positive-difference')
+  assert.equal(rows.get('internationaltwenty20matchesgradeb'),'pnl-negative-difference')
   assert.equal(rows.get('unrelated'),'custom')
-  assert.equal([...rows.values()].filter(v=>v?.startsWith('pnl-')).length,40)
+  assert.equal(rows.get('pakistannationalt20cupsilver'),'pnl-negative-difference')
+  assert.equal(rows.get('internationaltwenty20matches'),'pnl-positive-difference')
+  assert.equal(rows.get('omand20'),'pnl-positive-difference')
+  assert.equal([...rows.values()].filter(v=>v?.startsWith('pnl-')).length,54)
   for(const competitionName of ['WBBL','BBL','South Africa T20 Challenge']){
     const s={...input,competitionName,preMatchPnl:{team1:-10,team2:15},
       leagueFormula:{key:leagueInfo(competitionName).key,id:'high-stake',locked:true,winner:'Alpha'}}
     attachLeagueFormula(s)
     assert.equal(s.leagueFormula?.id ?? null,rows.get(leagueInfo(competitionName).key))
-    assert.equal(predictMatchWinner(s)?.winner,({WBBL:'Beta',BBL:'Alpha'})[competitionName])
+    assert.equal(predictMatchWinner(s)?.winner,({WBBL:'Beta',BBL:'Alpha','South Africa T20 Challenge':'Alpha'})[competitionName])
   }
 })

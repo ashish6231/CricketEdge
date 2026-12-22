@@ -10,6 +10,7 @@ const { loadSales, paymentDates } = require('../lib/adminSales');
 const { PERMISSION_MATRIX, PREFIX, effectiveRights, rightsKey, saveRights, validRights } = require('../lib/adminPermissions');
 const prisma = require('../db/prisma');
 const tossPrediction = require('../lib/tossPrediction');
+const cricketPrediction = require('../services/firstCricketPrediction');
 const { grantTrialIfEligible, grantTrialToAllEligible, grantTrialToNewUser, getTrialConfig, PAID_PLAN_SLUGS } = require('../lib/subscriptionAccess');
 const { validateTrialSetting, validateTrialDuration, TRIAL_SETTING_KEYS } = require('../lib/trialConfig');
 const { sanitizeUserRecord, clearAuthCache } = require('../middleware/auth');
@@ -745,7 +746,7 @@ router.get('/trial-settings', requireRight('grants'), async (_req, res) => {
 
 router.get('/settings', requireSuperAdmin, async (req, res) => {
   try {
-    const settings = await prisma.siteSettings.findMany({ where: { category: { notIn: ['admin_access', tossPrediction.CATEGORY] } }, orderBy: [{ category: 'asc' }, { key: 'asc' }] });
+    const settings = await prisma.siteSettings.findMany({ where: { category: { notIn: ['admin_access', tossPrediction.CATEGORY, cricketPrediction.CATEGORY] } }, orderBy: [{ category: 'asc' }, { key: 'asc' }] });
     res.json({ success: true, data: settings });
   } catch (err) {
     console.error('Admin settings query failed:', err.message);
@@ -756,6 +757,8 @@ router.get('/settings', requireSuperAdmin, async (req, res) => {
 router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
   try {
     let settingKey = req.params.key;
+    if (settingKey.trim().toLowerCase().startsWith(cricketPrediction.PREFIX))
+      return res.status(403).json({ success: false, message: 'Live cricket predictions are read-only' });
     if (settingKey.trim().toLowerCase().startsWith(tossPrediction.PREFIX))
       return res.status(403).json({ success: false, message: 'Edit predictions from the toss page' });
     if (settingKey.trim().toLowerCase().startsWith(PREFIX.toLowerCase()))

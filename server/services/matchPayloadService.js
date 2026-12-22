@@ -16,6 +16,7 @@ const { hasFeatureAccess } = require('../lib/subscriptionAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 const { getTossMarketSummary } = require('../utils/tossMarketSummary.mjs');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
+const { evaluateLeaguePnl } = require('../shared/leaguePnlRules.mjs');
 const { hasCompleteCardOdds, repairCompletedCardOdds, savedBackOdds } = require('../utils/endedMatchOdds.mjs');
 
 // Persistent cache for ended matches
@@ -196,8 +197,16 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.c
   if (!isToss) {
     delete result.aiPrediction;
     require('./leagueRegistry').attachLeagueFormula(result);
-    const prediction = predictMatchWinner({ ...result, sport: result.sport || 'cricket', crex });
-    if (prediction) result.aiPrediction = prediction;
+    const input = { ...result, sport: result.sport || 'cricket', crex };
+    const prediction = input.sport === 'cricket'
+      ? evaluateLeaguePnl(input, { forCard: true }).prediction
+      : predictMatchWinner(input);
+    if (prediction) {
+      result.aiPrediction = prediction;
+      if (result.leagueFormula && prediction.lockedAt && result.firstCricketPrediction) {
+        result.leagueFormula = { ...result.leagueFormula, locked: true, winner: prediction.winner };
+      }
+    }
   }
   return result;
 }

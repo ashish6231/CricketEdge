@@ -1,5 +1,5 @@
 import { predictNormalLeagueMatch } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
-import { evaluateLeaguePnl } from '../../../server/shared/leaguePnlRules.mjs'
+import { evaluateLeaguePnl, TIE_PNL_LIMIT_PERCENT } from '../../../server/shared/leaguePnlRules.mjs'
 export { getMatchRuleDirection, PREDICTOR_VERSION, hasMatchInPlayState, isLaPazChallenger } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
@@ -119,7 +119,7 @@ export function resolvePublicTeam(m) {
 }
 
 function leaguePnlEvidence(prediction) {
-  return prediction?.pnlSameSignEvidence || prediction?.pnlReversalEvidence
+  return prediction?.pnlDifferenceEvidence || prediction?.pnlSameSignEvidence || prediction?.pnlReversalEvidence
 }
 
 function formatLeaguePnl(prediction) {
@@ -130,17 +130,22 @@ function formatLeaguePnl(prediction) {
     v1: number.format(a[field]), v2: number.format(b[field]),
   })
   const signals = [signal('In-play P&L', 'live')]
-  if (prediction.pnlReversalEvidence) signals.unshift(signal('Pre-match P&L', 'pre'))
+  if (!prediction.pnlSameSignEvidence) signals.unshift(signal('Pre-match P&L', 'pre'))
+  if (prediction.pnlDifferenceEvidence) signals.push(signal('P&L change', 'change'))
   return {
-    ...prediction, winnerName: prediction.winner, timing: 'in_play', lockedAt: null,
+    ...prediction, winnerName: prediction.winner, lockedAt: prediction.lockedAt ?? null,
+    timing: prediction.inputTiming === 'saved-period-pnl' ? 'saved' : 'in_play',
     confidence: { label: prediction.confidence, pct: 'Uncalibrated', calibrated: false, color: 'text-text-muted' },
     signals,
   }
 }
 
 export function cricketPredictionView(snapshot) {
-  const { rule, message, prediction } = evaluateLeaguePnl(snapshot)
-  return { rule, message, prediction: prediction ? formatLeaguePnl(prediction) : null }
+  const { rule, message, prediction, tiePossible } = evaluateLeaguePnl(snapshot, { forCard: true })
+  const tieHint = tiePossible
+    ? `Each team’s P&L changed by at most ${TIE_PNL_LIMIT_PERCENT}%. The teams’ absolute P&Ls are within ${TIE_PNL_LIMIT_PERCENT}% of each other both pre-match and in-play.`
+    : null
+  return { rule, message, tieHint, prediction: prediction ? formatLeaguePnl(prediction) : null }
 }
 
 export function predictMatchStart(snap, { mode = 'rules' } = {}) {
@@ -241,7 +246,11 @@ const REASON_PRIORITY = {
 }
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
-  if (leaguePnlEvidence(current) || leaguePnlEvidence(locked)) return current ?? null
+  if (leaguePnlEvidence(locked) || leaguePnlEvidence(current)) {
+    if (leaguePnlEvidence(locked) && (!current || (current.algorithmId === locked.algorithmId &&
+        current.matchId === locked.matchId && current.profileVersion === locked.profileVersion))) return locked
+    return current ?? null
+  }
   if (!current?.winnerName) return locked
   if (!locked?.winnerName || current.formulaId || current.ilt20PlEvidence || current.wbblPlEvidence || current.inPlayPnlEvidence) {
     return { ...current, lockedAt: current.lockedAt || 'match_open' }

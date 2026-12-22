@@ -29,10 +29,12 @@ test('ILT20 selects negative to positive across API and frontend, regardless of 
   }
 });
 
-test('ILT20 abstains for invalid or tied P&L, development fixtures and cancelled matches', () => {
+test('ILT20 abstains on invalid data and cancellation while Development uses positive change', () => {
   for (const preMatchPnl of [null,{}, {team1:10}, {team1:0,team2:0}, {team1:1,team2:1}])
     assert.equal(predictNormalLeagueMatch(ilt20Snap({preMatchPnl})),null);
   assert.equal(predictNormalLeagueMatch(ilt20Snap({status:'cancelled'})),null);
-  assert.equal(predictMatchWinner(ilt20Snap({competitionName:'ILT20 Development Tournament'})),null);
+  const development = predictMatchWinner(ilt20Snap({competitionName:'ILT20 Development Tournament'}));
+  assert.equal(development.formulaId,'pnl-positive-difference');
+  assert.equal(development.winner,'Dubai Capitals');
   assert.equal(getLeagueMatchAlgorithm('ILT20 Development Tournament')?.league, 'ILT20 Development Tournament');
 });

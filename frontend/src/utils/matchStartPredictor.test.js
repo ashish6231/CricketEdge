@@ -189,7 +189,7 @@ test('a changed league profile invalidates a previous prediction lock', () => {
   assert.equal(lockMatchStartPrediction({ ...current, winnerName: teamB }, current).winnerName, teamA)
 })
 
-test('cricket view follows the live crossing and clears stale session picks', () => {
+test('cricket disregards old non-P&L picks and retains the first valid crossing', () => {
   const base = {
     competitionName: 'European Cricket Series', teamNames: [teamA, teamB], inPlay: true,
     preMatchPnl: { team1: 3, team2: -8 }, inPlayPnl: { team1: -79.66, team2: 84.49 },
@@ -208,32 +208,32 @@ test('cricket view follows the live crossing and clears stale session picks', ()
     {inPlay:false,useInPlayPnl:true}, {preMatchPnl:null}]) {
     const next=predictMatchStart({...base,...update})
     assert.equal(next,null)
-    assert.equal(lockMatchStartPrediction(next,current),null)
+    assert.equal(lockMatchStartPrediction(next,current),current)
   }
 })
 
-test('same-sign comparison follows the latest in-play readings and clears on a tie', () => {
-  const input = { competitionName:'BBL', teamNames:[teamA,teamB], inPlay:true }
+test('first same-sign pick survives changed readings and ties', () => {
+  const input = { competitionName:'BBL', teamNames:[teamA,teamB], inPlay:true, preMatchPnl:{team1:100,team2:-50} }
   const get = (team1, team2) => predictMatchStart({ ...input, inPlayPnl:{team1,team2} })
   const first = get(-100, -300)
   assert.equal(first.winnerName, teamA)
   assert.deepEqual(first.signals.map(s=>[s.label, s.v1, s.v2]), [['In-play P&L','-100','-300']])
   assert.match(first.condition, /Both negative · Higher in-play P&L/)
   const next = get(200, 400)
-  assert.equal(lockMatchStartPrediction(next, first).winnerName, teamB)
-  assert.equal(lockMatchStartPrediction(get(200, 200), next), null)
-  assert.equal(lockMatchStartPrediction(get(0, 200), next), null)
-  assert.equal(lockMatchStartPrediction(get(-200, 200), next), null)
+  assert.equal(lockMatchStartPrediction(next, first).winnerName, teamA)
+  assert.equal(lockMatchStartPrediction(get(200, 200), first), first)
+  assert.equal(lockMatchStartPrediction(get(0, 200), first), first)
+  assert.equal(lockMatchStartPrediction(get(-200, 200), first), first)
 })
 
-test('tied league, unavailable fields and a match outside live play explain the absent pick', () => {
+test('unregistered league, unavailable fields and a match outside live play explain the absent pick', () => {
   const input={competitionName:'ODI',teamNames:[teamA,teamB],inPlay:true}
   assert.match(cricketPredictionView(input).message,/both in-play P&Ls/)
   assert.match(cricketPredictionView({...input,inPlayPnl:{team1:40,team2:-20}}).message,/both pre-match P&Ls/)
   assert.match(cricketPredictionView({...input,inPlay:false}).message,/live play/)
-  assert.match(cricketPredictionView({...input,competitionName:'T20I'}).message,/6–6/)
+  assert.match(cricketPredictionView({...input,competitionName:'WT20I'}).message,/both in-play P&Ls/)
   assert.match(cricketPredictionView({...input,competitionName:'Unknown'}).message,/No decided/)
-  assert.match(cricketPredictionView({...input,status:'completed'}).message,/closed/)
+  assert.match(cricketPredictionView({...input,status:'completed'}).message,/both in-play P&Ls/)
 })
 
 test('ODI ignores the previous Lay formula and clears its previous lock', () => {
@@ -245,4 +245,62 @@ test('ODI ignores the previous Lay formula and clears its previous lock', () => 
   assert.equal(next.winnerName,'Australia')
   assert.equal(next.formulaId,'pnl-negative-to-positive')
   assert.equal(lockMatchStartPrediction(next,{winnerName:'England',formulaId:'low-lay'}).winnerName,'Australia')
+})
+
+test('the prediction card uses both P&L periods as soon as they arrive, even before a delayed status update', () => {
+  const snap = { matchId:'test', competitionName:'WBBL', teamNames:[teamA,teamB],
+    firstCricketPrediction:null, status:'upcoming', startTime: Date.now() - 10000,
+    preMatchPnl:{team1:10,team2:-3}, inPlayPnl:{team1:-2,team2:8} }
+  assert.equal(cricketPredictionView(snap).prediction.winnerName, teamA)
+  assert.equal(cricketPredictionView({...snap,startTime:Date.now() + 10000}).prediction, null)
+  assert.equal(cricketPredictionView({...snap,inPlayPnl:null}).prediction, null)
+  assert.equal(cricketPredictionView({...snap,preMatchPnl:null}).prediction, null)
+})
+
+test('tie hint checks each signed P&L against its own pre-match baseline up to 1%', () => {
+  const snapshot = { status:'live', competitionName:'Oman D20', teamNames:[teamA, 'The Draw', teamB],
+    preMatchPnl:{team1:-1000,team2:0,team3:1000}, inPlayPnl:{team1:-990,team2:50,team3:990} }
+  const view = updates => cricketPredictionView({ ...snapshot, ...updates })
+  assert.match(view().tieHint, /at most 1%.*absolute P&Ls.*1%.*pre-match and in-play/)
+  assert.equal(view().prediction.winnerName, teamA)
+  assert.equal(view({ competitionName:'T20I Grade B' }).prediction.winnerName, teamB)
+  assert.ok(view({ competitionName:'T20I Grade B' }).tieHint)
+  assert.ok(view({ inPlayPnl:snapshot.preMatchPnl }).tieHint)
+  assert.equal(view({ inPlayPnl:snapshot.preMatchPnl }).prediction, null)
+  for (const updates of [
+    { inPlayPnl:{team1:-989.99,team3:990} }, { inPlayPnl:{team1:-990,team3:989.99} },
+    { inPlayPnl:{team1:1000,team3:-1000} }, { inPlayPnl:{team1:-999} },
+    { preMatchPnl:{team1:0,team3:0}, inPlayPnl:{team1:0,team3:0} },
+    { preMatchPnl:null }, { status:'cancelled' }, { status:'upcoming' }, { _seeded:true }, { sport:'tennis' },
+  ]) assert.equal(view(updates).tieHint, null)
+})
+
+test('tie hint requires the teams’ absolute P&Ls to be within 1% in each period, in either order', () => {
+  for (const reverse of [false, true]) {
+    const pair = (a, b) => reverse ? { team1:b, team2:a } : { team1:a, team2:b }
+    const hint = (preMatchPnl, inPlayPnl) => cricketPredictionView({
+      status:'live', competitionName:'Oman D20', teamNames:[teamA, teamB], preMatchPnl, inPlayPnl,
+    }).tieHint
+    assert.ok(hint(pair(-990, 1000), pair(-990, 1000)))
+    assert.ok(hint(pair(1000, 1000), pair(995, 1005)))
+    assert.equal(hint(pair(-989.99, 1000), pair(-995, 995)), null)
+    assert.equal(hint(pair(-995, 995), pair(-989.99, 1000)), null)
+    assert.equal(hint(pair(-1000, 2000), pair(-999, 1998)), null)
+  }
+})
+
+test('tie hint follows current readings without changing the locked team', async () => {
+  const { captureCricketPick } = await import('../../../server/shared/leaguePnlRules.mjs')
+  const opening = { matchId:'tie-check', competitionName:'WBBL', status:'live', teamNames:[teamA,teamB],
+    preMatchPnl:{team1:10000,team2:-10000}, inPlayPnl:{team1:-5000,team2:5000} }
+  const firstCricketPrediction = captureCricketPick(opening)
+  const fixture = { ...opening, firstCricketPrediction }
+  assert.equal(cricketPredictionView(fixture).tieHint, null)
+  const close = cricketPredictionView({ ...fixture, inPlayPnl:{team1:9999, team2:-9998} })
+  assert.ok(close.tieHint)
+  assert.equal(close.prediction.winnerName, teamA)
+  const widerGap = cricketPredictionView({ ...fixture, inPlayPnl:{team1:9940, team2:-10060} })
+  assert.equal(widerGap.tieHint, null)
+  assert.equal(widerGap.prediction.winnerName, teamA)
+  assert.equal(cricketPredictionView({ ...fixture, status:'completed' }).tieHint, null)
 })

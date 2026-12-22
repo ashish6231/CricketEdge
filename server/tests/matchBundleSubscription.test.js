@@ -63,10 +63,25 @@ test('match payload replaces stale picks with the current cricket rule and respe
   assert.equal(payload('WBBL').aiPrediction.winner, 'B');
   assert.equal(payload('BBL').aiPrediction.winner, 'A');
   assert.equal(payload('ILT20').leagueFormula.id, 'pnl-negative-to-positive');
-  assert.equal(payload('South Africa T20 Challenge').aiPrediction, undefined);
-  assert.equal(payload('South Africa T20 Challenge').leagueFormula, undefined);
+  assert.equal(payload('South Africa T20 Challenge').aiPrediction.winner, 'A');
+  assert.equal(payload('South Africa T20 Challenge').leagueFormula.id, 'pnl-positive-difference');
   assert.equal(payload('New Challenger').aiPrediction, undefined);
-  assert.equal(payload('WBBL', { status: 'completed' }).aiPrediction, undefined);
+  const closed = payload('WBBL', { status: 'completed', statusText:'A won by 3 runs' });
+  assert.equal(closed.aiPrediction.winner, 'B');
+  assert.equal(closed.aiPrediction.inputTiming, 'saved-period-pnl');
+  assert.equal(closed.leagueFormula.locked, false);
   assert.equal(raw.aiPrediction.winner, 'A');
   assert.equal(raw.leagueFormula.id, 'high-stake');
+});
+
+test('a recorded rule pick survives match closure and a conflicting scorecard in the API', () => {
+  const { captureCricketPick } = require('../shared/leaguePnlRules.mjs');
+  const opening = { ...info('live'), ...snapshot(), competitionName: 'BBL', preMatchPnl:{team1:-4,team2:3}, inPlayPnl: { team1:45, team2:20 } };
+  const firstCricketPrediction = captureCricketPick(opening);
+  const payload = attachMatchMeta({ ...opening, firstCricketPrediction, inPlayPnl: { team1:-450, team2:-20 } },
+    info('completed'), false, { statusText:'B won by 5 wickets' });
+  assert.equal(payload.aiPrediction.winner, 'A');
+  assert.equal(payload.aiPrediction.lockedAt, firstCricketPrediction.lockedAt);
+  assert.equal(payload.leagueFormula.locked, true);
+  assert.equal(payload.leagueFormula.winner, 'A');
 });
