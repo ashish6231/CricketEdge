@@ -246,9 +246,9 @@ test('generic in-play and old formula overrides cannot force a pick', () => {
   const { getMatchRuleDirection, getTossPlRuleDirection }=require('../utils/normalLeagueMatchPredictor.mjs');
   for(const name of ['BBL','Twenty20 Big Bash 2026-27','Big Bash League','T20 Big Bash']){
     assert.equal(getMatchRuleDirection({competitionName:name}),'profit');
-    assert.equal(getTossPlRuleDirection({competitionName:name}),'loss');
+    assert.equal(getTossPlRuleDirection({competitionName:name}),null);
   }
   assert.equal(getMatchRuleDirection({competitionName:'Emirates D20 League 2026'}),'loss');
   assert.equal(getMatchRuleDirection({competitionName:'Oman D20'}),'profit');
-  assert.equal(getTossPlRuleDirection({competitionName:'Oman D20'}),'loss');
+  assert.equal(getTossPlRuleDirection({competitionName:'Oman D20'}),'profit');
 });

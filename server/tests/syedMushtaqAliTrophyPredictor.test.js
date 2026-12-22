@@ -173,7 +173,7 @@ test('Syed Mushtaq Ali league labels require a live double reversal for mixed si
       assert.equal(predict({...input,status:'completed'}),null);
       assert.equal(predict(input).ruleDirection, 'profit');
       assert.equal(getMatchRuleDirection(input), 'profit');
-      assert.equal(getTossPlRuleDirection(input), 'loss');
+      assert.equal(getTossPlRuleDirection(input), 'profit');
       assert.equal(predict({
         ...input, status: 'live', inPlay: true, preMatchPnl:{team1:50,team2:-20}, inPlayPnl: { team1: -40, team2: 80 },
       }).winner, 'Mumbai');

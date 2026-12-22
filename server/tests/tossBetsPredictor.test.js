@@ -1,156 +1,156 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { predictTossWinner, getTossRuleDirection, getTossBetsRule } = require('../utils/tossBetsPredictor.mjs');
+const { leaguePnlRules } = require('../shared/leaguePnlRules.mjs');
+const { getCricketOverviewPnl, getSelectionBackersPnl } = require('../utils/backersPnl.mjs');
+const { predictTossByPl, getTossPlRuleDirection } = require('../utils/normalLeagueMatchPredictor.mjs');
+const { predictTossWinner, predictTossByBets, getTossRuleDirection, getTossBetsRule } = require('../utils/tossBetsPredictor.mjs');
 
 const snap = (competitionName, p1, p2, extra = {}) => ({
-  teamNames: ['Alpha', 'Beta'],
   competitionName,
-  teams: {
-    Alpha: { pnlIfWins: p1, ...(extra.alphaTrades ? { trades: extra.alphaTrades } : {}) },
-    Beta: { pnlIfWins: p2, ...(extra.betaTrades ? { trades: extra.betaTrades } : {}) },
-  },
-  inPlayPnl: { team1: p1, team2: p2 },
-  preMatchPnl: { team1: p1, team2: p2 },
+  teamNames: ['Alpha', 'Beta'],
+  teams: { Alpha: { pnlIfWins: p1 }, Beta: { pnlIfWins: p2 } },
   ...extra,
 });
 
-const trade = (size, type = 'back', price = 2) => ({ type, price, size, updatedAt: 1000 });
-
-test('predictTossWinner for ILT20 uses lesser Total matched and picks profit Backers P/L on same matched volume', () => {
-  for (const comp of ['ILT20', 'International League T20', 'DP World ILT20']) {
-    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), null, comp);
-    assert.equal(getTossBetsRule(snap(comp, 500, -200))?.mode, 'matched', comp);
-
-    // 1) Normal / unequal matched: lesser Total matched always wins
-    const lesserMatched = predictTossWinner(snap(comp, 717, -627, {
-      alphaTrades: [trade(1190)],
-      betaTrades: [trade(1406)],
-    }));
-    assert.equal(lesserMatched?.winnerName, 'Alpha', comp);
-    assert.equal(lesserMatched?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
-    assert.equal(lesserMatched?.ruleDirection, null, comp);
-
-    // 2) Same / 50%-50% matched volume (including UI-rounded 49.6% vs 50.4%): profit/higher PL wins
-    const fiftyFifty = predictTossWinner(snap(comp, 50.55, 89.58, {
-      alphaTrades: [trade(1822.16)],
-      betaTrades: [trade(1853.14)],
-    }));
-    assert.equal(fiftyFifty?.winnerName, 'Beta', comp);
-    assert.equal(fiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
-    assert.equal(fiftyFifty?.ruleDirection, 'profit', comp);
-
-    const exactFiftyFifty = predictTossWinner(snap(comp, 200, -150, {
-      alphaTrades: [trade(1000, 'back', 2.4)],
-      betaTrades: [trade(1000, 'back', 1.8)],
-    }));
-    assert.equal(exactFiftyFifty?.winnerName, 'Alpha', comp);
-    assert.equal(exactFiftyFifty?.tier, 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL', comp);
-    assert.equal(exactFiftyFifty?.ruleDirection, 'profit', comp);
-
-    // 3) Even when one side has >85% matched & positive PL, lesser Total matched still wins
-    const dominantStillLesser = predictTossWinner(snap(comp, 110.91, -93.55, {
-      alphaTrades: [trade(944.53)],
-      betaTrades: [trade(81.42)],
-    }));
-    assert.equal(dominantStillLesser?.winnerName, 'Beta', comp);
-    assert.equal(dominantStillLesser?.tier, 'ILT20_TOSS_LESSER_MATCHED', comp);
-    assert.equal(dominantStillLesser?.ruleDirection, null, comp);
-
-    // 4) Tied matched with equal PL, missing matched data, or cancelled -> abstains
-    assert.equal(predictTossWinner(snap(comp, 0, 0, {
-      alphaTrades: [trade(1000, 'back', 2)],
-      betaTrades: [trade(1000, 'back', 2)],
-    })), null, comp);
-    assert.equal(predictTossWinner(snap(comp, 500, -200)), null, comp);
-    assert.equal(predictTossWinner(snap(comp, 110, -90, {
-      alphaTrades: [trade(944.53)],
-      betaTrades: [trade(81.42)],
-      status: 'cancelled',
-    })), null, comp);
+test('all other cricket tosses use positive overview P/L, including unknown leagues', () => {
+  const defaults = leaguePnlRules.map(rule => rule.league)
+    .filter(name => !['Twenty20 Big Bash', 'Womens One Day Internationals'].includes(name));
+  const leagues = [...defaults, 'DP World ILT20', 'WBBL', 'T20I', 'Other', 'New league', ''];
+  for (const league of leagues) {
+    for (const [p1, p2, expected] of [[450, -322, 'Alpha'], [-91, 48, 'Beta']]) {
+      const input = snap(league, p1, p2);
+      assert.equal(getTossRuleDirection(input), 'profit', league);
+      assert.equal(getTossPlRuleDirection(input), 'profit', league);
+      assert.equal(getTossBetsRule(input).mode, 'pl', league);
+      assert.equal(getTossBetsRule(input).key, 'PROFIT_PL', league);
+      for (const predict of [predictTossWinner, predictTossByPl, predictTossByBets]) {
+        const pick = predict(input);
+        assert.equal(pick?.winnerName, expected, league);
+        assert.equal(pick.winner, expected);
+        assert.equal(input.teamNames[pick.winnerIdx], expected);
+        assert.equal(pick.ruleDirection, 'profit');
+        assert.equal(pick.ruleLabel, 'Positive Backers P/L');
+        assert.equal(pick.totalPlEvidence.team1, p1);
+        assert.equal(pick.totalPlEvidence.team2, p2);
+      }
+    }
   }
 });
 
-test('predictTossWinner picks higher Backers P/L with profit ruleDirection for Unofficial Internationals and One Day Internationals', () => {
-  for (const comp of [
-    'Unofficial International Matches',
-    'One Day Internationals',
-    'ODI',
+test('feed P/L wins over conflicting trades, load, matched amount, period values and result', () => {
+  for (const league of ['ILT20', 'WBBL', 'International Twenty20 Matches', 'One Day Internationals']) {
+    const input = snap(league, '14.32', '-0.12', {
+      status: 'completed',
+      actualWinner: 'Beta',
+      deepMetrics: { totals: { team1: 50, team2: 5000 } },
+      preMatchPnl: { team1: -5, team2: 60 },
+      inPlayPnl: { team1: -50, team2: 70 },
+      backersPnl: [{ runnerName: 'Beta', pnl: 200 }],
+    });
+    input.teams.Alpha.trades = [{ type: 'back', price: 2, size: 900 }];
+    input.teams.Beta.trades = [{ type: 'back', price: 2, size: 100 }];
+    assert.equal(predictTossWinner(input).winner, 'Alpha');
+    const swapped = predictTossWinner({ ...input, teamNames: ['Beta', 'Alpha'] });
+    assert.equal(swapped.winner, 'Alpha');
+    assert.equal(swapped.winnerIdx, 1);
+    assert.equal(swapped.totalPlEvidence.team2, 14.32);
+  }
+});
+
+test('choose the larger positive P/L and abstain without a clear positive leader', () => {
+  assert.equal(predictTossWinner(snap('WBBL', 2, 8)).winner, 'Beta');
+  assert.equal(predictTossWinner(snap('WBBL', 7, 0)).winner, 'Alpha');
+  for (const pair of [[0, 0], [5, 5], [-1, -20], [-5, 0], [0, -2], [5, null], ['', 8], [NaN, 9]]) {
+    assert.equal(predictTossWinner(snap('WBBL', ...pair)), null);
+  }
+});
+
+test('BBL picks higher and Women’s ODI defaults to lower matched volume across aliases and either team order', () => {
+  for (const [direction, names] of [
+    ['higher', ['Twenty20 Big Bash', 'BBL', 'Big Bash League', 'Twenty20 Big Bash 2026-27']],
+    ['lower', ['Womens One Day Internationals', "Women's One Day Internationals", 'Womens ODI', 'WODI']],
   ]) {
-    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'profit', comp);
-    const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
-    assert.equal(pred1?.winnerName, 'Alpha', comp);
-    assert.equal(pred1?.ruleDirection, 'profit', comp);
-    const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
-    assert.equal(pred2?.winnerName, 'Beta', comp);
-    assert.equal(pred2?.ruleDirection, 'profit', comp);
+    for (const league of names) {
+      const higher = direction === 'higher';
+      const input = snap(league, higher ? -30 : 30, higher ? 20 : -20, {
+        deepMetrics: { totals: { team1: 10, team2: 9000 } },
+      });
+      input.teams.Alpha.trades = [{ type: 'back', size: 50, price: 2 }, { type: 'lay', size: 60, price: 2 }];
+      input.teams.Beta.trades = [{ type: 'back', size: 100, price: 12 }];
+      assert.equal(getTossBetsRule(input).mode, 'matched');
+      assert.equal(getTossBetsRule(input).direction, direction);
+      assert.equal(getTossPlRuleDirection(input), null);
+      assert.equal(predictTossByPl(input), null);
+      const expected = higher ? 'Alpha' : 'Beta';
+      for (const teamNames of [['Alpha','Beta'], ['Beta','Alpha']]) {
+        const pick = predictTossWinner({ ...input, teamNames });
+        assert.equal(pick.winnerName, expected, league);
+        assert.equal(teamNames[pick.winnerIdx], expected);
+        assert.equal(pick.ruleLabel, higher ? 'Higher matched volume' : 'Lower matched volume');
+        assert.equal(pick.ruleDirection, null);
+        assert.equal(pick.matchedEvidence.team1, teamNames[0] === 'Alpha' ? 110 : 100);
+      }
+    }
   }
 });
 
-test('predictTossWinner picks higher Toss Load for WBBL and International Twenty20 Matches regardless of P/L', () => {
-  for (const comp of [
-    'WBBL',
-    "Women's Big Bash League",
-    'Womens Big Bash League',
-    'International Twenty20 Matches',
-    'T20I',
-  ]) {
-    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), null, comp);
-    assert.equal(getTossBetsRule(snap(comp, 500, -200))?.mode, 'load', comp);
-
-    // Higher load on Alpha even though Alpha has higher profit (and Beta has loss)
-    const alphaLoad = predictTossWinner(snap(comp, 500, -200, {
-      deepMetrics: { totals: { team1: 5000, team2: 1800 } },
-    }));
-    assert.equal(alphaLoad?.winnerName, 'Alpha', comp);
-    assert.equal(alphaLoad?.tier, 'TOSS_HIGHER_LOAD', comp);
-    assert.equal(alphaLoad?.ruleDirection, null, comp);
-
-    // Higher load on Beta via preMatchTotalBets fallback even when P/L favors Alpha
-    const betaLoad = predictTossWinner(snap(comp, -300, 400, {
-      preMatchTotalBets: { team1: 1200, team2: 3400 },
-    }));
-    assert.equal(betaLoad?.winnerName, 'Beta', comp);
-    assert.equal(betaLoad?.tier, 'TOSS_HIGHER_LOAD', comp);
-
-    // Tied, zero, or missing load abstains without falling back to P/L
-    assert.equal(predictTossWinner(snap(comp, 500, -200)), null, comp);
-    assert.equal(predictTossWinner(snap(comp, 500, -200, { deepMetrics: { totals: { team1: 200, team2: 200 } } })), null, comp);
-    assert.equal(predictTossWinner(snap(comp, 500, -200, { deepMetrics: { totals: { team1: 0, team2: 0 } } })), null, comp);
-    assert.equal(predictTossWinner(snap(comp, 500, -200, { deepMetrics: { totals: { team1: 500, team2: 100 } }, status: 'cancelled' })), null, comp);
+test('Women’s ODI selects the larger matched volume only above 75% in either team order', () => {
+  for (const [first, second, dominant] of [[74.99, 25.01, false], [75, 25, false], [75.01, 24.99, true], [80, 20, true], [100, 0, true]]) {
+    const input = snap("Women's One Day Internationals", -20, 20, { totalMatched: 999999 });
+    input.teams.Alpha.trades = [{ type: 'back', size: first - 10, price: 2 }, { type: 'lay', size: 10, price: 3 }];
+    input.teams.Beta.totalMatched = second;
+    for (const teamNames of [['Alpha', 'Beta'], ['Beta', 'Alpha']]) {
+      const market = { ...input, teamNames };
+      const pick = predictTossWinner(market);
+      assert.equal(pick.winnerName, dominant ? 'Alpha' : 'Beta');
+      assert.equal(pick.winnerIdx, teamNames.indexOf(pick.winnerName));
+      assert.equal(pick.direction, dominant ? 'higher' : 'lower');
+      assert.equal(pick.ruleLabel, dominant ? 'Over 75% of matched volume' : 'Lower matched volume');
+      assert.equal(getTossBetsRule(market).description, pick.ruleLabel);
+      assert.equal(predictTossWinner({ ...market, competitionName: 'BBL' }).ruleLabel, 'Higher matched volume');
+      assert.equal(predictTossWinner({ ...market, competitionName: 'ODI' }).winnerName, 'Beta');
+    }
   }
 });
 
-test('predictTossWinner picks lower Backers P/L with loss ruleDirection for other Cricket leagues including Women T20I', () => {
-  for (const comp of [
-    'Caribbean Premier League',
-    'European T20 Premier League',
-    'Syed Mushtaq Ali Trophy',
-    'Womens International Twenty20 Matches',
-    'Womens One Day Internationals',
-    'Test Matches',
-    'Global T20 Canada',
-    'Tamil Nadu Premier League',
-  ]) {
-    assert.equal(getTossRuleDirection(snap(comp, 500, -200)), 'loss', comp);
-    const pred1 = predictTossWinner(snap(comp, -200, 500, { alphaTrades: [trade(100)], betaTrades: [trade(50)] }));
-    assert.equal(pred1?.winnerName, 'Beta', comp);
-    assert.equal(pred1?.ruleDirection, 'loss', comp);
-    const pred2 = predictTossWinner(snap(comp, 500, -200, { alphaTrades: [trade(25)], betaTrades: [trade(100)] }));
-    assert.equal(pred2?.winnerName, 'Alpha', comp);
-    assert.equal(pred2?.ruleDirection, 'loss', comp);
+test('matched picks use actual stakes including zero, abstaining for tied or missing amounts', () => {
+  const input = snap('Other', 100, -100, { advancedMetrics: {
+    team1: { back: 0, lay: 0 }, team2: { back: 3, lay: 5 },
+  } });
+  assert.equal(predictTossWinner(input, 'BBL').winner, 'Beta');
+  assert.equal(predictTossWinner(input, 'WODI').winner, 'Beta');
+  input.advancedMetrics.team1 = { totalVolume: 7.99 };
+  assert.equal(predictTossWinner(input, 'BBL').winner, 'Beta');
+  for (const league of ['BBL', 'WODI']) {
+    for (const change of [{ _seeded:true }, { error:true }, { status:'abandoned' }, { sport:'tennis' }]) {
+      assert.equal(predictTossWinner({ ...input, ...change }, league), null);
+    }
+    for (const team1 of [{ totalVolume: 8 }, {}, { totalVolume: -1 }]) {
+      assert.equal(predictTossWinner({ ...input, advancedMetrics: { ...input.advancedMetrics, team1 } }, league), null);
+    }
+    assert.equal(predictTossWinner(snap(league, 200, -100)), null);
   }
 });
 
-test('P/L rules abstain on provider-only, incomplete, equal, or cancelled toss snapshots', () => {
-  assert.equal(predictTossWinner(snap('One Day Internationals', 120, -40)), null);
-  assert.equal(predictTossWinner(snap('Caribbean Premier League', 120, -40, {
-    alphaTrades: [trade(100)],
-  })), null);
-  assert.equal(predictTossWinner(snap('Caribbean Premier League', 120, -40, {
-    alphaTrades: [trade(100)], betaTrades: [trade(100)],
-  })), null);
-  assert.equal(predictTossWinner(snap('One Day Internationals', 500, -200, {
-    alphaTrades: [trade(100)], betaTrades: [trade(40)], status: 'cancelled',
-  })), null);
-  assert.equal(getTossRuleDirection({ competitionName: 'One Day Internationals', status: 'abandoned' }), null);
+test('legacy trades and named rows use the same sign and outcome as the overview', () => {
+  const input = snap('Other', null, null);
+  input.teams.Alpha.trades = [{ type: 'back', price: 2, size: 110 }];
+  assert.equal(predictTossWinner(input), null);
+  input.teams.Beta.trades = [{ type: 'back', price: 2, size: 50 }];
+  const pick = predictTossWinner(input, 'ILT20');
+  assert.equal(pick.winner, 'Beta');
+  assert.equal(getSelectionBackersPnl(getCricketOverviewPnl(input), pick.winner), 60);
+  assert.equal(pick.totalPlEvidence.team2, 60);
+  const rows = [{ runnerName: 'Beta', pnl: -40 }, { runnerName: 'Alpha', pnl: 20 }];
+  assert.equal(predictTossWinner({ ...input, backersPnl: rows }).winner, 'Alpha');
+});
+
+test('invalid toss markets and unrelated metrics cannot trigger a prediction', () => {
+  for (const extra of [
+    { status: 'cancelled' }, { status: 'abandoned' }, { _seeded: true }, { error: true }, { sport: 'tennis' },
+    { teamNames: ['Alpha'] }, { teamNames: ['Alpha', 'Alpha'] }, { teamNames: ['Alpha', 'Draw'] },
+    { teams: {}, deepMetrics: { totals: { team1: 600, team2: 900 } }, inPlayPnl: { team1: 12, team2: -12 } },
+  ]) assert.equal(predictTossWinner(snap('WBBL', 120, -40, extra)), null);
+  assert.equal(getTossBetsRule({ status: 'cancelled' }), null);
+  assert.equal(getTossRuleDirection({ status: 'abandoned' }), null);
 });

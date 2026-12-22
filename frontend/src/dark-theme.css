@@ -777,14 +777,12 @@
 }
 
 :root[data-theme="dark"] .match-market-team-stats strong.text-profit,
-:root[data-theme="dark"] .match-v2-table-row > strong.text-profit,
-:root[data-theme="dark"] .match-counterparty-row .text-profit {
+:root[data-theme="dark"] .match-v2-table-row > strong.text-profit {
   color: #4ade80;
 }
 
 :root[data-theme="dark"] .match-market-team-stats strong.text-loss,
-:root[data-theme="dark"] .match-v2-table-row > strong.text-loss,
-:root[data-theme="dark"] .match-counterparty-row .text-loss {
+:root[data-theme="dark"] .match-v2-table-row > strong.text-loss {
   color: #fb7185;
 }
 
@@ -841,14 +839,12 @@
   color: #f8fafc;
 }
 
-:root[data-theme="dark"] .match-counterparty-box,
 :root[data-theme="dark"] .match-depth-panel {
   background: #0f172a;
   border-color: #24324a;
   color: #e2e8f0;
 }
 
-:root[data-theme="dark"] .match-counterparty-row.is-head,
 :root[data-theme="dark"] .match-depth-toolbar,
 :root[data-theme="dark"] .match-data-table thead,
 :root[data-theme="dark"] .match-data-table thead th {
@@ -1373,8 +1369,7 @@
 :root[data-theme="dark"] .match-v2-section-head > span strong,
 :root[data-theme="dark"] .match-v2-table-head > div > span,
 :root[data-theme="dark"] .match-v2-table-row > span,
-:root[data-theme="dark"] .match-v2-table-row.is-emphasis > span,
-:root[data-theme="dark"] .match-counterparty-row > span {
+:root[data-theme="dark"] .match-v2-table-row.is-emphasis > span {
   color: #cbd5e1;
 }
 
@@ -1384,15 +1379,6 @@
 
 :root[data-theme="dark"] .match-v2-table-row.is-emphasis > strong {
   color: #4ade80;
-}
-
-:root[data-theme="dark"] .match-counterparty-box h3,
-:root[data-theme="dark"] .match-counterparty-row > strong {
-  color: #f8fafc;
-}
-
-:root[data-theme="dark"] .match-counterparty-row {
-  border-color: #1e293b;
 }
 
 :root[data-theme="dark"] .match-depth-panel > details,
@@ -1584,25 +1570,9 @@
   color: #cbd5e1;
 }
 
-:root[data-theme="dark"] .match-counterparty-table,
 :root[data-theme="dark"] .match-odd-pl-scroll {
   background: #0f172a;
   border-color: #24324a;
-}
-
-:root[data-theme="dark"] .match-counterparty-head h3 {
-  color: #f8fafc;
-}
-
-:root[data-theme="dark"] .match-counterparty-head p,
-:root[data-theme="dark"] .match-counterparty-row.is-head > span,
-:root[data-theme="dark"] .match-counterparty-row small {
-  color: #94a3b8;
-}
-
-:root[data-theme="dark"] .match-counterparty-badge {
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
 }
 
 :root[data-theme="dark"] .match-odd-subtotal-pill {

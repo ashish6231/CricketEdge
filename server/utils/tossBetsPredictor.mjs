@@ -1,6 +1,7 @@
-import { finiteNumber, getSelectionStakes, splitMatchOutcomes, tradeSide } from './bookiePl.mjs';
-import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
-import { getTossPlRuleDirection, isHigherLoadTossLeague, isILT20MatchLeague, predictTossByPl } from './normalLeagueMatchPredictor.mjs';
+import { splitMatchOutcomes } from './bookiePl.mjs';
+import { matchTeams } from '../shared/leagueFormulas.mjs';
+import { getTossMarketRule, getTossPlRuleDirection, predictTossByPl } from './normalLeagueMatchPredictor.mjs';
+import { getTossMatchedVolume } from './tossMarketSummary.mjs';
 import { getCurrentProviderTotals, providerTotalPair } from './providerTotals.mjs';
 
 function cleanCompetition(value) {
@@ -33,11 +34,6 @@ function normalizeTossInput(snapshot, competition = '') {
   };
 }
 
-function isCancelledStatus(snapshot) {
-  const status = String(snapshot?.status || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
-  return /^(cancelled|canceled|abandoned)$/.test(status);
-}
-
 export function getTossTotalBetsPair(snapshot) {
   if (!snapshot || snapshot.error) return null;
   const fromTotals = (
@@ -60,184 +56,58 @@ export function getTossTotalBetsPair(snapshot) {
   return null;
 }
 
-function predictTossByHigherLoad(snapshot) {
-  if (!snapshot || snapshot.error || snapshot._seeded || isCancelledStatus(snapshot)) return null;
-  const rawNames = snapshot.teamNames;
-  if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
-  const { t1, t2 } = splitMatchOutcomes(rawNames);
-  if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
-
-  const bets = getTossTotalBetsPair(snapshot);
-  if (!bets || bets[0] == null || bets[1] == null) return null;
-  const [b1, b2] = bets;
-  if (!Number.isFinite(b1) || !Number.isFinite(b2) || b1 === b2) return null;
-
-  const winnerIdx = b1 > b2 ? 0 : 1;
-  const winnerName = winnerIdx === 0 ? t1 : t2;
-  const resolvedIdx = rawNames.indexOf(winnerName);
-  const finalIdx = resolvedIdx >= 0 ? resolvedIdx : winnerIdx;
-  return {
-    winner: winnerName,
-    winnerName,
-    winnerIdx: finalIdx,
-    ruleDirection: null,
-    direction: 'higher',
-    tier: 'TOSS_HIGHER_LOAD',
-    ruleFamily: 'toss-higher-load',
-    loadEvidence: { team1: b1, team2: b2, winnerIdx: finalIdx, signalCount: 1, direction: 'higher' },
-    bets: [b1, b2],
-    confidence: 'Toss Higher Load rule',
-    confidenceCalibrated: false,
-    validation: 'rule-based',
-    inputTiming: 'toss-load',
-    algorithmId: 'toss-higher-load-v1',
-    algorithmLeague: snapshot.competitionName || 'Toss Load',
-    profileVersion: 'toss-higher-load-v1',
-    algorithmStrategy: 'higher-toss-load',
-    reason: `${winnerName} selected by higher Toss Load (${b1.toFixed(2)} vs ${b2.toFixed(2)}).`,
-  };
-}
-
-function readTeamMatchedAmount(snapshot, name, rawNames) {
-  const rows = Array.isArray(snapshot?.teams?.[name]?.trades) ? snapshot.teams[name].trades : null;
-  if (rows) {
-    const validTrades = rows.filter(trade => (
-      finiteNumber(trade?.size) > 0 && finiteNumber(trade?.price) > 1 && tradeSide(trade)
-    ));
-    if (validTrades.length > 0) {
-      return validTrades.reduce((sum, trade) => sum + finiteNumber(trade.size), 0);
-    }
-  }
-  const stakes = getSelectionStakes(snapshot, name);
-  if (stakes?.totalBet != null && stakes.totalBet >= 0) {
-    return stakes.totalBet;
-  }
-  const idx = Array.isArray(rawNames) ? rawNames.indexOf(name) : -1;
-  if (idx >= 0) {
-    const advTotal = finiteNumber(snapshot?.advancedMetrics?.[`team${idx + 1}`]?.totalVolume);
-    if (advTotal != null && advTotal >= 0) return advTotal;
-  }
-  return rows ? 0 : null;
-}
-
-function predictILT20Toss(snapshot) {
-  if (!snapshot || snapshot.error || snapshot._seeded || isCancelledStatus(snapshot)) return null;
-  const rawNames = snapshot.teamNames;
-  if (!Array.isArray(rawNames) || rawNames.length < 2) return null;
-  const { t1, t2 } = splitMatchOutcomes(rawNames);
-  if (!t1 || !t2 || t1.toLowerCase() === t2.toLowerCase()) return null;
-
-  const rawM1 = readTeamMatchedAmount(snapshot, t1, rawNames);
-  const rawM2 = readTeamMatchedAmount(snapshot, t2, rawNames);
-  if (rawM1 == null && rawM2 == null) return null;
-  const m1 = rawM1 ?? 0;
-  const m2 = rawM2 ?? 0;
-  const totalMatched = m1 + m2;
-  if (!Number.isFinite(totalMatched) || totalMatched <= 0) return null;
-
-  const pct1 = (m1 / totalMatched) * 100;
-  const pct2 = (m2 / totalMatched) * 100;
-  const pnl = calculateBackersPnl(snapshot);
-  const p1 = getSelectionBackersPnl(pnl, t1);
-  const p2 = getSelectionBackersPnl(pnl, t2);
-
-  let winnerName = null;
-  let ruleDirection = null;
-  let tier = 'ILT20_TOSS_LESSER_MATCHED';
-  let ruleFamily = 'ilt20-toss-lesser-matched';
-  let algorithmStrategy = 'lesser-total-matched';
-  let reason = '';
-
-  if (m1 === m2 || (pct1.toFixed(0) === '50' && pct2.toFixed(0) === '50')) {
-    if (p1 == null || p2 == null || p1 === p2) return null;
-    winnerName = p1 > p2 ? t1 : t2;
-    ruleDirection = 'profit';
-    tier = 'ILT20_TOSS_FIFTY_FIFTY_HIGHER_PL';
-    ruleFamily = 'ilt20-toss-fifty-fifty-higher-pl';
-    algorithmStrategy = 'fifty-fifty-higher-pl';
-    reason = `${winnerName} selected by higher/profit Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}) on same Total matched.`;
-  } else {
-    winnerName = m1 < m2 ? t1 : t2;
-    reason = `${winnerName} selected by lesser Total matched (${m1.toFixed(2)} vs ${m2.toFixed(2)}).`;
-  }
-
-  const resolvedIdx = rawNames.indexOf(winnerName);
-  const finalIdx = resolvedIdx >= 0 ? resolvedIdx : (winnerName === t1 ? 0 : 1);
-  return {
-    winner: winnerName,
-    winnerName,
-    winnerIdx: finalIdx,
-    ruleDirection,
-    direction: ruleDirection || 'lower',
-    tier,
-    ruleFamily,
-    matchedEvidence: { team1: m1, team2: m2, pct1, pct2, pnl1: p1, pnl2: p2, winnerIdx: finalIdx },
-    confidence: 'ILT20 Toss Matched/PL rule',
-    confidenceCalibrated: false,
-    validation: 'rule-based',
-    inputTiming: 'toss-matched',
-    algorithmId: 'toss-ilt20-matched-v2',
-    algorithmLeague: snapshot.competitionName || 'International League T20',
-    profileVersion: 'toss-ilt20-matched-v2',
-    algorithmStrategy,
-    reason,
-  };
-}
-
 export function getTossRuleDirection(snapshot, competition = '') {
-  if (isCancelledStatus(snapshot)) return null;
   return getTossPlRuleDirection(normalizeTossInput(snapshot, competition));
 }
 
 export function getTossBetsRule(snapshot, competition = '') {
-  if (isCancelledStatus(snapshot)) return null;
-  const normalized = normalizeTossInput(snapshot, competition);
-  const resolvedCompetition = extractCompetitionName(snapshot, competition) || 'All leagues';
-  if (isILT20MatchLeague(normalized?.competitionName)) {
-    return {
-      key: 'ILT20_MATCHED',
-      label: resolvedCompetition,
-      direction: 'lower',
-      mode: 'matched',
-      ruleDirection: null,
-    };
-  }
-  if (isHigherLoadTossLeague(normalized)) {
-    return {
-      key: 'HIGHER_LOAD',
-      label: resolvedCompetition,
-      direction: 'higher',
-      mode: 'load',
-      ruleDirection: null,
-    };
-  }
-  const ruleDirection = getTossRuleDirection(normalized, competition);
-  if (!ruleDirection) return null;
+  const { rule } = resolveTossRule(normalizeTossInput(snapshot, competition));
+  return rule && { ...rule, label: extractCompetitionName(snapshot, competition) || 'All leagues' };
+}
+
+function resolveTossRule(snapshot) {
+  const rule = getTossMarketRule(snapshot);
+  if (rule?.mode !== 'matched' || snapshot.error || snapshot._seeded) return { rule };
+  const teams = matchTeams(snapshot);
+  if (!teams) return { rule };
+  const [first, second] = teams.map(name => getTossMatchedVolume(snapshot, name));
+  if (first == null || second == null || Math.abs(first - second) < 1e-8) return { rule };
+
+  // Compare unrounded shares. At the threshold the lower-volume rule still applies.
+  const threshold = rule.higherAbovePercent;
+  const leadingShare = 100 * Math.max(first, second) / (first + second);
+  const overThreshold = threshold != null && leadingShare - threshold > 1e-10;
+  const activeRule = overThreshold
+    ? { ...rule, key: 'MATCHED_OVER_' + threshold, direction: 'higher', description: `Over ${threshold}% of matched volume` }
+    : rule;
+  return { rule: activeRule, teams, first, second };
+}
+
+function predictTossByVolume(snapshot, { rule, teams, first, second }) {
+  if (!teams) return null;
+  const takeFirst = rule.direction === 'higher' ? first > second : first < second;
+  const winnerName = teams[takeFirst ? 0 : 1];
+  const winnerIdx = snapshot.teamNames.indexOf(winnerName);
+  const algorithmId = rule.higherAbovePercent != null
+    ? `toss-matched-over-${rule.higherAbovePercent}-else-lower-v1`
+    : `toss-${rule.direction}-matched-v1`;
   return {
-    key: ruleDirection === 'profit' ? 'PROFIT_PL' : 'LOSS_PL',
-    label: resolvedCompetition,
-    direction: ruleDirection === 'profit' ? 'higher' : 'lower',
-    mode: 'pl',
-    ruleDirection,
+    winner: winnerName, winnerName, winnerIdx, direction: rule.direction, ruleDirection: null, ruleLabel: rule.description,
+    tier: 'TOSS_' + rule.key, ruleFamily: 'toss-matched-volume',
+    matchedEvidence: { team1: first, team2: second, winnerIdx },
+    inputTiming: 'toss-matched', algorithmId, profileVersion: algorithmId,
+    algorithmStrategy: rule.direction + '-matched-volume', algorithmLeague: snapshot.competitionName,
+    confidence: rule.description, confidenceCalibrated: false, validation: 'rule-based',
+    reason: `${winnerName} selected by ${rule.description.toLowerCase()} (${first.toFixed(2)} vs ${second.toFixed(2)}).`,
   };
 }
 
-/**
- * Predict toss winner:
- * - ILT20 -> same / 50%-50% matched -> profit Backers P/L wins; else lesser Total matched wins
- * - WBBL and International Twenty20 Matches -> higher Toss Load (Total Bets)
- * - One Day Internationals, Unofficial International Matches -> Profit PL (higher Backers P/L)
- * - All other Cricket leagues -> Loss PL (lower Backers P/L)
- */
 export function predictTossWinner(snapshot, competition = '') {
-  const normalized = normalizeTossInput(snapshot, competition);
-  if (isILT20MatchLeague(normalized?.competitionName)) {
-    return predictILT20Toss(normalized);
-  }
-  if (isHigherLoadTossLeague(normalized)) {
-    return predictTossByHigherLoad(normalized);
-  }
-  return predictTossByPl(normalized);
+  const input = normalizeTossInput(snapshot, competition);
+  const context = resolveTossRule(input);
+  const { rule } = context;
+  if (!rule) return null;
+  return rule.mode === 'matched' ? predictTossByVolume(input, context) : predictTossByPl(input);
 }
 
 export const predictTossByBets = predictTossWinner;

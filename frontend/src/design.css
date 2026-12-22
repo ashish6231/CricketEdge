@@ -2745,6 +2745,12 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 
 .toss-rule-prediction p { font-size: 13px; }
+.toss-rule-prediction .toss-pick-rule {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
 .toss-rule-prediction .match-pnl-rule-icon { display: inline-flex; }
 .toss-rule-prediction .match-pnl-rule-icon.is-profit { color: var(--color-profit); }
 .toss-rule-prediction .match-pnl-rule-icon.is-loss { color: var(--color-loss); }
@@ -6024,108 +6030,6 @@ input[type="search"]::-webkit-search-cancel-button {
 .match-v2-table-row.is-emphasis {
   background: #edf8f4;
   box-shadow: inset 3px 0 #2d9a78;
-}
-
-.match-counterparty-box {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #e6ecf2;
-}
-
-.match-counterparty-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.match-counterparty-head h3 {
-  margin: 0;
-  color: #203952;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.match-counterparty-head p {
-  margin: 2px 0 0;
-  color: #718196;
-  font-size: 11px;
-}
-
-.match-counterparty-badge {
-  flex: 0 0 auto;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #edf4fa;
-  color: #175780;
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.match-counterparty-table {
-  overflow: hidden;
-  border: 1px solid #dfe6ed;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.match-counterparty-row {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(130px, auto);
-  align-items: center;
-  border-top: 1px solid #e9eef3;
-  font-variant-numeric: tabular-nums;
-}
-
-.match-counterparty-row.is-head {
-  border-top: 0;
-  background: #f1f5f8;
-}
-
-.match-counterparty-row.is-head>span {
-  color: #718196;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .4px;
-}
-
-.match-counterparty-row>span,
-.match-counterparty-row>strong {
-  min-width: 0;
-  padding: 9px 12px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.match-counterparty-row>span+span,
-.match-counterparty-row>span+strong,
-.match-counterparty-row>strong+span,
-.match-counterparty-row>strong+strong {
-  border-left: 1px solid #edf1f5;
-  text-align: right;
-}
-
-.match-counterparty-row .text-profit {
-  color: #15803d;
-}
-
-.match-counterparty-row .text-loss {
-  color: #b91c1c;
-}
-
-.match-counterparty-row small {
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.match-counterparty-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .match-odd-pl-wrap {

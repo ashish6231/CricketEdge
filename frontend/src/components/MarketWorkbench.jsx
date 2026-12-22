@@ -4,12 +4,12 @@ import TeamCard from './SelectionVolumeCard'
 import TotalBetLoadBars from './TotalBetLoadBars'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
-import { calculateBackersPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
+import { getTossMatchedVolume } from '../../../server/utils/tossMarketSummary.mjs'
+import { getCricketOverviewPnl, getSelectionBackersPnl } from '../../../server/utils/backersPnl.mjs'
 import { processTeamData, getLiveProviderTotals, getTennisBackersPnl } from '../utils/selectionVolume'
 import {
   getSimpleBookiePl,
   getLastThreeMinBetsPnl,
-  getCounterpartyBookieScenarios,
   splitMatchOutcomes,
   isDrawOutcomeName,
   finiteNumber,
@@ -169,7 +169,7 @@ function MarketWorkbench({
   const isTennis = sport === 'tennis' || snapshot?.sport === 'tennis'
   const backersPnl = useMemo(() => isTennis
     ? getTennisBackersPnl(snapshot)
-    : calculateBackersPnl(snapshot), [snapshot, isTennis])
+    : getCricketOverviewPnl(snapshot), [snapshot, isTennis])
 
   if (!effectiveSnapshot) return null
 
@@ -180,7 +180,6 @@ function MarketWorkbench({
     runner?.status !== 'REMOVED' && isDrawOutcomeName(marketRunnerName(runner))
   )))) || (!isToss && Object.keys(effectiveSnapshot.teams || {}).find(isDrawOutcomeName)) || null
   const hasDraw = !!drawName
-  const outcomes = [t1, t2, ...(hasDraw ? [drawName] : [])]
   const t1Trades = (effectiveSnapshot.teams?.[t1] || {}).trades || []
   const t2Trades = (effectiveSnapshot.teams?.[t2] || {}).trades || []
   const drawTeamData = hasDraw ? (effectiveSnapshot.teams?.[drawName]
@@ -237,10 +236,10 @@ function MarketWorkbench({
 
   const sumTradeMoney = (trades) => trades.reduce((sum, trade) => sum + finiteNumber(trade.size), 0)
   const drawMetrics = hasDraw ? getSelectionStakes(effectiveSnapshot, drawName) : null
-  const marketMoney1 = sumTradeMoney(t1ValidTrades) || am1.totalBet || 0
-  const marketMoney2 = sumTradeMoney(t2ValidTrades) || am2.totalBet || 0
+  const marketMoney1 = isToss ? getTossMatchedVolume(effectiveSnapshot, t1) : sumTradeMoney(t1ValidTrades) || am1.totalBet || 0
+  const marketMoney2 = isToss ? getTossMatchedVolume(effectiveSnapshot, t2) : sumTradeMoney(t2ValidTrades) || am2.totalBet || 0
   const marketMoneyDraw = hasDraw ? (sumTradeMoney(drawValidTrades) || drawMetrics?.totalBet || 0) : 0
-  const marketMoneyTotal = marketMoney1 + marketMoney2 + marketMoneyDraw
+  const marketMoneyTotal = (marketMoney1 ?? 0) + (marketMoney2 ?? 0) + marketMoneyDraw
   const marketMoneyPct1 = marketMoneyTotal > 0 ? (marketMoney1 / marketMoneyTotal) * 100 : 50
   const marketMoneyPct2 = marketMoneyTotal > 0 ? (marketMoney2 / marketMoneyTotal) * 100 : 50
   const marketMoneyPctDraw = marketMoneyTotal > 0 ? (marketMoneyDraw / marketMoneyTotal) * 100 : 0
@@ -307,15 +306,6 @@ function MarketWorkbench({
     : metricsPeriod === '3min'
       ? lastThreeMinPnlValues
       : periodValues(period.pnl).map(value => finiteNumber(value))
-
-  const counterpartyFallbackQuotes = {
-    [t1]: t1Odds?.back ?? t1GraphData?.lastPrice,
-    [t2]: t2Odds?.back ?? t2GraphData?.lastPrice,
-    ...(hasDraw ? { [drawName]: drawOdds?.back } : {}),
-  }
-  const counterpartyScenarios = !isToss
-    ? getCounterpartyBookieScenarios(effectiveSnapshot, outcomes, counterpartyFallbackQuotes)
-    : { mode: 'unavailable', rows: [] }
 
   const flowRows = [
     { label: 'Bookie P/L', values: [pl1, pl2], format: 'signed', missingLabel: 'Price history unavailable' },
@@ -394,7 +384,7 @@ function MarketWorkbench({
     <header className="match-v2-section-head">
       <div>
         <h2 id={isToss ? 'toss-market-heading' : 'match-market-heading'}>Market overview</h2>
-        <p>{backersPnl
+        <p>{backersPnl && (isTennis || t1ValidTrades.length || t2ValidTrades.length || drawValidTrades.length)
           ? `Backers P/L if selection wins · ${isTennis ? 'Matched volume by odds' : 'Matched Back/Lay trades by odds'}` : 'Backers P/L if selection wins'}</p>
       </div>
       <span><strong>€{fmt(marketMoneyTotal)}</strong> matched · {formatTotalBets(marketTotalBets)} total bets</span>
@@ -424,7 +414,7 @@ function MarketWorkbench({
                   <div className="is-ratio"><small>Back/Lay ratio</small><strong>{formatRatio(side.backLayRatio)}</strong></div>
                 </div>
                 <div className="match-market-team-matched">
-                  <div><small>Total matched</small><strong>€{fmt(side.money)}</strong><span>of €{fmt(marketMoneyTotal)}</span></div>
+                  <div><small>Total matched</small><strong>{formatStakeVolume(side.money)}</strong><span>of €{fmt(marketMoneyTotal)}</span></div>
                   <b>{marketMoneyTotal > 0 ? percentage(side.moneyPct) : '—'}</b>
                 </div>
                 <div className="match-market-team-bar" aria-label={side.name + ' ' + (marketMoneyTotal > 0 ? percentage(side.moneyPct) : 'matched share unavailable')}>
@@ -548,36 +538,6 @@ function MarketWorkbench({
               <TeamCard teamData={sessionGraphData} isSession marketVol={sessionGraphData.totalBet || 0} />
             </div>
           )}
-        </section>
-      )}
-
-      {counterpartyScenarios.rows.length >= 2 && (
-        <section className="match-v2-card match-market-exposure">
-          <header className="match-counterparty-head">
-            <div>
-              <h3>Bookie Exposure odd wise</h3>
-              <p>{counterpartyScenarios.mode === 'levels'
-                ? 'Calculated per odd from matched Back/Lay bets'
-                : 'Rough estimate from total Back/Lay stakes at current odds'}</p>
-            </div>
-            <span className="match-counterparty-badge">{counterpartyScenarios.mode === 'levels' ? 'By Price Level' : 'Est. @ Current Odds'}</span>
-          </header>
-          <div className="match-counterparty-table" role="table" aria-label="Bookie Exposure odd wise">
-            <div className="match-counterparty-row is-head" role="row">
-              <span role="columnheader">Result</span>
-              <span role="columnheader">Bookie Exposure</span>
-            </div>
-            {counterpartyScenarios.rows.map(row => (
-              <div className="match-counterparty-row" role="row" key={row.winner}>
-                <strong role="cell">{row.winner} wins</strong>
-                <strong role="cell" className={pnlCls(row.bookie)}>
-                  {fmtRs(row.bookie)}
-                  {row.bookie > 0 && <small> (profit)</small>}
-                  {row.bookie < 0 && <small> (loss)</small>}
-                </strong>
-              </div>
-            ))}
-          </div>
         </section>
       )}
     </div>

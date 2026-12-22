@@ -767,8 +767,7 @@ export default function MatchDetail({ sport }) {
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
             <section className={`match-v2-prediction${cricketView ? ' is-cricket' : ''}${matchPrediction ? '' : ' is-pending'}`}
-              aria-label="Predicted winner" aria-live="polite"
-              title={cricketView?.prediction?.timing === 'saved' ? 'Calculated from saved pre-match and in-play P&L' : undefined}>
+              aria-label="Predicted winner" aria-live="polite">
               {!cricketView && <PredictionIcon size={18} aria-hidden="true" />}
               <div className="match-v2-pick">
                 <small>

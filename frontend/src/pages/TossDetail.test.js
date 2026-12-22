@@ -32,10 +32,10 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(detailHtml, /Market overview/)
     const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
     assert.match(detailHtml, /Predicted toss winner/)
-    assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2>/)
-    assert.deepEqual(tossPlCells(detailHtml), [['+€60.00', 'text-profit'], ['−€60.00', 'text-loss']])
+    assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2><small class="toss-pick-rule">Positive Backers P\/L<\/small>/)
+    assert.deepEqual(tossPlCells(detailHtml), [['−€60.00', 'text-loss'], ['+€60.00', 'text-profit']])
     assert.match(detailHtml, /Matched Back\/Lay trades by odds/)
-    assert.match(detailHtml, /match-pnl-rule-icon is-loss/)
+    assert.match(detailHtml, /match-pnl-rule-icon is-profit/)
     const { TossPredictionCard } = await vite.ssrLoadModule('/src/components/TossPrediction.jsx')
     const renderPick = (role, winnerName) => renderToStaticMarkup(createElement(TossPredictionCard, {
       role, snapshot: comparison, pick: { teams: comparison.teamNames, winnerName },
@@ -43,7 +43,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     for (const role of ['user', 'admin', 'superadmin']) {
       const manual = renderPick(role, 'Alpha')
       assert.match(manual, /<h2>Alpha<\/h2>.*Admin pick.*Load by betfair/)
-      assert.doesNotMatch(manual, /match-pnl-rule-icon|<h2>Beta<\/h2>/)
+      assert.doesNotMatch(manual, /match-pnl-rule-icon|toss-pick-rule|<h2>Beta<\/h2>/)
       assert.equal(manual.includes('Edit prediction'), role !== 'user')
     }
     assert.match(renderPick('admin', null), /<h2>Beta<\/h2>.*Edit prediction/)
@@ -53,7 +53,32 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       matchInfo: { competitionName: 'International League T20' },
       isEmbedded: true,
     }))
-    assert.match(ilt20, /Predicted toss winner<\/small><h2>Beta<\/h2>/)
+    assert.match(ilt20, /Predicted toss winner.*?<h2>Beta<\/h2>.*?Positive Backers P\/L/)
+    for (const [volume, team, rule] of [[300, 'Beta', 'Lower matched volume'], [300.01, 'Alpha', 'Over 75% of matched volume']]) {
+      const snapshot = { ...comparison, competitionName: 'Womens One Day Internationals', teams: {
+        Alpha: { totalMatched: volume }, Beta: { totalMatched: 100 },
+      } }
+      const html = renderToStaticMarkup(createElement(TossPredictionCard, { snapshot }))
+      assert.ok(html.includes('<h2>' + team + '</h2><small class="toss-pick-rule">' + rule + '</small>'))
+    }
+    for (const [competitionName, team, rule] of [
+      ['Twenty20 Big Bash', 'Alpha', 'Higher matched volume'],
+      ['Womens One Day Internationals', 'Beta', 'Lower matched volume'],
+    ]) {
+      for (const isEmbedded of [false, true]) {
+        const html = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+          snap: { ...comparison, competitionName }, isEmbedded,
+        }))
+        assert.ok(html.includes('<h2>' + team + '</h2><small class="toss-pick-rule">' + rule + '</small>'))
+        assert.match(html, /Total matched<\/small><strong>€120\.00.*?Total matched<\/small><strong>€100\.00/)
+        assert.doesNotMatch(html, /Positive Backers P\/L|match-pnl-rule-icon/)
+      }
+      const waiting = renderToStaticMarkup(createElement(TossPredictionCard, {
+        snapshot: { ...comparison, competitionName, teams: {} },
+      }))
+      assert.match(waiting, /Waiting for a difference in matched volume/)
+      assert.doesNotMatch(waiting, /Backers P\/L|toss-pick-rule/)
+    }
     assert.doesNotMatch(detailHtml, /bookie-exposure-strip|bookie-exposure-card|bookie-exposure-embedded|If Alpha wins|If Beta wins|0% Comm|2% Comm|Period data|Bookie P\/L|Takers ka|jeete|fayda|Toss Prediction Algorithm/i)
     assert.match(detailHtml, /Betfair Market Graphs/)
     assert.match(detailHtml, /Toss Market Graphs/)
@@ -97,11 +122,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isEmbedded: false,
     }))
-    assert.match(standalone, /Rule-selected team<\/small><h2>Melbourne Renegades W<\/h2>/)
-    assert.doesNotMatch(standalone, /match-pnl-rule-icon/)
+    assert.match(standalone, /Rule-selected team.*?<h2>Brisbane Heat W<\/h2>.*?Positive Backers P\/L/)
+    assert.match(standalone, /match-pnl-rule-icon is-profit/)
     assert.match(standalone, /Toss: Brisbane Heat W/)
     assert.match(standalone, /Backers P\/L/)
-    assert.deepEqual(tossPlCells(standalone), [['+€120.00', 'text-profit'], ['−€40.00', 'text-loss']])
+    assert.deepEqual(tossPlCells(standalone), [['−€263.61', 'text-loss'], ['+€301.15', 'text-profit']])
     assert.match(standalone, /match-detail-toolbar/)
     assert.match(standalone, /5,678\.00/)
     assert.match(standalone, /1,234\.00/)
@@ -117,12 +142,12 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isEmbedded: true,
     }))
-    assert.match(example, /Prediction shows when Backers P\/L updates/)
+    assert.match(example, /Waiting for positive Backers P\/L/)
     assert.deepEqual(tossPlCells(example), [['Unavailable', 'text-text-muted'], ['Unavailable', 'text-text-muted']])
     assert.doesNotMatch(example, /Book P\/L stake basis/)
     assert.doesNotMatch(standalone, /bookie-exposure-strip|If Melbourne Renegades W wins|If Brisbane Heat W wins|Period data|Bookie P\/L|jeete|fayda|Takers ka/i)
 
-    // MatchDetail settles the side-tagged graph trades at their matched prices.
+    // Match and toss overviews preserve backend signs, including the fallback from trades.
     const { default: MarketWorkbench } = await vite.ssrLoadModule('/src/components/MarketWorkbench.jsx')
     const backersPnlCells = html => Array.from(
       html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g),
@@ -142,7 +167,23 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
-    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['+€20.00', 'text-profit'], ['+€20.00', 'text-profit']])
+    assert.deepEqual(backersPnlCells(matchOverviewHtml), [['−€20.00', 'text-loss'], ['−€20.00', 'text-loss']])
+
+    for (const isToss of [false, true]) {
+      const overview = teams => renderToStaticMarkup(createElement(MarketWorkbench, {
+        snapshot: { ...fullLevelsSnap, teams, inPlayPnl: { team1: 77, team2: -88 } }, isToss,
+      }))
+      const provider = overview({
+        'Gulf Giants': { ...fullLevelsSnap.teams['Gulf Giants'], pnlIfWins: '1574915.532' },
+        'Dubai Capitals': { ...fullLevelsSnap.teams['Dubai Capitals'], pnlIfWins: -49246.1885 },
+      })
+      assert.deepEqual(backersPnlCells(provider), [['−€49,246.19', 'text-loss'], ['+€1,574,915.53', 'text-profit']])
+      const noTrades = overview({ 'Dubai Capitals': { pnlIfWins: 0 }, 'Gulf Giants': { pnlIfWins: -15.5 } })
+      assert.deepEqual(backersPnlValues(noTrades), ['+€0.00', '−€15.50'])
+      assert.doesNotMatch(noTrades, /Matched Back\/Lay trades by odds/)
+      const partial = overview({ 'Dubai Capitals': { pnlIfWins: '  ' }, 'Gulf Giants': { pnlIfWins: 23 } })
+      assert.deepEqual(backersPnlValues(partial), ['Unavailable', '+€23.00'])
+    }
 
     const stakeSnapshot = { ...fullLevelsSnap, advancedMetrics: {
       team1: { back: 571300, lay: 610800 },
@@ -162,10 +203,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     assert.doesNotMatch(matchOverviewHtml, /<small>Bookie P\/L<\/small>/)
     assert.match(matchOverviewHtml, /Matched Back\/Lay trades by odds/)
-    assert.match(matchOverviewHtml, /Bookie Exposure odd wise/)
-    assert.match(matchOverviewHtml, /Bookie Exposure/)
-    assert.match(matchOverviewHtml, /Dubai Capitals wins/)
-    assert.match(matchOverviewHtml, /Gulf Giants wins/)
+    assert.doesNotMatch(matchOverviewHtml, /Bookie Exposure odd wise|match-market-exposure|Dubai Capitals wins|Gulf Giants wins/)
 
     const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
     const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
@@ -241,7 +279,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assertNoOutcome(missed)
     const indiaFinal = renderMatchDetail('india-t20-complete', indiaT20, finalScorecard)
     assert.match(indiaFinal, /Final scorecard.*?is-completed.*?Predicted winner.*?<h2>India<\/h2>/)
-    assert.match(indiaFinal, /Calculated from saved pre-match and in-play P&amp;L/)
+    assert.doesNotMatch(indiaFinal, /Calculated from saved pre-match and in-play P&amp;L/)
     assertNoOutcome(indiaFinal)
     assert.doesNotMatch(indiaFinal, /match-live-tag|crex-market-rate/)
     const indiaLive = renderMatchDetail('india-t20-live', indiaT20, { status:'live', statusText:'India won the toss' })
@@ -412,7 +450,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         ],
       },
     }))
-    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€250.00', '−€440.00', '+€500.00'])
+    assert.deepEqual(backersPnlValues(matchWithDrawTrades), ['+€999.00', '+€440.00', '−€500.00'])
     assert.match(matchWithDrawTrades, /Matched Back\/Lay trades by odds/)
 
     const matchWithoutTrades = renderToStaticMarkup(createElement(MarketWorkbench, {
@@ -489,7 +527,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(inPlayProviderHtml, /<span role="rowheader">P\/L<\/span><strong role="cell" class="text-profit">\+€123\.45<\/strong><strong role="cell" class="text-loss">−€67\.89<\/strong>/)
     assert.doesNotMatch(inPlayProviderHtml, /Live in-play P\/L/)
 
-    // MatchDetail shows the full-market exposure table even when pre-match trades are available.
+    // Trades on both sides of kickoff should still populate the overview and period data.
     const preMatchStart = Date.parse('2026-11-01T08:00:00Z')
     const preMatchExposureHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: {
@@ -509,11 +547,9 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       },
       isToss: false,
     }))
-    assert.match(preMatchExposureHtml, /<h3>Bookie Exposure odd wise<\/h3>/)
-    assert.match(preMatchExposureHtml, /By Price Level/)
-    assert.match(preMatchExposureHtml, /−€10\.15k/)
-    assert.match(preMatchExposureHtml, /\+€10\.15k/)
-    assert.doesNotMatch(preMatchExposureHtml, /Pre-match Bookie Exposure odd wise|Pre-match Price Level|Pre-match Ledger/)
+    assert.deepEqual(backersPnlValues(preMatchExposureHtml), ['−€10,150.00', '+€10,150.00'])
+    assert.match(preMatchExposureHtml, /Period data/)
+    assert.doesNotMatch(preMatchExposureHtml, /Bookie Exposure odd wise|By Price Level|Est\. @ Current Odds|match-counterparty-table/)
 
     const tossIgnoresSessionsHtml = renderToStaticMarkup(createElement(MarketWorkbench, {
       snapshot: fullLevelsSnap,

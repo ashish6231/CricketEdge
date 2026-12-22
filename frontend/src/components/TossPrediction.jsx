@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Clock, Pencil, Trophy } from 'lucide-react'
+import { ArrowUp, Check, Clock, Pencil, Trophy } from 'lucide-react'
 import { getTossPrediction, updateTossPrediction } from '../api'
 import { getSocket } from '../socket'
 import { getTossBetsRule, predictTossWinner } from '../utils/tossBetsPredictor'
@@ -74,12 +74,10 @@ export function TossPredictionCard({ pick, role, snapshot, closed, onSave, stale
   const manual = pick?.winnerName
   const prediction = manual ? { winnerName: manual } : snapshot && predictTossWinner(snapshot)
   const waitingRule = !prediction && !closed && snapshot ? getTossBetsRule(snapshot) : null
-  const pendingMetric = { load: 'Toss Load', matched: 'Total matched', pl: 'Backers P/L' }[waitingRule?.mode]
-  const direction = prediction?.ruleDirection || waitingRule?.ruleDirection
-  const RuleIcon = direction === 'profit' ? ArrowUp : ArrowDown
+  const waitingText = waitingRule?.mode === 'matched' ? 'Waiting for a difference in matched volume' : 'Waiting for positive Backers P/L'
   const StatusIcon = prediction ? Trophy : Clock
 
-  if (!prediction && !pendingMetric && !canEdit) return null
+  if (!prediction && !waitingRule && !canEdit) return null
 
   async function submit(event) {
     event.preventDefault()
@@ -102,13 +100,14 @@ export function TossPredictionCard({ pick, role, snapshot, closed, onSave, stale
       <div className="toss-pick-summary" aria-live="polite">
         <small>
           {closed && !manual ? 'Rule-selected team' : 'Predicted toss winner'}
-          {direction && (
-            <span className={'match-pnl-rule-icon is-' + direction} aria-label={direction === 'profit' ? 'Higher Backers P/L' : 'Lower Backers P/L'}>
-              <RuleIcon size={14} aria-hidden="true" />
+          {(prediction?.ruleDirection || waitingRule?.ruleDirection) === 'profit' && (
+            <span className="match-pnl-rule-icon is-profit" aria-hidden="true">
+              <ArrowUp size={14} aria-hidden="true" />
             </span>
           )}
         </small>
-        {prediction ? <h2>{prediction.winnerName}</h2> : <p>{pendingMetric ? 'Prediction shows when ' + pendingMetric + ' updates' : 'No automatic prediction'}</p>}
+        {prediction ? <h2>{prediction.winnerName}</h2> : <p>{waitingRule ? waitingText : 'No automatic prediction'}</p>}
+        {prediction?.ruleLabel && <small className="toss-pick-rule">{prediction.ruleLabel}</small>}
         {manual && <div className="toss-pick-tags"><span>Admin pick</span><span>Load by betfair</span></div>}
         {stale && <p>Prediction may be out of date. Reconnecting…</p>}
       </div>

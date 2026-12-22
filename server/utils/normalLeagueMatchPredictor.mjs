@@ -1,10 +1,9 @@
 import { evaluateLeaguePnl, getLeaguePnlRule, leaguePnlRules, PNL_VERSION } from '../shared/leaguePnlRules.mjs';
 export { hasMatchInPlayState } from '../shared/leaguePnlRules.mjs';
 import { splitMatchOutcomes } from './bookiePl.mjs';
-import { calculateBackersPnl, getSelectionBackersPnl } from './backersPnl.mjs';
+import { leagueInfo, matchTeams } from '../shared/leagueFormulas.mjs';
+import { getCricketOverviewPnl, getSelectionBackersPnl } from './backersPnl.mjs';
 import {
-  resolveInternationalMatchLeague,
-  isWomensCompetition,
   isWomensMatch,
   createWomensProviderTotalProfile,
   createMensProviderTotalProfile,
@@ -56,15 +55,6 @@ export function isILT20MatchLeague(name) {
   return comp.includes('international league t20') || /\bilt20\b/.test(comp);
 }
 
-function isWBBLMatchLeague(name, input = null) {
-  const comp = String(name || '').trim().toLowerCase();
-  if (!comp) return false;
-  return /\bwbbl\b/.test(comp)
-    || comp.includes("women's big bash")
-    || comp.includes('womens big bash')
-    || (comp.includes('big bash') && (/wom[ae]n|\bw\b/.test(comp) || (input && isWomensMatch(input))));
-}
-
 function readPnlValues(input, getPairValues) {
   if (!input || input.error || input._seeded) return null;
   const rawNames = input.teamNames;
@@ -93,7 +83,7 @@ function readInPlayPnlPair(input) {
 
 function readTossBackersPnlPair(input) {
   return readPnlValues(input, (snap, { t1, t2 }) => {
-    const pnl = calculateBackersPnl(snap);
+    const pnl = getCricketOverviewPnl(snap);
     return [getSelectionBackersPnl(pnl, t1), getSelectionBackersPnl(pnl, t2)];
   });
 }
@@ -158,81 +148,48 @@ function predictLaPazChallenger(input) {
   });
 }
 
-const PROFIT_INPLAY_INTERNATIONAL_LEAGUES = new Set([
-  'International Twenty20 Matches',
-  'Unofficial International Matches',
-]);
-
-function isOmanD20MatchLeague(name) {
-  const key = normalize(name).replace(/20\d{2}$/, '');
-  return key === 'omand20' || key === 'omand20league';
-}
-
-function isTwenty20BigBashMatchLeague(name) {
-  const key = normalize(name).replace(/20\d{2}(?:20\d{2}|\d{2})?$/, '');
-  return /^(?:(?:twenty20|t20)?bigbash(?:league)?|bbl)$/.test(key);
-}
-
-function isProfitInPlayMatchLeague(name, input = null) {
-  const internationalLeague = resolveInternationalMatchLeague(name);
-  if (internationalLeague === 'Unofficial International Matches') return true;
-  if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
-  return isOmanD20MatchLeague(name)
-    || isTwenty20BigBashMatchLeague(name)
-    || isSyedMushtaqAliTrophy(name)
-    || PROFIT_INPLAY_INTERNATIONAL_LEAGUES.has(internationalLeague);
-}
-
 export function getMatchRuleDirection(input) {
-  return isTennisMatchInput(input) ? legacyDirection(input) : getLeaguePnlRule(input)?.direction ?? null;
-}
-
-function legacyDirection(input) {
-  if (!input) return null;
   if (isTennisMatchInput(input)) return isLaPazChallenger(input.competitionName) ? 'loss' : null;
-  if (isILT20MatchLeague(input?.competitionName) || isProfitInPlayMatchLeague(input?.competitionName, input)) {
-    return 'profit';
-  }
-  return 'loss';
+  return getLeaguePnlRule(input)?.direction ?? null;
 }
 
-export function isHigherLoadTossLeague(input) {
-  if (!input || isTennisMatchInput(input)) return false;
-  const name = input?.competitionName;
-  if (isWBBLMatchLeague(name, input)) return true;
-  if (input ? isWomensMatch(input) : isWomensCompetition(name)) return false;
-  return resolveInternationalMatchLeague(name) === 'International Twenty20 Matches';
+export function getTossMarketRule(input) {
+  if (!input || isTennisMatchInput(input)) return null;
+  const status = String(input.status || '').trim().toLowerCase();
+  if (/^(cancelled|canceled|abandoned)$/.test(status)) return null;
+  const league = leagueInfo(input.competitionName, input).name;
+  if (league === 'Twenty20 Big Bash') {
+    return { key: 'HIGHER_MATCHED', mode: 'matched', direction: 'higher', ruleDirection: null, description: 'Higher matched volume' };
+  }
+  if (league === 'Womens One Day Internationals') {
+    return { key: 'LOWER_MATCHED', mode: 'matched', direction: 'lower', ruleDirection: null,
+      description: 'Lower matched volume', higherAbovePercent: 75 };
+  }
+  return { key: 'PROFIT_PL', mode: 'pl', direction: 'higher', ruleDirection: 'profit', description: 'Positive Backers P/L' };
 }
 
 export function getTossPlRuleDirection(input) {
-  if (!input || isTennisMatchInput(input) || isHigherLoadTossLeague(input) || isILT20MatchLeague(input?.competitionName)) return null;
-  if (isWomensMatch(input)) return 'loss';
-  const name = input.competitionName;
-  if (resolveInternationalMatchLeague(name) === 'One Day Internationals') return 'profit';
-  if (isOmanD20MatchLeague(name) || isTwenty20BigBashMatchLeague(name) || isSyedMushtaqAliTrophy(name)) return 'loss';
-  return legacyDirection(input);
+  return getTossMarketRule(input)?.ruleDirection ?? null;
 }
 
-/**
- * Predict toss winner using league Profit/Loss rules over matched Backers P/L.
- */
 export function predictTossByPl(input) {
-  const direction = getTossPlRuleDirection(input);
-  if (!direction) return null;
-  const isProfit = direction === 'profit';
-  const prediction = predictPnlPairRule(readTossBackersPnlPair(input), input, {
+  const rule = getTossMarketRule(input);
+  if (rule?.mode !== 'pl' || !matchTeams(input)) return null;
+  const direction = rule.ruleDirection;
+  const pair = readTossBackersPnlPair(input);
+  if (!pair || Math.max(pair.p1, pair.p2) <= 0) return null;
+  const prediction = predictPnlPairRule(pair, input, {
     direction,
-    tier: isProfit ? 'TOSS_HIGHER_TOTAL_PL' : 'TOSS_LOWER_TOTAL_PL',
-    ruleFamily: isProfit ? 'toss-higher-total-pl' : 'toss-lower-total-pl',
+    tier: 'TOSS_HIGHER_TOTAL_PL',
+    ruleFamily: 'toss-higher-total-pl',
     evidenceKey: 'totalPlEvidence',
-    confidence: isProfit ? 'Toss Backers P/L Profit rule' : 'Toss Backers P/L Loss rule',
-    validation: 'rule-based',
-    inputTiming: 'matched-toss-trades',
-    algorithmId: isProfit ? 'toss-higher-total-pl-v2' : 'toss-lower-total-pl-v2',
+    confidence: 'Positive toss Backers P/L',
+    inputTiming: 'toss-backers-pnl',
+    algorithmId: 'toss-positive-pl-v3',
     defaultLeague: 'All leagues',
-    profileVersion: 'toss-total-pl-v2',
-    algorithmStrategy: isProfit ? 'higher-total-pl-profit' : 'lower-total-pl-loss',
-    formatReason: (winner, p1, p2) => `${winner} selected by ${isProfit ? 'higher' : 'lower'} Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
+    profileVersion: 'toss-positive-pl-v3',
+    algorithmStrategy: 'positive-backers-pl',
+    formatReason: (winner, p1, p2) => `${winner} selected by positive Backers P/L (${p1.toFixed(2)} vs ${p2.toFixed(2)}).`,
   });
-  return prediction ? { ...prediction, winnerName: prediction.winner, direction: prediction.ruleDirection } : null;
+  return { ...prediction, winnerName: prediction.winner, direction, ruleLabel: rule.description };
 }

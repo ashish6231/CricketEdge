@@ -54,6 +54,30 @@ export function calculateBackersPnl(market) {
   });
 }
 
+/** The match and toss cards and automatic toss rule use the same signed P/L. */
+export function getCricketOverviewPnl(snapshot) {
+  if (!snapshot || snapshot.error || snapshot._seeded) return null;
+  const reported = [];
+  const addValue = (runnerName, pnl) => {
+    if (runnerName && pnl != null && getSelectionBackersPnl(reported, runnerName) == null) {
+      reported.push({ runnerName, pnl });
+    }
+  };
+  const teams = Object.entries(snapshot.teams || {});
+  for (const [name, team] of teams) addValue(name, finiteNumber(team?.pnlIfWins));
+  if (Array.isArray(snapshot.backersPnl)) {
+    for (const row of snapshot.backersPnl) addValue(row?.runnerName, finiteNumber(row?.pnl));
+  }
+
+  // For missing feed values only, convert customer settlement to the pnlIfWins sign.
+  if (teams.some(([name]) => getSelectionBackersPnl(reported, name) == null)) {
+    for (const row of calculateBackersPnl(snapshot) || []) {
+      addValue(row.runnerName, row.pnl === 0 ? 0 : -row.pnl);
+    }
+  }
+  return reported.length ? reported : null;
+}
+
 function matchesReportedVolume(volume, reported) {
   if (reported == null) return true;
   // The exchange reports currency totals to two decimal places.

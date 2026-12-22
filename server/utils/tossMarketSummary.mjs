@@ -1,4 +1,4 @@
-import { finiteNumber, getSelectionStakes, getMarketExposureFromTrades, latestMatchedPrice, timestamp } from './bookiePl.mjs';
+import { finiteNumber, getSelectionStakes, getTradeStats, getMarketExposureFromTrades, latestMatchedPrice, timestamp } from './bookiePl.mjs';
 
 const nonNegative = value => {
   const number = finiteNumber(value);
@@ -14,6 +14,21 @@ function findRunner(runners, name, index) {
   if (!Array.isArray(runners)) return null;
   return runners.find(runner => normalized(runner.runnerName || runner.name) === normalized(name))
     || (!runners[index]?.runnerName && !runners[index]?.name ? runners[index] : null);
+}
+
+/** The "Total matched" amount on each toss selection, independent of Toss Load. */
+export function getTossMatchedVolume(snapshot, name) {
+  const team = snapshot?.teams?.[name];
+  if (Array.isArray(team?.trades)) {
+    const { tBack, tLay } = getTradeStats(team.trades);
+    if (tBack + tLay > 0) return nonNegative(tBack + tLay);
+  }
+  const index = snapshot?.teamNames?.indexOf(name) ?? -1;
+  const metrics = index >= 0 ? snapshot.advancedMetrics?.[`team${index + 1}`] : null;
+  return nonNegative(getSelectionStakes(snapshot, name).totalBet)
+    ?? nonNegative(metrics?.totalVolume)
+    ?? nonNegative(team?.totalMatched)
+    ?? nonNegative(findRunner(snapshot?.runners, name, index)?.totalMatched);
 }
 
 /** Compact current toss values for list cards. V2 liabilities are never matched stakes. */
