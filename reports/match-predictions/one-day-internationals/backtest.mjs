@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PREDICTOR_VERSION, predictNormalLeagueMatch } from '../../../server/utils/normalLeagueMatchPredictor.mjs';
+import { formulaPrediction, formulas } from '../../../server/shared/leagueFormulas.mjs';
 
 const LEAGUE = 'One Day Internationals';
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +61,8 @@ export function runOdiBacktest(dataset) {
       preMatchPnl: snapshot.preMatchPnl,
       preMatchTotalBets: snapshot.preMatchTotalBets,
     };
-    const prediction = predictNormalLeagueMatch(input);
+    // This report reproduces the pre-match v22 comparison, including its abstentions.
+    const prediction = formulaPrediction(input, formulas.get('low-lay'));
     if (!prediction?.winner) throw new Error(`No ODI prediction for match ${record.matchId}`);
     const evidence = crossMarketEvidence(input);
     const currentWinnerIdx = input.teamNames.indexOf(prediction.winner);
@@ -97,8 +98,8 @@ export function runOdiBacktest(dataset) {
   return {
     generatedAt: dataset.updatedAt,
     league: LEAGUE,
-    predictorVersion: PREDICTOR_VERSION,
-    scope: 'Retrospective comparison using recorded In-play P/L for verified ODI matches',
+    predictorVersion: 'match-v22-league-formulas',
+    scope: 'Retrospective comparison using pre-match Lay for verified ODI matches',
     summary: {
       verifiedMatches: rows.length,
       currentRuleCorrect: correct,
@@ -110,10 +111,10 @@ export function runOdiBacktest(dataset) {
       verdict: rows.length > 0 && correct === rows.length ? 'PASS' : 'FAIL',
     },
     indiaWestIndiesAudit: indiaWestIndies || null,
-    conclusion: 'The ODI match rule selects the team with lower In-play P/L.',
+    conclusion: 'The historical ODI baseline selected the team with lower pre-match Lay.',
     limitations: [
       'Five verified matches are a small retrospective sample and do not guarantee the next ODI result.',
-      'The recorded In-play P/L may differ from the values available earlier in the match.',
+      'The live P&L reversal rule is outside the scope of this historical comparison.',
     ],
     rows,
   };

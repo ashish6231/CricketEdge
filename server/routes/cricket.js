@@ -12,7 +12,6 @@ const prisma = require('../db/prisma');
 const { getIo } = require('../socketInstance');
 const { tossTeams, readPrediction, savePrediction } = require('../lib/tossPrediction');
 const { filterMatchesForViewer, guestMayViewMatch, guestMayViewFromInfos, isEndedMatch } = require('../lib/guestMatchAccess');
-const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const crexService = require('../services/crexService');
 const matchPayloadService = require('../services/matchPayloadService');
 
@@ -244,29 +243,8 @@ function findMatchInfo(matchesData, matchId) {
 }
 
 function attachMatchMeta(data, matchInfo, isToss = false) {
-  if (!matchInfo || !data || data.error) return data;
-  data.inPlay = matchInfo.inPlay;
-  data.competitionName = matchInfo.competitionName ?? data.competitionName;
-  data.status = matchInfo.status ?? data.status;
-  const start =
-    matchInfo.startTime ??
-    matchInfo.openDate ??
-    matchInfo.marketStartTime ??
-    matchInfo.eventDate ??
-    null;
-  if (start != null && start !== '') data.startTime = start;
-
-  if (!isToss) {
-    require('../services/leagueRegistry').attachLeagueFormula(data);
-    const prediction = predictMatchWinner(data);
-    if (prediction) {
-      data.aiPrediction = prediction;
-    } else {
-      delete data.aiPrediction;
-    }
-  }
-
-  return data;
+  const startTime = matchInfo?.startTime ?? matchInfo?.openDate ?? matchInfo?.marketStartTime ?? matchInfo?.eventDate;
+  return matchPayloadService.attachMatchMeta(data, matchInfo && { ...matchInfo, startTime }, isToss);
 }
 
 router.get('/cricket/matches', optionalAuth, assertTelegramMembership, async (req, res) => {
@@ -297,12 +275,10 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
   if (data?.error) {
     return upstreamUnavailable(res, data);
   }
-  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo),
+  const crex = await getCrexForMatch(matchInfo, matchId);
+  const snapshot = { ...data, sport: 'cricket', ...(crex && { crex }) };
+  const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta(snapshot, matchInfo),
     { matchId, market: 'cricket', matchInfo });
-  try {
-    const crex = await getCrexForMatch(matchInfo, matchId);
-    if (crex) responseData.crex = crex;
-  } catch { }
   res.json(responseData);
 });
 

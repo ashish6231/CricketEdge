@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('current ODI rule follows lower pre-match Lay on every verified retained ODI match', async () => {
+test('historical ODI baseline follows lower pre-match Lay on every verified retained ODI match', async () => {
   const dataset = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/match_dataset.json'), 'utf8'));
   const { runOdiBacktest } = await import('../../reports/match-predictions/one-day-internationals/backtest.mjs');
   const report = runOdiBacktest(dataset);

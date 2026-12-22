@@ -206,78 +206,60 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       aiPrediction: { winner: 'Gray Voelzke', ruleDirection: 'loss' },
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
-    const profitPick = renderMatchDetail('pre-lay-pick', { status: 'upcoming', preMatchVolume: { team1: {back: 5, lay: 80}, team2: {back: 60, lay: 25} } })
-    assert.match(profitPick, /Predicted winner.*?<h2>Gulf Giants<\/h2>.*?Lower pre-match Lay/)
-    assert.doesNotMatch(profitPick, /Prediction fixture/)
-    const omanPick = renderMatchDetail('oman-profit-pick', {
-      competitionName: 'Oman D20 League 2026', status: 'live', inPlayPnl: { team1: -85, team2: 70 },
+    const pnl = { preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 } }
+    const cantPredict = /Predicted winner.*?<p>No prediction<\/p>/
+    const pre = renderMatchDetail('pre-lay-pick', {
+      status: 'upcoming', preMatchVolume: { team1: {back: 5, lay: 80}, team2: {back: 60, lay: 25} },
     })
-    assert.match(omanPick, /Waiting for the first 30 minutes.*?Higher first 30 min Lay/)
+    assert.match(pre, cantPredict)
+    assert.match(pre, /Waiting for live play/)
+    assert.doesNotMatch(pre, /Prediction fixture|Lower pre-match Lay/)
+    const omanPick = renderMatchDetail('oman-no-rule', {
+      competitionName: 'Oman D20 League 2026', status: 'live', ...pnl,
+    })
+    assert.match(omanPick, /No decided reversals for this league/)
     for (const [index, competitionName] of [
       'Syed Mushtaq Ali Trophy Elite 2026',
       'Syed Mushtaq Ali Trophy',
       'Twenty20 Big Bash',
       'Unofficial International Matches',
+      'One Day Internationals',
+      'ILT20',
     ].entries()) {
-      const endedProfitPick = renderMatchDetail('ended-profit-pick-' + index, {
-        competitionName,
-        status: 'completed',
-        inPlay: false,
-        inPlayPnl: { team1: -85, team2: 70 },
+      const live = renderMatchDetail('league-live-' + index, {
+        competitionName, status: 'live', ...pnl,
         aiPrediction: { winnerName: 'Dubai Capitals', winner: 'Dubai Capitals', ruleDirection: 'loss' },
       })
-      assert.match(endedProfitPick, /Predicted winner.*?aria-label="Profit rule".*?<h2>Gulf Giants<\/h2>/)
+      assert.match(live, /Predicted winner.*?lucide-arrow-up.*?<h2>Gulf Giants<\/h2>.*?P&amp;L − → \+/)
+      assert.match(renderMatchDetail('ended-' + index, { competitionName, status: 'completed', ...pnl }), cantPredict)
     }
-    const completedOdi = renderMatchDetail('completed-odi', {
-      competitionName: 'One Day Internationals',
-      preMatchVolume: { team1: {lay: 20}, team2: {lay: 50} },
-      teamNames: ['India', 'Australia'],
-      status: 'completed',
-      inPlayPnl: { team1: -800, team2: 1400 },
-      aiPrediction: { winnerName: 'Australia', ruleDirection: 'profit' },
-    })
-    assert.match(completedOdi, /Predicted winner.*?<h2>India<\/h2>.*?Lower pre-match Lay/)
-    const completedWomenA = renderMatchDetail('36395224', {
-      teamNames: ['India A W', 'England A W'],
-      competitionName: 'Unofficial International Matches',
-      status: 'completed',
-      inPlay: false,
-      inPlayPnl: { team1: 2562.69, team2: -6658.01 },
-      aiPrediction: { winnerName: 'England A W', ruleDirection: 'loss' },
-    })
-    assert.match(completedWomenA, /Predicted winner.*?aria-label="Profit rule".*?<h2>India A W<\/h2>/)
-    const wbblPick = renderMatchDetail('wbbl-pick', { competitionName: 'WBBL', status: 'live', preMatchPnl: { team1: -5, team2: 10 }, inPlayPnl: { team1: -85, team2: 70 } })
-    assert.match(wbblPick, /Predicted winner.*?<h2>Gulf Giants<\/h2>.*?Higher pre-match P\/L/)
-    const cantPredict = /Predicted winner.*?<p>Can&#x27;t predict<\/p>/
-    assert.match(renderMatchDetail('pending-pick', {
-      status: 'upcoming', startTime: Date.now() - 60000, inPlayPnl: { team1: -85, team2: 70 },
-    }), cantPredict)
-    assert.match(renderMatchDetail('live-without-pick', { status: 'live' }), cantPredict)
-    for (const [key, fields, crex] of [
-      ['lowercase-live-pick', { status: 'suspended', inplay: true }],
-      ['crex-live-pick', { status: 'upcoming', inPlay: false }, { status: 'live' }],
-      ['completed-pick', { status: 'completed', inPlay: false }],
-      ['ended-pick', { status: 'ended', inPlay: false }],
-      ['verified-pick', { status: 'verified', inPlay: false }],
-      ['closed-pick', { status: 'closed', inPlay: false }],
-      ['live-with-completed-crex', { status: 'live', inPlay: true }, { status: 'completed' }],
+    const wbblPick = renderMatchDetail('wbbl-pick', { competitionName: 'WBBL', status: 'live', ...pnl })
+    assert.match(wbblPick, /Predicted winner.*?lucide-arrow-down.*?<h2>Dubai Capitals<\/h2>.*?11\/13 historical wins/)
+    assert.match(renderMatchDetail('bbl-single', { competitionName: 'BBL', status: 'live', ...pnl }), /Small sample/)
+    for (const [competitionName, side, winner] of [
+      ['WBBL', 'Lower', 'Dubai Capitals'], ['ILT20', 'Higher', 'Gulf Giants'],
     ]) {
-      assert.match(renderMatchDetail(key, {
-        ...fields, competitionName: 'Twenty20 Big Bash', inPlayPnl: { team1: -85, team2: 70 },
-      }, crex), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
+      for (const [team1, team2, sign] of [[-1200, -300, 'negative'], [100, 600, 'positive']]) {
+        const html = renderMatchDetail(competitionName + sign, {
+          competitionName, status: 'live', preMatchPnl: null, inPlayPnl: { team1, team2 },
+        })
+        assert.ok(html.includes('<h2>' + winner + '</h2>'))
+        assert.ok(html.includes('Both ' + sign + ' · ' + side + ' in-play P&amp;L'))
+        assert.doesNotMatch(html, /historical wins/)
+      }
     }
-    assert.match(renderMatchDetail('completed-loss-pick', {
-      competitionName: 'WBBL', status: 'completed', inPlay: false, preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 },
-    }), /Predicted winner.*?<h2>Dubai Capitals<\/h2>/)
-    assert.match(renderMatchDetail('completed-without-pl', { status: 'completed' }), cantPredict)
-    assert.match(renderMatchDetail('completed-with-partial-pl', {
-      status: 'completed', inPlayPnl: { team1: -85 },
-    }), cantPredict)
-    assert.match(renderMatchDetail('equal-live-pl', { status: 'live', inPlayPnl: { team1: 50, team2: 50 } }), cantPredict)
-    assert.match(renderMatchDetail('crex-cancelled', {
-      status: 'live', inPlay: true, inPlayPnl: { team1: -85, team2: 70 },
-    }, { status: 'cancelled', scorecard: { status: 'cancelled' } }), cantPredict)
-    assert.match(renderMatchDetail('cancelled-pick', { status: 'cancelled' }), cantPredict)
+    assert.match(renderMatchDetail('tied', { competitionName: 'South Africa T20 Challenge', status: 'live', ...pnl }), /League history is tied \(10–10\)/)
+    assert.match(renderMatchDetail('lowercase-live-pick', { status: 'suspended', inplay: true, ...pnl }), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
+    assert.match(renderMatchDetail('crex-live-pick', { inPlay: false, ...pnl }, {status:'live'}), /Predicted winner.*?<h2>Gulf Giants<\/h2>/)
+    for (const status of ['upcoming','completed','ended','verified','closed','cancelled']) {
+      assert.match(renderMatchDetail('no-pick-'+status, { ...pnl, status, inPlay: false }), cantPredict)
+    }
+    for (const status of ['completed','cancelled','abandoned']) {
+      assert.match(renderMatchDetail('crex-'+status, { ...pnl, status:'live', inPlay:true }, { status }), cantPredict)
+    }
+    assert.match(renderMatchDetail('live-without-pick', { status:'live' }), cantPredict)
+    assert.match(renderMatchDetail('equal-live-pl', { ...pnl, status:'live', inPlayPnl:{team1:50,team2:50} }), cantPredict)
+    assert.match(renderMatchDetail('partial-pl', { ...pnl, status:'live', inPlayPnl:{team1:-85} }), cantPredict)
 
     assert.match(matchOverviewHtml, /Period data/)
     assert.match(matchOverviewHtml, />Total<\/button>/)

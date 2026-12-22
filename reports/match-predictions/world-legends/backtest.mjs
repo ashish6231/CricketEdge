@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PREDICTOR_VERSION, predictNormalLeagueMatch } from '../../../server/utils/normalLeagueMatchPredictor.mjs';
+import { createMensProviderTotalProfile } from '../../../server/utils/providerTotalMatchPredictor.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(directory, '../../..');
@@ -14,6 +14,8 @@ const round = value => Number.isFinite(value) ? +value.toFixed(1) : null;
 
 export function runWorldLegendsBacktest(dataset, outcomes) {
   const league = outcomes.league;
+  // Replay this report's original pre-match baseline independently of live rules.
+  const baseline = createMensProviderTotalProfile(league, 'legends-prematch-total');
   const cutoffTime = Date.parse(outcomes.cutoff);
   if (!Number.isFinite(cutoffTime)) throw new Error('Invalid World Legends backtest cutoff');
   const records = dataset.records
@@ -34,7 +36,7 @@ export function runWorldLegendsBacktest(dataset, outcomes) {
       preMatchTotalBets: snapshot.preMatchTotalBets,
       preMatchProviderTotals: snapshot.preMatchProviderTotals,
     };
-    const prediction = predictNormalLeagueMatch(frozenInput);
+    const prediction = baseline.predict(frozenInput);
     if (!prediction?.winner) throw new Error(`No prediction for World Legends match ${record.matchId}`);
     const result = outcomeById.get(String(record.matchId));
     const scored = result?.outcome === 'winner';
@@ -85,7 +87,7 @@ export function runWorldLegendsBacktest(dataset, outcomes) {
   return {
     generatedAt: outcomes.cutoff,
     league,
-    predictorVersion: PREDICTOR_VERSION,
+    predictorVersion: baseline.profileVersion,
     scope: 'Retrospective replay of frozen pre-match fields only',
     summary: {
       archivedMarkets: rows.length,

@@ -1,12 +1,8 @@
-import { getMatchRuleDirection, predictNormalLeagueMatch, PREDICTOR_VERSION } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
-export { matchFormula, windowReady } from '../../../server/shared/leagueFormulas.mjs'
+import { predictNormalLeagueMatch } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
+import { evaluateLeaguePnl } from '../../../server/shared/leaguePnlRules.mjs'
 export { getMatchRuleDirection, PREDICTOR_VERSION, hasMatchInPlayState, isLaPazChallenger } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
-
-/** Match-detail picks prefer frozen pre-match Bookie Exposure when available;
- * league-specific rules remain the fallback.
- */
 
 function medianPrices(trades) {
   if (!trades.length) return null
@@ -122,14 +118,36 @@ export function resolvePublicTeam(m) {
   return apiPublic
 }
 
-/**
- * Predict winner at match START.
- * Default: the same league registry and rule engine as the server.
- */
+function leaguePnlEvidence(prediction) {
+  return prediction?.pnlSameSignEvidence || prediction?.pnlReversalEvidence
+}
+
+function formatLeaguePnl(prediction) {
+  const [a, b] = leaguePnlEvidence(prediction).readings
+  const number = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 4 })
+  const signal = (label, field) => ({
+    label, sublabel: prediction.condition, active: true,
+    v1: number.format(a[field]), v2: number.format(b[field]),
+  })
+  const signals = [signal('In-play P&L', 'live')]
+  if (prediction.pnlReversalEvidence) signals.unshift(signal('Pre-match P&L', 'pre'))
+  return {
+    ...prediction, winnerName: prediction.winner, timing: 'in_play', lockedAt: null,
+    confidence: { label: prediction.confidence, pct: 'Uncalibrated', calibrated: false, color: 'text-text-muted' },
+    signals,
+  }
+}
+
+export function cricketPredictionView(snapshot) {
+  const { rule, message, prediction } = evaluateLeaguePnl(snapshot)
+  return { rule, message, prediction: prediction ? formatLeaguePnl(prediction) : null }
+}
+
 export function predictMatchStart(snap, { mode = 'rules' } = {}) {
   if (mode !== 'rules') throw new Error(`Unknown match prediction mode: ${mode}`)
   const prediction = predictNormalLeagueMatch(snap)
   if (!prediction) return null
+  if (leaguePnlEvidence(prediction)) return formatLeaguePnl(prediction)
   const m = extractStartMetrics(snap)
   const { t1, t2 } = m
   const publicTeam = resolvePublicTeam(m)
@@ -223,6 +241,7 @@ const REASON_PRIORITY = {
 }
 
 export function lockMatchStartPrediction(current, locked, { inPlay = false } = {}) {
+  if (leaguePnlEvidence(current) || leaguePnlEvidence(locked)) return current ?? null
   if (!current?.winnerName) return locked
   if (!locked?.winnerName || current.formulaId || current.ilt20PlEvidence || current.wbblPlEvidence || current.inPlayPnlEvidence) {
     return { ...current, lockedAt: current.lockedAt || 'match_open' }

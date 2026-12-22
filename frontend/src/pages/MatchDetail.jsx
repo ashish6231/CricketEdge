@@ -12,7 +12,7 @@ import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
-import { matchFormula, windowReady, getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
+import { cricketPredictionView, getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
@@ -384,9 +384,12 @@ export default function MatchDetail({ sport }) {
   }, [snapshot, completePreMatchCapture, frozenPreMatchFields, frozenPreMatchProviderTotals,
     location.state?.startTime, location.state?.matchData?.startTime, matchId])
 
-  const formula = sport === 'cricket' ? matchFormula(periodSnapshot) : null
+  const cricketView = useMemo(() => sport === 'cricket' ? cricketPredictionView({
+    ...snapshot, sport, crex: crexData || snapshot?.crex,
+  }) : null, [sport, snapshot, crexData])
   const currentPrediction = useMemo(() => {
-    if ((!formula && !predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
+    if (cricketView) return cricketView.prediction
+    if ((!predictionInPlay && !laPazCompetition) || !periodSnapshot || periodSnapshot._seeded) return null
     const totals = preMatchFields?.providerTotals
     const providerTotals = totals?.some(value => value != null) ? { team1: totals[0], team2: totals[1] } : null
     return predictMatchStart({
@@ -401,23 +404,23 @@ export default function MatchDetail({ sport }) {
       preMatchPeriod: preMatchFields,
       inPlay: predictionInPlay,
     })
-  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay, laPazCompetition, formula])
+  }, [periodSnapshot, preMatchFields, sport, liveOdds, predictionInPlay, laPazCompetition, cricketView])
 
   const predictionKey = `match_start_${PREDICTOR_VERSION}_${matchId}`
   const matchPrediction = useMemo(() => {
-    if (!currentPrediction) return null
+    if (cricketView || !currentPrediction) return currentPrediction
     let saved = null
     try { saved = JSON.parse(sessionStorage.getItem(predictionKey) || 'null') } catch { }
     return lockMatchStartPrediction(currentPrediction, saved, { inPlay: predictionInPlay })
-  }, [currentPrediction, predictionKey, predictionInPlay])
+  }, [currentPrediction, predictionKey, predictionInPlay, cricketView])
 
   useEffect(() => {
-    if (!snapshot || snapshot._seeded || !matchId) return
+    if (cricketView || !snapshot || snapshot._seeded || !matchId) return
     try {
       if (matchPrediction) sessionStorage.setItem(predictionKey, JSON.stringify(matchPrediction))
       else sessionStorage.removeItem(predictionKey)
     } catch { }
-  }, [snapshot, matchId, predictionKey, matchPrediction])
+  }, [snapshot, matchId, predictionKey, matchPrediction, cricketView])
 
   useEffect(() => {
     const start = getMatchStartTimestamp({
@@ -642,7 +645,7 @@ export default function MatchDetail({ sport }) {
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
-  const matchRuleDirection = isMatchCancelled || formula
+  const matchRuleDirection = isMatchCancelled || cricketView
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
   const predictionDirection = matchPrediction?.ruleDirection || matchRuleDirection
   const RuleArrow = predictionDirection === 'profit' ? ArrowUp : ArrowDown
@@ -769,15 +772,17 @@ export default function MatchDetail({ sport }) {
                   Predicted winner
                   {predictionDirection && (
                     <RuleArrow className={`match-team-rule-arrow is-${predictionDirection}`} size={12} strokeWidth={2.5}
-                      role="img" aria-label={laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule'} />
+                      role="img" aria-label={cricketView?.message || (laPazCompetition ? 'Lower in-play P/L' : predictionDirection === 'profit' ? 'Profit rule' : 'Loss rule')} />
                   )}
                 </small>
                 {matchPrediction ? <h2>{matchPrediction.winnerName}</h2> : (
-                  <p>{formula?.minutes && !isMatchCancelled && !windowReady(periodSnapshot, formula.minutes)
-                    ? `Waiting for the first ${formula.minutes} minutes` : "Can't predict"}</p>
+                  <p>{cricketView ? 'No prediction' : "Can't predict"}</p>
                 )}
-                {!isMatchCancelled && (formula || matchPrediction?.condition) && (
-                  <span className="match-v2-condition">{matchPrediction?.condition || formula.label}</span>
+                {(cricketView || matchPrediction?.condition) && (
+                  <span className="match-v2-condition">
+                    {cricketView?.message || matchPrediction?.condition}
+                    {cricketView?.prediction?.pnlReversalEvidence && cricketView.rule.samples < 5 && ' · Small sample'}
+                  </span>
                 )}
               </div>
             </section>

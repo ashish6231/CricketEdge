@@ -19,8 +19,7 @@ stub('../services/dataCache', {
 });
 stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
 stub('../services/crexService', {});
-stub('../utils/matchWinnerPredictor', { predictMatchWinner: () => null });
-const { getMatchBundlePayload } = require('../services/matchPayloadService');
+const { getMatchBundlePayload, attachMatchMeta } = require('../services/matchPayloadService');
 const user = plan => ({ role: 'user', subPlanSlug: plan, subStatus: 'active', subExpiresAt: '2099-01-01' });
 
 test('live bundles enforce Lite and Pro permissions', async () => {
@@ -49,4 +48,25 @@ test('completed cricket and tennis details stay available to guests and non-subs
     assert.ok((await getMatchBundlePayload('access-test', viewer, 'cricket')).cricket);
     assert.ok((await getMatchBundlePayload('access-test', viewer, 'tennis')).cricket);
   }
+});
+
+test('match payload replaces stale picks with the current cricket rule and respects scorecard closure', () => {
+  const raw = {
+    ...snapshot(),
+    preMatchPnl: { team1: -500, team2: 300 },
+    inPlayPnl: { team1: 200, team2: -100 },
+    aiPrediction: { winner: 'A' },
+    leagueFormula: { id: 'high-stake', winner: 'A', locked: true },
+  };
+  const payload = (competitionName, crex) =>
+    attachMatchMeta(raw, { ...info('live'), competitionName, inPlay: true }, false, crex);
+  assert.equal(payload('WBBL').aiPrediction.winner, 'B');
+  assert.equal(payload('BBL').aiPrediction.winner, 'A');
+  assert.equal(payload('ILT20').leagueFormula.id, 'pnl-negative-to-positive');
+  assert.equal(payload('South Africa T20 Challenge').aiPrediction, undefined);
+  assert.equal(payload('South Africa T20 Challenge').leagueFormula, undefined);
+  assert.equal(payload('New Challenger').aiPrediction, undefined);
+  assert.equal(payload('WBBL', { status: 'completed' }).aiPrediction, undefined);
+  assert.equal(raw.aiPrediction.winner, 'A');
+  assert.equal(raw.leagueFormula.id, 'high-stake');
 });

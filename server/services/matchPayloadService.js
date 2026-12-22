@@ -183,7 +183,7 @@ function findMatchInfo(matches, matchId) {
   return matches.find(m => String(m.matchId) === String(matchId)) || null;
 }
 
-function attachMatchMeta(snapshot, matchInfo, isToss = false) {
+function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   const result = { ...snapshot };
   if (matchInfo) {
@@ -194,12 +194,10 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false) {
     if (!result.matchName && matchInfo.matchName) result.matchName = matchInfo.matchName;
   }
   if (!isToss) {
-    try {
-      require('./leagueRegistry').attachLeagueFormula(result);
-      const prediction = predictMatchWinner(result);
-      if (prediction) result.aiPrediction = prediction;
-      else delete result.aiPrediction;
-    } catch { }
+    delete result.aiPrediction;
+    require('./leagueRegistry').attachLeagueFormula(result);
+    const prediction = predictMatchWinner({ ...result, sport: result.sport || 'cricket', crex });
+    if (prediction) result.aiPrediction = prediction;
   }
   return result;
 }
@@ -721,7 +719,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   let cricket = (!cricketRaw || cricketRaw.error)
     ? null
-    : attachMatchMeta(cricketRaw, matchInfo);
+    : attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex);
 
   if (!cricket || (!sessionRaw || sessionRaw.error)) {
     const isEndedInfo = isEndedMatch(matchInfo);
@@ -756,7 +754,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
             : await dataCache.getCricketSnapshot(mid);
           if (refetched && !refetched.error) {
             cricketRaw = refetched;
-            cricket = attachMatchMeta(cricketRaw, matchInfo);
+            cricket = attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex);
           }
         }
       } catch { }

@@ -2,25 +2,39 @@ import { finiteNumber, isDrawOutcomeName, timestamp, tradeSide, tradeTimestamp }
 import { isWomensMatch } from '../utils/providerTotalMatchPredictor.mjs'
 import { providerStartTime } from '../utils/providerTotals.mjs'
 
+// The old formula IDs are retained for offline comparisons. Live match rules
+// use the same competition keys and aliases, with counts in leaguePnlRules.
 const definitions = [
   ['International Twenty20 Matches', 'high-stake', 'International T20', 'International T20 Matches', 'International Twenty20', 'T20I', 'Mens International Twenty20 Matches', 'Mens T20I'],
   ['Womens International Twenty20 Matches', 'low-bets', 'Womens International T20', 'Womens International T20 Matches', 'Womens T20I', 'WT20I'],
   ['Womens One Day Internationals', 'low-bets', 'Womens One Day International Matches', 'Womens ODI', 'WODI'],
-  ['One Day Internationals', 'low-lay', 'One Day International Matches', 'Mens One Day Internationals', 'Mens ODI', 'ODI'],
+  ['One Day Internationals', 'low-lay', 'One Day International Matches', 'Mens One Day Internationals', 'Mens ODI', 'ODI', 'ODIs'],
   ['Test Matches', 'high-back', 'Tests', 'Test', 'International Test Matches'],
   ['Oman D20', 'high-lay-30', 'Oman D20 League'],
   ['International League T20', 'low-lay', 'ILT20', 'DP World ILT20', 'DP World International League T20'],
   ['ICC World Cup Qualifier', 'low-bets', 'ICC Cricket World Cup Qualifier', 'ICC Cricket World Cup Qualifier Play-off'],
   ['CSA One-Day Challenge Div 2', 'high-back', 'CSA One-Day Div 2', 'CSA One-Day Challenge Division Two', 'CSA One-Day Challenge Division II', 'CSA Provincial One-Day Challenge Division Two'],
   ["Women's Big Bash League", 'high-pnl', 'WBBL', "Women's Big Bash", 'Womens Twenty20 Big Bash', 'Womens T20 Big Bash', 'Women Big Bash League', 'Big Bash League Women'],
-  // These competitions also have dedicated legacy routing outside the main registry.
   ['Twenty20 Big Bash', null, 'BBL', 'Big Bash League', 'T20 Big Bash'],
-  ['Syed Mushtaq Ali Trophy', null, 'SMAT', 'Syed Mushtaq Ali'],
+  ['Syed Mushtaq Ali Trophy', null, 'SMAT', 'Syed Mushtaq Ali', 'SMAT Elite', 'Syed Mushtaq Ali Trophy Elite', 'Syed Mustaq Ali Trophy', 'Syed Mustak Ali Trophy', 'Syed Mustak Ali League'],
   ['Emirates D20 League', null, 'Emirates D20'],
-  ["Women's T20 Spring Challenge", null, 'T20 Spring Challenge'],
+  ["Women's T20 Spring Challenge", null, 'T20 Spring Challenge', 'Womens Spring T20', 'Women Spring Twenty20 Challenge'],
+  ['Emirates D10', null, 'Emirates D10 League', 'Emirates D10 Tournament', 'DafaNews D10'],
+  ['World Championship of Legends T20', null, 'World Championship of Legends', 'WCL', 'WCL T20'],
+  ['Caribbean Premier League', null, 'CPL'],
+  ["Women's Caribbean Premier League", null, 'WCPL'],
+  ['Uttar Pradesh Premier League', null, 'UPT20', 'UP Premier League'],
+  ['Delhi Premier League', null, 'DPL'],
+  ['Nepal Premier League', null, 'NPL'],
+  ['European T20 Premier League', null, 'ETPL'],
+  ['Abu Dhabi T10', null, 'Abu Dhabi T10 League'],
+  ['South Africa T20 Challenge', null, 'CSA T20 Challenge'],
+  ['Under-19s Asia Cup', null, 'U19 Asia Cup', 'Under 19 Asia Cup'],
+  ['Australia NCL Women', null, 'WNCL', "Women's National Cricket League"],
+  ['European Cricket Series', null, 'ECS'],
 ]
 const clean = name => String(name || '').trim().toLowerCase()
-  .replace(/\s*20\d{2}(?:[-/]\d{2,4})?$/, '').replace(/[^\p{L}\p{N}]/gu, '')
+  .replace(/\s*20\d{2}(?:[-–/]\d{2,4})?$/, '').replace(/[^\p{L}\p{N}]/gu, '')
 const aliases = new Map()
 for (const [name, rule, ...other] of definitions) {
   for (const alias of [name, ...other]) aliases.set(clean(alias), { name, key: clean(name), rule })
