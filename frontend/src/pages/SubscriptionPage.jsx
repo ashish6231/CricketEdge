@@ -84,7 +84,7 @@ export default function SubscriptionPage() {
   const onTrial = subscription?.isTrial || isActiveTrial({ subscription, role: user?.role })
   const trialMinutesLeft = subscription?.trialMinutesLeft ?? getTrialMinutesLeft({ subscription, role: user?.role })
   const expiresAt = subscription?.expiresAt
-  const currentName = onTrial ? `Trial · ${formatTrialTimeLeft(trialMinutesLeft)} left` : PLAN_NAMES[currentSlug] || 'Free'
+  const currentName = onTrial ? `${subscription.trialPlanSlug === 'lite' ? 'Lite' : 'Pro'} trial · ${formatTrialTimeLeft(trialMinutesLeft)} left` : PLAN_NAMES[currentSlug] || 'Free'
   const activePaidPlan = PAID_SLUGS.has(currentSlug) && hasProAccess({ role: user?.role, subscription: subscription || user?.subscription })
 
   return (

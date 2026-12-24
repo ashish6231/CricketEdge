@@ -32,26 +32,78 @@ const PLAN_CFG = {
 const PAID_PLANS = ['lite', 'pro']
 const PLAN_OPTIONS = [
   ...PAID_PLANS.map(value => ({ value, label: PLAN_CFG[value].label.replace('⭐ ', '') })),
-  { value: 'trial', label: PLAN_CFG.trial.label },
 ]
 const TRIAL_UNIT_MINUTES = { minutes: 1, hours: 60, days: 1440 }
-const BASE_TRIAL_DURATIONS = [
-  { minutes: 30, label: '30m' },
-  { minutes: 60, label: '1h' },
-  { minutes: 120, label: '2h' },
-  { minutes: 360, label: '6h' },
-  { minutes: 720, label: '12h' },
-  { minutes: 1440, label: '1d' },
-  { minutes: 4320, label: '3d' },
-  { minutes: 10080, label: '7d' },
-  { minutes: 21600, label: '15d' },
-  { minutes: 43200, label: '30d' },
-]
+function TrialDialog({ target, defaultMinutes, onClose, onGranted }) {
+  const { user, replaceTrial } = target
+  const [planSlug, setPlan] = useState(user?.trialPlanSlug || 'pro')
+  const initialUnit = defaultMinutes % 1440 === 0 ? 'days' : defaultMinutes % 60 === 0 ? 'hours' : 'minutes'
+  const [unit, setUnit] = useState(initialUnit)
+  const [value, setValue] = useState(String(defaultMinutes / TRIAL_UNIT_MINUTES[initialUnit]))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const durationMinutes = Number(value) * TRIAL_UNIT_MINUTES[unit]
+  const plan = planSlug === 'lite' ? 'Lite' : 'Pro'
+  const title = !user ? 'Grant trial to all Free users' : replaceTrial ? 'Replace active trial' : 'Grant trial'
 
-function formatTrialMinutesOption(minutes) {
-  if (minutes % 1440 === 0) return `${minutes / 1440}d`
-  if (minutes % 60 === 0) return `${minutes / 60}h`
-  return `${minutes}m`
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const options = { planSlug, durationMinutes, replaceTrial }
+    setBusy(true)
+    setError('')
+    try {
+      const result = user ? await adminGrantTrial(user.id, options) : await adminGrantTrialAll(options)
+      onGranted(result.message)
+    } catch (err) {
+      setError(err.detail || 'Unable to grant trial. Refresh and retry.')
+      setBusy(false)
+    }
+  }
+
+  return createPortal(
+    <div className="admin-modal-backdrop" onClick={() => !busy && onClose()}
+      onKeyDown={e => e.key === 'Escape' && !busy && onClose()}>
+      <div className="admin-modal-card" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+        <div className="admin-modal-head">
+          <h3 className="flex items-center gap-2 font-bold text-sm text-text-primary"><Gift size={16} />{title}</h3>
+          <button type="button" className="admin-icon-btn" aria-label="Close" disabled={busy} onClick={onClose}><X size={16} /></button>
+        </div>
+        <form className="space-y-4" onSubmit={submit}>
+          <p className="text-xs text-text-secondary leading-relaxed break-words">
+            {user ? user.email : 'All active Free users, including past trial users, across all pages. Filters do not apply.'}
+          </p>
+          <fieldset disabled={busy} className="space-y-3">
+            <label className="block space-y-1.5">
+              <span className="admin-field-label">Trial plan</span>
+              <select autoFocus className="admin-mini-select w-full" value={planSlug} onChange={e => setPlan(e.target.value)}>
+                <option value="lite">Lite — Cricket, sessions and toss</option>
+                <option value="pro">Pro — Lite plus tennis</option>
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <CreateField icon={Gift} label="Duration" type="number" min={1} step={1} required
+                max={525600 / TRIAL_UNIT_MINUTES[unit]} value={value} onChange={e => setValue(e.target.value)} />
+              <label className="block space-y-1.5">
+                <span className="admin-field-label">Unit</span>
+                <select className="admin-mini-select w-full" value={unit} onChange={e => setUnit(e.target.value)}>
+                  <option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+          <p className="text-xs text-text-muted leading-relaxed">
+            {replaceTrial ? 'This replaces the current trial and resets its expiry from now. ' : !user ? 'Active trials, paid plans and queued plans are skipped. ' : ''}
+            Starts immediately. No charge or auto-renewal. Maximum 365 days.
+          </p>
+          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+          <button className="admin-btn-primary w-full" disabled={busy} type="submit">
+            {busy ? 'Granting…' : `${replaceTrial ? 'Replace with' : 'Grant'} ${plan} trial${user ? '' : ' to all Free users'}`}
+          </button>
+        </form>
+      </div>
+    </div>, document.body,
+  )
 }
 
 const Chip = ({ cfg }) => (
@@ -116,9 +168,8 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
   const [acting, setActing] = useState(null)
   const [expanded, setExpanded] = useState(null)
   const [proMonths, setProMonths] = useState({})
-  const [trialMinutes, setTrialMinutes] = useState({})
+  const [trialTarget, setTrialTarget] = useState(null)
   const [planGrants, setPlanGrants] = useState({})
-  const [bulkGranting, setBulkGranting] = useState(false)
   const [trialEnabled, setTrialEnabled] = useState(false)
   const [defaultTrialMinutes, setDefaultTrialMinutes] = useState(30)
   const [showCreate, setShowCreate] = useState(false)
@@ -151,12 +202,6 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
     try { await fn(...args); load(); setExpanded(null); return true }
     catch (e) { toast.error(e.detail || 'Action failed'); return false }
     finally { setActing(null) }
-  }
-
-  const grantTrial = async (userId, force = true) => {
-    if (force && !window.confirm('Grant free trial to this user?')) return
-    const ok = await act(userId, adminGrantTrial, userId, force)
-    if (ok) toast.success('Free trial granted')
   }
 
   const createUser = async (e) => {
@@ -204,20 +249,6 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
     }
   }
 
-  const grantTrialAll = async () => {
-    if (!window.confirm('Grant free trial to all eligible free users who never had trial?')) return
-    setBulkGranting(true)
-    try {
-      const res = await adminGrantTrialAll()
-      toast.success(res.message || 'Bulk trial grant complete')
-      load()
-    } catch (e) {
-      toast.error(e.detail || 'Bulk grant failed')
-    } finally {
-      setBulkGranting(false)
-    }
-  }
-
   return (
     <div className="space-y-4">
 
@@ -229,13 +260,16 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
             <UserPlus size={13} /> Create user
           </button>
         )}
-        {isSuperAdmin && trialEnabled && (
-          <button type="button" onClick={grantTrialAll} disabled={bulkGranting} className="admin-btn-secondary">
-            {bulkGranting ? <LoaderCircle size={13} className="animate-spin" /> : <Gift size={13} />}
-            Grant trial to all
+        {isSuperAdmin && (
+          <button type="button" onClick={() => setTrialTarget({})} className="admin-btn-secondary">
+            <Gift size={13} /> Grant trial to all
           </button>
         )}
       </AccountFilters>
+
+      {trialTarget && <TrialDialog target={trialTarget} defaultMinutes={defaultTrialMinutes}
+        onClose={() => setTrialTarget(null)}
+        onGranted={message => { setTrialTarget(null); toast.success(message); load() }} />}
 
       {showCreate && createPortal(
         <div
@@ -345,7 +379,9 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
             const isActing = acting === u.id
             const isExpired = u.subExpiresAt && new Date(u.subExpiresAt) <= new Date()
             const effectivePlan = (PAID_PLANS.includes(u.subPlanSlug) || u.subPlanSlug === 'trial') && isExpired ? 'free' : u.subPlanSlug
-            const planCfg = PLAN_CFG[effectivePlan] || PLAN_CFG.free
+            const planCfg = effectivePlan === 'trial'
+              ? { ...PLAN_CFG.trial, label: u.trialPlanSlug === 'lite' ? 'Lite trial' : 'Pro trial' }
+              : PLAN_CFG[effectivePlan] || PLAN_CFG.free
 
             return (
               <div key={u.id} className={`admin-user-card ${isOpen ? 'is-menu-open' : ''}`}>
@@ -413,24 +449,25 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
 
                       {canGrant && u.role === 'user' && (<>
                         <div className="admin-popover-divider" />
-                        {trialEnabled && !PAID_PLANS.includes(effectivePlan) && (
-                          <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<Gift size={14} />} label="Grant Free Trial"
-                            onClick={() => grantTrial(u.id, true)} />
+                        {u.status === 'active' && !PAID_PLANS.includes(effectivePlan) &&
+                          (isSuperAdmin || (trialEnabled && effectivePlan === 'free')) && (
+                          <ActionMenuItem disabled={isActing} loading={isActing} color="#10b981" icon={<Gift size={14} />}
+                            label={effectivePlan === 'trial' ? 'Replace trial' : 'Grant trial'}
+                            onClick={() => {
+                              setExpanded(null)
+                              if (isSuperAdmin) setTrialTarget({ user: u, replaceTrial: effectivePlan === 'trial' })
+                              else if (window.confirm('Grant the default trial to this user?')) {
+                                act(u.id, adminGrantTrial, u.id, {}).then(ok => { if (ok) toast.success('Trial granted') })
+                              }
+                            }} />
                         )}
                         {(() => {
-                          const defaultSelectedPlan = PAID_PLANS.includes(effectivePlan) || effectivePlan === 'trial' ? effectivePlan : 'lite'
-                          const selectedPlan = planGrants[u.id] || defaultSelectedPlan
-                          const isTrialSelected = selectedPlan === 'trial'
-                          const trialOptions = BASE_TRIAL_DURATIONS.some(opt => opt.minutes === defaultTrialMinutes)
-                            ? BASE_TRIAL_DURATIONS
-                            : [...BASE_TRIAL_DURATIONS, { minutes: defaultTrialMinutes, label: formatTrialMinutesOption(defaultTrialMinutes) }]
-                                .sort((a, b) => a.minutes - b.minutes)
-                          const selectedTrialMins = trialMinutes[u.id] ?? defaultTrialMinutes
+                          const selectedPlan = planGrants[u.id] || (PAID_PLANS.includes(effectivePlan) ? effectivePlan : 'lite')
                           const selectedMonths = proMonths[u.id] || 1
 
                           return (
                             <div className="px-2 py-1.5">
-                              <div className="text-[11px] text-text-muted font-semibold mb-1.5 px-1">Plan & duration</div>
+                              <div className="text-[11px] text-text-muted font-semibold mb-1.5 px-1">Paid plan & duration</div>
                               <div className="flex items-center gap-1.5 mb-1.5">
                                 <select
                                   aria-label="Subscription plan"
@@ -440,41 +477,24 @@ export default function AdminUsers({ isSuperAdmin, rights }) {
                                 >
                                   {PLAN_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                                 </select>
-                                {isTrialSelected ? (
-                                  <select
-                                    aria-label="Trial duration"
-                                    value={selectedTrialMins}
-                                    onChange={e => setTrialMinutes(p => ({ ...p, [u.id]: +e.target.value }))}
-                                    className="admin-mini-select shrink-0"
-                                  >
-                                    {trialOptions.map(opt => <option key={opt.minutes} value={opt.minutes}>{opt.label}</option>)}
-                                  </select>
-                                ) : (
-                                  <select
-                                    aria-label="Plan duration"
-                                    value={selectedMonths}
-                                    onChange={e => setProMonths(p => ({ ...p, [u.id]: +e.target.value }))}
-                                    className="admin-mini-select shrink-0"
-                                  >
-                                    {[1, 2, 3, 6, 12].map(m => <option key={m} value={m}>{m}mo</option>)}
-                                  </select>
-                                )}
+                                <select
+                                  aria-label="Plan duration"
+                                  value={selectedMonths}
+                                  onChange={e => setProMonths(p => ({ ...p, [u.id]: +e.target.value }))}
+                                  className="admin-mini-select shrink-0"
+                                >
+                                  {[1, 2, 3, 6, 12].map(m => <option key={m} value={m}>{m}mo</option>)}
+                                </select>
                               </div>
                               <ActionMenuItem
                                 disabled={isActing}
                                 loading={isActing}
-                                color={isTrialSelected ? '#10b981' : '#f59e0b'}
-                                icon={isTrialSelected ? <Gift size={14} /> : <Crown size={14} />}
-                                label={
-                                  isTrialSelected
-                                    ? (effectivePlan === 'trial' ? 'Update trial' : 'Grant trial')
-                                    : (PAID_PLANS.includes(effectivePlan) ? 'Change / extend plan' : 'Grant selected plan')
-                                }
+                                color="#f59e0b"
+                                icon={<Crown size={14} />}
+                                label={PAID_PLANS.includes(effectivePlan) ? 'Change / extend plan' : 'Grant selected plan'}
                                 onClick={async () => {
-                                  const ok = isTrialSelected
-                                    ? await act(u.id, adminUpdateUserPlan, u.id, 'trial', 'Admin trial grant', undefined, selectedTrialMins)
-                                    : await act(u.id, adminUpdateUserPlan, u.id, selectedPlan, 'Admin grant', selectedMonths)
-                                  if (ok) toast.success(isTrialSelected ? 'Trial granted' : 'Plan updated')
+                                  const ok = await act(u.id, adminUpdateUserPlan, u.id, selectedPlan, 'Admin grant', selectedMonths)
+                                  if (ok) toast.success('Plan updated')
                                 }}
                               />
                             </div>

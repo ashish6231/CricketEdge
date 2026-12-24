@@ -11,7 +11,8 @@ const { PERMISSION_MATRIX, PREFIX, effectiveRights, rightsKey, saveRights, valid
 const prisma = require('../db/prisma');
 const tossPrediction = require('../lib/tossPrediction');
 const cricketPrediction = require('../services/firstCricketPrediction');
-const { grantTrialIfEligible, grantTrialToAllEligible, grantTrialToNewUser, getTrialConfig, PAID_PLAN_SLUGS } = require('../lib/subscriptionAccess');
+const { grantAdminTrial } = require('../lib/adminTrial');
+const { grantTrialToNewUser, PAID_PLAN_SLUGS } = require('../lib/subscriptionAccess');
 const { validateTrialSetting, validateTrialDuration, TRIAL_SETTING_KEYS } = require('../lib/trialConfig');
 const { sanitizeUserRecord, clearAuthCache } = require('../middleware/auth');
 const { validateAdminPasswordChange } = require('../lib/adminUserPassword');
@@ -178,10 +179,15 @@ router.get('/users', requireRight('users'), async (req, res) => {
       prisma.user.findMany({
         where, orderBy,
         skip, take: safeLimit,
-        select: { id: true, name: true, email: true, role: true, status: true, authProvider: true, subPlanSlug: true, subStatus: true, subExpiresAt: true, createdAt: true }
+        select: { id: true, name: true, email: true, role: true, status: true, authProvider: true, subPlanId: true, subPlanSlug: true, subStatus: true, subExpiresAt: true, createdAt: true }
       }),
       prisma.user.count({ where })
     ]);
+    const trials = users.filter(u => u.subPlanSlug === 'trial');
+    if (trials.length) {
+      const lite = await prisma.subscriptionPlan.findUnique({ where: { slug: 'lite' }, select: { id: true } });
+      for (const user of trials) user.trialPlanSlug = user.subPlanId === lite?.id ? 'lite' : 'pro';
+    }
     res.json({ success: true, data: users, pagination: { page: safePage, limit: safeLimit, total, pages: Math.ceil(total / safeLimit) } });
   } catch (err) {
     console.error('Admin users query failed:', err.code || err.name);
@@ -483,77 +489,31 @@ router.patch('/users/:id/role', requireSuperAdmin, async (req, res) => {
   }
 });
 
-// ─── GRANT TRIAL TO ONE USER ───
-router.post('/users/:id/grant-trial', requireRight('grants'), async (req, res) => {
+async function manualTrial(req, res, userId, body = req.body || {}) {
+  const bulk = userId === null;
+  if (!bulk && !userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
   try {
-    const userId = parseUserId(req.params.id);
-    if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
-    const force = req.body?.force === true;
-
-    const result = await grantTrialIfEligible(prisma, userId, { force });
-    if (!result.user) return res.status(404).json({ success: false, message: 'User not found' });
-
-    if (!result.granted) {
-      const messages = {
-        not_user: 'Cannot grant trial to admin accounts',
-        inactive: 'User account is not active',
-        already_pro: 'User already has Pro',
-        trial_active: 'User already has an active trial',
-        trial_used: 'User already used their trial. Use force to re-grant.',
-        invalid_plan: 'User plan is not eligible for trial',
-        trial_disabled: 'Free trial is disabled in Settings. Enable it to grant trials.',
-      };
-      return res.status(400).json({ success: false, message: messages[result.reason] || 'Trial not granted', reason: result.reason });
+    const data = await grantAdminTrial(prisma, { role: req.user.role, userId, body });
+    if (data.granted) {
+      clearAuthCache();
+      require('./auth').clearMeCache();
+      await auditLog(req.user, 'plan_change', bulk ? 'system' : 'user', userId ?? 0, null,
+        { before: {}, after: data }, 'Manual trial grant', req);
     }
-
-    clearAuthCache();
-    require('./auth').clearMeCache();
-
-    await auditLog(req.user, 'plan_change', 'user', result.user.id, result.user.email,
-      { before: { planSlug: 'free' }, after: { planSlug: 'trial' } },
-      force ? 'Trial re-granted by admin' : 'Trial granted by admin', req);
-
-    const cfg = await getTrialConfig(prisma);
-    res.json({
-      success: true,
-      message: `${cfg.label} trial granted`,
-      data: { id: result.user.id, subPlanSlug: result.user.subPlanSlug, subExpiresAt: result.user.subExpiresAt },
-    });
+    const message = data.granted
+      ? `${data.planSlug === 'lite' ? 'Lite' : 'Pro'} trial granted to ${data.granted} ${data.granted === 1 ? 'user' : 'users'}`
+      : 'No eligible Free users. Existing trials and paid plans were left unchanged.';
+    res.json({ success: true, data, message });
   } catch (err) {
-    console.error('Admin grant trial failed:', err.message);
-    res.status(500).json({ success: false, message: 'Unable to grant trial' });
+    if (err.grantStatus) return res.status(err.grantStatus).json({ success: false, message: err.message });
+    console.error('Manual trial failed:', err.message);
+    res.status(500).json({ success: false, message: 'Unable to grant trial. Refresh and retry.' });
   }
-});
+}
 
-// ─── GRANT TRIAL TO ALL ELIGIBLE EXISTING USERS ───
-router.post('/grant-trial-all', requireSuperAdmin, async (req, res) => {
-  try {
-    const cfg = await getTrialConfig(prisma);
-    if (!cfg.enabled) {
-      return res.status(400).json({
-        success: false,
-        message: 'Free trial is disabled in Settings',
-        reason: 'trial_disabled',
-        data: { eligible: 0, granted: 0 },
-      });
-    }
-
-    const { eligible, granted } = await grantTrialToAllEligible(prisma);
-    clearAuthCache();
-    require('./auth').clearMeCache();
-    await auditLog(req.user, 'plan_change', 'system', 0, null,
-      { before: {}, after: { granted, eligible } },
-      `Bulk trial grant: ${granted}/${eligible} users`, req);
-    res.json({
-      success: true,
-      message: `Trial granted to ${granted} of ${eligible} eligible users`,
-      data: { eligible, granted },
-    });
-  } catch (err) {
-    console.error('Bulk trial grant failed:', err.message);
-    res.status(500).json({ success: false, message: 'Unable to grant trials' });
-  }
-});
+router.post('/users/:id/grant-trial', requireRight('grants'), (req, res) =>
+  manualTrial(req, res, parseUserId(req.params.id) || 0));
+router.post('/grant-trial-all', requireSuperAdmin, (req, res) => manualTrial(req, res, null));
 
 // ─── CHANGE USER PLAN (subscription only — never changes role) ───
 router.patch('/users/:id/plan', requireRight('grants'), async (req, res) => {
@@ -562,6 +522,9 @@ router.patch('/users/:id/plan', requireRight('grants'), async (req, res) => {
     if (!userId) return res.status(400).json({ success: false, message: 'Invalid user id' });
     const { planSlug, reason, durationMonths, durationMinutes } = req.body || {};
 
+    if (planSlug === 'trial') {
+      return manualTrial(req, res, userId, { planSlug: 'pro', durationMinutes, replaceTrial: req.user.role === 'superadmin' });
+    }
     const before = await prisma.user.findUnique({ where: { id: userId }, select: { subPlanSlug: true, subExpiresAt: true, role: true } });
     if (!before) return res.status(404).json({ success: false, message: 'User not found' });
     if (before.role !== 'user') return res.status(403).json({ success: false, message: 'Cannot modify an admin or superadmin' });

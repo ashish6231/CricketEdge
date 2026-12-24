@@ -5,6 +5,7 @@ const { verifyToken } = require('../middleware/auth');
 const prisma = require('../db/prisma');
 const { publicCache } = require('../lib/readCache');
 const {
+  resolveTrialPlan,
   getTrialMinutesLeft,
   isActiveTrial,
   refreshUserSubscriptionState,
@@ -32,7 +33,7 @@ router.get('/my', verifyToken, async (req, res) => {
     let user = await prisma.user.findUnique({
       where: { id: req.user.userId },
       select: {
-        subPlanSlug: true, subStatus: true, subStartedAt: true, subExpiresAt: true, subAutoRenew: true,
+        subPlanId: true, subPlanSlug: true, subStatus: true, subStartedAt: true, subExpiresAt: true, subAutoRenew: true,
         queuedPlanSlug: true, queuedBillingCycle: true, queuedAmount: true, queuedStatus: true, queuedPurchasedAt: true,
         name: true, email: true, role: true
       }
@@ -47,6 +48,7 @@ router.get('/my', verifyToken, async (req, res) => {
     res.json({
       success: true,
       subscription: {
+        trialPlanSlug: await resolveTrialPlan(prisma, user),
         planSlug: user.subPlanSlug, status: user.subStatus, startedAt: user.subStartedAt,
         expiresAt: user.subExpiresAt, autoRenew: user.subAutoRenew,
         isTrial: isActiveTrial(user), trialMinutesLeft: getTrialMinutesLeft(user),

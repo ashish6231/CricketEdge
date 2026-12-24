@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getExpiryReminder, getPlanPurchaseState, getMembershipTier } from './subscriptionAccess.js'
+import { hasFeatureAccess, getExpiryReminder, getPlanPurchaseState, getMembershipTier } from './subscriptionAccess.js'
 
 const user = (planSlug, expiresAt) => ({ role: 'user', subscription: { planSlug, status: 'active', expiresAt } })
 
@@ -37,5 +37,14 @@ test('roles, trials, scheduled plans and old orders do not supply a badge', () =
   for (const account of [null, { role: 'superadmin' }, { planSlug: 'pro', paymentStatus: 'completed' },
     { queuedPlanSlug: 'lite' }, user('free', null), user('trial', null), { ...user('free', null), role: 'admin' }]) {
     assert.equal(getMembershipTier(account), null)
+  }
+})
+
+test('Lite trials exclude tennis while current and legacy Pro trials include it', () => {
+  const trial = user('trial', '2099-01-01')
+  for (const tier of ['lite', 'pro', undefined]) {
+    trial.subscription.trialPlanSlug = tier
+    assert.equal(hasFeatureAccess(trial, 'cricket'), true)
+    assert.equal(hasFeatureAccess(trial, 'tennis'), tier !== 'lite')
   }
 })

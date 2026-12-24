@@ -9,6 +9,7 @@ const invalidateUserCache = typeof invalidateUserAuthCache === 'function' ? inva
 const prisma = require('../db/prisma');
 const socketService = require('../services/socketService');
 const {
+  resolveTrialPlan,
   grantTrialToNewUser,
   getTrialConfig,
   getTrialMinutesLeft,
@@ -70,7 +71,7 @@ async function sendOTP(email, otp, name) {
   }
 }
 
-function sanitizeUser(user) {
+async function sanitizeUser(user) {
   return {
     id: user.id,
     name: user.name,
@@ -82,6 +83,7 @@ function sanitizeUser(user) {
     telegramId: user.telegramId || null,
     telegramUsername: user.telegramUsername || null,
     subscription: {
+      trialPlanSlug: await resolveTrialPlan(prisma, user),
       planSlug: user.subPlanSlug || 'free',
       status: user.subStatus || 'active',
       expiresAt: user.subExpiresAt,
@@ -211,7 +213,7 @@ router.post('/register', async (req, res) => {
         ? `Account created! ${cfg.label} free trial activated.`
         : 'Account created!',
       token,
-      user: sanitizeUser(freshUser)
+      user: await sanitizeUser(freshUser)
     });
   } catch (err) {
     console.error('Register error:', err.message);
@@ -252,7 +254,7 @@ router.post('/login', async (req, res) => {
       success: true,
       message: 'Login successful',
       token,
-      user: sanitizeUser(user),
+      user: await sanitizeUser(user),
       trialGranted: false,
     });
 
@@ -450,7 +452,7 @@ async function resolveMeState(token, userId) {
     };
   }
 
-  const sanitized = sanitizeUser(user);
+  const sanitized = await sanitizeUser(user);
   _userMeCache.set(token, { user: sanitized, ts: Date.now() });
   if (_userMeCache.size > 500) {
     const now = Date.now();
@@ -578,7 +580,7 @@ router.post('/google/verify', async (req, res) => {
     clearMeCacheForUser(user.id);
     await prisma.user.update({ where: { id: user.id }, data: { activeToken: token, lastLoginAt: new Date() } });
     socketService.notifySessionReplaced(user.id, token);
-    res.json({ success: true, token, user: sanitizeUser(freshUser || user) });
+    res.json({ success: true, token, user: await sanitizeUser(freshUser || user) });
   } catch (err) {
     console.error('Google verify error:', err.message);
     res.status(401).json({ success: false, message: 'Google verification failed' });

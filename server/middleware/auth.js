@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../db/prisma');
-const { hasProAccess, hasFeatureAccess } = require('../lib/subscriptionAccess');
+const { hasProAccess, hasFeatureAccess, resolveTrialPlan } = require('../lib/subscriptionAccess');
 const { getSiteModeSync } = require('../lib/siteSettings');
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -105,7 +105,7 @@ async function findAuthUserWithRetry(userId) {
       role: true,
       status: true,
       activeToken: true,
-      subPlanSlug: true,
+      subPlanSlug: true, subPlanId: true,
       subStatus: true,
       subExpiresAt: true,
       telegramId: true,
@@ -132,6 +132,7 @@ async function resolveUncachedBearerUser(token) {
   let user;
   try {
     user = await findAuthUserWithRetry(decoded.userId);
+    if (user?.subPlanSlug === 'trial') user.trialPlanSlug = await resolveTrialPlan(prisma, user);
   } catch (dbErr) {
     console.error('⚠️ DB error during resolveBearerUser:', dbErr.message);
     const stale = getStaleCachedAuth(token);
@@ -164,6 +165,7 @@ async function resolveUncachedBearerUser(token) {
       role: user.role,
       plan: user.subPlanSlug,
       subPlanSlug: user.subPlanSlug,
+      trialPlanSlug: user.trialPlanSlug,
       subStatus: user.subStatus,
       subExpiresAt: user.subExpiresAt,
       telegramId: user.telegramId,

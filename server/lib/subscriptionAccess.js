@@ -24,10 +24,20 @@ function hasActiveSubscription(user, now = new Date()) {
   return user.subStatus === 'active' && (PAID_PLAN_SLUGS.includes(user.subPlanSlug) || user.subPlanSlug === 'trial');
 }
 
+async function resolveTrialPlan(prisma, user) {
+  if (user?.subPlanSlug !== 'trial') return undefined;
+  if (!user.subPlanId) return 'pro'; // Legacy trials predate plan selection.
+  const plan = await prisma.subscriptionPlan.findUnique({
+    where: { id: user.subPlanId }, select: { slug: true },
+  });
+  return PAID_PLAN_SLUGS.includes(plan?.slug) ? plan.slug : 'free';
+}
+
 function hasFeatureAccess(user, feature, now = new Date()) {
   if (!hasActiveSubscription(user, now)) return false;
   if (user?.role === 'admin' || user?.role === 'superadmin') return true;
-  return (PLAN_FEATURES[user.subPlanSlug] || []).includes(feature);
+  const tier = user.subPlanSlug === 'trial' ? user.trialPlanSlug || 'trial' : user.subPlanSlug;
+  return (PLAN_FEATURES[tier] || []).includes(feature);
 }
 
 async function getTrialConfig(prisma) {
@@ -163,28 +173,6 @@ async function syncUserTrialState(prisma, userId) {
   return { user: freshUser, trialGranted: result.granted };
 }
 
-async function grantTrialToAllEligible(prisma) {
-  const users = await prisma.user.findMany({
-    where: {
-      role: 'user',
-      status: 'active',
-      subPlanSlug: 'free',
-      subscriptions: { none: { planSlug: 'trial' } },
-    },
-    select: { id: true, email: true },
-  });
-
-  let granted = 0;
-  for (const u of users) {
-    const result = await grantTrialIfEligible(prisma, u.id);
-    if (result.granted) {
-      granted++;
-      console.log(`🎁 Trial granted to existing user ${u.email}`);
-    }
-  }
-  return { eligible: users.length, granted };
-}
-
 async function expireTrialIfNeeded(prisma, userId, now = new Date()) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) return user;
@@ -290,7 +278,7 @@ module.exports = {
   grantTrialIfEligible,
   refreshUserSubscriptionState,
   syncUserTrialState,
-  grantTrialToAllEligible,
+  resolveTrialPlan,
   hasUsedTrial,
   expireTrialIfNeeded,
   expireTrialForProUpgrade,

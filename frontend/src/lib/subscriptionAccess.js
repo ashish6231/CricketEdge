@@ -58,7 +58,9 @@ export function hasProAccess(user) {
 export function hasFeatureAccess(user, feature) {
   if (user?.role === 'admin' || user?.role === 'superadmin') return true
   if (!hasProAccess(user)) return false
-  return (PLAN_FEATURES[user.subscription.planSlug] || []).includes(feature)
+  const { planSlug, trialPlanSlug } = user.subscription
+  const tier = planSlug === 'trial' ? trialPlanSlug || 'trial' : planSlug
+  return (PLAN_FEATURES[tier] || []).includes(feature)
 }
 
 export function isActiveTrial(user) {

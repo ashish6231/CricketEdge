@@ -317,16 +317,19 @@ export async function adminUpdateUserPlan(id, planSlug, reason, durationMonths, 
   })
 }
 
-export async function adminGrantTrial(id, force = false) {
+export async function adminGrantTrial(id, options) {
   return fetchAPI(`/admin/users/${id}/grant-trial`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ force }),
+    body: JSON.stringify(options), timeoutMs: 40000,
   })
 }
 
-export async function adminGrantTrialAll() {
-  return fetchAPI('/admin/grant-trial-all', { method: 'POST' })
+export async function adminGrantTrialAll(options) {
+  return fetchAPI('/admin/grant-trial-all', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(options), timeoutMs: 40000,
+  })
 }
 
 export async function adminCreateAdmin(data) {

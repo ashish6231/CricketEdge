@@ -581,7 +581,7 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
           <p className="text-xs text-text-muted">
             {trialEnabled
               ? 'Applies only to newly granted trials. Active trials keep their current end time.'
-              : 'Free trial is off. Signup, login auto-grant, and admin Grant trial are all blocked. Active trials keep running until they expire.'}
+              : 'Automatic trials are off. Superadmins can still grant trials from Users. Active trials keep their end time.'}
           </p>
 
           {isSuperAdmin && (
