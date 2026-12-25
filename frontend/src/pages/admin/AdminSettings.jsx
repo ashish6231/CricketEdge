@@ -191,6 +191,8 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
     rejected: 'Upstream rejected (HTTP 401)',
   }[scraperStatus?.sessionState] || (scraperStatus?.isConnected ? 'Session loaded' : 'Disconnected')
   const retryAt = scraperStatus?.loginRetryAt > Date.now() ? scraperStatus.loginRetryAt : null
+  const missingCredentials = scraperStatus?.hasCredentials === false
+  const provider = scraperStatus?.providerHost || 'Upstream provider'
 
   return (
     <div className="space-y-5">
@@ -297,7 +299,7 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
             </div>
             <div>
               <h2 className="font-bold text-text-primary text-sm">Data feed session</h2>
-              <p className="text-[11px] text-text-muted">tennisliveload.com live Betfair feed connection</p>
+              <p className="text-[11px] text-text-muted">{provider} live Betfair feed connection</p>
             </div>
           </div>
 
@@ -382,20 +384,24 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
             <div className="admin-telemetry-tile">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
-                  <ShieldCheck size={13} className="text-text-muted" /> 401 Auto-Recovery
+                  <ShieldCheck size={13} className="text-text-muted" /> Automatic login
                 </span>
-                <span className="admin-pill text-[10px]" style={{ color: '#10b981', background: 'rgba(16,185,129,0.12)' }}>
-                  {retryAt ? 'Paused' : 'Enabled'}
+                <span className="admin-pill text-[10px]" style={missingCredentials || retryAt
+                  ? { color: '#f59e0b', background: 'rgba(245,158,11,0.12)' }
+                  : { color: '#10b981', background: 'rgba(16,185,129,0.12)' }}>
+                  {!scraperStatus ? 'Checking' : missingCredentials ? 'Disabled' : retryAt ? 'Cooldown' : 'Enabled'}
                 </span>
               </div>
               <div className="mt-3">
-                <div className="text-xl font-black text-emerald-500 tracking-tight">
-                  {retryAt && scraperStatus.loginRateLimited ? 'Upstream login limit reached' : 'Session recovery'}
+                <div className="text-xl font-black text-text-primary tracking-tight">
+                  {missingCredentials ? 'Credentials missing' : retryAt && scraperStatus.loginRateLimited ? 'Upstream login limit reached' : 'Session recovery'}
                 </div>
                 <div className="text-[11px] text-text-muted mt-1">
-                  {retryAt
+                  {missingCredentials
+                    ? 'Set TENNIS_EMAIL and TENNIS_PASSWORD on the server to enable automatic login.'
+                    : retryAt
                     ? `Retry after ${new Date(retryAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST`
-                    : 'Checks MariaDB for a newer cookie before attempting login.'}
+                    : 'On expiry or HTTP 401, the feed checks for a newer cookie and signs in if needed.'}
                 </div>
               </div>
             </div>
@@ -425,7 +431,7 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
               <button
                 type="button"
                 onClick={handleEmergencyLogin}
-                disabled={emergencyLoading || Boolean(retryAt)}
+                disabled={emergencyLoading || missingCredentials || Boolean(retryAt)}
                 className="admin-btn-emerald sm:ml-auto"
               >
                 {emergencyLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Zap size={13} />}
@@ -620,12 +626,8 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
 
             <div className="admin-sub-box p-3.5 text-xs space-y-2">
               <div className="flex items-center justify-between text-text-secondary">
-                <span>Upstream Account:</span>
-                <span className="font-mono text-text-primary text-[11px]">cricketloaduser56@gmail.com</span>
-              </div>
-              <div className="flex items-center justify-between text-text-secondary">
                 <span>Target Service:</span>
-                <span className="text-emerald-500 font-semibold">tennisliveload.com</span>
+                <span className="text-emerald-500 font-semibold">{provider}</span>
               </div>
               <div className="pt-2 border-t border-border/60 text-[11px] text-amber-500 leading-normal flex items-start gap-1.5">
                 <AlertTriangle size={13} className="shrink-0 mt-0.5" />

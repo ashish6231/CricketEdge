@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Activity, ChevronDown, CircleHelp, History, Layers, ListChecks, Table2, Timer, TrendingUp } from 'lucide-react'
 import { getCricketResearch } from '../api'
-import { marketReading, factors, factorLabels, quality, stages } from '../../../server/shared/cricketResearch.mjs'
+import { marketForecast } from '../utils/marketForecast'
+import { timestamp } from '../utils/bookiePl'
+import MarketSignals, { ForecastMethod } from './MarketSignals'
+import SignalDetails from './SignalDetails'
+import { marketReading, factorLabels, quality, stages } from '../../../server/shared/cricketResearch.mjs'
 import './CricketResearch.css'
 
 const fmt = (v, signed = false) => v == null || v === '' ? '—' : typeof v === 'number'
@@ -18,14 +23,6 @@ function Comparison({ teams, delta = false, fields = labels }) {
   </table></div>
 }
 
-function Breakdown({ value, teams }) {
-  if (!value || typeof value !== 'object') return fmt(value)
-  return <dl>{Object.entries(value).map(([k,v])=>{
-    const name = /^(teamA|team1)$/.test(k) ? teams[0]?.name : /^(teamB|team2)$/.test(k) ? teams[1]?.name : null
-    return <div key={k}><dt>{name || k.replace(/([A-Z])/g,' $1')}</dt><dd><Breakdown value={v} teams={teams} /></dd></div>
-  })}</dl>
-}
-
 function Ladder({ teams }) {
   const [index,setIndex] = useState(0)
   const [limit,setLimit] = useState(20)
@@ -41,31 +38,19 @@ function Ladder({ teams }) {
   </>
 }
 
-function Signals({ row }) {
-  const f = factors(row)
-  const flags = row.quality || quality(row)
-  const brief = {
-    ...f, trap:f.trap?.level ?? f.trap, prediction:f.prediction?.prediction ?? f.prediction,
-    trades:row.teams.map(t=>t.trades?.length ?? '—').join(' / ')+' levels',
-    exposure:[f.exposure?.team1?.netExposure,f.exposure?.team2?.netExposure],
-    synthetic:f.synthetic?.strongerTeam, net:f.net?.strongerTeam, sentiment:f.sentiment?.strongerTeam,
-    trueLoad:flags.trueLoad==='nonzero' ? f.trueLoad?.heavierSide : null,
-  }
-  return <div className="cr-grid">{Object.entries(factorLabels).map(([k,title])=>{
-    const v = brief[k]
-    const text = <><span>{title}</span><strong>{Array.isArray(v) ? v.map(n=>fmt(n)).join(' / ') : typeof v==='object' && v ? 'Details' : fmt(v)}</strong>
-      {flags[k]==='mismatch' && <small>Trade sizes differ from volume</small>}{flags[k]==='zero' && <small>Zero signal</small>}{flags[k]==='unmatched' && <small>Unmatched team</small>}</>
-    return f[k] && typeof f[k]==='object' ? <details key={k}><summary>{text}</summary>
-      {k==='trades' ? <Ladder teams={row.teams} /> : <Breakdown value={f[k]} teams={row.teams} />}
-    </details> : <div key={k}>{text}</div>
-  })}</div>
-}
+const panels = [
+  ['data', 'Signal details', Layers],
+  ['movement', 'Movement', TrendingUp],
+  ['coverage', 'Coverage', ListChecks],
+  ['method', 'How it works', CircleHelp],
+]
 
 export default function CricketResearch({ matchId, snapshot, crex, ended }) {
   const [history,setHistory] = useState(null)
   const [error,setError] = useState(false)
   const [retry,setRetry] = useState(0)
   const [selected,setSelected] = useState('')
+  const [panel,setPanel] = useState(null)
   useEffect(()=>{
     let stopped=false, timer
     async function load() {
@@ -80,50 +65,77 @@ export default function CricketResearch({ matchId, snapshot, crex, ended }) {
     load()
     return ()=>{ stopped=true; clearTimeout(timer) }
   },[matchId,ended,retry])
-  const current=useMemo(()=>marketReading(snapshot,snapshot.serverTime,snapshot,crex),[snapshot,crex])
+  const current=useMemo(()=>marketReading(snapshot,timestamp(snapshot.serverTime ?? snapshot.updatedAt),snapshot,crex),[snapshot,crex])
   const rows=history?.rows || []
   const row=rows.find(r=>r.stage===selected) || current
+  const forecast = useMemo(()=>marketForecast(row, history?.rows),[row, history])
   const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
   const periodTeams = row.teams.map(({name},i)=>({
     name, ...Object.fromEntries(Object.keys(periods).map(k=>[k,row[k]?.['team'+(i+1)]])),
   }))
   return <section className="match-v2-card cricket-research" aria-label="Market research">
-    <header><h2>Market signals</h2><span>{rows.length} / 8 saved</span></header>
-    <div className="cr-tabs">
-      <button type="button" aria-pressed={!selected} onClick={()=>setSelected('')}>{ended?'Latest':'Now'}</button>
-      {Object.entries(stages).map(([k,name])=><button type="button" key={k} title={name} aria-label={k+' '+name}
-        disabled={!rows.some(r=>r.stage===k)} aria-pressed={selected===k} onClick={()=>setSelected(k)}>{k}</button>)}
+    <header className="cr-header">
+      <div className="cr-heading">
+        <h2><Activity size={19} aria-hidden="true" />Market signals</h2>
+        {row.at && <time dateTime={new Date(row.at).toISOString()}>{clock(row.at)} IST</time>}
+      </div>
+      <div className="cr-history">
+        {rows.length > 0 && <span>{rows.length} / 8 saved</span>}
+        <label>
+          <History size={15} aria-hidden="true" />
+          <select aria-label="Market checkpoint" value={row.stage || ''} onChange={e=>setSelected(e.target.value)} disabled={!rows.length}>
+            <option value="">{ended ? 'Final reading' : 'Latest reading'}</option>
+            {rows.map(r => <option key={r.stage} value={r.stage}>{r.stage} · {stages[r.stage]}</option>)}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </label>
+      </div>
+    </header>
+    <MarketSignals forecast={forecast} ended={ended && !row.stage} />
+    {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
+    <div className="cr-actions" role="group" aria-label="Market research tools">
+      {panels.map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}
+        onClick={()=>setPanel(panel===id ? null : id)}>
+        <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={13} aria-hidden="true" />
+      </button>)}
     </div>
-    {error && <p>Snapshot history unavailable. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
-    {!history && !error && <p>Loading snapshots…</p>}
-    {history && !rows.length && <p>{ended?'No snapshots were recorded for this match.':'Waiting for the first scheduled observation.'}</p>}
-    <p>{row.stage ? stages[row.stage] : 'Latest provider data'}{row.at ? ' · '+clock(row.at)+' IST' : ''}{row.venue && ' · '+row.venue}</p>
-    {row.stage && <>{row.toss && <p>{row.toss}</p>}<Comparison teams={row.teams} /></>}
-    {row.stage && row.score && <p>{row.score.filter(t=>t?.name).map(t=>[t.name,t.runs!=null ? t.runs+' / '+(t.wickets ?? '—') : null,t.overs].filter(Boolean).join(' ')).join(' · ')}</p>}
-    <Signals key={selected} row={row} />
-    <details className="cr-group"><summary>Provider pre-match &amp; in-play readings</summary>
-      <Comparison teams={periodTeams} fields={periods} />
-      <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>
-    </details>
-    <p>Provider signals are separate from the app prediction. A dash means unavailable.</p>
-    <details className="cr-group"><summary>Movement · {history?.movements?.length || 0} comparisons</summary>
-      {history?.movements?.length ? history.movements.map(m=><details key={m.from+m.to}>
-        <summary>{m.from} → {m.to} {m.label && ' · '+m.label} · {fmt(m.minutes)} min</summary>
-        <Comparison teams={m.teams} delta />
-      </details>) : <p>Two distinct capture times are needed.</p>}
-    </details>
-    <details className="cr-group"><summary>Capture schedule &amp; data coverage</summary>
-      {Object.entries(stages).map(([key,label])=>{
-        const sample=rows.find(r=>r.stage===key)
-        return <p key={key}>{key} · {label} — {sample ? clock(sample.at)+' IST' : 'Not recorded'}</p>
-      })}
-      <div className="cr-scroll"><table><thead><tr><th>Factor</th><th>Valid</th><th>Non-zero</th></tr></thead>
-        <tbody>{Object.entries(factorLabels).map(([k,label])=>{
-          const states=rows.map(r=>r.quality[k])
-          return <tr key={k}><th>{label}</th><td>{states.filter(x=>['present','nonzero','zero'].includes(x)).length}/{rows.length}</td>
-            <td>{['confidence','exposure','synthetic','net','sentiment','trueLoad','trades'].includes(k) ? states.filter(x=>x==='nonzero').length : '—'}</td></tr>
-        })}</tbody></table></div>
-      <p>Coverage counts usable readings. Non-zero means at least one side has a signal. Close is the last sample before scheduled start. Durations show the actual interval.</p>
-    </details>
+    {panel === 'data' && <div className="cr-panel cr-detail-panel" key={row.stage || 'current'}>
+      <SignalDetails row={row}><Ladder teams={row.teams} /></SignalDetails>
+      <details className="cr-more">
+        <summary><Table2 size={16} aria-hidden="true" />Market comparison<ChevronDown size={16} aria-hidden="true" /></summary>
+        <Comparison teams={row.teams} />
+      </details>
+      <details className="cr-more">
+        <summary><Timer size={16} aria-hidden="true" />Pre-match vs in-play<ChevronDown size={16} aria-hidden="true" /></summary>
+        <Comparison teams={periodTeams} fields={periods} />
+        <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>
+      </details>
+    </div>}
+    {panel==='method' && <div className="cr-panel"><ForecastMethod /></div>}
+    {(panel==='movement' || panel==='coverage') && <div className="cr-panel">
+      {!history && !error && <p>Loading snapshots…</p>}
+      {history && !rows.length && <p>{ended?'No snapshots were recorded for this match.':'Waiting for the first scheduled observation.'}</p>}
+      {panel==='movement' && rows.length > 0 && <>
+        {history?.movements?.length ? history.movements.map(m=><details className="cr-group" key={m.from+m.to}>
+          <summary>{m.from} → {m.to} {m.label && ' · '+m.label} · {fmt(m.minutes)} min</summary>
+          <Comparison teams={m.teams} delta />
+        </details>) : <p>Two distinct capture times are needed.</p>}
+      </>}
+      {panel==='coverage' && <>
+        <div className="cr-schedule">
+          {Object.entries(stages).map(([key,label])=>{
+            const sample=rows.find(r=>r.stage===key)
+            return <p key={key}><b>{key} · {label}</b><span>{sample ? clock(sample.at)+' IST' : 'Not recorded'}</span></p>
+          })}
+        </div>
+        <div className="cr-scroll"><table><thead><tr><th>Factor</th><th>Valid</th><th>Non-zero</th></tr></thead>
+          <tbody>{Object.entries(factorLabels).map(([k,label])=>{
+            const states=rows.map(r=>(r.quality || quality(r))[k])
+            return <tr key={k}><th>{label}</th><td>{states.filter(x=>['present','nonzero','zero'].includes(x)).length}/{rows.length}</td>
+              <td>{['confidence','exposure','synthetic','net','sentiment','trueLoad','trades'].includes(k) ? states.filter(x=>x==='nonzero').length : '—'}</td></tr>
+          })}</tbody></table></div>
+        <p>Coverage counts usable readings. Non-zero means at least one side has a signal. Close is the last sample before scheduled start. Durations show the actual interval.</p>
+      </>}
+    </div>}
   </section>
 }

@@ -160,10 +160,12 @@ async function readSessionRowFromDb({ retries = 1 } = {}) {
  * Pull any newer/different valid cookie stored in MariaDB (e.g. saved by another
  * process/deploy or via the admin panel) into memory before triggering auto-login.
  */
-async function syncSessionFromDb({ excludeCookie = '' } = {}) {
+async function syncSessionFromDb({ excludeCookie = '', requireRead = false } = {}) {
   const excluded = normalizeSessionCookie(excludeCookie);
   const previous = getCookies();
   const { ok, cookie } = await readSessionRowFromDb({ retries: 0 });
+  // An unreadable row is not evidence that the shared session needs replacing.
+  if (!ok && requireRead) throw new Error('Session lookup failed');
   if (!ok) return false;
   _lastDbSyncAt = Date.now();
   if (!cookie) return false;
@@ -202,9 +204,12 @@ async function loadSavedSession() {
 }
 
 async function prepareRequest() {
-  // A missing, expired or rejected cookie must never consume a login attempt.
+  // Keep picking up replacements from other workers even during a login cooldown.
   await syncFromDbIfStale(isConnected() ? 60000 : 10000);
-  return isConnected();
+  if (isConnected()) return true;
+  const cookie = getCookies();
+  const reason = !cookie ? 'missing_session' : getCookieExpiryMs(cookie) === 0 ? 'expired_session' : 'rejected_session';
+  return autoLogin({ reason, failedCookie: cookie });
 }
 
 async function syncLoginRecoveryStatus() {
@@ -232,7 +237,7 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
 
   _loginPromise = (async () => {
     try {
-      if (await syncSessionFromDb({ excludeCookie: failed || current })) return true;
+      if (await syncSessionFromDb({ excludeCookie: failed || current, requireRead: true })) return true;
       const { state, revision } = await recoveryStore.claim();
       _recovery = state;
       if (!revision) return false;
@@ -248,6 +253,7 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
           'Content-Type': 'application/json',
         },
         timeout: 15000,
+        maxRedirects: 0,
         validateStatus: () => true,
       });
 
@@ -266,7 +272,7 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
       }
       if (res.status === 200) {
         const cookie = readSetCookie(res.headers?.['set-cookie']);
-        if (cookie && getCookieExpiryMs(cookie) !== 0) {
+        if (cookie && cookie !== failed && getCookieExpiryMs(cookie) !== 0) {
           return await saveSession(cookie);
         }
         _lastLoginError = 'Login response did not include a valid session cookie';
@@ -377,8 +383,10 @@ function getStatus() {
   const hoursLeft = msLeft > 0 ? (msLeft / 3600000).toFixed(1) : msLeft === 0 ? '0' : 'Unknown';
   const sessionState = !cookie ? 'missing' : msLeft === 0 ? 'expired' : connected ? 'active' : 'rejected';
   const retryAt = _recovery?.retryAt > Date.now() ? _recovery.retryAt : null;
+  const baseUrl = process.env.TENNIS_BASE_URL || 'https://tennisliveload.com';
 
   return {
+    providerHost: URL.canParse(baseUrl) ? new URL(baseUrl).hostname : null,
     isConnected: connected,
     hoursLeft,
     msLeft,

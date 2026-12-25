@@ -1,6 +1,6 @@
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
-import { canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
+import { bookmakerPreference, canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
 import CricketResearch from '../components/CricketResearch'
@@ -647,6 +647,7 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
+  const bookmaker = showMarketSignals && !snapshot._seeded ? bookmakerPreference(snapshot.marketSignals) : null
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
   const matchRuleDirection = isMatchCancelled || cricketView
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
@@ -784,6 +785,12 @@ export default function MatchDetail({ sport }) {
                 )}
                 {!cricketView && matchPrediction?.condition && <span className="match-v2-condition">{matchPrediction.condition}</span>}
               </div>
+              {bookmaker && (
+                <div className="match-v2-pick match-v2-bookmaker">
+                  <small>Bookmaker preference</small>
+                  <strong>{bookmaker}</strong>
+                </div>
+              )}
               {cricketView?.tieHint && (
                 <span className="match-v2-tie" title={cricketView.tieHint}>Tie possible</span>
               )}

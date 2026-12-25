@@ -1,5 +1,12 @@
+import { isDrawOutcomeName } from '../utils/bookiePl.mjs'
+
 export function canViewMarketSignals(role) {
   return role === 'admin' || role === 'superadmin'
+}
+
+export function bookmakerPreference(signals) {
+  const name = signals?.bookieFavouriteOutcome
+  return typeof name === 'string' && name.trim() ? name.trim() : null
 }
 
 // Only observation-time values belong here. Provider period fields may arrive later.
@@ -14,18 +21,23 @@ const diff = (a,b) => a == null || b == null ? null : a-b
 
 export function marketReading(s, at, info = {}, crex = {}) {
   const names = s.teamNames || Object.keys(s.teams || {})
+  const runners = Array.isArray(s.runners) ? s.runners : []
+  const hasDraw = names.some(isDrawOutcomeName) || Object.keys(s.teams || {}).some(isDrawOutcomeName)
+    || runners.some(r => r.status !== 'REMOVED' && isDrawOutcomeName(r.runnerName || r.name))
   const teams = names.map((name,i) => {
     const raw = s.teams?.[name]
     const key = 'team'+(i+1)
     const vol = s.advancedMetrics?.[key]
     const back = num(vol?.back ?? s.marketAnalysis?.totalVolume?.[key]?.totalBackVol)
     const lay = num(vol?.lay ?? s.marketAnalysis?.totalVolume?.[key]?.totalLayVol)
-    const quote = s.runners?.find(r => (r.runnerName || r.name) === name)
+    const quote = runners.find(r => r.status !== 'REMOVED' && (r.runnerName || r.name) === name)
+    const backOdds = num(quote?.back ?? quote?.backPrice ?? quote?.ex?.availableToBack?.[0]?.price)
+    const layOdds = num(quote?.lay ?? quote?.layPrice ?? quote?.ex?.availableToLay?.[0]?.price)
     return {
       name, pnl:num(raw?.pnlIfWins ?? s.backersPnl?.find(item=>item.runnerName===name)?.pnl), bets:num(raw?.totalBet ?? s.deepMetrics?.totals?.['totalBetTeam'+(i+1)]),
       back, lay, volume:back != null && lay != null ? back+lay : num(vol?.totalVolume),
-      ratio:ratio(back,lay), backOdds:num(quote?.back) > 1 ? +quote.back : null,
-      layOdds:num(quote?.lay) > 1 ? +quote.lay : null,
+      ratio:ratio(back,lay), backOdds:backOdds > 1 ? backOdds : null,
+      layOdds:layOdds > 1 ? layOdds : null,
       trades:Array.isArray(raw?.trades) ? raw.trades.map(({price,type,size,updatedAt}) => ({price,type,size,updatedAt})) : null,
     }
   })
@@ -41,7 +53,7 @@ export function marketReading(s, at, info = {}, crex = {}) {
     return Math.abs(sum-t.volume)<=0.01
   })
   return {
-    at, teams, volumeChecks, league:info.competitionName || s.competitionName, venue:info.crex?.venue || crex?.venue || s.venue,
+    at, teams, hasDraw, volumeChecks, league:info.competitionName || s.competitionName, venue:info.crex?.venue || crex?.venue || s.venue,
     toss:crex?.tossText || card?.tossText || info.tossText || s.tossText,
     score:card ? [card.team1,card.team2].map(t => ({name:t?.name,overs:t?.overs,runs:t?.runs,wickets:t?.wickets})) : null,
     preMatchPnl:s.preMatchPnl, inPlayPnl:s.inPlayPnl, preMatchTotalBets:s.preMatchTotalBets, inPlayTotalBets:s.inPlayTotalBets,
@@ -59,7 +71,7 @@ export const factorLabels = {
 export function factors(r) {
   const m = r.signals || {}
   return {
-    favourite:m.bookieFavouriteOutcome, most:m.mostBettedTeam || m.moreBettedTeam,
+    favourite:bookmakerPreference(m), most:m.mostBettedTeam || m.moreBettedTeam,
     risk:m.riskTeam, trap:m.trap, confidence:m.supportConfidence,
     exposure:r.bookmakerExposure, synthetic:r.syntheticSupport, net:r.netSupport,
     sentiment:r.sentimentScore, trueLoad:r.trueMarketLoad, trades:r.teams.map(t=>t.trades),

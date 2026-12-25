@@ -17213,14 +17213,14 @@
         "name": "India",
         "money": 7100,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Sri Lanka",
         "money": 7100,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "totalMatched": 14200
@@ -17290,6 +17290,27 @@
     },
     "runners": [],
     "totalMatched": 22
+  },
+  "36466568": {
+    "matchLoad": {
+      "team1": {
+        "name": "Islamabad Leopards",
+        "money": 0,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Lahore Eagles",
+        "money": 0,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 0
+    },
+    "runners": [],
+    "totalMatched": 0
   },
   "36467218": {
     "matchLoad": {

@@ -266,19 +266,34 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       ['36465935', 'D3 Trophy T20', ['Walton', 'Fortune'], { team1: -22.6792, team2: 13.9662 }, 'Fortune'],
     ]) {
       for (const status of ['upcoming', 'live', 'ended']) {
-        const render = role => renderMatchDetail(id, { competitionName, teamNames, preMatchPnl, status }, null, 'cricket', role)
+        // Both the lower sentiment and the bookmaker point away from the league pick.
+        const bookmaker = teamNames.find(name => name !== winner)
+        const score = name => ({ sentimentScore: name === bookmaker ? -128598.87 : 17175815.82 })
+        const render = role => renderMatchDetail(id, { competitionName, teamNames, preMatchPnl, status,
+          marketSignals: { bookieFavouriteOutcome: bookmaker },
+          sentimentScore: { teamA: score(teamNames[0]), teamB: score(teamNames[1]) },
+        }, null, 'cricket', role)
         for (const role of ['admin', 'superadmin', 'user', undefined]) {
           const html = render(role)
           assert.ok(html.includes('Predicted winner</small><h2>' + winner + '</h2>'))
           assert.match(html, /cr-session-retry/)
           if (role === 'admin' || role === 'superadmin') {
             assert.match(html, /aria-label="Market research".*?Market signals/)
+            const card = html.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0]
+            assert.ok(card.includes('Bookmaker preference</small><strong>' + bookmaker + '</strong>'))
           } else {
-            assert.doesNotMatch(html, /Market research|Market signals|Provider pre-match &amp; in-play readings/)
+            assert.doesNotMatch(html, /Bookmaker preference|Market research|Market signals|Provider pre-match &amp; in-play readings/)
           }
         }
       }
     }
+    const pendingAdmin = renderMatchDetail('waiting', {
+      competitionName: 'WBBL', status: 'upcoming', inPlay: false,
+      marketSignals: { bookieFavouriteOutcome: 'Gulf Giants' },
+      sentimentScore: { teamA: { sentimentScore: 1 }, teamB: { sentimentScore: 2 } },
+    }, null, 'cricket', 'admin')
+    assert.match(pendingAdmin, /Waiting for live play.*?Bookmaker preference.*?Gulf Giants/)
+    assert.doesNotMatch(zeroPreMatchLaPaz, /Bookmaker preference/)
     const indiaT20 = {
       teamNames: ['India', 'Sri Lanka'], competitionName: 'International Twenty20 Matches',
       status: 'live', inPlay: true, aiPrediction: { winner: 'Sri Lanka' },

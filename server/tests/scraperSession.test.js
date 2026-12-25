@@ -144,14 +144,25 @@ test('scraper-tennisliveload/session marks status disconnected on upstream 401 u
   assert.equal(healedStatus.consecutive401s, 0);
 });
 
-test('parallel recovery honors an upstream 429 across workers and accepts a replacement cookie during the wait', async (t) => {
-  const expiry = Date.now() + 10_000_000;
-  const oldCookie = `cricket_live_load_session=Fe26.2*1*old*iv*cipher*${expiry}*sig`;
-  const freshCookie = `cricket_live_load_session=Fe26.2*1*new*iv*cipher*${expiry + 5000}*sig`;
-  const cookieKey = 'TENNIS_SESSION_COOKIES';
-  const rows = new Map([[cookieKey, { value: { cookie: oldCookie }, updatedAt: new Date() }]]);
+const cookieKey = 'TENNIS_SESSION_COOKIES';
+const makeCookie = (id, expiry = Date.now() + 10_000_000) =>
+  `cricket_live_load_session=Fe26.2*1*${id}*iv*cipher*${expiry}*sig`;
+const loginResponse = cookie => ({ status: 200, headers: { 'set-cookie': [`${cookie}; Path=/; HttpOnly`] } });
+
+function freshModule(rel) {
+  delete require.cache[require.resolve(rel)];
+  return require(rel);
+}
+
+function recoveryFixture(t, oldCookie) {
+  const rows = new Map();
+  if (oldCookie) rows.set(cookieKey, { value: { cookie: oldCookie }, updatedAt: new Date() });
   const settings = {
     async findUnique({ where: { key } }) { return rows.get(key) || null; },
+    async upsert({ where: { key }, create, update }) {
+      const row = rows.has(key) ? { ...rows.get(key), ...update } : create;
+      rows.set(key, { ...row, updatedAt: new Date() });
+    },
     async create({ data }) {
       if (rows.has(data.key)) throw Object.assign(new Error('duplicate'), { code: 'P2002' });
       rows.set(data.key, data);
@@ -164,27 +175,139 @@ test('parallel recovery honors an upstream 429 across workers and accepts a repl
     },
   };
   stub('../db/prisma', { siteSettings: settings });
-  const previousEmail = process.env.TENNIS_EMAIL;
-  const previousPassword = process.env.TENNIS_PASSWORD;
-  process.env.TENNIS_EMAIL = 'session-test@example.test';
-  process.env.TENNIS_PASSWORD = 'mock-test-password';
-  t.after(() => {
-    if (previousEmail === undefined) delete process.env.TENNIS_EMAIL;
-    else process.env.TENNIS_EMAIL = previousEmail;
-    if (previousPassword === undefined) delete process.env.TENNIS_PASSWORD;
-    else process.env.TENNIS_PASSWORD = previousPassword;
-  });
-  const freshModule = rel => {
-    delete require.cache[require.resolve(rel)];
-    return require(rel);
+  stub('../shared/redis', { getRedisClient: () => ({ set: async () => 'OK' }) });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tll-recovery-'));
+  const env = {
+    TENNIS_EMAIL: 'session-test@example.test',
+    TENNIS_PASSWORD: 'mock-test-password',
+    TENNIS_BASE_URL: 'https://feed.example.test/',
+    TLL_COOKIES_FILE: path.join(dir, 'cookies.json'),
   };
+  const before = { ...process.env };
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const key of Object.keys(env)) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   const session = freshModule('../services/scraper-tennisliveload/session');
   const Adapter = freshModule('../services/scraper-tennisliveload/adapter');
+  return { session, adapter: new Adapter(), rows };
+}
+
+test('an expired cookie is replaced once before parallel feed requests start', async t => {
+  const { session, adapter, rows } = recoveryFixture(t, makeCookie('old', Date.now() + 30000));
+  const fresh = makeCookie('fresh');
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  const sent = [];
+  adapter.axiosInstance = { async get(url, { headers }) {
+    sent.push(headers.Cookie);
+    return { data: [] };
+  } };
+  assert.equal(await session.loadSavedSession(), true);
+  assert.equal(login.mock.callCount(), 0);
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now + 31000);
+  assert.equal(session.getStatus().sessionState, 'expired');
+  const results = await Promise.all([adapter.getMatches(), adapter.getTossMatches(), adapter.getTennisMatches(), adapter.getSessionMatches()]);
+  assert.deepEqual(results, [[], [], [], []]);
+  assert.equal(login.mock.callCount(), 1);
+  const [url, body] = login.mock.calls[0].arguments;
+  assert.equal(url, 'https://feed.example.test/api/auth/login');
+  assert.deepEqual(body, { email: process.env.TENNIS_EMAIL, password: process.env.TENNIS_PASSWORD });
+  assert.deepEqual(sent, [fresh, fresh, fresh, fresh]);
+  assert.equal(rows.get(cookieKey).value.cookie, fresh);
+  assert.equal(session.getStatus().sessionState, 'active');
+  assert.equal(session.getStatus().providerHost, 'feed.example.test');
+});
+
+test('recovery waits through a failed cookie lookup and reuses another worker’s valid session', async t => {
+  const { session, rows } = recoveryFixture(t, makeCookie('expired', 1600000000000));
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(makeCookie('unexpected')));
+  await session.loadSavedSession();
+  const lookup = t.mock.method(require('../db/prisma').siteSettings, 'findUnique');
+  lookup.mock.mockImplementationOnce(async () => { throw new Error('database busy'); });
+  assert.equal(await session.prepareRequest(), false);
+  const replacement = makeCookie('replacement');
+  rows.set(cookieKey, { value: { cookie: replacement } });
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(session.getCookies(), replacement);
+  assert.equal(login.mock.callCount(), 0);
+});
+
+test('provider 401s share one login and retry each rejected request once', async t => {
+  const old = makeCookie('rejected');
+  const fresh = makeCookie('fresh');
+  const { session, adapter } = recoveryFixture(t, old);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  await session.loadSavedSession();
+  const sent = [];
+  adapter.axiosInstance = { async get(url, { headers, params }) {
+    sent.push([params.matchId, headers.Cookie]);
+    if (headers.Cookie === old) throw Object.assign(new Error('rejected'), { response: { status: 401 } });
+    return { data: { id: params.matchId } };
+  } };
+  assert.deepEqual(await Promise.all([adapter.getSnapshot('a'), adapter.getSnapshot('b')]), [{ id: 'a' }, { id: 'b' }]);
+  assert.equal(login.mock.callCount(), 1);
+  assert.deepEqual(sent, [['a', old], ['b', old], ['a', fresh], ['b', fresh]]);
+  assert.equal(session.getStatus().consecutive401s, 0);
+});
+
+test('a login response containing the rejected cookie does not revive the session', async t => {
+  const rejected = makeCookie('invalid');
+  const { session } = recoveryFixture(t, rejected);
+  t.mock.method(require('axios'), 'post', async () => loginResponse(rejected));
+  await session.loadSavedSession();
+  session.record401Failure(rejected);
+  assert.equal(await session.prepareRequest(), false);
+  assert.equal(session.getStatus().sessionState, 'rejected');
+});
+
+test('a second HTTP 401 stops the retry and further polls respect the cooldown', async t => {
+  const { session, adapter } = recoveryFixture(t, makeCookie('old'));
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(makeCookie('new')));
+  await session.loadSavedSession();
+  let requests = 0;
+  adapter.axiosInstance = { async get() {
+    requests++;
+    throw Object.assign(new Error('rejected'), { response: { status: 401 } });
+  } };
+  assert.equal((await adapter.getMatches()).upstreamStatus, 401);
+  assert.equal((await adapter.getMatches()).upstreamStatus, 401);
+  assert.equal(login.mock.callCount(), 1);
+  assert.equal(requests, 2);
+  assert.equal(session.getStatus().sessionState, 'rejected');
+});
+
+test('a missing session recovers automatically after the login Retry-After window', async t => {
+  const { session } = recoveryFixture(t);
+  const fresh = makeCookie('fresh');
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  login.mock.mockImplementationOnce(async () => ({ status: 429, headers: { 'retry-after': '120' } }));
+  await session.loadSavedSession();
+  assert.equal(await session.prepareRequest(), false);
+  now += 119000;
+  assert.equal(await session.prepareRequest(), false);
+  assert.equal(login.mock.callCount(), 1);
+  now += 1000;
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(login.mock.callCount(), 2);
+  assert.equal(session.getCookies(), fresh);
+});
+
+test('parallel recovery honors an upstream 429 across workers and accepts a replacement cookie during the wait', async (t) => {
+  const expiry = Date.now() + 10_000_000;
+  const oldCookie = makeCookie('old', expiry);
+  const freshCookie = makeCookie('new', expiry + 5000);
+  const { session, adapter, rows } = recoveryFixture(t, oldCookie);
   const secondWorker = freshModule('../services/scraper-tennisliveload/session');
   const login = t.mock.method(require('axios'), 'post', async () => ({ status: 429, headers: {} }));
   await Promise.all([session.loadSavedSession(), secondWorker.loadSavedSession()]);
 
-  const adapter = new Adapter();
   let requests = 0;
   adapter.axiosInstance = { async get(_url, { headers }) {
     requests++;
@@ -228,17 +351,15 @@ test('upstream Retry-After seconds and dates are honored', () => {
   assert.equal(getRateLimitRetryAt('Sun, 06 Dec 2026 10:00:00 GMT', now), now + 7200000);
 });
 
-test('expired session waits for a replacement in MariaDB without login', async t => {
-  let cookie = 'cricket_live_load_session=Fe26.2*1*hash*iv*cipher*1600000000000*sig';
-  stub('../db/prisma', { siteSettings: { findUnique: async () => ({ value: { cookie } }) } });
+test('without credentials an expired session waits for a replacement in MariaDB', async t => {
+  const { session, rows } = recoveryFixture(t, makeCookie('expired', 1600000000000));
+  delete process.env.TENNIS_PASSWORD;
   const post = t.mock.method(require('axios'), 'post', async () => { throw Error('unexpected login'); });
-  const id = require.resolve('../services/scraper-tennisliveload/session');
-  delete require.cache[id];
-  const session = require(id);
   assert.equal(await session.loadSavedSession(), false);
   assert.equal(session.getStatus().sessionState, 'expired');
   assert.equal(await session.prepareRequest(), false);
-  cookie = 'cricket_live_load_session=Fe26.2*1*hash*iv*cipher*' + (Date.now() + 60000) + '*sig';
+  assert.equal(session.getStatus().hasCredentials, false);
+  rows.set(cookieKey, { value: { cookie: makeCookie('manual') } });
   await session.syncFromDbIfStale(0);
   assert.equal(await session.prepareRequest(), true);
   assert.equal(post.mock.callCount(), 0);

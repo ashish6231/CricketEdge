@@ -14,7 +14,8 @@ const matches = [
 ];
 const snapshots = new Map(matches.map(match => {
   const raw = { ...match, teamNames: ['A', 'B'], preMatchPnl: { team1: -5, team2: 8 },
-    inPlayPnl: { team1: 15, team2: -30 }, marketSignals: { riskTeam: 'A' },
+    inPlayPnl: { team1: 15, team2: -30 }, marketSignals: { riskTeam: 'A', bookieFavouriteOutcome: 'B' },
+    sentimentScore: { teamA: { sentimentScore: match.matchId === 'one' ? -6 : 8 }, teamB: { sentimentScore: 0 } },
     syntheticSupport: { strongerTeam: 'B' }, trueMarketLoad: { heavierSide: 'A' },
     bookmakerExposure: { team1: { netExposure: 123 } } };
   const saved = captureCricketPick({ ...raw, status: 'live' });
@@ -90,6 +91,9 @@ test('detail, bundle and socket reads restrict market signals while retaining pr
         assert.equal(snapshot.leagueFormula.winner, winner);
         assert.equal(snapshot.aiPrediction.winner, winner);
         assert.equal(snapshot.firstCricketPrediction.winner, winner);
+        assert.equal(snapshot.leagueFormula.locked, true);
+        assert.equal(snapshot.aiPrediction.formulaId, snapshot.firstCricketPrediction.formulaId);
+        assert.equal(snapshot.marketSignals?.bookieFavouriteOutcome, ['admin','superadmin'].includes(role) ? 'B' : undefined);
         assert.equal(cricketPredictionView(snapshot).prediction.winnerName, winner);
         assert.equal(snapshot.bookmakerExposure.team1.netExposure, 123);
         for (const key of ['marketSignals', 'trueMarketLoad', 'syntheticSupport']) {
