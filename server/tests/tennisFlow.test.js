@@ -18,7 +18,12 @@ stub('../shared/redis', {
   getCacheRedisClient: () => ({}),
   REDIS_URL: null,
 });
-stub('../db/prisma', {});
+const savedReadings = [];
+stub('../db/prisma', {
+  async $executeRaw(_sql, ...args) {
+    if (args.length) savedReadings.push(args);
+  },
+});
 stub('../services/crexService', { findCrexMatch: () => null });
 stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
 // The session module would load cookies and may auto-login; never let tests reach it.
@@ -131,6 +136,27 @@ test('an empty tennis list is published so finished leagues disappear', async ()
   await ingest('tennis:matches', []);
   assert.deepEqual(normalizer.getTennisMatches(), []);
   assert.deepEqual(rows.get('matches:tennis').matches, []);
+});
+
+test('tennis research captures the first live reading once, even if the listing has not reached this worker', async () => {
+  const observedAt = Date.now();
+  const fixture = { status: 'live', startTime: observedAt - 30000 };
+  const data = {
+    teamNames: ['P1', 'P2'], teams: { P1: { totalBet: 30 }, P2: { totalBet: 90 } },
+    marketSignals: { prediction: { prediction: 'P2' } },
+  };
+  for (const offset of [0, 5000]) {
+    await normalizer.processIngestJob({ data: {
+      source: 'tll', type: 'tennis:snapshot', matchId: 'new', data, fixture, observedAt: observedAt + offset,
+    } });
+  }
+  const captured = savedReadings.filter(([id]) => id === 'tennis:new');
+  assert.equal(captured.length, 1);
+  const row = JSON.parse(captured[0][4]);
+  assert.equal(row.stage, 'T6');
+  assert.equal(row.at, observedAt);
+  assert.equal(row.signals.prediction.prediction, 'P2');
+  assert.equal(row.teams[1].load, 75);
 });
 
 test('cache pruning drops old unlisted snapshots but keeps listed and recent ones', async () => {

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, ChevronDown, CircleHelp, History, Layers, ListChecks, Table2, Timer, TrendingUp } from 'lucide-react'
-import { getCricketResearch } from '../api'
+import { getMarketResearch } from '../api'
 import { marketForecast } from '../utils/marketForecast'
 import { timestamp } from '../utils/bookiePl'
 import MarketSignals, { ForecastMethod } from './MarketSignals'
 import SignalDetails from './SignalDetails'
-import { marketReading, factorLabels, quality, stages } from '../../../server/shared/cricketResearch.mjs'
+import { marketReading, factorLabels, quality, stages as cricketStages, tennisStages } from '../../../server/shared/cricketResearch.mjs'
 import './CricketResearch.css'
 
 const fmt = (v, signed = false) => v == null || v === '' ? '—' : typeof v === 'number'
@@ -45,28 +45,38 @@ const panels = [
   ['method', 'How it works', CircleHelp],
 ]
 
-export default function CricketResearch({ matchId, snapshot, crex, ended }) {
+const currentPanels = panels.filter(([id]) => id === 'data' || id === 'method')
+
+export default function MarketResearch({ sport, matchId, snapshot, crex, ended, canResearch }) {
+  const tennis = sport === 'tennis'
+  const stages = tennis ? tennisStages : cricketStages
+  const stageCount = Object.keys(stages).length
   const [history,setHistory] = useState(null)
   const [error,setError] = useState(false)
   const [retry,setRetry] = useState(0)
   const [selected,setSelected] = useState('')
   const [panel,setPanel] = useState(null)
   useEffect(()=>{
+    if (!canResearch) return
     let stopped=false, timer
     async function load() {
       if (document.hidden) { timer=setTimeout(load,30000); return }
       try {
-        const result=await getCricketResearch(matchId)
+        const result=await getMarketResearch(matchId, sport)
         if (!stopped) { setHistory(result); setError(false) }
-        if (result.rows?.length===8) return
+        if (result.rows?.length===stageCount) return
       } catch { if (!stopped) setError(true) }
       if (!stopped && !ended) timer=setTimeout(load,30000)
     }
     load()
     return ()=>{ stopped=true; clearTimeout(timer) }
-  },[matchId,ended,retry])
-  const current=useMemo(()=>marketReading(snapshot,timestamp(snapshot.serverTime ?? snapshot.updatedAt),snapshot,crex),[snapshot,crex])
-  const rows=history?.rows || []
+  },[sport,matchId,ended,retry,stageCount,canResearch])
+  const current = useMemo(() => {
+    // A cached match can outlive the role that received it.
+    const source = canResearch ? snapshot : { ...snapshot, marketSignals: null, trueMarketLoad: null, syntheticSupport: null }
+    return marketReading(source, timestamp(source.serverTime ?? source.updatedAt), source, tennis ? null : crex)
+  }, [snapshot, crex, tennis, canResearch])
+  const rows=canResearch && history?.rows || []
   const row=rows.find(r=>r.stage===selected) || current
   const forecast = useMemo(()=>marketForecast(row, history?.rows),[row, history])
   const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
@@ -79,8 +89,8 @@ export default function CricketResearch({ matchId, snapshot, crex, ended }) {
         <h2><Activity size={19} aria-hidden="true" />Market signals</h2>
         {row.at && <time dateTime={new Date(row.at).toISOString()}>{clock(row.at)} IST</time>}
       </div>
-      <div className="cr-history">
-        {rows.length > 0 && <span>{rows.length} / 8 saved</span>}
+      {canResearch && <div className="cr-history">
+        {rows.length > 0 && <span>{rows.length} / {stageCount} saved</span>}
         <label>
           <History size={15} aria-hidden="true" />
           <select aria-label="Market checkpoint" value={row.stage || ''} onChange={e=>setSelected(e.target.value)} disabled={!rows.length}>
@@ -89,18 +99,21 @@ export default function CricketResearch({ matchId, snapshot, crex, ended }) {
           </select>
           <ChevronDown size={14} aria-hidden="true" />
         </label>
-      </div>
+      </div>}
     </header>
-    <MarketSignals forecast={forecast} ended={ended && !row.stage} />
+    {snapshot._seeded && !row.stage
+      ? <p className="cr-unsupported" role="status">Waiting for the latest market reading…</p>
+      : <MarketSignals forecast={forecast} ended={ended && !row.stage} tennis={tennis} canResearch={canResearch} />}
     {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     <div className="cr-actions" role="group" aria-label="Market research tools">
-      {panels.map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}
+      {(canResearch ? panels : currentPanels).map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}
+        disabled={snapshot._seeded && !row.stage && id === 'data'}
         onClick={()=>setPanel(panel===id ? null : id)}>
         <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={13} aria-hidden="true" />
       </button>)}
     </div>
     {panel === 'data' && <div className="cr-panel cr-detail-panel" key={row.stage || 'current'}>
-      <SignalDetails row={row}><Ladder teams={row.teams} /></SignalDetails>
+      <SignalDetails row={row} tennis={tennis} canResearch={canResearch}><Ladder teams={row.teams} /></SignalDetails>
       <details className="cr-more">
         <summary><Table2 size={16} aria-hidden="true" />Market comparison<ChevronDown size={16} aria-hidden="true" /></summary>
         <Comparison teams={row.teams} />
@@ -108,11 +121,11 @@ export default function CricketResearch({ matchId, snapshot, crex, ended }) {
       <details className="cr-more">
         <summary><Timer size={16} aria-hidden="true" />Pre-match vs in-play<ChevronDown size={16} aria-hidden="true" /></summary>
         <Comparison teams={periodTeams} fields={periods} />
-        <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>
+        {canResearch && <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>}
       </details>
     </div>}
-    {panel==='method' && <div className="cr-panel"><ForecastMethod /></div>}
-    {(panel==='movement' || panel==='coverage') && <div className="cr-panel">
+    {panel==='method' && <div className="cr-panel"><ForecastMethod tennis={tennis} canResearch={canResearch} /></div>}
+    {canResearch && (panel==='movement' || panel==='coverage') && <div className="cr-panel">
       {!history && !error && <p>Loading snapshots…</p>}
       {history && !rows.length && <p>{ended?'No snapshots were recorded for this match.':'Waiting for the first scheduled observation.'}</p>}
       {panel==='movement' && rows.length > 0 && <>
@@ -131,7 +144,7 @@ export default function CricketResearch({ matchId, snapshot, crex, ended }) {
         <div className="cr-scroll"><table><thead><tr><th>Factor</th><th>Valid</th><th>Non-zero</th></tr></thead>
           <tbody>{Object.entries(factorLabels).map(([k,label])=>{
             const states=rows.map(r=>(r.quality || quality(r))[k])
-            return <tr key={k}><th>{label}</th><td>{states.filter(x=>['present','nonzero','zero'].includes(x)).length}/{rows.length}</td>
+            return <tr key={k}><th>{tennis ? label.replace('team','player') : label}</th><td>{states.filter(x=>['present','nonzero','zero'].includes(x)).length}/{rows.length}</td>
               <td>{['confidence','exposure','synthetic','net','sentiment','trueLoad','trades'].includes(k) ? states.filter(x=>x==='nonzero').length : '—'}</td></tr>
           })}</tbody></table></div>
         <p>Coverage counts usable readings. Non-zero means at least one side has a signal. Close is the last sample before scheduled start. Durations show the actual interval.</p>

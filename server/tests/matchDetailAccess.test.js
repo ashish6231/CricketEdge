@@ -23,6 +23,8 @@ const snapshots = new Map(matches.map(match => {
     leagueFormula: { id: saved.formulaId, winner: saved.winner, locked: true } }];
 }));
 stub('../services/dataCache', {
+  getTennisMatches: () => matches.map(m => ({ ...m, snapshot:snapshots.get(m.matchId) })),
+  getTennisSnapshot: async id => snapshots.get(id),
   getCricketMatches: () => matches, getCricketSnapshot: async id => snapshots.get(id),
   getCrexOverview: () => [], getCrexDetail: () => ({ scorecard: {} }),
   getTossMatches: () => [], getTossSnapshot: async () => null, getSessionTrades: async () => ({ trades: [] }),
@@ -31,8 +33,8 @@ stub('../services/crexService', { getCrexOverview: async () => [] });
 stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
 stub('../services/savedTossStore', { getDefaultSavedTossStore: () => ({ getSummary: () => null, getSnapshot: () => null }) });
 let reads = 0;
-stub('../services/cricketResearch', { createResearchStore: () => ({
-  async history() { reads++; return { rows: [{ stage: 'T1' }] }; },
+stub('../services/cricketResearch', { createResearchStore: (_db, sport) => ({
+  async history() { reads++; return { rows: [{ stage: 'T1', sport }] }; },
 }) });
 stub('../db/prisma', {
   user: { findUnique: async ({ where }) => ({ role: where.id, status: 'active', activeToken: where.id }) },
@@ -47,8 +49,8 @@ stub('../middleware/auth', {
 const router = require('../routes/cricket');
 const { getMatchBundlePayload } = require('../services/matchPayloadService');
 const viewer = role => role && ({ role, userId: role, subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: '2099-01-01' });
-function request(id, path, role) {
-  const req = { method: 'GET', url: '/cricket/match/' + id + path, user: viewer(role),
+function request(id, path, role, sport = 'cricket') {
+  const req = { method: 'GET', url: '/' + sport + '/match/' + id + path, user: viewer(role),
     headers: { authorization: 'Bearer ' + role } };
   return new Promise((resolve, reject) => {
     const res = {
@@ -60,17 +62,37 @@ function request(id, path, role) {
   });
 }
 
-test('research history requires a verified admin or superadmin even for completed matches', async () => {
+for (const sport of ['tennis', 'cricket']) test(sport + ' research history requires a verified admin or superadmin even for completed matches', async () => {
   for (const id of ['one', 'two']) {
     const before = reads;
-    assert.equal((await request(id, '/research', null)).status, 401);
-    assert.equal((await request(id, '/research', 'user')).status, 403);
+    assert.equal((await request(id, '/research', null, sport)).status, 401);
+    assert.equal((await request(id, '/research', 'user', sport)).status, 403);
     assert.equal(reads, before);
     for (const role of ['admin', 'superadmin']) {
-      const response = await request(id, '/research', role);
+      const response = await request(id, '/research', role, sport);
       assert.equal(response.status, 200);
       assert.equal(response.body.rows[0].stage, 'T1');
+      assert.equal(response.body.rows[0].sport, sport);
       assert.match(response.cache, /no-store/);
+    }
+  }
+});
+
+test('tennis signals stay private on lists, HTTP details and socket updates', async () => {
+  const list = await require('../services/matchPayloadService').getTennisMatchesPayload();
+  assert.equal(list.matches[0].snapshot.marketSignals, undefined);
+  for (const role of ['user', 'admin', null, 'superadmin']) {
+    const id = role ? 'one' : 'two';
+    const direct = await request(id, '', role, 'tennis');
+    const bundle = await getMatchBundlePayload(id, viewer(role), 'tennis');
+    assert.equal(direct.status, 200);
+    assert.match(direct.cache, /no-store/);
+    for (const snapshot of [direct.body, bundle.cricket]) {
+      assert.equal(snapshot.sport, 'tennis');
+      assert.equal(snapshot.bookmakerExposure.team1.netExposure, 123);
+      for (const key of ['marketSignals', 'trueMarketLoad', 'syntheticSupport']) {
+        assert.equal(Object.hasOwn(snapshot, key), role === 'admin' || role === 'superadmin', key);
+      }
     }
   }
 });

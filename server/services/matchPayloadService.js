@@ -185,6 +185,12 @@ function findMatchInfo(matches, matchId) {
   return matches.find(m => String(m.matchId) === String(matchId)) || null;
 }
 
+function stripMarketSignals(snapshot) {
+  delete snapshot.marketSignals;
+  delete snapshot.trueMarketLoad;
+  delete snapshot.syntheticSupport;
+}
+
 function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex, role) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   const result = { ...snapshot };
@@ -197,11 +203,7 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.c
   }
   if (!isToss) {
     // Keep shared match metrics and the app's winner visible to every eligible viewer.
-    if (result.sport !== 'tennis' && !canViewMarketSignals(role)) {
-      delete result.marketSignals;
-      delete result.trueMarketLoad;
-      delete result.syntheticSupport;
-    }
+    if (!canViewMarketSignals(role)) stripMarketSignals(result);
     delete result.aiPrediction;
     require('./leagueRegistry').attachLeagueFormula(result);
     const input = { ...result, sport: result.sport || 'cricket', crex };
@@ -643,7 +645,16 @@ async function getSessionMatchesPayload() {
  */
 async function getTennisMatchesPayload() {
   const data = dataCache.getTennisMatches();
-  const matches = Array.isArray(data) ? data : [];
+  // List broadcasts are shared across roles. Private signals travel only in match details.
+  const matches = (Array.isArray(data) ? data : []).map(match => {
+    const item = { ...match };
+    stripMarketSignals(item);
+    if (item.snapshot) {
+      item.snapshot = { ...item.snapshot };
+      stripMarketSignals(item.snapshot);
+    }
+    return item;
+  });
   return {
     total: matches.length,
     matches,
@@ -688,7 +699,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     }
     const attached = snap
       ? await getDefaultProviderTotalStore().attach(
-        attachMatchMeta({ ...snap, sport: 'tennis' }, tInfo),
+        attachMatchMeta({ ...snap, sport: 'tennis' }, tInfo, false, undefined, user?.role),
         { matchId: mid, market: 'tennis', matchInfo: tInfo },
       )
       : null;

@@ -5,6 +5,21 @@ const { isLiveMatch } = require('../shared/matchStatus');
 
 const minute = 60000;
 const windows = [['T1',60],['T2',30],['T4',5],['T5',1]];
+const tennisWindows = [...windows, ['T3',15]];
+
+// Wake the idle worker for short pre-match windows without polling every match all hour.
+function tennisObservation(match, now = Date.now()) {
+  const start = providerStartTime(match);
+  if (!start || isScorecardFinal(match)) return {};
+  if (isLiveMatch(match)) return { stage: 'T6' };
+  let nextAt = start > now ? start : undefined;
+  for (const [stage, minutes] of tennisWindows) {
+    const at = start - minutes * minute;
+    if (now >= at && now < at + minute) return { stage, nextAt: at + minute };
+    if (at > now && at < nextAt) nextAt = at;
+  }
+  return { nextAt };
+}
 
 // Background polling must not depend on a browser room or the first-pick lock.
 function researchCadence(match, now = Date.now()) {
@@ -17,10 +32,14 @@ function researchCadence(match, now = Date.now()) {
   return 30000;
 }
 
-function stageKeys(info, snapshot, detail, at) {
+function stageKeys(info, snapshot, detail, at, sport = 'cricket') {
   const start = providerStartTime(info);
   if (!start || [info,info.crex,snapshot,detail].some(isScorecardFinal)) return [];
   const left = start-at;
+  if (sport === 'tennis') {
+    const stage = isLiveMatch(snapshot) ? 'T6' : tennisObservation(info, at).stage;
+    return stage ? [stage] : [];
+  }
   const card = detail?.scorecard;
   const overs = [card?.team1,card?.team2].map(t=>{
     const value = String(t?.overs ?? '').trim().match(/^\(?(\d+)(?:\.([0-6]))?\)?$/);
@@ -45,7 +64,9 @@ function stageKeys(info, snapshot, detail, at) {
 }
 
 // Separate table so large trade ladders are never included in settings or socket broadcasts.
-function createResearchStore(db) {
+function createResearchStore(db, sport = 'cricket') {
+  // Keep existing cricket keys intact. A tennis fixture can reuse the same provider ID.
+  const storageId = id => sport === 'tennis' ? 'tennis:' + id : String(id);
   let ready;
   const saved = new Map();
   function init() {
@@ -65,7 +86,7 @@ function createResearchStore(db) {
     if (detail && Object.hasOwn(detail,'fixtureTossText')) {
       detail={...detail,tossText:detail.fixtureTossText,scorecard:{...detail.scorecard,tossText:detail.fixtureTossText}};
     }
-    const keys=stageKeys(info,snapshot,detail,at);
+    const keys=stageKeys(info,snapshot,detail,at,sport);
     // Retain one lightweight closing baseline for the scheduled last five minutes.
     // T6 may arrive much later, so it must never stand in for the pre-match close.
     if (keys.includes('T5')) keys.push('P0');
@@ -80,7 +101,7 @@ function createResearchStore(db) {
         const teams=row.teams.map(t=>({name:t.name,volume:t.volume,load:t.load,pnl:t.pnl,ratio:t.ratio}));
         const payload=JSON.stringify({at,stage,start,teams});
         await db.$executeRaw`INSERT INTO CricketResearch (matchId,startMs,stage,observedMs,payload)
-          VALUES (${String(id)},${start},${stage},${at},${payload})
+          VALUES (${storageId(id)},${start},${stage},${at},${payload})
           ON DUPLICATE KEY UPDATE payload=IF(observedMs < VALUES(observedMs),VALUES(payload),payload),
           observedMs=GREATEST(observedMs,VALUES(observedMs))`;
         saved.set(key,Math.max(at,saved.get(key) ?? 0));
@@ -88,7 +109,7 @@ function createResearchStore(db) {
         const payload=JSON.stringify({...row,stage,start,quality:quality(row)});
         // Retain the earliest sample even when workers finish out of order.
         await db.$executeRaw`INSERT INTO CricketResearch (matchId,startMs,stage,observedMs,payload)
-          VALUES (${String(id)},${start},${stage},${at},${payload})
+          VALUES (${storageId(id)},${start},${stage},${at},${payload})
           ON DUPLICATE KEY UPDATE payload=IF(observedMs > VALUES(observedMs),VALUES(payload),payload),
           observedMs=LEAST(observedMs,VALUES(observedMs))`;
         saved.set(key,Math.min(at,saved.get(key) ?? Infinity));
@@ -98,13 +119,13 @@ function createResearchStore(db) {
   }
   async function history(id, start) {
     await init();
-    const records=await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${String(id)}
-      AND startMs=COALESCE(${start ?? null},(SELECT MAX(startMs) FROM CricketResearch WHERE matchId=${String(id)}))
+    const records=await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${storageId(id)}
+      AND startMs=COALESCE(${providerTimestamp(start)},(SELECT MAX(startMs) FROM CricketResearch WHERE matchId=${storageId(id)}))
       ORDER BY observedMs,stage`;
     const all=records.map(r=>JSON.parse(r.payload));
     const rows=all.filter(r=>r.stage!=='P0');
-    return {rows,movements:movements(rows,all.find(r=>r.stage==='P0'))};
+    return {rows,movements:movements(rows,all.find(r=>r.stage==='P0'),sport)};
   }
   return {observe,history};
 }
-module.exports={createResearchStore,stageKeys,researchCadence};
+module.exports={createResearchStore,stageKeys,researchCadence,tennisObservation};

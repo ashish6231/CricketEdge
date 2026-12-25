@@ -11,7 +11,9 @@ const { createNormalizedMatch, createNormalizedOdds, mergeMatches } = require('.
 const crexService = require('../crexService');
 const prisma = require('../../db/prisma');
 const { createFirstCricketPredictionStore } = require('../firstCricketPrediction');
-const research = require('../cricketResearch').createResearchStore(prisma);
+const { createResearchStore } = require('../cricketResearch');
+const research = createResearchStore(prisma);
+const tennisResearch = createResearchStore(prisma, 'tennis');
 const cricketPredictions = createFirstCricketPredictionStore(prisma.siteSettings);
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
@@ -317,6 +319,9 @@ async function processIngestJob(job) {
   else if (type === 'tennis:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _tennisMatches.find(match => String(match.matchId || match.id) === mid);
+    const fixture = job.data.fixture ? { ...matchInfo, ...job.data.fixture } : matchInfo;
+    await tennisResearch.observe(mid, fixture, data, null, job.data.observedAt)
+      .catch(err => console.warn('[TennisResearch] Capture failed', mid, err.code || err.name));
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'tennis',matchInfo});
     const prevTennis = _cricketSnapshots.get(mid) || null;
     const changed = !prevTennis || fingerprint(prevTennis) !== fingerprint(snapshot);

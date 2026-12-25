@@ -15,6 +15,10 @@ export const stages = {
   T4: '5 min before', T5: '1 min before', T6: 'First live sample',
   T7: '1 over', T8: '3 overs',
 }
+export const tennisStages = {
+  T1: stages.T1, T2: stages.T2, T3: '15 min before',
+  T4: stages.T4, T5: stages.T5, T6: stages.T6,
+}
 const num = v => (typeof v === 'number' || typeof v === 'string' && v.trim()) && Number.isFinite(+v) ? +v : null
 const ratio = (a,b,scale=1) => a != null && b > 0 ? scale*a/b : null
 const diff = (a,b) => a == null || b == null ? null : a-b
@@ -27,7 +31,7 @@ export function marketReading(s, at, info = {}, crex = {}) {
   const teams = names.map((name,i) => {
     const raw = s.teams?.[name]
     const key = 'team'+(i+1)
-    const vol = s.advancedMetrics?.[key]
+    const vol = s.advancedMetrics?.[key] ?? s.advancedMetricsV2?.[key]
     const back = num(vol?.back ?? s.marketAnalysis?.totalVolume?.[key]?.totalBackVol)
     const lay = num(vol?.lay ?? s.marketAnalysis?.totalVolume?.[key]?.totalLayVol)
     const quote = runners.find(r => r.status !== 'REMOVED' && (r.runnerName || r.name) === name)
@@ -101,7 +105,7 @@ export function quality(r) {
   }))
 }
 
-export function movements(rows, closing) {
+export function movements(rows, closing, sport = 'cricket') {
   const sorted = [...rows].sort((a,b)=>a.at-b.at)
   const result = []
   const add = (from,to,label) => {
@@ -116,7 +120,8 @@ export function movements(rows, closing) {
     result.push({from:from.stage,to:to.stage,label,minutes,teams})
   }
   const byStage=Object.fromEntries(sorted.map(r=>[r.stage,r]))
-  const impact={T3:'Toss impact',T6:'Opening impact',T7:'First over impact',T8:'Third over impact'}
+  const impact = sport === 'tennis' ? { T6:'Opening impact' }
+    : {T3:'Toss impact',T6:'Opening impact',T7:'First over impact',T8:'Third over impact'}
   const required={T6:'T5',T7:'T6',T8:'T7'}
   sorted.forEach((r,i)=>{
     const prev=sorted.slice(0,i).reverse().find(item=>item.at<r.at)

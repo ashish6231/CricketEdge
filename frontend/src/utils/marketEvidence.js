@@ -33,7 +33,7 @@ function comparison([key, label, field, term], value, teams) {
 const list = new Intl.ListFormat('en', { type: 'conjunction', style: 'long' })
 
 // Describe disagreements without treating related support measures as extra votes.
-function insight(teams, metrics, fields) {
+function insight(teams, metrics, fields, tennis) {
   const byTeam = teams.map((_, i) => metrics.filter(m => m.leader === i).map(m => m.term))
   const known = name => name && teams.some(team => team.name === name)
   if (byTeam.length === 2 && byTeam.every(group => group.length)) {
@@ -46,21 +46,21 @@ function insight(teams, metrics, fields) {
   if (known(fields.most) && known(fields.favourite) && fields.most !== fields.favourite) {
     return {
       title: 'Crowd and bookmaker disagree', split: true,
-      text: `${fields.most} attract the most bets. The bookmaker prefers a win for ${fields.favourite}.`,
+      text: `Most bets are on ${fields.most}. The bookmaker prefers a win for ${fields.favourite}.`,
     }
   }
   const i = byTeam.findIndex(group => group.length >= 2)
   if (i !== -1) {
-    return { title: 'Support is aligned', text: `${teams[i].name} lead on ${list.format(byTeam[i])}.` }
+    return { title: 'Support is aligned', text: `${teams[i].name} ${tennis ? 'leads' : 'lead'} on ${list.format(byTeam[i])}.` }
   }
   return null
 }
 
-export function marketEvidence(row) {
+export function marketEvidence(row, tennis = false) {
   const fields = factors(row)
   const teams = row.teams.filter(team => !isDrawOutcomeName(team.name)).slice(0, 2)
   const metrics = features.map(feature => comparison(feature, fields[feature[0]], teams))
   const summary = row.hasDraw || row.teams.length !== 2 || row.teams[0].name === row.teams[1].name
-    ? null : insight(row.teams, metrics, fields)
+    ? null : insight(row.teams, metrics, fields, tennis)
   return { fields, metrics, summary, teams }
 }

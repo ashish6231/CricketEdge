@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stageKeys, researchCadence, createResearchStore } = require('../services/cricketResearch');
+const { stageKeys, researchCadence, createResearchStore, tennisObservation } = require('../services/cricketResearch');
 const { marketReading, quality, movements } = require('../shared/cricketResearch.mjs');
 
 const startTime=Date.parse('2026-12-26T10:15:00Z');
@@ -29,6 +29,40 @@ test('fixed windows are bounded and independent of prediction lock or room',()=>
   assert.deepEqual(stageKeys(pre,sample,{tossText:'Toss pending'},startTime-25*60000),[]);
   assert.deepEqual(stageKeys(live,sample,{status:'completed'},startTime),[]);
   assert.equal(researchCadence({...live,status:'completed'},startTime),0);
+});
+
+test('tennis captures timed checkpoints and the first live sample without cricket milestones',()=>{
+  assert.equal(tennisObservation(pre,startTime-62*60000).nextAt, startTime-60*60000);
+  const detail = {tossText:'Toss Winner: A',scorecard:{team1:{overs:'1.0'}}};
+  for (const [index, minutes] of [60,30,15,5,1].entries()) {
+    const at = startTime - minutes * 60000;
+    assert.deepEqual(stageKeys(pre,sample,detail,at,'tennis'),['T'+(index+1)]);
+    assert.deepEqual(stageKeys(pre,sample,detail,at+60000,'tennis'),[]);
+  }
+  assert.deepEqual(stageKeys(live,sample,detail,startTime,'tennis'),['T6']);
+  assert.deepEqual(stageKeys(pre,{...sample, inPlay:true},null,startTime-5000,'tennis'),['T6']);
+  assert.deepEqual(stageKeys({...live,status:'completed'},sample,null,startTime,'tennis'),[]);
+});
+
+test('tennis and cricket with the same ID keep separate readings and movement labels',async()=>{
+  const rows = [];
+  const db = {
+    async $executeRaw(_sql,...args) { if(args.length) rows.push(args); },
+    async $queryRaw(_sql,id,start) {
+      return rows.filter(r=>r[0]===id && r[1]===start).map(r=>({payload:r[4]}));
+    },
+  };
+  const cricket = createResearchStore(db);
+  const tennis = createResearchStore(db,'tennis');
+  await cricket.observe('same',pre,sample,null,startTime-60*60000);
+  for (const minutes of [30,15]) await tennis.observe('same',pre,sample,null,startTime-minutes*60000);
+  await tennis.observe('same',live,sample,null,startTime+1000);
+  await tennis.observe('same',live,sample,null,startTime+2000);
+  const history = await tennis.history('same',startTime);
+  assert.deepEqual(history.rows.map(r=>r.stage),['T2','T3','T6']);
+  assert.equal(history.rows[2].at,startTime+1000);
+  assert.equal(history.movements[0].label,undefined);
+  assert.deepEqual((await cricket.history('same',startTime)).rows.map(r=>r.stage),['T1']);
 });
 
 test('first innings only, never fabricate missed over boundaries',()=>{

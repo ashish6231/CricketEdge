@@ -2798,23 +2798,6 @@ input[type="search"]::-webkit-search-cancel-button {
   flex-shrink: 0;
 }
 
-.toss-risk-pill {
-  padding: 3px 7px;
-  border: 1px solid #dbb564;
-  border-radius: 5px;
-  background: #fff1c9;
-  color: #764c00;
-  font-size: 9px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.toss-risk-pill.is-high {
-  color: #991b1b;
-  background: #fee2e2;
-  border-color: #fca5a5;
-}
-
 .toss-prediction-main {
   display: grid;
   grid-template-columns: minmax(220px, .72fr) minmax(0, 1.28fr);
@@ -4351,7 +4334,7 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .match-v2-pick p { margin: 2px 0 0; font-size: 13px; }
 
-.match-v2-prediction.is-cricket {
+.match-v2-prediction:is(.is-cricket, :has(.match-v2-bookmaker)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -4363,7 +4346,7 @@ input[type="search"]::-webkit-search-cancel-button {
   border-radius: 12px;
 }
 
-.match-v2-prediction.is-cricket:not(.is-pending) {
+.match-v2-prediction:is(.is-cricket, :has(.match-v2-bookmaker)):not(.is-pending) {
   --boundary-arcs: transparent 79px, #344e76 80px, #172b4b 81px 93px,
     #304b73 94px, #192d4e 95px 109px, #294267 110px, transparent 111px;
   background-color: #10213b;
@@ -4375,7 +4358,7 @@ input[type="search"]::-webkit-search-cancel-button {
   color: #fff;
 }
 
-.match-v2-prediction.is-cricket small {
+.match-v2-prediction:is(.is-cricket, :has(.match-v2-bookmaker)) small {
   justify-content: center;
   font-size: 10px;
   line-height: 1.3;
@@ -4383,9 +4366,10 @@ input[type="search"]::-webkit-search-cancel-button {
   text-transform: uppercase;
 }
 
-.match-v2-prediction.is-cricket:not(.is-pending) small { color: #9dc8ff; }
+.match-v2-prediction:is(.is-cricket, :has(.match-v2-bookmaker)):not(.is-pending) small { color: #9dc8ff; }
+.match-v2-prediction:has(.match-v2-bookmaker):not(.is-pending) .match-v2-condition { color: #c0d4ed; }
 
-.match-v2-prediction.is-cricket h2,
+.match-v2-prediction:is(.is-cricket, :has(.match-v2-bookmaker)) h2,
 .match-v2-bookmaker strong {
   display: block;
   margin-top: 1px;
@@ -4397,7 +4381,7 @@ input[type="search"]::-webkit-search-cancel-button {
   text-wrap: balance;
 }
 
-.match-v2-prediction.is-cricket:has(.match-v2-bookmaker) {
+.match-v2-prediction:has(.match-v2-bookmaker) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   justify-items: stretch;
   align-items: stretch;
@@ -4414,13 +4398,13 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .match-v2-bookmaker { border-inline-start: 1px solid var(--color-border); }
 .match-v2-prediction:not(.is-pending) .match-v2-bookmaker { border-color: #476284; }
-.match-v2-prediction.is-cricket:not(.is-pending) .match-v2-bookmaker small { color: #9ce6d5; }
+.match-v2-prediction:not(.is-pending) .match-v2-bookmaker small { color: #9ce6d5; }
 
 @media (max-width: 600px) {
-  .match-v2-prediction.is-cricket:has(.match-v2-bookmaker) { padding-inline: 3px; }
+  .match-v2-prediction:has(.match-v2-bookmaker) { padding-inline: 3px; }
   .match-v2-prediction:has(.match-v2-bookmaker) .match-v2-pick { padding-inline: 5px; }
   .match-v2-prediction:has(.match-v2-bookmaker) small { min-height: 2.6em; letter-spacing: .06em; text-wrap: balance; }
-  .match-v2-prediction.is-cricket:has(.match-v2-bookmaker) :is(h2,strong) { font-size: clamp(16px, 4.7vw, 22px); }
+  .match-v2-prediction:has(.match-v2-bookmaker) :is(h2,strong) { font-size: clamp(16px, 4.7vw, 22px); }
 }
 
 .match-v2-tie {

@@ -262,11 +262,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
           <h1 id="toss-detail-title">{t1} <span>vs</span> {t2}</h1>
         </div>
         <div className="match-schedule">
-          {marketStatus.resultReported ? (
-            <span className="toss-risk-pill">Toss: {marketStatus.winner}</span>
-          ) : (
-            snap.inPlay && <span className="match-live-tag"><span />Live</span>
-          )}
+          {!marketStatus.resultReported && snap.inPlay && <span className="match-live-tag"><span />Live</span>}
           {snapshotTime && <span>{snapshotTime}</span>}
         </div>
       </header>

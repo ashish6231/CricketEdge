@@ -255,19 +255,23 @@ router.get('/cricket/matches', optionalAuth, assertTelegramMembership, async (re
   res.json(paginateMatches(payload, req.query));
 });
 
-const research = require('../services/cricketResearch').createResearchStore(prisma);
-router.get('/cricket/match/:matchId/research', requireAdmin, async (req,res) => {
-  const { matchId } = req.params;
-  const info = findMatchInfo(await dataCache.getCricketMatches(), matchId);
-  try {
-    const history = await research.history(matchId, info?.startTime);
-    res.set('Cache-Control','private, no-store');
-    res.json(history);
-  } catch (err) {
-    console.warn('[CricketResearch] Read failed', err.code || err.name);
-    res.status(503).json({message:'Snapshot history temporarily unavailable'});
-  }
-});
+const { createResearchStore } = require('../services/cricketResearch');
+for (const sport of ['cricket', 'tennis']) {
+  const research = createResearchStore(prisma, sport);
+  router.get(`/${sport}/match/:matchId/research`, requireAdmin, async (req,res) => {
+    const { matchId } = req.params;
+    try {
+      const matches = sport === 'tennis' ? await dataCache.getTennisMatches() : await dataCache.getCricketMatches();
+      const info = findMatchInfo(matches, matchId);
+      const history = await research.history(matchId, info?.startTime);
+      res.set('Cache-Control','private, no-store');
+      res.json(history);
+    } catch (err) {
+      console.warn('[MarketResearch] Read failed', sport, err.code || err.name);
+      res.status(503).json({message:'Snapshot history temporarily unavailable'});
+    }
+  });
+}
 
 router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, async (req, res) => {
   const matchId = req.params.matchId;
@@ -685,9 +689,10 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   if (data?.error) return upstreamUnavailable(res, data);
 
   const responseData = await getDefaultProviderTotalStore().attach(
-    attachMatchMeta({ ...data, sport: 'tennis' }, matchInfo),
+    attachMatchMeta({ ...data, sport: 'tennis' }, matchInfo, false, req.user?.role),
     { matchId, market: 'tennis', matchInfo },
   );
+  res.set('Cache-Control', 'private, no-store');
   res.json(responseData);
 });
 

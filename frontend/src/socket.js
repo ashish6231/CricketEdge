@@ -19,8 +19,7 @@ const SS_BUNDLE_PREFIX = '_cx_b_';
 // Session storage can outlive the signed-in account, including earlier market signals.
 function hasPrivateSignals(bundle) {
   const snapshot = bundle?.cricket;
-  return bundle?.sport !== 'tennis' && snapshot?.sport !== 'tennis' &&
-    (snapshot?.marketSignals || snapshot?.trueMarketLoad || snapshot?.syntheticSupport);
+  return snapshot?.marketSignals || snapshot?.trueMarketLoad || snapshot?.syntheticSupport;
 }
 
 // Restore match bundles from sessionStorage into memory cache on module load

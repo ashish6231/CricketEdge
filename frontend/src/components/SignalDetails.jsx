@@ -51,14 +51,14 @@ function Reading({ content, children }) {
   </details>
 }
 
-function ProviderReadings({ fields, teams, summary }) {
+function ProviderReadings({ fields, teams, summary, tennis }) {
   const Icon = summary?.split ? GitCompareArrows : TrendingUp
   const risk = fields.trap?.level ?? fields.trap
   const readings = [
     ['Provider pick', fields.prediction?.prediction ?? fields.prediction, fields.prediction],
     ['Bookmaker preference', fields.favourite],
     ['Most bets', fields.most],
-    ['Risk team', fields.risk],
+    [tennis ? 'Player at risk' : 'Risk team', fields.risk],
     ['Support confidence', finiteNumber(fields.confidence)],
     ['Market trap', typeof risk === 'string' ? risk : null, fields.trap],
   ].filter(([, value, raw]) => value != null || raw)
@@ -76,7 +76,7 @@ function ProviderReadings({ fields, teams, summary }) {
         <span>{label}</span>
         <strong data-team={team} data-trap={trap ? value?.toLowerCase() : undefined}>
           {typeof value === 'object' && value ? 'Details' : format(value)}
-          {unmatched && <small>Unmatched team</small>}
+          {unmatched && <small>Unmatched {tennis ? 'player' : 'team'}</small>}
         </strong>
       </>
       return <Reading key={label} content={content}>
@@ -106,17 +106,17 @@ function MetricRow({ metric, teams, children }) {
   </Reading>
 }
 
-export default function SignalDetails({ row, children }) {
-  const { fields, metrics, summary, teams } = marketEvidence(row)
+export default function SignalDetails({ row, tennis, canResearch, children }) {
+  const { fields, metrics, summary, teams } = marketEvidence(row, tennis)
   const levels = teams.map(t => t.trades?.length ?? null)
   const available = metrics.filter(m => m.value)
   return <>
-    <MatchContext row={row} />
+    {!tennis && <MatchContext row={row} />}
     <div className="cr-evidence">
-      <ProviderReadings fields={fields} teams={row.teams} summary={summary} />
+      {canResearch && <ProviderReadings fields={fields} teams={row.teams} summary={summary} tennis={tennis} />}
       <div className="cr-comparison">
         <div className="cr-pair cr-pair-head">
-          <h4><Scale size={17} aria-hidden="true" />Team comparison</h4>
+          <h4><Scale size={17} aria-hidden="true" />{tennis ? 'Player comparison' : 'Team comparison'}</h4>
           {teams.map((team, i) => <strong key={team.name} data-team={i}>{team.name}</strong>)}
         </div>
         {available.map(metric => <MetricRow key={metric.key} teams={teams} metric={metric} />)}

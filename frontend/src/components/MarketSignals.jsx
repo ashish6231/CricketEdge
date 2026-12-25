@@ -3,35 +3,42 @@ import { ODDS_MIN, SUPPORT_MIN, TRADE_MINUTES, pickThreshold } from '../utils/ma
 
 const percent = value => value.toFixed(1) + '%'
 
-function explanation({ names, signals, pick, agree, odds, support, provider }) {
+function explanation({ names, signals, pick, agree, odds, support, provider }, canResearch) {
   const priceTeam = names[odds?.side]
   const supportTeam = names[support?.side]
   const supportShare = supportTeam && percent(support.shares[support.side])
+  if (!canResearch) {
+    if (pick) return `Odds favour ${pick}, with ${supportShare} of market support.`
+    if (priceTeam && supportTeam) return `Odds favour ${priceTeam}, while ${supportShare} of support goes to ${supportTeam}.`
+    if (supportTeam) return `${supportShare} of support goes to ${supportTeam}. ${odds ? 'The odds are too close to confirm a pick.' : 'No reliable odds pair is available to confirm a pick.'}`
+    if (priceTeam) return `Odds favour ${priceTeam}. A pick also needs ${SUPPORT_MIN}% market support.`
+    return 'A pick requires the odds and market support to favour the same player.'
+  }
   if (pick) {
     if (agree === 3) return `The odds and the provider both favour ${pick}, with ${supportShare} of market support behind them.`
     if (priceTeam === pick && supportTeam === pick) {
       const other = provider ? `The provider picks ${provider}.` : 'The provider has no pick.'
-      return `${pick} lead on odds and hold ${supportShare} of support. ${other}`
+      return `Odds favour ${pick}, with ${supportShare} of market support. ${other}`
     }
     if (priceTeam === pick) {
       const other = supportTeam ? `Support favours ${supportTeam}.` : support ? 'Support is closely split.' : 'Support data is incomplete.'
       return `The provider and the odds both favour ${pick}. ${other}`
     }
     const other = priceTeam ? `Odds favour ${priceTeam}.` : odds ? 'Odds are nearly even.' : 'No reliable odds pair is available.'
-    return `${pick} have ${supportShare} of support and the provider’s pick. ${other}`
+    return `The provider picks ${pick}, backed by ${supportShare} of market support. ${other}`
   }
 
   if (signals.length === 2) {
     if (!provider) return `Odds favour ${priceTeam}, while support favours ${supportTeam}. A provider pick would break the tie.`
-    if (priceTeam) return `Odds favour ${priceTeam}, but the provider picks ${provider}. Either team needs ${SUPPORT_MIN}% support to lead.`
-    return `${supportTeam} hold ${supportShare} of support, but the provider picks ${provider}. Odds implying at least ${ODDS_MIN}% for either side would break the tie.`
+    if (priceTeam) return `Odds favour ${priceTeam}, but the provider picks ${provider}. Either side needs ${SUPPORT_MIN}% support to lead.`
+    return `Market support favours ${supportTeam} at ${supportShare}, but the provider picks ${provider}. Odds implying at least ${ODDS_MIN}% for either side would break the tie.`
   }
   if (signals.length === 1) {
     if (priceTeam) return `Odds favour ${priceTeam}. A matching provider pick or ${SUPPORT_MIN}% support would confirm the lean.`
-    if (supportTeam) return `${supportTeam} hold ${supportShare} of support. The odds or provider need to agree for a pick.`
-    return `The provider picks ${provider}. That team needs ${SUPPORT_MIN}% support or an implied probability of ${ODDS_MIN}% to confirm the pick.`
+    if (supportTeam) return `Market support favours ${supportTeam} at ${supportShare}. The odds or provider need to agree for a pick.`
+    return `The provider picks ${provider}. Confirmation requires ${SUPPORT_MIN}% support or an implied probability of ${ODDS_MIN}% for that side.`
   }
-  if (odds || support) return 'No side has a clear lead. A pick needs two signals pointing to the same team.'
+  if (odds || support) return 'No clear lead. A pick needs two signals pointing to the same side.'
   return 'A pick needs two signals from odds, measured support and the provider prediction.'
 }
 
@@ -45,20 +52,22 @@ function ShareBar({ metric, names }) {
   </div>
 }
 
-export function ForecastMethod() {
+export function ForecastMethod({ tennis, canResearch }) {
   return <div className="cr-method">
-    <p>Two of three signals must favour the same team for a market pick. Agreement counts those signals. The Predicted winner card uses the league’s P&amp;L rule.</p>
+    <p>{canResearch ? 'Two of three signals must favour the same side for a market pick.' : 'A market pick requires agreement between odds and support.'} {tennis
+      ? 'Predicted winner follows the separate tennis rules for this tournament.'
+      : 'The Predicted winner card uses the league’s P&L rule.'}</p>
     <ol>
       <li><b>Odds</b> · We divide each inverse back price by the sum of both inverse prices. A side needs at least {ODDS_MIN}%. If quotes are missing, both back trades must fall within {TRADE_MINUTES} minutes of the reading. We skip pairs whose implied total falls outside 90–110%.</li>
-      <li><b>Support</b> · A side needs at least {SUPPORT_MIN}% of measured support. We use the first usable pair from true support, net support or back volume plus the opponent’s lay volume. Only one support measure counts.</li>
-      <li><b>Provider</b> · The provider’s pick counts only when it names one of the two teams.</li>
+      <li><b>Support</b> · A side needs at least {SUPPORT_MIN}% of measured support. We use the first usable pair from {canResearch && 'true support, '}net support or back volume plus the opponent’s lay volume. Only one support measure counts.</li>
+      {canResearch && <li><b>Provider</b> · The provider’s pick counts only when it names one of the two sides.</li>}
     </ol>
-    <p>Bet share, changes since the previous checkpoint and trap warnings add context only. Each saved reading uses the data available at that time.</p>
+    <p>Bet share shows how bets are split between the two sides. {canResearch && 'Each saved reading uses the data available at that time.'}</p>
   </div>
 }
 
-export default function MarketSignals({ forecast, ended }) {
-  if (forecast.unsupported) return <p className="cr-unsupported">A market pick needs two teams and no draw selection. You can still explore the recorded data below.</p>
+export default function MarketSignals({ forecast, ended, tennis, canResearch }) {
+  if (forecast.unsupported) return <p className="cr-unsupported">A market pick needs two distinct sides and no draw selection. You can still explore the recorded data below.</p>
   const { names, side, pick, agree, signals, support, odds, load, change, trap, mismatch } = forecast
   const metrics = [odds, support, load].filter(Boolean)
   const watch = !ended && pickThreshold(forecast)
@@ -71,12 +80,12 @@ export default function MarketSignals({ forecast, ended }) {
           {status && <span className="cr-agreement">{status}</span>}
         </div>
         <h3>{pick || (signals.length || metrics.length ? 'No clear pick' : 'Waiting for data')}</h3>
-        <p>{explanation(forecast)}</p>
+        <p>{explanation(forecast, canResearch)}</p>
         {watch && <p className="cr-watch"><Eye size={15} aria-hidden="true" />
-          <span>If other signals hold, {pick} need at least <b>{watch.minimum}% {watch.label}</b> to keep the pick.</span>
+          <span>If other signals hold, the pick stays with {pick} at <b>{watch.minimum}% {watch.label}</b> or above.</span>
         </p>}
       </div>
-      {metrics.length > 0 && <div className="cr-chart" aria-label="Team comparison">
+      {metrics.length > 0 && <div className="cr-chart" aria-label={tennis ? 'Player comparison' : 'Team comparison'}>
         <div className="cr-legend">{names.map(name => <strong key={name}>{name}</strong>)}</div>
         {metrics.map(metric => <ShareBar key={metric.label} metric={metric} names={names} />)}
       </div>}

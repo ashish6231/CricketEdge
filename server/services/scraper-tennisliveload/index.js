@@ -31,8 +31,10 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
 let _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
-const { researchCadence } = require('../cricketResearch');
+const { researchCadence, tennisObservation } = require('../cricketResearch');
 let openingPoll = false;
+let nextTennisCheck = Infinity;
+const tennisCheckpoints = new Map();
 const _sessionDetailLastAttempt = new Map();
 const _upcomingSnapshotLastAttempt = new Map();
 const _tennisSnapshotLastAttempt = new Map();
@@ -63,6 +65,7 @@ function pruneAttemptMaps(lists, now = Date.now()) {
   }
   // Values here are kickoff times, not attempt times; drop only unlisted matches.
   for (const id of _completePreMatchCaptures.keys()) if (!active.has(id)) _completePreMatchCaptures.delete(id);
+  for (const id of tennisCheckpoints.keys()) if (!active.has(id)) tennisCheckpoints.delete(id);
 }
 
 function mergeLiveOdds(snapshot, liveOdds) {
@@ -297,13 +300,19 @@ async function runPollCycle() {
 
     // Tennis detail snapshots are polled like cricket: fast while subscribed,
     // slower for live matches in the background, and less often before start.
+    const dueTennis = new Map();
+    nextTennisCheck = Infinity;
     const activeTennis = (Array.isArray(tennisMatches) ? tennisMatches : [])
       .filter(match => {
         const mid = String(match.id || match.matchId || '');
         if (isEndedMatch(match)) {
           return subscribedTennisMatchIds.has(mid) && !getBundleCached(mid)?.cricket;
         }
-        return subscribedTennisMatchIds.has(mid) || !idle;
+        const { stage, nextAt } = tennisObservation(match);
+        if (nextAt) nextTennisCheck = Math.min(nextTennisCheck, nextAt);
+        const checkpoint = match.startTime + ':' + stage;
+        if (stage && tennisCheckpoints.get(mid) !== checkpoint) dueTennis.set(mid, checkpoint);
+        return dueTennis.has(mid) || subscribedTennisMatchIds.has(mid) || !idle;
       });
     for (const matchId of subscribedTennisMatchIds) {
       const mid = String(matchId);
@@ -326,10 +335,11 @@ async function runPollCycle() {
           upcomingMs: UPCOMING_SNAPSHOT_REFRESH_MS,
         });
         const now = Date.now();
-        if (now - (_tennisSnapshotLastAttempt.get(mid) || 0) < policy.refreshMs) return;
+        if (!dueTennis.has(mid) && now - (_tennisSnapshotLastAttempt.get(mid) || 0) < policy.refreshMs) return;
         if (_pendingTennisFetches.has(mid)) return;
         _tennisSnapshotLastAttempt.set(mid, now);
-        await triggerImmediateTennisFetch(mid);
+        const captured = await triggerImmediateTennisFetch(mid, { fixture: match, includeOdds: subscribed || dueTennis.has(mid) });
+        if (captured && dueTennis.has(mid)) tennisCheckpoints.set(mid, dueTennis.get(mid));
       }));
     }
 
@@ -385,7 +395,7 @@ async function pollTick() {
   if (_stopped) return;
   await runPollCycle().catch(() => {});
   if (_stopped) return;
-  const nextInterval = getEffectivePollInterval();
+  const nextInterval = Math.min(getEffectivePollInterval(), Math.max(_pollInterval, nextTennisCheck - Date.now()));
   _timer = setTimeout(pollTick, nextInterval);
   _timer.unref?.();
 }
@@ -445,15 +455,30 @@ function triggerImmediateTennisFetch(matchId, options = {}) {
   if (!canAttemptColdEndedFetch(`tennis:${mid}`, options.coldEnded)) return Promise.resolve(null);
 
   const work = adapter.getTennisSnapshot(mid)
-    .then(snapshot => {
+    .then(async snapshot => {
       if (snapshot && !snapshot.error) {
+        const observedAt = Date.now();
+        const match = options.fixture;
+        const runners = Array.isArray(snapshot.runners) ? snapshot.runners : [];
+        const players = snapshot.teamNames;
+        if (options.includeOdds && Array.isArray(players) && players.length === 2 &&
+            !isEndedMatch(match) && !isEndedMatch(snapshot) &&
+            runners.filter(r => Number(r.back ?? r.backPrice ?? r.ex?.availableToBack?.[0]?.price) > 1).length < 2) {
+          const odds = await adapter.getOdds(mid).catch(() => null);
+          if (players.every(name => odds?.runners?.some(r => r.runnerName === name && r.back > 1))) {
+            snapshot = mergeLiveOdds(snapshot, odds);
+          }
+        }
         feedHealth.recordResult('tennis', snapshot);
-        return getIngestQueue().add('ingest', {
+        await getIngestQueue().add('ingest', {
           source: 'tll',
           type: 'tennis:snapshot',
+          observedAt,
+          fixture: match?.startTime ? { startTime:match.startTime, status:match.status, inPlay:match.inPlay, competitionName:match.competitionName } : undefined,
           matchId: mid,
           data: snapshot,
         });
+        return true;
       }
       return null;
     })

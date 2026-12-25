@@ -156,6 +156,7 @@
   gap: 2px;
   border-top: 1px solid var(--color-border);
 }
+.cr-actions:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); }
 .cr-actions button {
   justify-content: center;
   padding: 9px 4px;

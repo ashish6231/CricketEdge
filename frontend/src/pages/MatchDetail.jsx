@@ -3,7 +3,7 @@ import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.
 import { bookmakerPreference, canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
-import CricketResearch from '../components/CricketResearch'
+import MarketResearch from '../components/MarketResearch'
 import MarketWorkbench from '../components/MarketWorkbench'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
@@ -46,7 +46,7 @@ export default function MatchDetail({ sport }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isLoggedIn, isFreeMode, authReady, user } = useOutletContext() || {}
-  const showMarketSignals = sport === 'cricket' && authReady && isLoggedIn && canViewMarketSignals(user?.role)
+  const canResearch = authReady && isLoggedIn && canViewMarketSignals(user?.role)
 
   // Try to get prefetched bundle from socket cache (server pushes all active bundles on connect)
   const prefetched = getMatchBundle(matchId)
@@ -647,7 +647,11 @@ export default function MatchDetail({ sport }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const bookmaker = showMarketSignals && !snapshot._seeded ? bookmakerPreference(snapshot.marketSignals) : null
+  const bookmaker = canResearch && !snapshot._seeded ? bookmakerPreference(snapshot.marketSignals) : null
+  const marketSignals = (sport === 'tennis' || (sport === 'cricket' && canResearch && !snapshot._seeded)) && (
+    <MarketResearch key={sport + ':' + matchId + ':' + canResearch} sport={sport} matchId={matchId}
+      snapshot={snapshot} crex={matchState.crex} ended={matchEnded} canResearch={canResearch} />
+  )
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
   const matchRuleDirection = isMatchCancelled || cricketView
     ? null : getMatchRuleDirection({ ...snapshot, sport, competitionName: laPazCompetition || snapshot.competitionName })
@@ -771,7 +775,7 @@ export default function MatchDetail({ sport }) {
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
             <section className={`match-v2-prediction${cricketView ? ' is-cricket' : ''}${matchPrediction ? '' : ' is-pending'}`}
               aria-label="Predicted winner" aria-live="polite">
-              {!cricketView && <PredictionIcon size={18} aria-hidden="true" />}
+              {!cricketView && !bookmaker && <PredictionIcon size={18} aria-hidden="true" />}
               <div className="match-v2-pick">
                 <small>
                   Predicted winner
@@ -805,9 +809,7 @@ export default function MatchDetail({ sport }) {
               preMatchCapture={completePreMatchCapture}
               preMatchFields={preMatchFields}
               initialMetricsPeriod={laPazCompetition ? 'live' : 'pre'}
-              research={showMarketSignals && !snapshot._seeded && (
-                <CricketResearch key={matchId} matchId={matchId} snapshot={snapshot} crex={matchState.crex} ended={matchEnded} />
-              )}
+              research={marketSignals}
               sessionLoading={sessionLoading}
               sessionMessage={sessionMessage}
               retrySessions={fetchSessionFallback}

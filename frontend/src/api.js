@@ -68,8 +68,8 @@ export async function getCrexMatchDetail(matchId) {
   return fetchAPI(`/cricket/match/${matchId}/crex`)
 }
 
-export function getCricketResearch(matchId) {
-  return fetchAPI(`/cricket/match/${encodeURIComponent(matchId)}/research`)
+export function getMarketResearch(matchId, sport) {
+  return fetchAPI(`/${sport === 'tennis' ? 'tennis' : 'cricket'}/match/${encodeURIComponent(matchId)}/research`)
 }
 
 /** Cricket + toss + session in one request (initial/fallback MatchDetail load). */

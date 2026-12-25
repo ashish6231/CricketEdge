@@ -35,9 +35,14 @@ function browser(hidden = false, cache = new Map()) {
 }
 
 test('private market signals are not persisted or reused across accounts', () => {
-  const cache = new Map([['_cx_matches', '["one"]'],
+  const cache = new Map([['_cx_matches', '["one","tennis"]'],
+    ['_cx_b_tennis', JSON.stringify({ sport: 'tennis', cricket: { marketSignals: { riskTeam: "A" } } })],
     ['_cx_b_one', JSON.stringify({ cricket: { marketSignals: { riskTeam: "A" } } })]])
   const { api } = browser(false, cache)
+  assert.equal(api.getMatchBundle('tennis'), null)
+  assert.equal(cache.has('_cx_b_tennis'), false)
+  api.setMatchBundle('tennis', { sport: 'tennis', cricket: { sport: 'tennis', syntheticSupport: {} } })
+  assert.equal(cache.has('_cx_b_tennis'), false)
   assert.equal(api.getMatchBundle('one'), null)
   assert.equal(cache.has('_cx_b_one'), false)
   const restricted = { cricket: { trueMarketLoad: { heavierSide: "A" } } }
@@ -47,6 +52,7 @@ test('private market signals are not persisted or reused across accounts', () =>
   assert.equal(cache.has('_cx_b_one'), false)
   api.updateSocketAuth(null)
   assert.equal(api.getMatchBundle('one'), null)
+  assert.equal(api.getMatchBundle('tennis'), null)
   assert.ok(api.getMatchBundle('two'))
   assert.ok(cache.has('_cx_b_two'))
 })

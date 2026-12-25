@@ -124,7 +124,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }))
     assert.match(standalone, /Rule-selected team.*?<h2>Brisbane Heat W<\/h2>.*?Positive Backers P\/L/)
     assert.match(standalone, /match-pnl-rule-icon is-profit/)
-    assert.match(standalone, /Toss: Brisbane Heat W/)
+    assert.doesNotMatch(standalone, /Toss: Brisbane Heat W|toss-risk-pill|match-live-tag/)
     assert.match(standalone, /Backers P\/L/)
     assert.deepEqual(tossPlCells(standalone), [['−€263.61', 'text-loss'], ['+€301.15', 'text-profit']])
     assert.match(standalone, /match-detail-toolbar/)
@@ -249,6 +249,34 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       aiPrediction: { winner: 'Gray Voelzke', ruleDirection: 'loss' },
     }, null, 'tennis')
     assert.match(zeroPreMatchLaPaz, /Predicted winner.*?aria-label="Lower in-play P\/L".*?<h2>Gray Voelzke<\/h2>/)
+    const tennisMarket = {
+      competitionName: 'La Paz Challenger 2026', teamNames: ['Player A', 'Player B'],
+      teams: { 'Player A': { totalBet: 200 }, 'Player B': { totalBet: 75 } },
+      inPlayPnl: { team1: -50, team2: 100 },
+      marketSignals: { prediction: { prediction: 'Player B' }, bookieFavouriteOutcome: 'Player B' },
+      trueMarketLoad: { team1: {totalSupport: 30}, team2: {totalSupport: 70} },
+      netSupport: { teamA: {netSupportValue: 35}, teamB: {netSupportValue: 65} },
+      runners: [{ name: 'Player B', back: 1.6 }, { name: 'Player A', back: 2.6 }],
+    }
+    for (const status of ['live','completed']) {
+      for (const role of ['admin','superadmin','user',undefined]) {
+        const html = renderMatchDetail('tennis-signals', { ...tennisMarket, status }, null, 'tennis', role)
+        assert.match(html, /Predicted winner.*?<h2>Player A<\/h2>.*?Market overview.*?Period data.*?Market signals.*?Signal details/)
+        assert.ok(html.indexOf('Market signals') > html.lastIndexOf('match market graphs'))
+        if (role === 'admin' || role === 'superadmin') {
+          assert.match(html, /Bookmaker preference<\/small><strong>Player B/)
+          assert.match(html, /Market signals.*?All 3 agree.*?<h3>Player B<\/h3>.*?Player comparison.*?Signal details/)
+          assert.match(html, status === 'live' ? /Market pick</ : /Final market lean</)
+        } else {
+          assert.match(html, /Market signals.*?2 signals agree.*?<h3>Player B<\/h3>.*?65\.0% of market support/)
+          assert.doesNotMatch(html, /Bookmaker preference|Market checkpoint|True support|All 3 agree/)
+        }
+      }
+    }
+    const sparseTennis = renderMatchDetail('sparse-tennis', {
+      ...tennisMarket, status:'live', trueMarketLoad: null, netSupport: null, runners: [],
+    }, null, 'tennis', 'admin')
+    assert.match(sparseTennis, /Market signals.*?No clear pick/)
     const pnl = { preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 } }
     const cantPredict = /Predicted winner<\/small><p>[^<]+<\/p>/
     const gradeB = {
