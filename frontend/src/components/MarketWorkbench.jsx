@@ -139,6 +139,7 @@ function MarketWorkbench({
   preMatchCapture = null,
   preMatchFields = null,
   preMatchProviderTotals = null,
+  research, sessionLoading, sessionMessage, retrySessions,
   activeSessions = [],
   sessionTrades = [],
   initialMarketType = 'match_odds',
@@ -521,18 +522,25 @@ function MarketWorkbench({
         {hasDraw && <div className="match-column-draw"><TeamMarketSummary side={marketSelections[2]} marketTotal={marketMoneyTotal} /></div>}
       </section>
 
-      {sessionNames.length > 0 && (
+      {research}
+      {(sessionNames.length > 0 || (sport === 'cricket' && !isToss && retrySessions)) && (
         <section className="match-v2-card match-session-graphs" aria-label="Session Market Graphs">
           <header className="match-depth-toolbar">
             <h2>Session Market Graphs</h2>
             <div className="match-depth-controls">
-              <select aria-label="Recorded market" value={sessionGraphData ? marketType : 'match_odds'} onChange={event => setMarketType(event.target.value)}>
+              <select disabled={!sessionNames.length} aria-label="Recorded market" value={sessionGraphData ? marketType : 'match_odds'} onChange={event => setMarketType(event.target.value)}>
                 <option value="match_odds">Choose a session</option>
                 {sessionNames.map(session => <option key={session} value={'session_' + session}>{session}</option>)}
               </select>
             </div>
           </header>
-          {sessionGraphData && (
+          {!sessionNames.length && <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs text-text-muted">
+            <span>{sessionLoading ? 'Loading sessions…' : sessionMessage || 'No session markets available for this match.'}</span>
+            <button type="button" className="cr-session-retry" disabled={sessionLoading} onClick={retrySessions}>Retry</button>
+          </div>}
+          {sessionGraphData && !sessionTrades.some(trade => tradeMatchesMarket(trade, selectedSessionName))
+            ? <p className="mt-2 text-xs text-text-muted">No trades recorded for this session.</p>
+            : sessionGraphData && (
             <div>
               <h3 className="match-session-title">{selectedSessionName} · €{fmt(sessionGraphData.totalBet || 0)}</h3>
               <TeamCard teamData={sessionGraphData} isSession marketVol={sessionGraphData.totalBet || 0} />

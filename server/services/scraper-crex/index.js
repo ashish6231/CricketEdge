@@ -12,6 +12,7 @@ const { getIngestQueue } = require('../normalizer/queue');
 const dataCache = require('../dataCache');
 const crexService = require('../crexService');
 
+const { researchCadence } = require('../cricketResearch');
 const adapter = new CrexAdapter();
 
 const numberFromEnv = (name, fallback, minimum) => {
@@ -80,7 +81,7 @@ function buildDetailCandidates(overview, now) {
   const seen = new Set();
 
   for (const crexMatch of overview) {
-    if (!(crexMatch?.isLive || crexMatch?.status === 'live' || crexMatch?.inPlay)) continue;
+    if (!crexMatch || crexMatch.status === 'completed') continue;
 
     const key = String(crexMatch.crexMatchId || crexMatch.slug || crexMatch.url || '');
     if (!key || seen.has(key)) continue;
@@ -90,11 +91,10 @@ function buildDetailCandidates(overview, now) {
     const directlySubscribed = subscribedIds.has(`crex-${key}`) || subscribedIds.has(key);
     const isSubscribed = directlySubscribed || (localMatchId && subscribedIds.has(localMatchId));
 
-    // Overview scores are sufficient for list cards. Full detail HTML scraping
-    // is strictly reserved for matches a user is actively viewing in a room.
-    if (!isSubscribed) continue;
-
-    const cadence = SUBSCRIBED_DETAIL_POLL_MS;
+    // Observe toss and early overs even when no match room is open.
+    const researchMs = localMatch && researchCadence(localMatch, now);
+    if (!isSubscribed && !researchMs) continue;
+    const cadence = isSubscribed ? SUBSCRIBED_DETAIL_POLL_MS : researchMs;
     const lastFetched = _lastDetailFetchAt.get(key) || 0;
     if (now - lastFetched < cadence) continue;
 
@@ -103,11 +103,11 @@ function buildDetailCandidates(overview, now) {
       crexMatch,
       key,
       localMatchId: localMatchId || (directlySubscribed ? key : ''),
-      priority: 0,
+      priority: isSubscribed ? 0 : 1,
     });
   }
 
-  return candidates;
+  return candidates.sort((a,b)=>a.priority-b.priority);
 }
 
 async function runWithConcurrency(items, limit, handler) {
@@ -125,6 +125,7 @@ function getEffectiveOverviewInterval() {
   try {
     const socketService = require('../socketService');
     const clientsCount = socketService.getConnectedClientsCount?.() || 0;
+    if (dataCache.getCricketMatches()?.some(m=>researchCadence(m))) return OVERVIEW_POLL_MS;
     if (clientsCount === 0) {
       // Idle sleep mode: Nobody is looking at the site! (save 90% bandwidth)
       return 90000;
@@ -184,6 +185,7 @@ async function runPollCycle() {
         await queue.add('ingest', {
           source: 'crex',
           type: 'crex:detail',
+          observedAt: Date.now(),
           matchId: localMatchId || undefined,
           crexMatchId: crexMatch.crexMatchId,
           slug: crexMatch.slug,

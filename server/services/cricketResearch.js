@@ -1,0 +1,110 @@
+const { marketReading, movements, quality } = require('../shared/cricketResearch.mjs');
+const { providerStartTime, providerTimestamp } = require('../utils/providerTotals.mjs');
+const { isScorecardFinal } = require('../shared/cricketResult.mjs');
+const { isLiveMatch } = require('../shared/matchStatus');
+
+const minute = 60000;
+const windows = [['T1',60],['T2',30],['T4',5],['T5',1]];
+
+// Background polling must not depend on a browser room or the first-pick lock.
+function researchCadence(match, now = Date.now()) {
+  const start = providerStartTime(match);
+  if (!start || isScorecardFinal(match)) return 0;
+  const left = start-now;
+  if (left > 62*minute || left < -65*minute) return 0;
+  if (isLiveMatch(match) || left <= 2*minute) return 10000;
+  if (windows.some(([,m])=>Math.abs(left-m*minute)<=minute)) return 15000;
+  return 30000;
+}
+
+function stageKeys(info, snapshot, detail, at) {
+  const start = providerStartTime(info);
+  if (!start || [info,info.crex,snapshot,detail].some(isScorecardFinal)) return [];
+  const left = start-at;
+  const card = detail?.scorecard;
+  const overs = [card?.team1,card?.team2].map(t=>{
+    const value = String(t?.overs ?? '').trim().match(/^\(?(\d+)(?:\.([0-6]))?\)?$/);
+    return value ? +value[1]*6 + Number(value[2] || 0) : null;
+  });
+  const live = isLiveMatch(info) || isLiveMatch(snapshot) || overs.some(n=>n>0);
+  if (live) {
+    const stages = ['T6'];
+    // Never assign the second innings or later balls to an earlier milestone.
+    if (!Number(card?.target) && overs.filter(n=>n>0).length===1) {
+      const balls = Math.max(...overs);
+      if (balls===6) stages.push('T7');
+      if (balls===18) stages.push('T8');
+    }
+    return stages;
+  }
+  const stages = windows.filter(([,m])=>left<=m*minute && left>(m-1)*minute).map(([k])=>k);
+  const toss = detail?.tossText || card?.tossText || info.tossText || snapshot.tossText || '';
+  if (left<=60*minute && /(?:toss winner:\s*\S|won the toss|opt(?:ed)? to (?:bat|bowl|field))/i.test(toss)
+    && !/pending|not yet|to be decided|no toss/i.test(toss)) stages.push('T3');
+  return stages;
+}
+
+// Separate table so large trade ladders are never included in settings or socket broadcasts.
+function createResearchStore(db) {
+  let ready;
+  const saved = new Map();
+  function init() {
+    if (!ready) ready = db.$executeRaw`CREATE TABLE IF NOT EXISTS CricketResearch (
+      matchId VARCHAR(96) NOT NULL, startMs BIGINT NOT NULL, stage CHAR(2) NOT NULL,
+      observedMs BIGINT NOT NULL, payload LONGTEXT NOT NULL,
+      PRIMARY KEY (matchId,startMs,stage)
+    ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`.catch(error=>{ready=null; throw error;});
+    return ready;
+  }
+  async function observe(id, info, snapshot, detail, receivedAt=Date.now()) {
+    if (!info || snapshot?.error || snapshot?._seeded || !Array.isArray(snapshot?.teamNames) ||
+        snapshot.teamNames.length<2 || !snapshot.teams) return;
+    const at=providerTimestamp(snapshot.serverTime) ?? receivedAt;
+    const start=providerStartTime(info);
+    if (detail?.observedAt > at || at-detail?.observedAt>90000) detail=null;
+    if (detail && Object.hasOwn(detail,'fixtureTossText')) {
+      detail={...detail,tossText:detail.fixtureTossText,scorecard:{...detail.scorecard,tossText:detail.fixtureTossText}};
+    }
+    const keys=stageKeys(info,snapshot,detail,at);
+    // Retain one lightweight closing baseline for the scheduled last five minutes.
+    // T6 may arrive much later, so it must never stand in for the pre-match close.
+    if (keys.includes('T5')) keys.push('P0');
+    for (const stage of keys) {
+      const key=[id,start,stage].join(':');
+      const closing = stage==='P0';
+      if (closing ? saved.get(key)>=at : saved.get(key)<=at) continue;
+      const row=marketReading(snapshot,at,info,detail);
+      if (!row.teams.some(t=>t.pnl!=null || t.volume!=null || t.bets!=null)) return;
+      await init();
+      if (closing) {
+        const teams=row.teams.map(t=>({name:t.name,volume:t.volume,load:t.load,pnl:t.pnl,ratio:t.ratio}));
+        const payload=JSON.stringify({at,stage,start,teams});
+        await db.$executeRaw`INSERT INTO CricketResearch (matchId,startMs,stage,observedMs,payload)
+          VALUES (${String(id)},${start},${stage},${at},${payload})
+          ON DUPLICATE KEY UPDATE payload=IF(observedMs < VALUES(observedMs),VALUES(payload),payload),
+          observedMs=GREATEST(observedMs,VALUES(observedMs))`;
+        saved.set(key,Math.max(at,saved.get(key) ?? 0));
+      } else {
+        const payload=JSON.stringify({...row,stage,start,quality:quality(row)});
+        // Retain the earliest sample even when workers finish out of order.
+        await db.$executeRaw`INSERT INTO CricketResearch (matchId,startMs,stage,observedMs,payload)
+          VALUES (${String(id)},${start},${stage},${at},${payload})
+          ON DUPLICATE KEY UPDATE payload=IF(observedMs > VALUES(observedMs),VALUES(payload),payload),
+          observedMs=LEAST(observedMs,VALUES(observedMs))`;
+        saved.set(key,Math.min(at,saved.get(key) ?? Infinity));
+      }
+      if (saved.size>8000) saved.delete(saved.keys().next().value);
+    }
+  }
+  async function history(id, start) {
+    await init();
+    const records=await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${String(id)}
+      AND startMs=COALESCE(${start ?? null},(SELECT MAX(startMs) FROM CricketResearch WHERE matchId=${String(id)}))
+      ORDER BY observedMs,stage`;
+    const all=records.map(r=>JSON.parse(r.payload));
+    const rows=all.filter(r=>r.stage!=='P0');
+    return {rows,movements:movements(rows,all.find(r=>r.stage==='P0'))};
+  }
+  return {observe,history};
+}
+module.exports={createResearchStore,stageKeys,researchCadence};

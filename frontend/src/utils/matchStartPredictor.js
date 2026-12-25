@@ -1,5 +1,5 @@
 import { predictNormalLeagueMatch } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
-import { evaluateLeaguePnl, TIE_PNL_LIMIT_PERCENT } from '../../../server/shared/leaguePnlRules.mjs'
+import { evaluateLeaguePnl, leaguePnlEvidence, TIE_PNL_LIMIT_PERCENT } from '../../../server/shared/leaguePnlRules.mjs'
 export { getMatchRuleDirection, PREDICTOR_VERSION, hasMatchInPlayState, isLaPazChallenger } from '../../../server/utils/normalLeagueMatchPredictor.mjs'
 import { computeMatchStartRisk } from './predictionRisk.js'
 import { splitMatchOutcomes, timestamp, tradeTimestamp } from './bookiePl.js'
@@ -118,10 +118,6 @@ export function resolvePublicTeam(m) {
   return apiPublic
 }
 
-function leaguePnlEvidence(prediction) {
-  return prediction?.pnlDifferenceEvidence || prediction?.pnlSameSignEvidence || prediction?.pnlReversalEvidence
-}
-
 function formatLeaguePnl(prediction) {
   const [a, b] = leaguePnlEvidence(prediction).readings
   const number = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', maximumFractionDigits: 4 })
@@ -129,12 +125,14 @@ function formatLeaguePnl(prediction) {
     label, sublabel: prediction.condition, active: true,
     v1: number.format(a[field]), v2: number.format(b[field]),
   })
-  const signals = [signal('In-play P&L', 'live')]
-  if (!prediction.pnlSameSignEvidence) signals.unshift(signal('Pre-match P&L', 'pre'))
+  const signals = []
+  if (!prediction.pnlSameSignEvidence) signals.push(signal('Pre-match P&L', 'pre'))
+  if (!prediction.pnlPreMatchEvidence) signals.push(signal('In-play P&L', 'live'))
   if (prediction.pnlDifferenceEvidence) signals.push(signal('P&L change', 'change'))
   return {
     ...prediction, winnerName: prediction.winner, lockedAt: prediction.lockedAt ?? null,
-    timing: prediction.inputTiming === 'saved-period-pnl' ? 'saved' : 'in_play',
+    timing: prediction.inputTiming === 'saved-period-pnl' ? 'saved'
+      : prediction.inputTiming === 'prematch-pnl' ? 'match_start' : 'in_play',
     confidence: { label: prediction.confidence, pct: 'Uncalibrated', calibrated: false, color: 'text-text-muted' },
     signals,
   }

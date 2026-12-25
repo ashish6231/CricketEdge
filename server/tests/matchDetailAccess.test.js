@@ -1,0 +1,102 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { captureCricketPick } = require('../shared/leaguePnlRules.mjs');
+
+function stub(path, exports) {
+  const id = require.resolve(path);
+  require.cache[id] = { id, filename: id, loaded: true, exports };
+}
+
+const matches = [
+  { matchId: 'one', competitionName: 'D3 Trophy T20', status: 'live' },
+  { matchId: 'two', competitionName: 'Vijay Hazare Trophy', status: 'ended' },
+  { matchId: 'three', competitionName: 'BBL', status: 'live' },
+];
+const snapshots = new Map(matches.map(match => {
+  const raw = { ...match, teamNames: ['A', 'B'], preMatchPnl: { team1: -5, team2: 8 },
+    inPlayPnl: { team1: 15, team2: -30 }, marketSignals: { riskTeam: 'A' },
+    syntheticSupport: { strongerTeam: 'B' }, trueMarketLoad: { heavierSide: 'A' },
+    bookmakerExposure: { team1: { netExposure: 123 } } };
+  const saved = captureCricketPick({ ...raw, status: 'live' });
+  return [match.matchId, { ...raw, firstCricketPrediction: saved, aiPrediction: saved,
+    leagueFormula: { id: saved.formulaId, winner: saved.winner, locked: true } }];
+}));
+stub('../services/dataCache', {
+  getCricketMatches: () => matches, getCricketSnapshot: async id => snapshots.get(id),
+  getCrexOverview: () => [], getCrexDetail: () => ({ scorecard: {} }),
+  getTossMatches: () => [], getTossSnapshot: async () => null, getSessionTrades: async () => ({ trades: [] }),
+});
+stub('../services/crexService', { getCrexOverview: async () => [] });
+stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
+stub('../services/savedTossStore', { getDefaultSavedTossStore: () => ({ getSummary: () => null, getSnapshot: () => null }) });
+let reads = 0;
+stub('../services/cricketResearch', { createResearchStore: () => ({
+  async history() { reads++; return { rows: [{ stage: 'T1' }] }; },
+}) });
+stub('../db/prisma', {
+  user: { findUnique: async ({ where }) => ({ role: where.id, status: 'active', activeToken: where.id }) },
+  siteSettings: { findUnique: async () => null },
+});
+stub('../middleware/auth', {
+  optionalAuth: (req, res, next) => next(),
+  verifyToken: (req, res, next) => req.user ? next() : res.status(401).json({}),
+  assertFeatureAccess: () => true, requireFeatureSubscription: () => (req, res, next) => next(),
+  assertTelegramMembership: (req, res, next) => next(),
+});
+const router = require('../routes/cricket');
+const { getMatchBundlePayload } = require('../services/matchPayloadService');
+const viewer = role => role && ({ role, userId: role, subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: '2099-01-01' });
+function request(id, path, role) {
+  const req = { method: 'GET', url: '/cricket/match/' + id + path, user: viewer(role),
+    headers: { authorization: 'Bearer ' + role } };
+  return new Promise((resolve, reject) => {
+    const res = {
+      statusCode: 200, status(code) { this.statusCode = code; return this; },
+      set(name, value) { this[name] = value; return this; },
+      json(body) { resolve({ status: this.statusCode, body, cache: this['Cache-Control'] }); },
+    };
+    router.handle(req, res, error => reject(error || new Error('Missing match detail route')));
+  });
+}
+
+test('research history requires a verified admin or superadmin even for completed matches', async () => {
+  for (const id of ['one', 'two']) {
+    const before = reads;
+    assert.equal((await request(id, '/research', null)).status, 401);
+    assert.equal((await request(id, '/research', 'user')).status, 403);
+    assert.equal(reads, before);
+    for (const role of ['admin', 'superadmin']) {
+      const response = await request(id, '/research', role);
+      assert.equal(response.status, 200);
+      assert.equal(response.body.rows[0].stage, 'T1');
+      assert.match(response.cache, /no-store/);
+    }
+  }
+});
+
+test('detail, bundle and socket reads restrict market signals while retaining predictions and regular metrics', async () => {
+  const { cricketPredictionView } = await import('../../frontend/src/utils/matchStartPredictor.js');
+  for (const [id, winner] of [['one', 'B'], ['two', 'A'], ['three', 'A']]) {
+    for (const role of ['admin', 'user', 'superadmin', ...(id === 'two' ? [null] : [])]) {
+      const direct = await request(id, '', role);
+      const bundle = await request(id, '/bundle', role);
+      const socket = await getMatchBundlePayload(id, viewer(role));
+      assert.equal(direct.status, 200);
+      assert.equal(bundle.status, 200);
+      assert.match(direct.cache, /no-store/);
+      assert.match(bundle.cache, /no-store/);
+      for (const snapshot of [direct.body, bundle.body.cricket, socket.cricket]) {
+        assert.deepEqual(snapshot.teamNames, ['A', 'B']);
+        assert.equal(snapshot.leagueFormula.winner, winner);
+        assert.equal(snapshot.aiPrediction.winner, winner);
+        assert.equal(snapshot.firstCricketPrediction.winner, winner);
+        assert.equal(cricketPredictionView(snapshot).prediction.winnerName, winner);
+        assert.equal(snapshot.bookmakerExposure.team1.netExposure, 123);
+        for (const key of ['marketSignals', 'trueMarketLoad', 'syntheticSupport']) {
+          assert.equal(Object.hasOwn(snapshot, key), role === 'admin' || role === 'superadmin', key);
+        }
+      }
+    }
+    assert.equal(snapshots.get(id).marketSignals.riskTeam, 'A');
+  }
+});

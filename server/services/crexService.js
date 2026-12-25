@@ -1139,12 +1139,12 @@ async function getCrexMatchDetail(slugOrUrl) {
       }
     }
 
-    let extractedToss = altToss ||
-      extractTossString(statusEquation, t1Name, t2Name, t1Short, t2Short) ||
+    const scoreToss = extractTossString(statusEquation, t1Name, t2Name, t1Short, t2Short) ||
       extractTossString(sv3.comment1, t1Name, t2Name, t1Short, t2Short) ||
       extractTossString(sv3.B, t1Name, t2Name, t1Short, t2Short) ||
       extractTossString(sv3.res, t1Name, t2Name, t1Short, t2Short) ||
-      extractTossString(sv3.comment2, t1Name, t2Name, t1Short, t2Short) ||
+      extractTossString(sv3.comment2, t1Name, t2Name, t1Short, t2Short);
+    const extractedToss = altToss || scoreToss ||
       extractTossString(html, t1Name, t2Name, t1Short, t2Short);
 
     if (extractedToss) {
@@ -1171,6 +1171,8 @@ async function getCrexMatchDetail(slugOrUrl) {
       status: matchStatus,
       statusText: finalStatusText,
       runningBall,
+      // A team-pair cache or a different fixture in the HTML cannot time a toss.
+      fixtureTossText: scoreToss || null,
       tossText: finalTossText,
       scorecard: {
         status: matchStatus,

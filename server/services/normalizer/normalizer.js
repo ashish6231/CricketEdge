@@ -11,6 +11,7 @@ const { createNormalizedMatch, createNormalizedOdds, mergeMatches } = require('.
 const crexService = require('../crexService');
 const prisma = require('../../db/prisma');
 const { createFirstCricketPredictionStore } = require('../firstCricketPrediction');
+const research = require('../cricketResearch').createResearchStore(prisma);
 const cricketPredictions = createFirstCricketPredictionStore(prisma.siteSettings);
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
@@ -343,6 +344,9 @@ async function processIngestJob(job) {
   else if (type === 'cricket:snapshot' && matchId && data) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
+    const researchInfo = job.data.fixture ? { ...matchInfo, ...job.data.fixture } : matchInfo;
+    await research.observe(mid, researchInfo, data, _crexDetails.get(mid), job.data.observedAt)
+      .catch(err => console.warn('[CricketResearch] Capture failed', mid, err.code || err.name));
     const market = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
     const snapshot = await cricketPredictions.attach(market, {
       matchId: mid, matchInfo, crex: _crexDetails.get(mid), raw: data,
@@ -383,7 +387,7 @@ async function processIngestJob(job) {
   }
 
   else if (type === 'crex:detail' && data) {
-    const detail = data;
+    const detail = job.data.observedAt ? { ...data, observedAt:job.data.observedAt } : data;
     const cid = String(job.data?.crexMatchId || detail.crexMatchId || '');
     const slug = String(job.data?.slug || detail.slug || '');
     const directMatchId = String(matchId || '');

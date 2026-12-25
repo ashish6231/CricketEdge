@@ -17,6 +17,7 @@ const { getSiteModeSync } = require('../lib/siteSettings');
 const { getTossMarketSummary } = require('../utils/tossMarketSummary.mjs');
 const { predictMatchWinner } = require('../utils/matchWinnerPredictor');
 const { evaluateLeaguePnl } = require('../shared/leaguePnlRules.mjs');
+const { canViewMarketSignals } = require('../shared/cricketResearch.mjs');
 const { hasCompleteCardOdds, repairCompletedCardOdds, savedBackOdds } = require('../utils/endedMatchOdds.mjs');
 
 // Persistent cache for ended matches
@@ -184,7 +185,7 @@ function findMatchInfo(matches, matchId) {
   return matches.find(m => String(m.matchId) === String(matchId)) || null;
 }
 
-function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex) {
+function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex, role) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
   const result = { ...snapshot };
   if (matchInfo) {
@@ -195,6 +196,12 @@ function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.c
     if (!result.matchName && matchInfo.matchName) result.matchName = matchInfo.matchName;
   }
   if (!isToss) {
+    // Keep shared match metrics and the app's winner visible to every eligible viewer.
+    if (result.sport !== 'tennis' && !canViewMarketSignals(role)) {
+      delete result.marketSignals;
+      delete result.trueMarketLoad;
+      delete result.syntheticSupport;
+    }
     delete result.aiPrediction;
     require('./leagueRegistry').attachLeagueFormula(result);
     const input = { ...result, sport: result.sport || 'cricket', crex };
@@ -717,9 +724,9 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     }
   }
 
-  // Read all snapshots synchronously from memory (0ms)
+  // Only direct cricket detail reads can refresh a stale completed market.
   let [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
-    sport === 'tennis' ? dataCache.getTennisSnapshot(mid) : dataCache.getCricketSnapshot(mid),
+    sport === 'tennis' ? dataCache.getTennisSnapshot(mid) : dataCache.getCricketSnapshot(mid, !isBroadcaster && sport === 'cricket' ? matchInfo : null),
     sport === 'tennis' ? Promise.resolve(null) : dataCache.getTossSnapshot(mid).catch(() => null),
     sport === 'tennis' ? Promise.resolve(null) : dataCache.getSessionTrades(mid).catch(() => null),
   ]);
@@ -728,11 +735,11 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   let cricket = (!cricketRaw || cricketRaw.error)
     ? null
-    : attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex);
+    : attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex, user?.role);
 
   if (!cricket || (!sessionRaw || sessionRaw.error)) {
     const isEndedInfo = isEndedMatch(matchInfo);
-    const needsPrimary = !cricket && Boolean(matchInfo || isEndedInfo);
+    const needsPrimary = !cricket && Boolean(matchInfo) && !(sport === 'cricket' && isEndedInfo);
     const sessionMatches = typeof dataCache.getSessionMatches === 'function' ? dataCache.getSessionMatches() : null;
     const hasSessionListing = Boolean(findMatchInfo(sessionMatches, mid));
     const needsSession = sport !== 'tennis' && (!sessionRaw || sessionRaw.error) && hasSessionListing;
@@ -763,7 +770,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
             : await dataCache.getCricketSnapshot(mid);
           if (refetched && !refetched.error) {
             cricketRaw = refetched;
-            cricket = attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex);
+            cricket = attachMatchMeta(cricketRaw, matchInfo, false, cachedCrex || matchInfo?.crex, user?.role);
           }
         }
       } catch { }

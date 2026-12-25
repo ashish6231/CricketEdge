@@ -5,10 +5,16 @@ import { leagueInfo, matchTeams } from './leagueFormulas.mjs'
 import { isScorecardFinal } from './cricketResult.mjs'
 
 // Reversal counts are from the 22 Dec 2026 review of decided matches.
-// An explicit difference rule takes priority without changing the historical counts.
-export const PNL_VERSION = 'match-v30-period-pnl-20261223'
+// Manual rules take priority without changing the historical counts.
+export const PNL_VERSION = 'match-v32-period-pnl-20261225'
 const NEGATIVE_DIFFERENCE = 'pnl-negative-difference'
 const POSITIVE_DIFFERENCE = 'pnl-positive-difference'
+const manualRules = new Map([
+  [NEGATIVE_DIFFERENCE, { direction: 'loss', label: 'Negative P&L change' }],
+  [POSITIVE_DIFFERENCE, { direction: 'profit', label: 'Positive P&L change' }],
+  ['pnl-negative-prematch', { direction: 'loss', label: 'Negative pre-match P&L', preMatchOnly: true }],
+  ['pnl-positive-prematch', { direction: 'profit', label: 'Positive pre-match P&L', preMatchOnly: true }],
+])
 const signedChange = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2,
 })
@@ -23,10 +29,9 @@ for (const [name, { positiveToNegative, negativeToPositive, manualRule, mixedSig
   }
   const samples = noHistory ? 0 : positiveToNegative + negativeToPositive
   if (manualRule != null) {
-    if (![NEGATIVE_DIFFERENCE, POSITIVE_DIFFERENCE].includes(manualRule)) throw new Error('Unknown P&L rule for ' + league)
-    const positive = manualRule === POSITIVE_DIFFERENCE
-    rules.set(key, Object.freeze({ key, league, id: manualRule, direction: positive ? 'profit' : 'loss',
-      label: positive ? 'Positive P&L change' : 'Negative P&L change', manual: true,
+    const definition = manualRules.get(manualRule)
+    if (!definition) throw new Error('Unknown P&L rule for ' + league)
+    rules.set(key, Object.freeze({ key, league, id: manualRule, ...definition, manual: true,
       samples, positiveToNegative, negativeToPositive }))
     continue
   }
@@ -76,14 +81,17 @@ function makePick(rule, chosen, condition, evidence) {
   } }
 }
 
+export function leaguePnlEvidence(pick) {
+  return pick?.pnlPreMatchEvidence || pick?.pnlDifferenceEvidence || pick?.pnlSameSignEvidence || pick?.pnlReversalEvidence
+}
+
 // A live pick belongs to a fixture, never to a screen position or a team index.
 export function recordedCricketPick(s, pick = s?.firstCricketPrediction) {
   if (!pick || !s?.matchId || pick.matchId !== String(s.matchId) ||
       !Number.isFinite(pick.lockedAt) || pick.lockedAt <= 0 ||
       pick.leagueKey !== leagueInfo(s.competitionName, s).key) return null
   const teams = matchTeams(s)
-  const evidence = pick.pnlDifferenceEvidence || pick.pnlSameSignEvidence || pick.pnlReversalEvidence
-  const readings = evidence?.readings
+  const readings = leaguePnlEvidence(pick)?.readings
   if (!teams?.includes(pick.winner) || !Array.isArray(readings) || readings.length !== 2 ||
       !teams.every(name => readings.some(r => r?.name === name))) return null
   return { ...pick, winnerIdx: s.teamNames.indexOf(pick.winner) }
@@ -139,19 +147,21 @@ export function evaluateLeaguePnl(s, { forCard = false } = {}) {
   if (state === 'ended' && !forCard) return skip('Match closed')
   if (!rule?.id && !rule?.samples) return skip('No decided reversals for this league')
   if (!rule.direction) return skip('League history is tied (' + rule.positiveToNegative + '–' + rule.negativeToPositive + ')')
-  if (state === 'waiting') {
+  // Pre-match previews can change until captureCricketPick locks the first live reading.
+  const preview = state === 'waiting' && rule.preMatchOnly
+  if (state === 'waiting' && !preview) {
     // The two periods can arrive before a delayed status update.
     const start = providerStartTime(s)
     if (!forCard || !s.inPlayPnl || (start == null ? scheduled.test(statusKey(s.status)) : start > Date.now())) {
       return skip('Waiting for live play')
     }
   }
-  if (!forCard && Object.hasOwn(s, 'firstCricketPrediction')) return skip('Waiting for the first live signal')
+  if (!forCard && !preview && Object.hasOwn(s, 'firstCricketPrediction')) return skip('Waiting for the first live signal')
   const readings = periodReadings(s)
   if (!readings) return skip('Waiting for both teams')
   const view = evaluateReadings(readings, rule)
-  if (forCard) view.tiePossible = hasTieSignal(readings)
-  if (view.prediction && state !== 'live') view.prediction.inputTiming = 'saved-period-pnl'
+  if (forCard) view.tiePossible = !preview && hasTieSignal(readings)
+  if (view.prediction && state !== 'live' && !preview) view.prediction.inputTiming = 'saved-period-pnl'
   return view
 }
 
@@ -177,6 +187,17 @@ function pickByChange(rule, readings) {
 function evaluateReadings(readings, rule) {
   const skip = message => ({ rule, message, prediction: null })
   const [a, b] = readings
+  if (rule.preMatchOnly) {
+    if (a.pre == null || b.pre == null) return skip('Waiting for both pre-match P&Ls')
+    const positive = rule.direction === 'profit'
+    const candidates = readings.filter(r => positive ? r.pre > 0 : r.pre < 0)
+    if (candidates.length !== 1) return skip(`Exactly one team must have ${positive ? 'positive' : 'negative'} pre-match P&L`)
+    return makePick(rule, candidates[0], rule.label, {
+      tier: 'LEAGUE_PNL_PREMATCH', ruleFamily: 'league-pnl-prematch', inputTiming: 'prematch-pnl',
+      confidence: 'Manual league rule', trainingSamples: 0, validation: 'unvalidated',
+      pnlPreMatchEvidence: { readings: readings.map(({ name, index, pre }) => ({ name, index, pre })) },
+    })
+  }
   if (a.live == null || b.live == null) return skip('Waiting for both in-play P&Ls')
   if (a.pre == null || b.pre == null) return skip('Waiting for both pre-match P&Ls')
   if (a.live === b.live) return skip('In-play P&Ls are equal')

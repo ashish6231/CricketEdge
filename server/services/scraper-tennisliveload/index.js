@@ -31,6 +31,7 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
 let _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
+const { researchCadence } = require('../cricketResearch');
 let openingPoll = false;
 const _sessionDetailLastAttempt = new Map();
 const _upcomingSnapshotLastAttempt = new Map();
@@ -221,11 +222,11 @@ async function runPollCycle() {
         const sub = subscribedCricketIds.has(mid);
         const ended = isEndedMatch(m);
         if (ended && (!sub || Boolean(getBundleCached(mid)?.cricket))) return false;
-        if (needsOpeningPoll(m, getBundleCached(mid)?.cricket)) {
+        if (researchCadence(m) || needsOpeningPoll(m, getBundleCached(mid)?.cricket)) {
           openingIds.add(mid);
           return true;
         }
-        // Keep the four opening windows observable even when no page is open.
+        // Keep opening observations running even when no page is open.
         const start = providerStartTime(m);
         const elapsed = start == null ? -1 : Date.now() - start;
         const collecting = !ended && elapsed >= 0 && elapsed <= 65 * 60000;
@@ -264,7 +265,9 @@ async function runPollCycle() {
 
         const now = Date.now();
         const lastSnapshotFetch = _upcomingSnapshotLastAttempt.get(String(mid)) || 0;
-        if (!(openingIds.has(String(mid)) && isLiveMatch(m)) && now - lastSnapshotFetch < policy.refreshMs) {
+        const cadence = researchCadence(m, now);
+        const refreshMs = cadence ? Math.min(policy.refreshMs, cadence) : policy.refreshMs;
+        if (!(openingIds.has(String(mid)) && isLiveMatch(m)) && now - lastSnapshotFetch < refreshMs) {
           return;
         }
         _upcomingSnapshotLastAttempt.set(String(mid), now);
@@ -281,6 +284,8 @@ async function runPollCycle() {
             await queue.add('ingest', {
               source: 'tll',
               type: 'cricket:snapshot',
+              observedAt: Date.now(),
+              fixture: m.startTime ? { startTime:m.startTime, status:m.status, inPlay:m.inPlay, competitionName:m.competitionName } : undefined,
               matchId: mid,
               data: snapshot,
             });
@@ -470,16 +475,18 @@ function triggerImmediateSessionFetch(matchId, options = {}) {
 
   const queue = getIngestQueue();
   const work = adapter.getSessionTrades(mid)
-    .then(trades => {
+    .then(async trades => {
       if (trades && !trades.error) {
         _sessionDetailLastAttempt.set(mid, Date.now());
-        return queue.add('ingest', {
+        const data = compactSessionPayload(trades);
+        await queue.add('ingest', {
           source: 'tll',
           type: 'session:trades',
           matchId: mid,
-          data: compactSessionPayload(trades),
+          data,
           notifySubscribers: options.notifySubscribers !== false,
         });
+        return data;
       }
       return null;
     })

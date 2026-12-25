@@ -1,0 +1,27 @@
+.cricket-research { min-width:0; color:var(--color-text-primary); font-size:13px; font-variant-numeric:tabular-nums; }
+.cricket-research header,.cr-tabs { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.cricket-research header { justify-content:space-between; margin-bottom:12px; }
+.cricket-research h2 { font-size:17px; font-weight:700; }
+.cricket-research :is(p,span,dt) { color:var(--color-text-muted); font-size:12px; }
+.cricket-research p { margin:9px 0; }
+.cricket-research :is(button,select),.cr-session-retry { border:1px solid var(--color-border); border-radius:7px; padding:6px 11px; background:var(--color-bg-card); cursor:pointer; max-width:100%; }
+.cricket-research button[aria-pressed=true] { background:#245ddd; color:white; border-color:#245ddd; }
+.cricket-research button:disabled { opacity:.52; cursor:default; }
+.cr-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:8px; align-items:start; margin:10px 0; }
+.cr-grid > * { padding:10px 12px; background:var(--color-bg-card-hover); border-radius:9px; border:1px solid var(--color-border); overflow-wrap:anywhere; min-width:0; }
+.cr-grid strong { display:block; font-size:14px; margin-top:4px; }
+.cr-grid details[open] { grid-column:1/-1; }
+.cricket-research summary { cursor:pointer; font-weight:600; }
+.cricket-research summary::marker { color:var(--color-back); }
+.cricket-research dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); gap:8px; padding-top:10px; }
+.cricket-research dt { text-transform:capitalize; }
+.cricket-research dd { font-weight:600; margin:0; }
+.cr-group,.cr-group details { border-top:1px solid var(--color-border); padding:10px 0; }
+.cr-group details:first-of-type,.cricket-research select { margin-top:10px; }
+.cr-scroll { overflow-x:auto; margin:8px 0; }
+.cr-scroll table { width:100%; text-align:right; font-size:12px; }
+.cr-scroll :is(td,th) { padding:6px 8px; border-bottom:1px solid var(--color-border); }
+.cr-scroll tr > :first-child { text-align:left; }
+.cr-scroll td { white-space:nowrap; }
+.cr-up { color:var(--color-profit); }
+.cr-down { color:var(--color-loss); }

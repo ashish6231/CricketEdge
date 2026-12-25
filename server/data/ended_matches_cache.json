@@ -16247,14 +16247,14 @@
         "name": "Adelaide Strikers",
         "money": 34708676,
         "percent": 50,
-        "odds": null,
+        "odds": 1.01,
         "trend": "up"
       },
       "team2": {
         "name": "Sydney Thunder",
         "money": 34708675,
         "percent": 50,
-        "odds": null,
+        "odds": 1000,
         "trend": "up"
       },
       "totalMatched": 69417351
@@ -16598,6 +16598,48 @@
     "runners": [],
     "totalMatched": 2917606
   },
+  "36460004": {
+    "matchLoad": {
+      "team1": {
+        "name": "Uttar Pradesh",
+        "money": 4866,
+        "percent": 81,
+        "odds": 1.2,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Assam",
+        "money": 1294,
+        "percent": 19,
+        "odds": 5,
+        "trend": "down"
+      },
+      "totalMatched": 6160
+    },
+    "runners": [],
+    "totalMatched": 6160
+  },
+  "36460121": {
+    "matchLoad": {
+      "team1": {
+        "name": "Goa",
+        "money": 165,
+        "percent": 39,
+        "odds": 1.99,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Maharashtra",
+        "money": 157,
+        "percent": 61,
+        "odds": 1.27,
+        "trend": "up"
+      },
+      "totalMatched": 322
+    },
+    "runners": [],
+    "totalMatched": 322
+  },
   "36460302": {
     "matchLoad": {
       "team1": {
@@ -16618,6 +16660,27 @@
     },
     "runners": [],
     "totalMatched": 7031
+  },
+  "36460319": {
+    "matchLoad": {
+      "team1": {
+        "name": "Delhi",
+        "money": 17,
+        "percent": 57,
+        "odds": 1.75,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Chhattisgarh",
+        "money": 3,
+        "percent": 43,
+        "odds": 2.34,
+        "trend": "down"
+      },
+      "totalMatched": 20
+    },
+    "runners": [],
+    "totalMatched": 20
   },
   "36460337": {
     "matchLoad": {
@@ -16661,6 +16724,48 @@
     "runners": [],
     "totalMatched": 682682
   },
+  "36460808": {
+    "matchLoad": {
+      "team1": {
+        "name": "Services",
+        "money": 1586,
+        "percent": 18,
+        "odds": 6.4,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Haryana",
+        "money": 5931,
+        "percent": 82,
+        "odds": 1.36,
+        "trend": "up"
+      },
+      "totalMatched": 7517
+    },
+    "runners": [],
+    "totalMatched": 7517
+  },
+  "36460818": {
+    "matchLoad": {
+      "team1": {
+        "name": "Mumbai",
+        "money": 2117,
+        "percent": 50,
+        "odds": 1.27,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Hyderabad Cc",
+        "money": 570,
+        "percent": 50,
+        "odds": 13.5,
+        "trend": "up"
+      },
+      "totalMatched": 2687
+    },
+    "runners": [],
+    "totalMatched": 2687
+  },
   "36460916": {
     "matchLoad": {
       "team1": {
@@ -16682,6 +16787,48 @@
     "runners": [],
     "totalMatched": 629800
   },
+  "36460926": {
+    "matchLoad": {
+      "team1": {
+        "name": "Gujarat",
+        "money": 240342,
+        "percent": 55,
+        "odds": 1.68,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Jharkhand",
+        "money": 240353,
+        "percent": 45,
+        "odds": 2.06,
+        "trend": "down"
+      },
+      "totalMatched": 480696
+    },
+    "runners": [],
+    "totalMatched": 480696
+  },
+  "36460954": {
+    "matchLoad": {
+      "team1": {
+        "name": "Railways",
+        "money": 1090,
+        "percent": 20,
+        "odds": 5.4,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Tamil Nadu",
+        "money": 4041,
+        "percent": 80,
+        "odds": 1.32,
+        "trend": "up"
+      },
+      "totalMatched": 5131
+    },
+    "runners": [],
+    "totalMatched": 5131
+  },
   "36460998": {
     "matchLoad": {
       "team1": {
@@ -16702,6 +16849,195 @@
     },
     "runners": [],
     "totalMatched": 13147
+  },
+  "36461012": {
+    "matchLoad": {
+      "team1": {
+        "name": "Karnataka",
+        "money": 25,
+        "percent": 83,
+        "odds": 1.18,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Puducherry",
+        "money": 8,
+        "percent": 17,
+        "odds": 5.9,
+        "trend": "down"
+      },
+      "totalMatched": 33
+    },
+    "runners": [],
+    "totalMatched": 33
+  },
+  "36461064": {
+    "matchLoad": {
+      "team1": {
+        "name": "Jammu and Kashmir",
+        "money": 1707,
+        "percent": 21,
+        "odds": 5.6,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Saurashtra",
+        "money": 6360,
+        "percent": 79,
+        "odds": 1.5,
+        "trend": "up"
+      },
+      "totalMatched": 8068
+    },
+    "runners": [],
+    "totalMatched": 8068
+  },
+  "36461083": {
+    "matchLoad": {
+      "team1": {
+        "name": "Madhya Pradesh",
+        "money": 2071,
+        "percent": 42,
+        "odds": 2.4,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Baroda",
+        "money": 5592,
+        "percent": 58,
+        "odds": 1.74,
+        "trend": "up"
+      },
+      "totalMatched": 7663
+    },
+    "runners": [],
+    "totalMatched": 7663
+  },
+  "36461472": {
+    "matchLoad": {
+      "team1": {
+        "name": "Punjab",
+        "money": 3378,
+        "percent": 79,
+        "odds": 1.12,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Chandigarh",
+        "money": 909,
+        "percent": 21,
+        "odds": 4.1,
+        "trend": "up"
+      },
+      "totalMatched": 4286
+    },
+    "runners": [],
+    "totalMatched": 4286
+  },
+  "36461587": {
+    "matchLoad": {
+      "team1": {
+        "name": "Andhra",
+        "money": 127922,
+        "percent": 39,
+        "odds": 2.52,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Vidarbha",
+        "money": 128011,
+        "percent": 61,
+        "odds": 1.61,
+        "trend": "up"
+      },
+      "totalMatched": 255933
+    },
+    "runners": [],
+    "totalMatched": 255933
+  },
+  "36461857": {
+    "matchLoad": {
+      "team1": {
+        "name": "Uttarakhand",
+        "money": 1167,
+        "percent": 63,
+        "odds": 1.32,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Bihar",
+        "money": 321,
+        "percent": 37,
+        "odds": 2.24,
+        "trend": "down"
+      },
+      "totalMatched": 1488
+    },
+    "runners": [],
+    "totalMatched": 1488
+  },
+  "36461871": {
+    "matchLoad": {
+      "team1": {
+        "name": "Tripura",
+        "money": 199027,
+        "percent": 43,
+        "odds": 2.16,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Odisha",
+        "money": 199032,
+        "percent": 57,
+        "odds": 1.6,
+        "trend": "up"
+      },
+      "totalMatched": 398059
+    },
+    "runners": [],
+    "totalMatched": 398059
+  },
+  "36461886": {
+    "matchLoad": {
+      "team1": {
+        "name": "Himachal Pradesh",
+        "money": 1322,
+        "percent": 47,
+        "odds": 2.16,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Rajasthan",
+        "money": 562,
+        "percent": 53,
+        "odds": 1.91,
+        "trend": "up"
+      },
+      "totalMatched": 1884
+    },
+    "runners": [],
+    "totalMatched": 1884
+  },
+  "36461912": {
+    "matchLoad": {
+      "team1": {
+        "name": "Bengal",
+        "money": 8,
+        "percent": 60,
+        "odds": 1.7,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Keralam",
+        "money": 9,
+        "percent": 40,
+        "odds": 2.54,
+        "trend": "up"
+      },
+      "totalMatched": 16
+    },
+    "runners": [],
+    "totalMatched": 16
   },
   "36463484": {
     "matchLoad": {
@@ -16744,6 +17080,27 @@
     },
     "runners": [],
     "totalMatched": 8
+  },
+  "36463566": {
+    "matchLoad": {
+      "team1": {
+        "name": "Melbourne Renegades",
+        "money": 5931,
+        "percent": 50,
+        "odds": 1.99,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Hobart Hurricanes",
+        "money": 14546,
+        "percent": 50,
+        "odds": 1.97,
+        "trend": "down"
+      },
+      "totalMatched": 20477
+    },
+    "runners": [],
+    "totalMatched": 20477
   },
   "36463580": {
     "matchLoad": {
@@ -16849,5 +17206,110 @@
     },
     "runners": [],
     "totalMatched": 17741
+  },
+  "36464272": {
+    "matchLoad": {
+      "team1": {
+        "name": "India",
+        "money": 7100,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Sri Lanka",
+        "money": 7100,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 14200
+    },
+    "runners": [],
+    "totalMatched": 14200
+  },
+  "36464429": {
+    "matchLoad": {
+      "team1": {
+        "name": "Yalla Shabab Giants",
+        "money": 16209,
+        "percent": 53,
+        "odds": 1.8,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Majees Titan",
+        "money": 2415,
+        "percent": 47,
+        "odds": 2,
+        "trend": "down"
+      },
+      "totalMatched": 18624
+    },
+    "runners": [],
+    "totalMatched": 18624
+  },
+  "36465934": {
+    "matchLoad": {
+      "team1": {
+        "name": "Acme",
+        "money": 14472,
+        "percent": 0,
+        "odds": 1000,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Seven Rings Cement",
+        "money": 83348,
+        "percent": 100,
+        "odds": 1.01,
+        "trend": "down"
+      },
+      "totalMatched": 97820
+    },
+    "runners": [],
+    "totalMatched": 97820
+  },
+  "36465935": {
+    "matchLoad": {
+      "team1": {
+        "name": "Walton",
+        "money": 16,
+        "percent": 50,
+        "odds": 2.44,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Fortune",
+        "money": 6,
+        "percent": 50,
+        "odds": 1.01,
+        "trend": "up"
+      },
+      "totalMatched": 22
+    },
+    "runners": [],
+    "totalMatched": 22
+  },
+  "36467218": {
+    "matchLoad": {
+      "team1": {
+        "name": "Peshawar Markhors",
+        "money": 10,
+        "percent": 50,
+        "odds": 1.96,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Hyderabad Hawks",
+        "money": 0,
+        "percent": 50,
+        "odds": 100,
+        "trend": "up"
+      },
+      "totalMatched": 10
+    },
+    "runners": [],
+    "totalMatched": 10
   }
 }

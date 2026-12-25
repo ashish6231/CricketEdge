@@ -516,10 +516,17 @@ export function groupSessionsByTeam({ sessions = [], t1 = '', t2 = '', crexData 
   }
 }
 
+export function sessionMarketRows(data) {
+  const rows = Array.isArray(data?.markets) ? data.markets : Object.values(data?.markets || {})
+  const available = Array.isArray(data?.availableMarkets) ? data.availableMarkets : []
+  return [...available, ...rows].map(m => typeof m === 'string' ? { marketName:m.trim() } : m)
+    .filter(m => m?.marketName || m?.name || m?.team)
+}
+
 /** Exact calculation inputs: corrections can change P/L without changing row
  * count, total volume, or the last timestamp. Never discard those updates.
  */
 export function sessionDataFingerprint(data) {
   if (!data) return ''
-  return JSON.stringify([data.trades || [], data.odds || [], data.markets || []])
+  return JSON.stringify([data.trades || [], data.odds || [], data.markets || [], data.availableMarkets || []])
 }

@@ -10,6 +10,11 @@ const live = {
   preMatchPnl: { team1: -500, team2: 300 }, inPlayPnl: { team1: 200, team2: -100 },
 };
 const flipped = { ...live, inPlayPnl: { team1: -650, team2: 550 } };
+// India has negative pre-match P&L and positive in-play P&L in this fixture.
+function expectedWinner(rule) {
+  if (rule.preMatchOnly) return rule.direction === 'profit' ? 'Sri Lanka' : 'India';
+  return rule.direction === 'profit' ? 'India' : 'Sri Lanka';
+}
 const info = { matchId: '123', now: 1797906600000 };
 function storage() {
   const rows = new Map();
@@ -29,7 +34,7 @@ test('all configured directions freeze their first valid signal through changes 
   const db = storage();
   const store = createFirstCricketPredictionStore(db);
   for (const rule of leaguePnlRules) {
-    const fixture = { ...live, competitionName: rule.league };
+    const fixture = { ...live, competitionName: rule.league, inPlayPnl: rule.preMatchOnly ? null : live.inPlayPnl };
     const options = { ...info, matchId: rule.key };
     const opening = await store.attach(fixture, options);
     const first = opening.firstCricketPrediction;
@@ -37,7 +42,7 @@ test('all configured directions freeze their first valid signal through changes 
       assert.equal(first, null, rule.league);
       continue;
     }
-    assert.equal(first.winner, rule.direction === 'profit' ? 'India' : 'Sri Lanka', rule.league);
+    assert.equal(first.winner, expectedWinner(rule), rule.league);
     const changed = { ...fixture, preMatchPnl: live.inPlayPnl, inPlayPnl: live.preMatchPnl };
     assert.notEqual(evaluateLeaguePnl(changed).prediction.winner, first.winner);
     const later = await store.attach(changed, { ...options, now: info.now + 1000 });
@@ -129,11 +134,11 @@ test('a late worker picks immediately on complete live data and restores that pi
   assert.deepEqual(after.firstCricketPrediction, initial.firstCricketPrediction);
 });
 
-test('each active league can display both saved periods without creating a live lock or using a result', async () => {
+test('each active league can display its saved periods without creating a live lock or using a result', async () => {
   const db = storage();
   const store = createFirstCricketPredictionStore(db);
   for (const rule of leaguePnlRules) {
-    const expected = rule.direction === 'profit' ? 'India' : 'Sri Lanka';
+    const expected = expectedWinner(rule);
     const fixture = { ...live, competitionName:rule.league, status:'completed', inPlay:false,
       actualWinner: expected === 'India' ? 'Sri Lanka' : 'India', missedPredictionStart:true };
     const snapshot = await store.attach(fixture, { matchId:rule.key });
@@ -146,9 +151,9 @@ test('each active league can display both saved periods without creating a live 
     assert.equal(view.prediction.winner, expected, rule.league);
     assert.equal(view.prediction.inputTiming, 'saved-period-pnl');
     assert.equal(view.prediction.lockedAt, undefined);
-    for (const field of ['preMatchPnl', 'inPlayPnl']) {
-      assert.equal(evaluateLeaguePnl({ ...snapshot, [field]:null }, { forCard:true }).prediction, null);
-    }
+    assert.equal(evaluateLeaguePnl({ ...snapshot, preMatchPnl:null }, { forCard:true }).prediction, null);
+    const preOnly = evaluateLeaguePnl({ ...snapshot, inPlayPnl:null }, { forCard:true });
+    assert.equal(preOnly.prediction?.winner, rule.preMatchOnly ? expected : undefined, rule.league);
   }
   assert.equal(db.rows.size, 0);
 });

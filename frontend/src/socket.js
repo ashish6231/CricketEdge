@@ -16,6 +16,13 @@ const matchBundleCache = new Map();
 const SS_MATCHES_KEY = '_cx_matches';
 const SS_BUNDLE_PREFIX = '_cx_b_';
 
+// Session storage can outlive the signed-in account, including earlier market signals.
+function hasPrivateSignals(bundle) {
+  const snapshot = bundle?.cricket;
+  return bundle?.sport !== 'tennis' && snapshot?.sport !== 'tennis' &&
+    (snapshot?.marketSignals || snapshot?.trueMarketLoad || snapshot?.syntheticSupport);
+}
+
 // Restore match bundles from sessionStorage into memory cache on module load
 try {
   const raw = sessionStorage.getItem(SS_MATCHES_KEY);
@@ -24,7 +31,10 @@ try {
     if (Array.isArray(list)) {
       list.forEach(matchId => {
         const b = sessionStorage.getItem(SS_BUNDLE_PREFIX + matchId);
-        if (b) matchBundleCache.set(String(matchId), JSON.parse(b));
+        if (!b) return;
+        const bundle = JSON.parse(b);
+        if (hasPrivateSignals(bundle)) sessionStorage.removeItem(SS_BUNDLE_PREFIX + matchId);
+        else matchBundleCache.set(String(matchId), bundle);
       });
     }
   }
@@ -33,6 +43,10 @@ try {
 function persistBundle(matchId, bundle) {
   try {
     const key = String(matchId);
+    if (hasPrivateSignals(bundle)) {
+      sessionStorage.removeItem(SS_BUNDLE_PREFIX + key);
+      return;
+    }
     sessionStorage.setItem(SS_BUNDLE_PREFIX + key, JSON.stringify(bundle));
     // Keep index of all stored matchIds
     const raw = sessionStorage.getItem(SS_MATCHES_KEY);
@@ -200,6 +214,9 @@ if (typeof document !== 'undefined') {
 }
 
 export function updateSocketAuth(token) {
+  for (const [key, bundle] of matchBundleCache) {
+    if (hasPrivateSignals(bundle)) matchBundleCache.delete(key);
+  }
   if (!socket) return;
   socket.auth = { token, feedDeltas: true };
   if (document.hidden) return;

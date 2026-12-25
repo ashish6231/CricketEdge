@@ -1,0 +1,98 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { stageKeys, researchCadence, createResearchStore } = require('../services/cricketResearch');
+const { marketReading, quality, movements } = require('../shared/cricketResearch.mjs');
+
+const startTime=Date.parse('2026-12-26T10:15:00Z');
+const pre={status:'upcoming',startTime};
+const live={...pre,status:'in-play'};
+const sample={
+  teamNames:['A','B'],
+  teams:{
+    A:{pnlIfWins:-20,totalBet:10,trades:[{type:'back',price:2,size:50}]},
+    B:{pnlIfWins:0,totalBet:30,trades:[{type:'lay',price:3,size:10}]},
+  },
+  advancedMetrics:{team1:{back:40,lay:10},team2:{back:10,lay:0}},
+  marketSignals:{moreBettedTeam:'B',prediction:{prediction:'A'},supportConfidence:0},
+  trueMarketLoad:{team1:{totalSupport:0,supportPercentage:50},team2:{totalSupport:0,supportPercentage:50}},
+};
+
+test('fixed windows are bounded and independent of prediction lock or room',()=>{
+  for (const [minutes,stage] of [[60,'T1'],[30,'T2'],[5,'T4'],[1,'T5']]) {
+    const at=startTime-minutes*60000;
+    assert.ok(researchCadence(pre,at)>0);
+    assert.deepEqual(stageKeys(pre,sample,null,at-1),[]);
+    assert.deepEqual(stageKeys(pre,sample,null,at+10000),[stage]);
+    assert.deepEqual(stageKeys(pre,sample,null,at+60000),[]);
+  }
+  assert.deepEqual(stageKeys(pre,sample,{tossText:'Toss Winner: A (opt to Bat)'},startTime-25*60000),['T3']);
+  assert.deepEqual(stageKeys(pre,sample,{tossText:'Toss pending'},startTime-25*60000),[]);
+  assert.deepEqual(stageKeys(live,sample,{status:'completed'},startTime),[]);
+  assert.equal(researchCadence({...live,status:'completed'},startTime),0);
+});
+
+test('first innings only, never fabricate missed over boundaries',()=>{
+  const keys=(a,b,target)=>stageKeys(live,sample,{scorecard:{team1:{overs:a},team2:{overs:b},target}},startTime);
+  assert.deepEqual(keys('(1.0)','Yet To Bat'),['T6','T7']);
+  assert.deepEqual(keys(null,'3.0'),['T6','T8']);
+  assert.deepEqual(keys('3.1',null),['T6']);
+  assert.deepEqual(keys('20.0','1.0'),['T6']);
+  assert.deepEqual(keys(null,'1.0',180),['T6']);
+});
+
+test('missing, conflicting and zero metrics have distinct coverage',()=>{
+  const row=marketReading(sample,startTime);
+  const flags=quality(row);
+  assert.equal(row.teams[0].load,25);
+  assert.equal(row.teams[0].ratio,4);
+  assert.equal(row.teams[1].ratio,null);
+  assert.equal(flags.trueLoad,'zero');
+  assert.equal(flags.exposure,'missing');
+  assert.equal(flags.confidence,'zero');
+  assert.equal(flags.prediction,'present');
+  assert.equal(flags.most,'present');
+  assert.equal(flags.trades,'nonzero');
+  row.signals.riskTeam='C';
+  row.volumeChecks[1]=false;
+  assert.equal(quality(row).risk,'unmatched');
+  assert.equal(quality(row).trades,'mismatch');
+});
+
+test('movements align by team and use pre-start close, with no live leakage',()=>{
+  const stage=(stage,minutes,volume,pnl)=>({stage,at:startTime+minutes*60000,teams:[{name:'A',volume,pnl},{name:'B',pnl:0}]});
+  const a=stage('T4',-5,100,-4),b=stage('T5',-1,140,5),c=stage('T6',1,180,0);
+  b.teams.reverse();
+  const rows=movements([c,b,a],stage('P0',-0.2,145,8));
+  assert.equal(rows[0].teams[1].reversal,'− → +');
+  assert.equal(rows[0].teams[1].pnl,9);
+  assert.equal(rows[1].teams[0].rateChange,10);
+  assert.equal(rows[1].teams[0].load,null);
+  assert.equal(rows[2].teams[0].volume,45);
+  assert.equal(movements([a,c]).length,1);
+  assert.equal(movements([a,c])[0].label,null);
+});
+
+test('duplicate stage observations do not rewrite history, failed writes retry',async()=>{
+  const db={writes:[],async $executeRaw(sql,...args){
+    if(!args.length)return;
+    if(!this.retry){this.retry=true;throw Error('unavailable');}
+    this.writes.push(args);
+  }};
+  const store=createResearchStore(db);
+  await assert.rejects(store.observe('1',pre,sample,null,startTime-300000));
+  await store.observe('1',pre,sample,null,startTime-298000);
+  await store.observe('1',pre,sample,null,startTime-297000);
+  assert.equal(db.writes.length,1);
+  assert.equal(JSON.parse(db.writes[0][4]).stage,'T4');
+});
+
+test('a cached toss from a different fixture cannot trigger T3',async()=>{
+  const db={calls:0,async $executeRaw(){this.calls++;}};
+  const store=createResearchStore(db);
+  const at=startTime-25*60000;
+  const detail={fixtureTossText:null,tossText:'Toss Winner: B',scorecard:{tossText:'Toss Winner: B'}};
+  await store.observe('2',pre,sample,detail,at);
+  assert.equal(db.calls,0);
+  await store.observe('2',pre,sample,{...detail,fixtureTossText:'Toss Winner: A'},at);
+  assert.equal(db.calls,2);
+});

@@ -50,10 +50,23 @@ function getTennisMatchesUpdatedAt() {
   return normalizer.getTennisMatchesUpdatedAt ? normalizer.getTennisMatchesUpdatedAt() : new Date().toISOString();
 }
 
-async function getCricketSnapshot(matchId) {
+const { createCompletedRefresh, staleCompleted } = require('./completedCricket');
+const refreshCompleted = createCompletedRefresh({
+  fetchSnapshot: id => require('./scraper-tennisliveload').adapter.getSnapshot(id),
+  async ingest(id, data) {
+    await normalizer.processIngestJob({ data: { source:'tll', type:'cricket:snapshot', matchId:id, data } });
+    return normalizer.getMatchBundle(id)?.cricket;
+  },
+});
+
+async function getCricketSnapshot(matchId, detailInfo = null) {
   if(!normalizer.getMatchBundle(matchId)?.cricket)await normalizer.syncCachedBundle(matchId);
-  const bundle = normalizer.getMatchBundle(matchId);
-  return bundle?.cricket || null;
+  const cached = normalizer.getMatchBundle(matchId)?.cricket || null;
+  if (!detailInfo || !staleCompleted(detailInfo, cached)) return cached;
+  await normalizer.syncCachedBundle(matchId, { force:true });
+  const current = normalizer.getMatchBundle(matchId)?.cricket || cached;
+  if (process.env.INGESTION_ENABLED === 'false') return current;
+  return refreshCompleted(String(matchId), detailInfo, current);
 }
 
 async function getTossSnapshot(matchId) {

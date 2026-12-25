@@ -103,6 +103,7 @@ test('the reviewed snapshot supersedes stale stored formulas, including tied lea
   const rows = new Map([
     ['womensbigbashleague','high-pnl'], ['twenty20bigbash','high-stake'],
     ['southafricat20challenge','low-bets'], ['unrelated','custom'], ['internationaltwenty20matches',null],
+    ['vijayhazaretrophy',null], ['d3trophyt20',null],
   ])
   let transactions = 0
   const db = {
@@ -130,7 +131,9 @@ test('the reviewed snapshot supersedes stale stored formulas, including tied lea
   assert.equal(rows.get('pakistannationalt20cupsilver'),'pnl-negative-difference')
   assert.equal(rows.get('internationaltwenty20matches'),'pnl-positive-difference')
   assert.equal(rows.get('omand20'),'pnl-positive-difference')
-  assert.equal([...rows.values()].filter(v=>v?.startsWith('pnl-')).length,54)
+  assert.equal(rows.get('vijayhazaretrophy'),'pnl-negative-prematch')
+  assert.equal(rows.get('d3trophyt20'),'pnl-positive-prematch')
+  assert.equal([...rows.values()].filter(v=>v?.startsWith('pnl-')).length,56)
   for(const competitionName of ['WBBL','BBL','South Africa T20 Challenge']){
     const s={...input,competitionName,preMatchPnl:{team1:-10,team2:15},
       leagueFormula:{key:leagueInfo(competitionName).key,id:'high-stake',locked:true,winner:'Alpha'}}

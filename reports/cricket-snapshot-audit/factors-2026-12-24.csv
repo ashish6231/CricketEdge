@@ -1,0 +1,13 @@
+Factor,Fixtures,Valid,Nonzero,Zero,Missing,Unmatched or mismatch
+Bookie favourite outcome,27,27,,,0,0
+Most betted team,27,27,,,0,0
+Risk team,27,27,,,0,0
+Market trap,27,27,,,0,0
+Support confidence,27,27,27,0,0,0
+Bookmaker exposure,27,27,27,0,0,0
+Synthetic support,27,27,27,0,0,0
+Net support,27,27,27,0,0,0
+Sentiment score,27,27,27,0,0,0
+True market load,27,27,0,27,0,0
+Odds-wise trades,27,27,27,0,0,0
+Provider prediction,27,27,,,0,0

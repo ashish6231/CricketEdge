@@ -1,7 +1,9 @@
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
+import { canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
+import CricketResearch from '../components/CricketResearch'
 import MarketWorkbench from '../components/MarketWorkbench'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
@@ -14,7 +16,7 @@ import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
 import { cricketPredictionView, getMatchRuleDirection, hasMatchInPlayState, isLaPazChallenger, lockMatchStartPrediction, predictMatchStart, PREDICTOR_VERSION } from '../utils/matchStartPredictor'
 import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
-import { sessionDataFingerprint } from '../utils/sessionMetrics'
+import { sessionDataFingerprint, sessionMarketRows, mergeOddsAndTrades } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle, setMatchBundle } from '../socket'
 import { getCricketMatchBundle, getCricketOdds, getSessionTrades, getTennisSnapshot } from '../api'
@@ -44,6 +46,7 @@ export default function MatchDetail({ sport }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isLoggedIn, isFreeMode, authReady, user } = useOutletContext() || {}
+  const showMarketSignals = sport === 'cricket' && authReady && isLoggedIn && canViewMarketSignals(user?.role)
 
   // Try to get prefetched bundle from socket cache (server pushes all active bundles on connect)
   const prefetched = getMatchBundle(matchId)
@@ -145,11 +148,9 @@ export default function MatchDetail({ sport }) {
   const initialSession = prefetched?.session && !prefetched.session.error ? prefetched.session : null
   const [sessionTrades, setSessionTrades] = useState(() => initialSession?.trades || [])
   const [sessionOdds, setSessionOdds] = useState(() => initialSession?.odds || [])
-  const [sessionMarkets, setSessionMarkets] = useState(() => (
-    Array.isArray(initialSession?.markets)
-      ? initialSession.markets
-      : Object.values(initialSession?.markets || {})
-  ))
+  const [sessionMarkets, setSessionMarkets] = useState(() => sessionMarketRows(initialSession))
+  const [sessionMessage, setSessionMessage] = useState('')
+  const sessionId = useRef(matchId)
   const [sessionLoading, setSessionLoading] = useState(false)
   const lastSessionFpRef = useRef(initialSession ? sessionDataFingerprint(initialSession) : '')
   const sessionFetchAttemptedRef = useRef(false)
@@ -157,7 +158,7 @@ export default function MatchDetail({ sport }) {
 
   const applySessionSnapshot = useCallback((sessionData) => {
     if (!sessionData || sessionData.error) return false
-    const marketsArr = Array.isArray(sessionData.markets) ? sessionData.markets : Object.values(sessionData.markets || {})
+    const marketsArr = sessionMarketRows(sessionData)
     if (!sessionData.trades?.length && !sessionData.odds?.length && !marketsArr.length) return false
     const fp = sessionDataFingerprint(sessionData)
     if (fp === lastSessionFpRef.current) return true
@@ -209,7 +210,7 @@ export default function MatchDetail({ sport }) {
         const now = new Date()
         setLastUpdated(now)
         window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: now } }))
-      } else if (!snapshot && data?.error) {
+      } else if (!receivedBundle && data?.error) {
         receivedBundle = true
         setFetchError(data.error)
       }
@@ -303,7 +304,7 @@ export default function MatchDetail({ sport }) {
       socket.off('match:bundle', onSpecificBundle)
       socket.off(`match:crex:${matchId}`, onSpecificCrex)
     }
-  }, [matchId, sport, isLoggedIn, isFreeMode, subscriptionBlocked])
+  }, [matchId, sport, isLoggedIn, isFreeMode, subscriptionBlocked, applySessionSnapshot])
 
   const matchState = useMemo(() => sport === 'cricket' && snapshot
     ? { ...snapshot, sport, matchId, crex: crexData || snapshot.crex }
@@ -321,12 +322,14 @@ export default function MatchDetail({ sport }) {
     if (sport !== 'cricket' || !matchId || !authReady || !isLoggedIn || requiresLogin || requiresPro || subscriptionBlocked || matchEnded) return
     let cancelled = false
     let requestInFlight = false
+    let hasSocketOdds = false
 
     const socket = getSocket()
 
     const onOddsUpdate = (data) => {
       if (cancelled) return
       if (String(data?.matchId) === String(matchId) && data?.odds) {
+        hasSocketOdds = true
         setLiveOdds(data)
       }
     }
@@ -337,7 +340,7 @@ export default function MatchDetail({ sport }) {
     const refreshOdds = async () => {
       if (cancelled || requestInFlight || document.hidden) return
       // When socket is connected and already delivering live updates, skip redundant HTTP polling
-      if (socket.connected && liveOdds) return
+      if (socket.connected && hasSocketOdds) return
       requestInFlight = true
       try {
         const data = await getCricketOdds(matchId)
@@ -527,43 +530,42 @@ export default function MatchDetail({ sport }) {
     if (authReady && !isLoggedIn) setRequiresLogin(true)
   }, [authReady, isLoggedIn])
 
-  const hasSessionData = sessionOdds.length > 0 || sessionTrades.length > 0 || sessionMarkets.length > 0
-
-  const activeSessions = useMemo(() => {
-    if (sessionOdds.length > 0) {
-      return [...new Set(sessionOdds.map(o => o?.marketName).filter(Boolean))]
-    }
-    if (sessionMarkets.length > 0) {
-      return [...new Set(sessionMarkets.map(m => m?.marketName).filter(Boolean))]
-    }
-    if (sessionTrades.length > 0) {
-      return [...new Set(sessionTrades.map(t => t?.marketName || t?.team).filter(Boolean))]
-    }
-    return []
-  }, [sessionOdds, sessionMarkets, sessionTrades])
+  const activeSessions = useMemo(() => mergeOddsAndTrades(sessionOdds, sessionTrades, sessionMarkets)
+    .map(item => item.marketName), [sessionOdds, sessionMarkets, sessionTrades])
 
   const fetchSessionFallback = useCallback(async () => {
-    if (sport !== 'cricket' || !matchId || subscriptionBlocked || requiresLogin) return
+    if (sport !== 'cricket' || !matchId || subscriptionBlocked || requiresLogin || requiresPro) return
     setSessionLoading(true)
+    setSessionMessage('')
     try {
-      const sessionData = await getSessionTrades(matchId)
-      applySessionSnapshot(sessionData)
-    } catch {
-      // Session market may not exist for every fixture yet; empty state handles sync/absence.
+      const data = await getSessionTrades(matchId)
+      if (sessionId.current === matchId) applySessionSnapshot(data)
+    } catch (error) {
+      if (sessionId.current === matchId && error.status !== 404) setSessionMessage(error.detail || 'Session feed unavailable.')
     } finally {
-      setSessionLoading(false)
+      if (sessionId.current === matchId) setSessionLoading(false)
     }
-  }, [sport, matchId, subscriptionBlocked, requiresLogin, applySessionSnapshot])
+  }, [sport, matchId, subscriptionBlocked, requiresLogin, requiresPro, applySessionSnapshot])
 
   useEffect(() => {
     sessionFetchAttemptedRef.current = false
-  }, [matchId])
+    if (sessionId.current === matchId) return
+    sessionId.current = matchId
+    lastSessionFpRef.current = ''
+    setSessionTrades([])
+    setSessionOdds([])
+    setSessionMarkets([])
+    setSessionMessage('')
+    setSessionLoading(false)
+    applySessionSnapshot(getMatchBundle(matchId)?.session)
+  }, [matchId, applySessionSnapshot])
 
   useEffect(() => {
-    if (sport !== 'cricket' || activeTab !== 'session' || hasSessionData || sessionFetchAttemptedRef.current) return
+    if (!authReady || requiresLogin || requiresPro || subscriptionBlocked || sport !== 'cricket' ||
+        !['simple','session'].includes(activeTab) || activeSessions.length || sessionFetchAttemptedRef.current) return
     sessionFetchAttemptedRef.current = true
     fetchSessionFallback()
-  }, [sport, activeTab, hasSessionData, fetchSessionFallback])
+  }, [authReady, requiresLogin, requiresPro, subscriptionBlocked, sport, activeTab, activeSessions.length, fetchSessionFallback])
 
   useEffect(() => {
     if (!loading && activeTab === 'toss' && !hasTossData) {
@@ -796,6 +798,12 @@ export default function MatchDetail({ sport }) {
               preMatchCapture={completePreMatchCapture}
               preMatchFields={preMatchFields}
               initialMetricsPeriod={laPazCompetition ? 'live' : 'pre'}
+              research={showMarketSignals && !snapshot._seeded && (
+                <CricketResearch key={matchId} matchId={matchId} snapshot={snapshot} crex={matchState.crex} ended={matchEnded} />
+              )}
+              sessionLoading={sessionLoading}
+              sessionMessage={sessionMessage}
+              retrySessions={fetchSessionFallback}
               activeSessions={activeSessions}
               sessionTrades={sessionTrades}
             />

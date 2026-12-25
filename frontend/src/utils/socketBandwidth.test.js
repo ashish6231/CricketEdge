@@ -5,7 +5,7 @@ import vm from 'node:vm'
 import { applyFeedDelta } from './feedDelta.js'
 import { isCompleteMatchBundle } from './matchBundle.js'
 
-function browser(hidden = false) {
+function browser(hidden = false, cache = new Map()) {
   const handlers = new Map(), documentHandlers = new Map()
   const document = { hidden, addEventListener: (event, fn) => documentHandlers.set(event, fn) }
   const socket = {
@@ -18,7 +18,8 @@ function browser(hidden = false) {
     connect() { this.connectCalls++; return this },
     disconnect() { this.disconnectCalls++; this.connected = false; this.receive('disconnect'); return this },
   }
-  const storage = { getItem: () => null, setItem() {} }
+  const storage = { getItem: key => cache.get(key) ?? null, setItem: (key, value) => cache.set(key, value),
+    removeItem: key => cache.delete(key) }
   const source = readFileSync(new URL('../socket.js', import.meta.url), 'utf8')
     .replace(/^import .*;\n/gm, '').replace(/^export /gm, '').replaceAll('import.meta.env', 'env')
   const context = { env: { DEV: false }, document,
@@ -27,11 +28,28 @@ function browser(hidden = false) {
     applyFeedDelta, isCompleteMatchBundle,
     io: (_url, options) => { socket.auth = options.auth; socket.options = options; return socket },
   }
-  vm.runInNewContext(`${source}\nthis.api = {getSocket, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth};`, context)
+  vm.runInNewContext(`${source}\nthis.api = {getSocket, getMatchBundle, setMatchBundle, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth};`, context)
   const api = context.api
   api.getSocket()
   return { api, socket, document, visibility: () => documentHandlers.get('visibilitychange')() }
 }
+
+test('private market signals are not persisted or reused across accounts', () => {
+  const cache = new Map([['_cx_matches', '["one"]'],
+    ['_cx_b_one', JSON.stringify({ cricket: { marketSignals: { riskTeam: "A" } } })]])
+  const { api } = browser(false, cache)
+  assert.equal(api.getMatchBundle('one'), null)
+  assert.equal(cache.has('_cx_b_one'), false)
+  const restricted = { cricket: { trueMarketLoad: { heavierSide: "A" } } }
+  api.setMatchBundle('one', restricted)
+  api.setMatchBundle('two', { cricket: { firstCricketPrediction: { pnlPreMatchEvidence: {} } } })
+  assert.equal(api.getMatchBundle('one'), restricted)
+  assert.equal(cache.has('_cx_b_one'), false)
+  api.updateSocketAuth(null)
+  assert.equal(api.getMatchBundle('one'), null)
+  assert.ok(api.getMatchBundle('two'))
+  assert.ok(cache.has('_cx_b_two'))
+})
 
 test('initial connect, reconnect and tab resume restore exactly the currently active subscriptions', () => {
   const { api, socket, document, visibility } = browser()

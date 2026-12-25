@@ -22,7 +22,7 @@ test('normal is the default and unknown prediction modes are rejected', () => {
 });
 
 test('registered league profiles are distinct and unknown leagues abstain', () => {
-  assert.equal(LEAGUE_MATCH_ALGORITHMS.length, 54);
+  assert.equal(LEAGUE_MATCH_ALGORITHMS.length, 56);
   assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.algorithmId)).size, LEAGUE_MATCH_ALGORITHMS.length);
   assert.equal(new Set(LEAGUE_MATCH_ALGORITHMS.map(a => a.parameters)).size, LEAGUE_MATCH_ALGORITHMS.length);
   for (const record of records) {
@@ -224,6 +224,66 @@ test('a live flag never bypasses an ended scorecard, cancellation or invalid dat
   }
   assert.equal(predictMatchWinner({...live,teamNames:['A','The Draw','B'],
     preMatchPnl:{team1:'3',team2:-5,team3:'-4'},inPlayPnl:{team1:'-1',team2:9,team3:'0.001'}}).winnerIdx,2);
+});
+
+test('Vijay Hazare Trophy selects the single negative pre-match P&L independently of live play', async () => {
+  const { cricketPredictionView, predictMatchStart } = await import('../../frontend/src/utils/matchStartPredictor.js');
+  const fixture = {
+    competitionName: 'Vijay Hazare Trophy', teamNames: ['Mumbai', 'Hyderabad Cc'],
+    preMatchPnl: { team1: -1168.7962, team2: 4304.7125 }, status: 'upcoming', firstCricketPrediction: null,
+  };
+  const pick = predictMatchWinner(fixture);
+  assert.equal(pick.winner, 'Mumbai');
+  assert.equal(pick.formulaId, 'pnl-negative-prematch');
+  assert.equal(pick.inputTiming, 'prematch-pnl');
+  assert.equal(pick.validation, 'unvalidated');
+  assert.deepEqual(getLeagueMatchAlgorithm('Vijay Hazare Trophy 2026-27').predict(fixture), pick);
+  const view = cricketPredictionView(fixture);
+  assert.deepEqual(predictMatchStart(fixture), view.prediction);
+  assert.deepEqual(view.prediction.signals.map(s => [s.label, s.v1, s.v2]), [
+    ['Pre-match P&L', '-1,168.7962', '+4,304.7125'],
+  ]);
+  const live = { ...fixture, status: 'live', inPlayPnl: { team1: 900, team2: -500 } };
+  assert.equal(cricketPredictionView(live).prediction.winnerName, 'Mumbai');
+  const ended = { ...live, status: 'ended', actualWinner: 'Hyderabad Cc' };
+  assert.equal(cricketPredictionView(ended).prediction.winnerName, 'Mumbai');
+  assert.equal(predictMatchWinner(ended), null);
+  const swapped = { ...fixture, teamNames: ['Hyderabad Cc', 'The Draw', 'Mumbai'],
+    preMatchPnl: { team1: 0, team2: -999, team3: '-3.25' } };
+  assert.equal(predictMatchWinner(swapped).winnerIdx, 2);
+  for (const preMatchPnl of [null, {team1:-4}, {team1:'bad',team2:-1}, {team1:-2,team2:-1},
+    {team1:2,team2:1}, {team1:0,team2:0}]) {
+    assert.equal(cricketPredictionView({ ...live, preMatchPnl }).prediction, null);
+  }
+  for (const fields of [{ status:'cancelled' }, { _seeded:true }, { competitionName:'Unknown' }]) {
+    assert.equal(cricketPredictionView({ ...fixture, ...fields }).prediction, null);
+  }
+});
+
+test('D3 Trophy T20 picks the only team with positive pre-match P&L even when its live P&L falls', async () => {
+  const { cricketPredictionView, predictMatchStart } = await import('../../frontend/src/utils/matchStartPredictor.js');
+  const fixture = {
+    competitionName: 'D3 Trophy T20', teamNames: ['Walton', 'Fortune'], status: 'upcoming',
+    preMatchPnl: { team1: -22.6792, team2: '13.9662' },
+  };
+  const pick = predictMatchWinner(fixture);
+  assert.equal(pick.winner, 'Fortune');
+  assert.equal(pick.winnerIdx, 1);
+  assert.equal(pick.formulaId, 'pnl-positive-prematch');
+  assert.equal(pick.ruleDirection, 'profit');
+  assert.equal(pick.inputTiming, 'prematch-pnl');
+  assert.deepEqual(getLeagueMatchAlgorithm('D3 Trophy T20 2026').predict(fixture), pick);
+  const live = { ...fixture, status: 'live', inPlayPnl: { team1: 100, team2: -90 } };
+  assert.deepEqual(predictMatchWinner(live), pick);
+  assert.deepEqual(predictMatchStart(live).signals.map(s => [s.label, s.v1, s.v2]), [
+    ['Pre-match P&L', '-22.6792', '+13.9662'],
+  ]);
+  assert.equal(cricketPredictionView({ ...fixture, status: 'ended' }).prediction.winnerName, 'Fortune');
+  assert.equal(predictMatchWinner({ ...fixture, preMatchPnl: { team1: 1.85, team2: 0 } }).winner, 'Walton');
+  for (const preMatchPnl of [null, { team1: 2 }, { team1: 'bad', team2: 1 }, { team1: 2, team2: 1 },
+    { team1: -2, team2: -1 }, { team1: -2, team2: 0 }]) {
+    assert.equal(cricketPredictionView({ ...live, preMatchPnl }).prediction, null);
+  }
 });
 
 test('Oman D20 selects the positive change even when the in-play balance is negative', async () => {

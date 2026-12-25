@@ -285,3 +285,13 @@ model CricketLeague {
   name       String
   activeRule String? @db.VarChar(64)
 }
+
+model CricketResearch {
+  matchId    String @db.VarChar(96)
+  startMs    BigInt
+  stage      String @db.Char(2)
+  observedMs BigInt
+  payload    String @db.LongText
+
+  @@id([matchId, startMs, stage])
+}

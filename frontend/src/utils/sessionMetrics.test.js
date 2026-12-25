@@ -225,3 +225,11 @@ test('groupSessionsByTeam assigns generic 1st/2nd Innings markets using confirme
   assert.equal(confirmed.groups[0].sessions[0].marketName, '1st Innings 6 Overs Line')
   assert.equal(confirmed.groups[1].sessions[0].marketName, '2nd Innings 6 Overs Line')
 })
+
+test('availableMarkets and recorded market names both populate Choose a session', async () => {
+  const { sessionMarketRows, mergeOddsAndTrades } = await import('./sessionMetrics.js')
+  const data = { availableMarkets: ['', '6 Overs', '10 Overs'], markets: { a: { name:'6 Overs' } } }
+  const merged = mergeOddsAndTrades([], [{ team:'20 Overs' }], sessionMarketRows(data))
+  assert.deepEqual(merged.map(m=>m.marketName), ['6 Overs','10 Overs','20 Overs'])
+  assert.notEqual(sessionDataFingerprint(data), sessionDataFingerprint({...data, availableMarkets:[]}))
+})

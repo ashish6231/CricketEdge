@@ -208,7 +208,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
     const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
     const { captureCricketPick } = await import('../../../server/shared/leaguePnlRules.mjs')
-    const renderMatchDetail = (matchId, fields, crex = null, sport = 'cricket') => {
+    const renderMatchDetail = (matchId, fields, crex = null, sport = 'cricket', role) => {
       const cricket = { ...fullLevelsSnap, ...fields, matchId }
       if (sport === 'cricket' && !Object.hasOwn(cricket, 'firstCricketPrediction')) {
         cricket.firstCricketPrediction = captureCricketPick({ ...cricket, crex })
@@ -216,7 +216,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       setMatchBundle(matchId, { cricket, crex })
       return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/${sport}/match/${matchId}`] },
         createElement(Routes, null,
-          createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true } }) },
+          createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true, user: { role } } }) },
             createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport }) })))))
     }
     for (const status of ['upcoming', 'live', 'completed']) {
@@ -260,6 +260,25 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const gradeBFinal = renderMatchDetail(gradeB.matchId, gradeB)
     assertNoOutcome(gradeBFinal)
     assert.match(gradeBFinal, /Predicted winner.*?<h2>Thailand<\/h2>/)
+    assert.doesNotMatch(gradeBFinal, /Market research/)
+    for (const [id, competitionName, teamNames, preMatchPnl, winner] of [
+      ['36460818', 'Vijay Hazare Trophy', ['Mumbai', 'Hyderabad Cc'], { team1: -1168.7962, team2: 4304.7125 }, 'Mumbai'],
+      ['36465935', 'D3 Trophy T20', ['Walton', 'Fortune'], { team1: -22.6792, team2: 13.9662 }, 'Fortune'],
+    ]) {
+      for (const status of ['upcoming', 'live', 'ended']) {
+        const render = role => renderMatchDetail(id, { competitionName, teamNames, preMatchPnl, status }, null, 'cricket', role)
+        for (const role of ['admin', 'superadmin', 'user', undefined]) {
+          const html = render(role)
+          assert.ok(html.includes('Predicted winner</small><h2>' + winner + '</h2>'))
+          assert.match(html, /cr-session-retry/)
+          if (role === 'admin' || role === 'superadmin') {
+            assert.match(html, /aria-label="Market research".*?Market signals/)
+          } else {
+            assert.doesNotMatch(html, /Market research|Market signals|Provider pre-match &amp; in-play readings/)
+          }
+        }
+      }
+    }
     const indiaT20 = {
       teamNames: ['India', 'Sri Lanka'], competitionName: 'International Twenty20 Matches',
       status: 'live', inPlay: true, aiPrediction: { winner: 'Sri Lanka' },
