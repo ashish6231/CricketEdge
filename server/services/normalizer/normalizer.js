@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
 const { isEndedMatch } = require('../../shared/matchStatus');
+const { snapshotTime, isOlder } = require('../liveSnapshot');
 const ENDED_REDIS_TTL_SECONDS = 6 * 60 * 60;
 const bundleTtlSeconds = (matchInfo, snapshot) => (isEndedMatch(matchInfo) || isEndedMatch(snapshot) ? ENDED_REDIS_TTL_SECONDS : 120);
 
@@ -87,11 +88,14 @@ function pruneCaches({ now = Date.now(), retentionMs = CACHE_RETENTION_MS } = {}
   return removed;
 }
 setInterval(() => { try { pruneCaches(); } catch { /* best effort */ } }, CACHE_PRUNE_INTERVAL_MS).unref?.();
-function applyCachedBundle(mid,bundle) {
-  if(bundle?.cricket)_cricketSnapshots.set(mid,bundle.cricket);
-  if(bundle?.toss)_tossSnapshots.set(mid,bundle.toss);
-  if(bundle?.session)_sessionTrades.set(mid,bundle.session);
-  if(bundle?.crex)_crexDetails.set(mid,bundle.crex);
+function applyCachedBundle(mid, bundle) {
+  // A Redis read can finish after a newer local ingest. Compare each
+  // market independently, since they are fetched at different times.
+  for (const [field, cache] of [['cricket', _cricketSnapshots], ['toss', _tossSnapshots],
+    ['session', _sessionTrades], ['crex', _crexDetails]]) {
+    const value = bundle?.[field];
+    if (value && !isOlder(value, cache.get(mid))) cache.set(mid, value);
+  }
 }
 async function syncCachedBundles(ids) {
   if(!REDIS_URL)return;
@@ -150,6 +154,10 @@ function fingerprint(value) {
   return crypto.createHash('sha1').update(JSON.stringify(value)).digest('base64');
 }
 
+function marketFingerprint(value) {
+  return fingerprint({ ...value, observedAt: undefined });
+}
+
 function buildCrexField(cm) {
   if (!cm) return null;
   return {
@@ -179,8 +187,15 @@ function buildCrexField(cm) {
  * Process incoming raw ingestion job
  */
 async function processIngestJob(job) {
-  const { source, type, matchId, data, notifySubscribers = false } = job.data || {};
+  const { source, type, matchId, data: raw, notifySubscribers = false } = job.data || {};
+  const market = type === 'cricket:snapshot' || type === 'tennis:snapshot' || type === 'toss:snapshot' || type === 'session:trades';
+  const data = market && raw && job.data.observedAt && !snapshotTime(raw)
+    ? { ...raw, observedAt: job.data.observedAt } : raw;
   const redis = getRedisClient();
+  if (market && matchId && data) {
+    const cache = type === 'session:trades' ? _sessionTrades : type === 'toss:snapshot' ? _tossSnapshots : _cricketSnapshots;
+    if (isOlder(data, cache.get(String(matchId)))) return;
+  }
 
   if (type === 'cricket:matches' && Array.isArray(data)) {
     // 1. Normalize TennisLiveLoad matches and merge with active CREX overview
@@ -278,7 +293,8 @@ async function processIngestJob(job) {
       || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
     const prevToss = _tossSnapshots.get(mid) || null;
-    const changed = !prevToss || fingerprint(prevToss) !== fingerprint(snapshot);
+    if (isOlder(snapshot, prevToss)) return;
+    const changed = !prevToss || marketFingerprint(prevToss) !== marketFingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _tossSnapshots.set(mid, snapshot);
     if (!changed) {
@@ -299,13 +315,13 @@ async function processIngestJob(job) {
   else if (type === 'session:trades' && matchId && data) {
     const mid = String(matchId);
     const compactData = compactSessionPayload(data);
-    const nextFingerprint = fingerprint(compactData);
+    const nextFingerprint = fingerprint({ ...compactData, observedAt: undefined, serverTime: undefined });
     const matchInfo = _sessionMatches.find(match => String(match.matchId || match.id) === mid)
       || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const ttl = bundleTtlSeconds(matchInfo, null);
+    _sessionTrades.set(mid, compactData);
     if (_sessionTradeFingerprints.get(mid) === nextFingerprint) return;
     _sessionTradeFingerprints.set(mid, nextFingerprint);
-    _sessionTrades.set(mid, compactData);
     await redis.set(`match:${mid}:session`, JSON.stringify(compactData), 'EX', ttl);
 
     if (notifySubscribers) {
@@ -324,7 +340,8 @@ async function processIngestJob(job) {
       .catch(err => console.warn('[TennisResearch] Capture failed', mid, err.code || err.name));
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'tennis',matchInfo});
     const prevTennis = _cricketSnapshots.get(mid) || null;
-    const changed = !prevTennis || fingerprint(prevTennis) !== fingerprint(snapshot);
+    if (isOlder(snapshot, prevTennis)) return;
+    const changed = !prevTennis || marketFingerprint(prevTennis) !== marketFingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
     if (!changed) {
@@ -357,7 +374,8 @@ async function processIngestJob(job) {
       matchId: mid, matchInfo, crex: _crexDetails.get(mid), raw: data,
     });
     const prevCricket = _cricketSnapshots.get(mid) || null;
-    const changed = !prevCricket || fingerprint(prevCricket) !== fingerprint(snapshot);
+    if (isOlder(snapshot, prevCricket)) return;
+    const changed = !prevCricket || marketFingerprint(prevCricket) !== marketFingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _cricketSnapshots.set(mid, snapshot);
     if (!changed) {

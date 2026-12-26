@@ -1,6 +1,6 @@
 import { timestamp } from './bookiePl.js'
 
-const snapshotTime = snapshot => timestamp(snapshot?.serverTime ?? snapshot?.updatedAt)
+const snapshotTime = snapshot => timestamp(snapshot?.serverTime ?? snapshot?.observedAt ?? snapshot?.updatedAt)
 
 /** Follow the compact list feed, fetching only this open match when its snapshot is newer. */
 export function createTossSnapshotSync({matchId,fetchSnapshot,onSnapshot,onError=()=>{},onSummary=()=>{}}) {

@@ -1,3 +1,4 @@
+import { snapshotTime } from './utils/liveRefresh.js';
 import { io } from 'socket.io-client';
 import { isCompleteMatchBundle } from './utils/matchBundle.js';
 import { applyFeedDelta } from './utils/feedDelta.js';
@@ -64,8 +65,17 @@ export function getMatchBundle(matchId) {
 }
 
 export function setMatchBundle(matchId, bundle) {
-  matchBundleCache.set(String(matchId), bundle);
-  persistBundle(matchId, bundle);
+  const previous = getMatchBundle(matchId);
+  let next = bundle;
+  if (previous && !previous._seeded && Boolean(hasPrivateSignals(previous)) === Boolean(hasPrivateSignals(bundle))) {
+    for (const field of ['cricket', 'toss', 'session', 'crex']) {
+      const stamp = snapshotTime(bundle?.[field]);
+      if (stamp && stamp < snapshotTime(previous[field])) next = { ...next, [field]: previous[field] };
+    }
+  }
+  matchBundleCache.set(String(matchId), next);
+  persistBundle(matchId, next);
+  return next;
 }
 
 export function getSocket() {
@@ -87,7 +97,7 @@ export function getSocket() {
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
-    reconnectionDelayMax: 10000,
+    reconnectionDelayMax: 60000,
     // Exponential backoff factor
     randomizationFactor: 0.5,
     timeout: 20000,
@@ -154,9 +164,6 @@ export function getSocket() {
 
   // When cricket list arrives, seed bundle cache from each match's embedded snapshot
   socket.on('cricket:matches', (payload) => {
-    if (payload?.updatedAt) {
-      window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: new Date(payload.updatedAt) } }))
-    }
     const matches = payload?.matches || [];
     // Persist the full matches list for instant restore on next page load
     try {

@@ -49,6 +49,10 @@ const fetchAPI = createRequestClient({
   parseError: getAPIError,
 })
 
+// Visible markets retry on their own cadence. Never reuse an HTTP cache
+// entry on tab resume, or wait through a second network timeout.
+const readMarket = endpoint => fetchAPI(endpoint, { cache: 'no-store', retries: 0 })
+
 // ──── Cricket ────
 
 export async function getSummary() {
@@ -57,7 +61,7 @@ export async function getSummary() {
 
 export async function getCricketMatches(params) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return fetchAPI(`/cricket/matches${query}`)
+  return readMarket(`/cricket/matches${query}`)
 }
 
 export async function getCricketSnapshot(matchId) {
@@ -74,7 +78,7 @@ export function getMarketResearch(matchId, sport) {
 
 /** Cricket + toss + session in one request (initial/fallback MatchDetail load). */
 export async function getCricketMatchBundle(matchId) {
-  return fetchAPI(`/cricket/match/${matchId}/bundle`)
+  return readMarket(`/cricket/match/${matchId}/bundle`)
 }
 
 export async function getCricketOdds(matchId) {
@@ -91,11 +95,11 @@ export async function getCricketOddsBulk(matchIds) {
 // ──── Tennis ────
 
 export async function getTennisMatches() {
-  return fetchAPI('/tennis/matches')
+  return readMarket('/tennis/matches')
 }
 
 export async function getTennisSnapshot(matchId) {
-  return fetchAPI(`/tennis/match/${matchId}`)
+  return readMarket(`/tennis/match/${matchId}`)
 }
 
 // ──── Polymarket ────
@@ -118,22 +122,22 @@ export function getPolymarketActivity(sport, id, marketId, cursor) {
 
 export async function getSessionMatches(params) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return fetchAPI(`/session/matches${query}`)
+  return readMarket(`/session/matches${query}`)
 }
 
 export async function getSessionTrades(matchId) {
-  return fetchAPI(`/session/trades/${matchId}`)
+  return readMarket(`/session/trades/${matchId}`)
 }
 
 // ──── Toss ────
 
 export async function getTossMatches(params) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return fetchAPI(`/toss/matches${query}`)
+  return readMarket(`/toss/matches${query}`)
 }
 
 export async function getTossSnapshot(matchId) {
-  return fetchAPI(`/toss/match/${matchId}`)
+  return readMarket(`/toss/match/${matchId}`)
 }
 
 export function getTossPrediction(matchId, signal) {

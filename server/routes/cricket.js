@@ -248,8 +248,9 @@ function attachMatchMeta(data, matchInfo, isToss = false, role) {
 }
 
 router.get('/cricket/matches', optionalAuth, assertTelegramMembership, async (req, res) => {
+  await dataCache.noteHttpView?.('cricket');
   const payload = await matchPayloadService.getCricketMatchesPayload(req.user);
-  res.set('Cache-Control', 'private, max-age=5');
+  res.set('Cache-Control', 'private, no-store');
   res.vary('Authorization');
   res.vary('x-telegram-token');
   res.json(paginateMatches(payload, req.query));
@@ -281,14 +282,14 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
   if (!guestMayViewMatch(matchInfo, req.user)) {
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming match data requires login.', matchId });
   }
+  const isEnded = isEndedMatch(matchInfo);
+  if (!isEnded && !assertFeatureAccess(req, res, 'cricket')) return;
   let data = null;
   try {
     data = await dataCache.getCricketSnapshot(matchId, matchInfo);
   } catch (e) {
     data = null;
   }
-  const isEnded = isEndedMatch(matchInfo);
-  if (!isEnded && !assertFeatureAccess(req, res, 'cricket')) return;
   if (!data) return upstreamUnavailable(res, { error: 'No data returned from upstream' });
   if (data?.error) {
     return upstreamUnavailable(res, data);
@@ -304,7 +305,7 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
 /** One request for MatchDetail poll — cricket + toss + session (single auth). */
 router.get('/cricket/match/:matchId/bundle', optionalAuth, assertTelegramMembership, async (req, res) => {
   const matchId = req.params.matchId;
-  const payload = await matchPayloadService.getMatchBundlePayload(matchId, req.user);
+  const payload = await matchPayloadService.getMatchBundlePayload(matchId, req.user, 'cricket', { http: true });
   if (!payload) {
     return res.status(404).json({ error: 'Match not found', matchId });
   }
@@ -420,9 +421,10 @@ function computeTossLoad(snap, matchInfo) {
 }
 
 router.get('/toss/matches', optionalAuth, assertTelegramMembership, async (req, res) => {
+  await dataCache.noteHttpView?.('toss');
   const payload = await matchPayloadService.getTossMatchesPayload();
   const filtered = filterMatchesForViewer(payload.matches, req.user);
-  res.set('Cache-Control', 'private, max-age=5');
+  res.set('Cache-Control', 'private, no-store');
   res.vary('Authorization');
   res.vary('x-telegram-token');
   res.json(paginateMatches({
@@ -521,9 +523,10 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, tossC
 });
 
 router.get('/session/matches', optionalAuth, assertTelegramMembership, async (req, res) => {
+  await dataCache.noteHttpView?.('session');
   const payload = await matchPayloadService.getSessionMatchesPayload();
   const filtered = filterMatchesForViewer(payload.matches, req.user);
-  res.set('Cache-Control', 'private, max-age=5');
+  res.set('Cache-Control', 'private, no-store');
   res.vary('Authorization');
   res.vary('x-telegram-token');
   res.json(paginateMatches({ ...payload, total: filtered.length, matches: filtered }, req.query));
@@ -542,8 +545,8 @@ router.get('/session/trades/:matchId', optionalAuth, assertTelegramMembership, a
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming match data requires login.', matchId });
   }
   if (!assertFeatureAccess(req, res, 'session')) return;
-  let data = await dataCache.getSessionTrades(matchId);
-  if (sessionInfo && !data?.trades?.length && !data?.availableMarkets?.length && !data?.odds?.length && !data?.markets) {
+  let data = await dataCache.getSessionTrades(matchId, sessionInfo || cricketInfo);
+  if (process.env.INGESTION_ENABLED !== 'false' && sessionInfo && !data?.trades?.length && !data?.availableMarkets?.length && !data?.odds?.length && !data?.markets) {
     const fresh = await require('../services/scraper-tennisliveload').triggerImmediateSessionFetch(matchId);
     if (fresh) data = fresh;
   }
@@ -551,7 +554,9 @@ router.get('/session/trades/:matchId', optionalAuth, assertTelegramMembership, a
     const status = (data?.upstreamStatus === 404 || data?.notFound || !data) ? 404 : 502;
     return res.status(status).json({ error: data?.error || 'No session data', matchId });
   }
-  res.json(data);
+  res.set('Cache-Control', 'private, no-store');
+  const fixture = sessionInfo || cricketInfo;
+  res.json(fixture ? { ...data, status: fixture.status, inPlay: fixture.inPlay } : data);
 });
 
 router.get('/cricket/odds/:matchId', requireFeatureSubscription('cricket'), assertTelegramMembership, async (req, res) => {
@@ -657,9 +662,10 @@ router.get(['/cricket/all-data', '/cricket/full'], requireAdmin, async (req, res
 // ──── Tennis ────
 
 router.get('/tennis/matches', optionalAuth, assertTelegramMembership, async (req, res) => {
+  await dataCache.noteHttpView?.('tennis');
   const payload = await matchPayloadService.getTennisMatchesPayload();
   const filtered = filterMatchesForViewer(payload.matches, req.user);
-  res.set('Cache-Control', 'private, max-age=5');
+  res.set('Cache-Control', 'private, no-store');
   res.vary('Authorization');
   res.vary('x-telegram-token');
   res.json({
@@ -678,7 +684,7 @@ router.get('/tennis/match/:matchId', optionalAuth, assertTelegramMembership, asy
   }
   const isEnded = isEndedMatch(matchInfo);
   if (!isEnded && !assertFeatureAccess(req, res, 'tennis')) return;
-  let data = await dataCache.getTennisSnapshot(matchId);
+  let data = await dataCache.getTennisSnapshot(matchId, matchInfo);
   if (!data && process.env.INGESTION_ENABLED !== 'false') {
     try {
       const fetchWork = require('../services/scraper-tennisliveload').triggerImmediateTennisFetch?.(matchId, {

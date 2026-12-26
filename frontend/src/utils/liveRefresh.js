@@ -1,0 +1,80 @@
+import { isMatchEnded } from './matchTiming.js'
+import { providerTimestamp } from '../../../server/utils/providerTotals.mjs'
+
+export const snapshotTime = snapshot => providerTimestamp(snapshot?.serverTime) ?? providerTimestamp(snapshot?.observedAt)
+
+// A socket can stay connected while a particular room stops sending data.
+// Only a fresh message for this view postpones its next HTTP check.
+export function watchLiveUpdates({
+  load, apply, onError, timeOf = snapshotTime, initial = null, initialMs = 250, intervalMs = 10000,
+  page = document, events = window,
+}) {
+  let timer
+  let stopped = false
+  let pending = false
+  let revision = 0
+  let lastTime = timeOf(initial)
+  const schedule = delay => {
+    clearTimeout(timer)
+    if (!stopped && !page.hidden) timer = setTimeout(check, delay)
+  }
+  function deliver(value, pushed) {
+    if (stopped || !value) return
+    const stamp = timeOf(value)
+    if (stamp && lastTime && stamp < lastTime) return
+    const advances = !stamp || stamp !== lastTime
+    if (stamp) lastTime = stamp
+    if (pushed && advances) {
+      revision++
+      schedule(intervalMs)
+    }
+    apply(value)
+  }
+  async function check() {
+    if (stopped || page.hidden || pending) return
+    pending = true
+    const atStart = revision
+    try {
+      const value = await load()
+      // A late request must not undo an intervening push.
+      if (revision === atStart || timeOf(value) > lastTime) deliver(value, false)
+    } catch (error) {
+      if (!stopped && revision === atStart) onError?.(error)
+    } finally {
+      pending = false
+      schedule(intervalMs)
+    }
+  }
+  function resume() {
+    clearTimeout(timer)
+    if (!page.hidden) check()
+  }
+  function stop() {
+    stopped = true
+    clearTimeout(timer)
+    page.removeEventListener('visibilitychange', resume)
+    events.removeEventListener('online', resume)
+    events.removeEventListener('pageshow', resume)
+  }
+  page.addEventListener('visibilitychange', resume)
+  events.addEventListener('online', resume)
+  events.addEventListener('pageshow', resume)
+  schedule(initialMs)
+  return { push: value => deliver(value, true), stop }
+}
+
+// Fixture lists and individual market snapshots advance independently.
+// Keep a newer market across replicas without losing a new score or status.
+export function mergeMarketCards(previous, incoming) {
+  if (!previous?.length || !Array.isArray(incoming)) return incoming
+  const byId = new Map(previous.map(row => [String(row.matchId), row]))
+  return incoming.map(row => {
+    const old = byId.get(String(row.matchId))
+    if (!old?.snapshotAt || old.snapshotAt <= (row.snapshotAt || 0) || isMatchEnded(row)) return row
+    const merged = { ...row, snapshotAt: old.snapshotAt }
+    for (const key of ['totalMatched', 'runners', 'matchLoad', 'tossLoad', 'sessionCount', 'sessionDataReady']) {
+      if (key in old) merged[key] = old[key]
+    }
+    return merged
+  })
+}

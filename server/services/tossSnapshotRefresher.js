@@ -7,7 +7,7 @@ function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, no
   const pending = new Map();
   const attempts = new Map();
   const refreshMs = 10000;
-  const timestamp = snap => providerTimestamp(snap?.serverTime ?? snap?.updatedAt) ?? 0;
+  const timestamp = snap => providerTimestamp(snap?.serverTime ?? snap?.observedAt ?? snap?.updatedAt) ?? 0;
   const unavailable = { error: 'Toss feed is temporarily unavailable. Please retry.' };
   return async function refresh(id, info, cached) {
     if (cached?.error) cached = null;

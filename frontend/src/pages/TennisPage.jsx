@@ -1,9 +1,9 @@
+import { watchMarketFeed } from '../lib/marketFeed'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { LoaderCircle, Activity, ChevronRight, Lock, CircleDot } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
-import { getTennisMatches } from '../api'
-import { getCachedFeed, getSocket, releaseFeed, requestTennisFeed } from '../socket'
+import { getCachedFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
@@ -78,30 +78,11 @@ export default function TennisPage() {
 
   useEffect(() => {
     if (!authReady) return
-    const socket = getSocket()
-    let cancelled = false
-    let receivedFeed = false
-    const fallbackTimer = setTimeout(() => {
-      if (cancelled || receivedFeed || document.hidden) return
-      getTennisMatches().then(data => { if (!cancelled && !receivedFeed) processMatches(data) }).catch(error => { if (!cancelled && !receivedFeed) { setLoadError(error?.detail || 'Tennis data is temporarily unavailable. Please try again.'); setLoading(false) } })
-    }, 250)
-
-    const onTennisUpdate = (payload) => {
-      receivedFeed = true
-      processMatches(payload)
-    }
-
-    socket.on('tennis:matches', onTennisUpdate)
-
-    requestTennisFeed()
-
-    return () => {
-      cancelled = true
-      clearTimeout(fallbackTimer)
-      socket.off('tennis:matches', onTennisUpdate)
-      releaseFeed('tennis')
-    }
-  }, [isLoggedIn, authReady])
+    return watchMarketFeed('tennis', processMatches, error => {
+      setLoadError(error?.detail || 'Tennis data is temporarily unavailable. Retrying automatically.')
+      setLoading(false)
+    }, matchId)
+  }, [isLoggedIn, authReady, matchId])
 
   const handleCompSelect = (comp) => {
     setSelectedComp(comp)
@@ -124,11 +105,11 @@ export default function TennisPage() {
   }
 
   if (!matchId && loading) return <div className="flex h-[80vh] items-center justify-center"><LoaderCircle className="h-8 w-8 animate-spin text-primary" /></div>
-  if (!matchId && loadError) return (
+  if (!matchId && loadError && !Object.keys(competitions).length) return (
     <div className="flex h-[80vh] items-center justify-center px-6">
       <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-center">
         <p className="text-sm font-semibold text-red-300 mb-3">{loadError}</p>
-        <p className="text-xs text-text-muted">VPN on karke refresh karo, ya thodi der baad dubara try karo.</p>
+        <p className="text-xs text-text-muted">We’ll retry automatically when the feed reconnects.</p>
         <button onClick={() => window.location.reload()} className="mt-4 rounded-lg bg-red-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-red-500 transition-colors">Retry</button>
       </div>
     </div>
@@ -190,6 +171,7 @@ export default function TennisPage() {
           <MatchDetail sport="tennis" />
         ) : (
           <div className="fade-in">
+            {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}
             <SportHubHeader title="Tennis matches" description="Follow tournaments, live markets and match activity."
               league={selectedComp} total={currentMatches.length} live={currentMatches.filter(isLive).length}
               upcoming={currentMatches.filter(match => !isLive(match) && !isEnded(match)).length} completed={currentMatches.filter(isEnded).length}

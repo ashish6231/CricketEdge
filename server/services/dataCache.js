@@ -3,7 +3,7 @@
  * Unified Facade for Layer 3 (Storage) and Layer 4 (API-Broadcast).
  * 
  * Replaces the old duplicate background pollers and raw scraper calls.
- * All reads seamlessly source from the Normalizer & Redis live cache (0ms).
+ * Lists use cached snapshots. Active detail reads can refresh stale markets.
  */
 
 const normalizer = require('./normalizer/normalizer');
@@ -50,6 +50,39 @@ function getTennisMatchesUpdatedAt() {
   return normalizer.getTennisMatchesUpdatedAt ? normalizer.getTennisMatchesUpdatedAt() : new Date().toISOString();
 }
 
+const { isEndedMatch } = require('../shared/matchStatus');
+const { createLiveRefresh } = require('./liveSnapshot');
+const refreshLive = createLiveRefresh({
+  fetch(sport, id, fixture) {
+    const worker = require('./scraper-tennisliveload');
+    if (worker.session && !worker.session.isSingletonLeader()) return;
+    if (sport === 'tennis') return worker.triggerImmediateTennisFetch(id, { fixture, includeOdds: true });
+    if (sport === 'session') return worker.triggerImmediateSessionFetch(id);
+    return worker.triggerImmediateMatchFetch(id, { skipToss: true, skipSession: true });
+  },
+});
+
+function noteHttpView(sport, id) {
+  if (process.env.INGESTION_ENABLED !== 'false') {
+    return require('./scraper-tennisliveload').noteHttpView?.(sport, id);
+  }
+}
+
+async function readMarket(sport, matchId, info) {
+  const id = String(matchId);
+  const field = sport === 'session' ? 'session' : 'cricket';
+  const read = () => normalizer.getMatchBundle(id)?.[field] || null;
+  const active = info && !isEndedMatch(info) && String(info.matchId || info.id) === id;
+  if (!read() || active) await normalizer.syncCachedBundle(id);
+  const cached = read();
+  if (!active || process.env.INGESTION_ENABLED === 'false') return cached;
+  noteHttpView(sport, id);
+  // The existing cold-open path handles missing markets and completed fixtures.
+  if (!cached || cached.error) return cached;
+  await refreshLive(sport, id, info, cached);
+  return read() || cached;
+}
+
 const { createCompletedRefresh, staleCompleted } = require('./completedCricket');
 const refreshCompleted = createCompletedRefresh({
   fetchSnapshot: id => require('./scraper-tennisliveload').adapter.getSnapshot(id),
@@ -60,8 +93,7 @@ const refreshCompleted = createCompletedRefresh({
 });
 
 async function getCricketSnapshot(matchId, detailInfo = null) {
-  if(!normalizer.getMatchBundle(matchId)?.cricket)await normalizer.syncCachedBundle(matchId);
-  const cached = normalizer.getMatchBundle(matchId)?.cricket || null;
+  const cached = await readMarket('cricket', matchId, detailInfo);
   if (!detailInfo || !staleCompleted(detailInfo, cached)) return cached;
   await normalizer.syncCachedBundle(matchId, { force:true });
   const current = normalizer.getMatchBundle(matchId)?.cricket || cached;
@@ -81,7 +113,7 @@ const refreshTossDetail = createTossDetailRefresh({
 
 async function getTossSnapshot(matchId, detailInfo = null) {
   const id = String(matchId);
-  if (!cachedToss(id)) await normalizer.syncCachedBundle(id);
+  if (detailInfo || !cachedToss(id)) await normalizer.syncCachedBundle(id);
   const cached = cachedToss(id);
   // Listing every fixture and broadcasting updates must remain cache-only.
   if (!detailInfo || process.env.INGESTION_ENABLED === 'false') return cached;
@@ -92,16 +124,12 @@ async function getTossSnapshot(matchId, detailInfo = null) {
   return refreshTossDetail(id, detailInfo, cached);
 }
 
-async function getSessionTrades(matchId) {
-  if(!normalizer.getMatchBundle(matchId)?.session)await normalizer.syncCachedBundle(matchId);
-  const bundle = normalizer.getMatchBundle(matchId);
-  return bundle?.session || null;
+function getSessionTrades(matchId, detailInfo = null) {
+  return readMarket('session', matchId, detailInfo);
 }
 
-async function getTennisSnapshot(matchId) {
-  if (!normalizer.getMatchBundle(matchId)?.cricket) await normalizer.syncCachedBundle(matchId);
-  const bundle = normalizer.getMatchBundle(matchId);
-  return bundle?.cricket || null;
+function getTennisSnapshot(matchId, detailInfo = null) {
+  return readMarket('tennis', matchId, detailInfo);
 }
 
 async function getLiveOdds(matchId) {
@@ -152,6 +180,7 @@ async function getCricketFullData(includeSnapshots = true) {
 }
 
 module.exports = {
+  noteHttpView,
   warmCricketSnapshots: ids => normalizer.syncCachedBundles(ids),
   start,
   stop,

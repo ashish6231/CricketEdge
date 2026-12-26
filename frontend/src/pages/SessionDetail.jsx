@@ -1,3 +1,5 @@
+import { isMatchEnded } from '../utils/matchTiming'
+import { snapshotTime, watchLiveUpdates } from '../utils/liveRefresh'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, LoaderCircle, RefreshCw, TrendingUp } from 'lucide-react'
@@ -22,66 +24,72 @@ export default function SessionDetail() {
   const [loading, setLoading] = useState(!cached)
   const [requiresLogin, setRequiresLogin] = useState(false)
   const [requiresPro, setRequiresPro] = useState(false)
-  const [lastRefresh, setLastRefresh] = useState(cached ? new Date() : null)
+  const [lastRefresh, setLastRefresh] = useState(() => snapshotTime(cached) ? new Date(snapshotTime(cached)) : null)
+  const [delayed, setDelayed] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
 
   useEffect(() => {
     const socket = getSocket()
     let cancelled = false
-    let receivedSession = Boolean(data)
+    setRequiresLogin(false)
+    setRequiresPro(false)
 
     const applySession = sessionData => {
       if (cancelled || !sessionData) return
-      receivedSession = true
+      if (sessionData.error) return
+      if (sessionData.status) {
+        setMatchMeta(previous => ({ ...previous, status: sessionData.status, inPlay: sessionData.inPlay }))
+        if (isMatchEnded(sessionData)) updates.stop()
+      }
       setData(previous => previous && sessionDataFingerprint(previous) === sessionDataFingerprint(sessionData) ? previous : sessionData)
-      setLastRefresh(new Date())
+      const stamp = snapshotTime(sessionData)
+      setDelayed(Boolean(stamp && Date.now() - stamp > 45000))
+      if (stamp) setLastRefresh(new Date(stamp))
       setLoading(false)
     }
     const handleBundle = bundle => {
       if (cancelled || !bundle) return
       if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
+        updates.stop()
         setRequiresLogin(true); setLoading(false); return
       }
       if (bundle?.code === 'SUBSCRIPTION_REQUIRED' || bundle?.status === 403 || bundle?.error === 'subscription_required') {
+        updates.stop()
         setRequiresPro(true); setLoading(false); return
       }
       if (bundle.cricket) setMatchMeta(bundle.cricket)
       if (bundle.crex) setCrexData(bundle.crex)
-      if (bundle.session) applySession(bundle.session)
+      if (bundle.session && !bundle.session.error) updates.push(bundle.session)
+      if (bundle.session && isMatchEnded(bundle.cricket)) updates.stop()
     }
     const onGenericBundle = bundle => {
       if (String(bundle?.matchId) === String(matchId)) handleBundle(bundle)
     }
 
+    const updates = watchLiveUpdates({
+      initial: getMatchBundle(matchId)?.session,
+      load: () => getSessionTrades(matchId),
+      apply: applySession,
+      onError: error => {
+        setDelayed(true)
+        handleBundle(error)
+        setLoading(false)
+      },
+    })
     socket.on(`match:bundle:${matchId}`, handleBundle)
     socket.on('match:bundle', onGenericBundle)
     subscribeMatch(matchId, 'session')
 
-    // Socket is primary. A single cache-backed fallback prevents blank pages;
-    // there is no extra polling loop.
-    const fallbackTimer = setTimeout(async () => {
-      if (cancelled || receivedSession || document.hidden) return
-      try {
-        applySession(await getSessionTrades(matchId))
-      } catch (error) {
-        if (cancelled) return
-        if (isLoginRequiredError(error)) setRequiresLogin(true)
-        else if (error?.status === 403 || error?.code === 'SUBSCRIPTION_REQUIRED') setRequiresPro(true)
-        setLoading(false)
-      }
-    }, 2500)
     const loadingTimer = setTimeout(() => { if (!cancelled) setLoading(false) }, 10000)
 
     return () => {
       cancelled = true
-      clearTimeout(fallbackTimer)
+      updates.stop()
       clearTimeout(loadingTimer)
       unsubscribeMatch(matchId)
       socket.off(`match:bundle:${matchId}`, handleBundle)
       socket.off('match:bundle', onGenericBundle)
     }
-  // retryToken deliberately restarts this one-shot subscription/fallback.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId, isLoggedIn, retryToken])
 
   const marketsList = useMemo(
@@ -124,7 +132,7 @@ export default function SessionDetail() {
       <div className="w-full rounded-xl border border-border bg-white p-8 shadow-sm">
         <AlertCircle className="mx-auto mb-3 text-amber-600" size={36} />
         <h2 className="font-bold text-text-primary">Session data abhi nahi mila</h2>
-        <p className="mt-1 text-xs text-text-muted">Live feed ko dobara connect karke cached data check karein.</p>
+        <p className="mt-1 text-xs text-text-muted">Live data ke liye automatic retry ho raha hai.</p>
         <button type="button" onClick={() => { setLoading(true); setRetryToken(value => value + 1) }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white"><RefreshCw size={14} /> Retry</button>
       </div>
     </div>
@@ -135,7 +143,7 @@ export default function SessionDetail() {
       <div className="session-topbar">
         <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/session'))} className="flex items-center gap-1.5 text-xs font-semibold text-text-muted hover:text-primary"><ArrowLeft size={14} /> Back to Sessions</button>
         <div className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${isLive ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
-          {isLive ? '● LIVE' : isEnded ? 'COMPLETED' : 'UPDATED'}{lastRefresh && ` · ${lastRefresh.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`}
+          {isEnded ? 'COMPLETED' : delayed ? 'DELAYED · RETRYING' : isLive ? '● LIVE' : 'UPDATED'}{lastRefresh && ` · ${lastRefresh.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`}
         </div>
       </div>
 

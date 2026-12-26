@@ -1,11 +1,11 @@
+import { watchMarketFeed } from '../lib/marketFeed'
 import PageLoading from '../components/PageLoading'
 import useDebouncedValue from '../lib/useDebouncedValue'
 import useVisibilityClock from '../lib/useVisibilityClock'
 import { lazy, useEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Coins } from 'lucide-react'
-import { getCachedFeed, getSocket, releaseFeed, requestTossFeed } from '../socket'
-import { getTossMatches } from '../api'
+import { getCachedFeed } from '../socket'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
 import TossMarketCard from '../components/TossMarketCard'
@@ -139,29 +139,10 @@ export default function TossPage() {
   }
 
   useEffect(() => {
-    const socket = getSocket()
-    let cancelled = false
-    let receivedFeed = false
-    const fallbackTimer = setTimeout(() => {
-      if (cancelled || receivedFeed || document.hidden) return
-      getTossMatches().then(data => { if (!cancelled && !receivedFeed) processMatches(data) }).catch(error => { if (!cancelled && !receivedFeed) { setLoadError(error?.detail || 'Toss data is temporarily unavailable. Please try again.'); setLoading(false) } })
-    }, 200)
-
-    const onTossUpdate = (payload) => {
-      receivedFeed = true
-      processMatches(payload)
-    }
-
-    socket.on('toss:matches', onTossUpdate)
-
-    requestTossFeed()
-
-    return () => {
-      cancelled = true
-      clearTimeout(fallbackTimer)
-      socket.off('toss:matches', onTossUpdate)
-      releaseFeed('toss')
-    }
+    return watchMarketFeed('toss', processMatches, error => {
+      setLoadError(error?.detail || 'Toss data is temporarily unavailable. Retrying automatically.')
+      setLoading(false)
+    }, matchId)
   }, [matchId])
 
   const handleCompSelect = (comp) => {
@@ -273,6 +254,7 @@ export default function TossPage() {
           <TossDetail />
         ) : (
           <>
+            {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}
             <SportHubHeader title="Toss markets" description="Explore toss activity and pre-match signals by league."
               league={selectedComp} total={displayedMatches.length} live={displayedMatches.filter(isLiveMatch).length}
               upcoming={displayedMatches.filter(m => !isLiveMatch(m) && !isEndedMatch(m)).length} completed={displayedMatches.filter(isEndedMatch).length}

@@ -130,7 +130,7 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
   const current = useMemo(() => {
     // A cached match can outlive the role that received it.
     const source = canResearch ? snapshot : { ...snapshot, marketSignals: null, trueMarketLoad: null, syntheticSupport: null }
-    return marketReading(source, timestamp(source.serverTime ?? source.updatedAt), source, tennis ? null : crex)
+    return marketReading(source, timestamp(source.serverTime ?? source.observedAt ?? source.updatedAt), source, tennis ? null : crex)
   }, [snapshot, crex, tennis, canResearch])
   const rows=canResearch && history?.rows || []
   const row=rows.find(r=>r.stage===selected) || current

@@ -1,3 +1,4 @@
+import { snapshotTime, watchLiveUpdates } from '../utils/liveRefresh'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { bookmakerPreference, canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
@@ -19,7 +20,7 @@ import { splitMatchOutcomes, finiteNumber } from '../utils/bookiePl'
 import { sessionDataFingerprint, sessionMarketRows, mergeOddsAndTrades } from '../utils/sessionMetrics'
 import SessionPanel from '../components/SessionPanel'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle, setMatchBundle } from '../socket'
-import { getCricketMatchBundle, getCricketOdds, getSessionTrades, getTennisSnapshot } from '../api'
+import { getCricketMatchBundle, getSessionTrades, getTennisSnapshot } from '../api'
 import { isCompleteMatchBundle } from '../utils/matchBundle'
 import { getMatchStartTimestamp, isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 
@@ -107,7 +108,7 @@ export default function MatchDetail({ sport }) {
   const [requiresPro, setRequiresPro] = useState(false)
   const requiredFeature = sport === 'tennis' ? 'tennis' : 'cricket'
   const subscriptionBlocked = requiresPaidMatchAccess({ authReady, isLoggedIn, isFreeMode, user, match: snapshot || seedData, feature: requiredFeature })
-  const [, setLastUpdated] = useState(null)
+  const [delayed, setDelayed] = useState(false)
   const [crexData, setCrexData] = useState(seedCrex)
   const [liveOdds, setLiveOdds] = useState(null)
   const crexDataRef = useRef(seedCrex)
@@ -172,7 +173,7 @@ export default function MatchDetail({ sport }) {
   useEffect(() => {
     if (subscriptionBlocked) return
     let cancelled = false
-    let receivedBundle = false
+    setDelayed(false)
     // A cached snapshot is only the initial view; always refresh this route.
     setTossSnapshot(getMatchBundle(matchId)?.toss || null)
 
@@ -180,18 +181,18 @@ export default function MatchDetail({ sport }) {
       applySessionSnapshot(sessionData)
     }
 
-    const handleBundle = (bundle) => {
-      if (cancelled || !bundle) return
-      // Update cache with latest data
-      if (bundle.matchId && bundle.cricket && !bundle.cricket.error) setMatchBundle(bundle.matchId, bundle)
+    const handleBundle = (incoming) => {
+      if (cancelled || !incoming) return
+      const bundle = incoming.matchId && incoming.cricket && !incoming.cricket.error
+        ? setMatchBundle(incoming.matchId, incoming) : incoming
       if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
-        receivedBundle = true
+        updates.stop()
         setRequiresLogin(true)
         setLoading(false)
         return
       }
       if (isSubscriptionRequiredError(bundle) && !isFreeMode) {
-        receivedBundle = true
+        updates.stop()
         setRequiresPro(true)
         setLoading(false)
         return
@@ -199,20 +200,24 @@ export default function MatchDetail({ sport }) {
 
       const data = bundle?.cricket
       if (isLoginRequiredError(data)) {
-        receivedBundle = true
+        updates.stop()
         setRequiresLogin(true)
       } else if (data && !data.error) {
-        receivedBundle = true
         setRequiresPro(false)
         setRequiresLogin(false)
         setSnapshot(data)
         setFetchError(null)
-        const now = new Date()
-        setLastUpdated(now)
-        window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: now } }))
-      } else if (!receivedBundle && data?.error) {
-        receivedBundle = true
-        setFetchError(data.error)
+        const stamp = snapshotTime(data)
+        const ended = isMatchEnded(data) || isMatchEnded(bundle.crex)
+        setDelayed(Boolean(stamp && Date.now() - stamp > 45000))
+        if (stamp) window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: new Date(stamp) } }))
+        // The bundle already includes current back/lay trades. A previous
+        // socket quote must not override them after socket delivery stops.
+        setLiveOdds(null)
+        if (ended && !data._seeded) updates.stop()
+      } else if (data?.error || bundle.error || bundle.detail || bundle.cricket === null) {
+        setFetchError(data?.error || bundle.detail || bundle.error || 'Waiting for market data. Retrying automatically.')
+        setDelayed(true)
       }
 
       if (bundle?.toss && !bundle.toss.error) {
@@ -259,9 +264,19 @@ export default function MatchDetail({ sport }) {
     // WebSocket Room Subscription
     const socket = getSocket()
 
+    const updates = watchLiveUpdates({
+      initial: getMatchBundle(matchId),
+      timeOf: bundle => snapshotTime(bundle?.cricket),
+      load: async () => sport === 'tennis'
+        ? { matchId, sport, cricket: await getTennisSnapshot(matchId) }
+        : getCricketMatchBundle(matchId),
+      apply: handleBundle,
+      onError: handleBundle,
+    })
     const onSpecificBundle = (bundle) => {
-      if (String(bundle?.matchId) === String(matchId) && isCompleteMatchBundle(bundle)) {
-        handleBundle(bundle)
+      if (String(bundle?.matchId) === String(matchId) && (bundle.error || isCompleteMatchBundle(bundle))) {
+        if (bundle.cricket || bundle.error) updates.push(bundle)
+        else handleBundle(bundle)
       }
     }
     const onSpecificCrex = (crex) => {
@@ -274,22 +289,6 @@ export default function MatchDetail({ sport }) {
 
     subscribeMatch(matchId, sport)
 
-    // Socket normally supplies the initial bundle. Use HTTP if socket hasn't delivered
-    // a populated snapshot yet (e.g. cold-cache ended match on first open).
-    const bundleFallbackTimer = setTimeout(() => {
-      if (cancelled || receivedBundle || document.hidden) return
-      const requestBundle = sport === 'tennis'
-        ? getTennisSnapshot(matchId).then(cricket => ({ matchId, sport: 'tennis', cricket }))
-        : getCricketMatchBundle(matchId)
-      requestBundle
-        .then(data => {
-          if (!cancelled && !receivedBundle && data) handleBundle(data)
-        })
-        .catch(error => {
-          if (!cancelled && !receivedBundle) handleBundle(error)
-        })
-    }, 2500)
-
     // Safety timeout — agar 8s mein data nahi aaya toh loading hatao
     const loadingTimeout = setTimeout(() => {
       if (!cancelled) setLoading(false)
@@ -298,7 +297,7 @@ export default function MatchDetail({ sport }) {
     return () => {
       cancelled = true
       clearTimeout(loadingTimeout)
-      clearTimeout(bundleFallbackTimer)
+      updates.stop()
       unsubscribeMatch(matchId)
       socket.off(`match:bundle:${matchId}`, onSpecificBundle)
       socket.off('match:bundle', onSpecificBundle)
@@ -320,49 +319,13 @@ export default function MatchDetail({ sport }) {
   useEffect(() => {
     setLiveOdds(null)
     if (sport !== 'cricket' || !matchId || !authReady || !isLoggedIn || requiresLogin || requiresPro || subscriptionBlocked || matchEnded) return
-    let cancelled = false
-    let requestInFlight = false
-    let hasSocketOdds = false
-
     const socket = getSocket()
-
-    const onOddsUpdate = (data) => {
-      if (cancelled) return
-      if (String(data?.matchId) === String(matchId) && data?.odds) {
-        hasSocketOdds = true
-        setLiveOdds(data)
-      }
+    const onOddsUpdate = data => {
+      if (String(data?.matchId) === String(matchId) && data?.odds) setLiveOdds(data)
     }
-
     socket.on('match:odds', onOddsUpdate)
     socket.on(`match:odds:${matchId}`, onOddsUpdate)
-
-    const refreshOdds = async () => {
-      if (cancelled || requestInFlight || document.hidden) return
-      // When socket is connected and already delivering live updates, skip redundant HTTP polling
-      if (socket.connected && hasSocketOdds) return
-      requestInFlight = true
-      try {
-        const data = await getCricketOdds(matchId)
-        if (!cancelled && data?.odds && !data.error) setLiveOdds(data)
-      } catch {
-        // The full bundle remains the fallback if the lightweight odds request fails.
-      } finally {
-        requestInFlight = false
-      }
-    }
-
-    const onVisibilityChange = () => {
-      if (!document.hidden) refreshOdds()
-    }
-
-    refreshOdds()
-    const oddsTimer = setInterval(refreshOdds, 20000)
-    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
-      cancelled = true
-      clearInterval(oddsTimer)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
       socket.off('match:odds', onOddsUpdate)
       socket.off(`match:odds:${matchId}`, onOddsUpdate)
     }
@@ -719,7 +682,9 @@ export default function MatchDetail({ sport }) {
       {resolvedTab !== 'toss' && <header className="match-page-heading">
         <div><span className="match-eyebrow">{snapshot.competitionName || 'Match market'}</span><h1>{t1} <span>vs</span> {t2}</h1></div>
         <div className="match-schedule">
-          {effectiveInPlay && <span className="match-live-tag"><span />Live</span>}
+          {effectiveInPlay && (delayed
+            ? <span role="status" className="text-amber-600">Data delayed · Retrying</span>
+            : <span className="match-live-tag"><span />Live</span>)}
           {matchSchedule && <span>{matchSchedule.date} · {matchSchedule.time}</span>}
         </div>
       </header>}

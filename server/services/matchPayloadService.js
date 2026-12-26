@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const dataCache = require('./dataCache');
+const { snapshotTime } = require('./liveSnapshot');
 const { getDefaultProviderTotalStore } = require('./providerTotalStore');
 const { getDefaultSavedTossStore } = require('./savedTossStore');
 const crexService = require('./crexService');
@@ -296,6 +297,7 @@ async function getCricketMatchesPayload() {
         status: m.status || (m.inPlay ? 'in-play' : 'upcoming'),
         inPlay: Boolean(m.inPlay),
         startTime: m.startTime || m.openDate || null,
+        snapshotAt: snapshotTime(snap),
         totalMatched: load?.totalMatched || m.totalMatched || 0,
         runners: compactRunners(snap?.runners || m.runners || []),
         matchLoad: load,
@@ -492,6 +494,7 @@ async function getTossMatchesPayload() {
         status: matchStatus,
         inPlay: !isEnded && Boolean(m.inPlay || m.status === 'in-play'),
         startTime: m.startTime || m.openDate || snap?.startTime || null,
+        snapshotAt: snapshotTime(snap),
         totalMatched: load?.totalMatched ?? null,
         runners: m.runners || [],
         matchLoad: load,
@@ -618,6 +621,7 @@ async function getSessionMatchesPayload() {
       ...match,
       matchId,
       ...normalizedStatus,
+      snapshotAt: snapshotTime(sessionData),
       ...summary,
     };
   }));
@@ -662,8 +666,13 @@ async function getTennisMatchesPayload() {
   };
 }
 
+function marketUpdatedAt(snapshot) {
+  const time = snapshotTime(snapshot);
+  return time ? new Date(time).toISOString() : null;
+}
+
 /**
- * Builds the match bundle payload for a specific match (Instant 0ms from cache)
+ * Builds a match bundle after checking access for each requested market.
  */
 async function getMatchBundlePayload(matchId, user, sport = 'cricket', options = {}) {
   if (!matchId) return null;
@@ -684,7 +693,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
         return { error: 'subscription_required', message: 'Tennis subscription required', code: 'SUBSCRIPTION_REQUIRED', requiredFeature: 'tennis', matchId: mid };
       }
     }
-    let snap = await dataCache.getTennisSnapshot(mid);
+    let snap = await dataCache.getTennisSnapshot(mid, options.http && !isBroadcaster ? tInfo : null);
     if (!snap && process.env.INGESTION_ENABLED !== 'false') {
       try {
         const fetchWork = require('./scraper-tennisliveload').triggerImmediateTennisFetch?.(mid, {
@@ -710,7 +719,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
       toss: null,
       session: null,
       crex: null,
-      updatedAt: new Date().toISOString(),
+      updatedAt: marketUpdatedAt(attached),
     };
   }
 
@@ -736,11 +745,16 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   }
 
   // A toss detail subscription can arrive before the first background poll.
-  const tossDetail = !isBroadcaster && sport === 'toss' ? (tossInfo || matchInfo) : null;
+  const httpDetail = options.http && !isBroadcaster;
+  const cricketDetail = !isBroadcaster && sport === 'cricket' && (httpDetail || isEndedMatch(matchInfo));
+  const mayViewToss = isBroadcaster || getSiteModeSync() === 'free' || isEndedMatch(matchInfo) || isEndedMatch(tossInfo) || hasFeatureAccess(user, 'toss');
+  const openToss = httpDetail && mayViewToss && tossInfo && !isEndedMatch(tossInfo);
+  const tossDetail = !isBroadcaster && (sport === 'toss' || openToss) ? (tossInfo || matchInfo) : null;
+  const sessionInfo = findMatchInfo(dataCache.getSessionMatches?.(), mid);
   let [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
-    sport === 'tennis' ? dataCache.getTennisSnapshot(mid) : dataCache.getCricketSnapshot(mid, !isBroadcaster && sport === 'cricket' ? matchInfo : null),
+    dataCache.getCricketSnapshot(mid, cricketDetail ? matchInfo : null),
     dataCache.getTossSnapshot(tossInfo?.matchId ?? mid, tossDetail).catch(() => null),
-    sport === 'tennis' ? Promise.resolve(null) : dataCache.getSessionTrades(mid).catch(() => null),
+    dataCache.getSessionTrades(mid, httpDetail ? sessionInfo : null).catch(() => null),
   ]);
   const tossRaw = (!tossLiveRaw || tossLiveRaw.error) ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
   const cachedCrex = dataCache.getCrexDetail(mid);
@@ -752,8 +766,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   if (!cricket || (!sessionRaw || sessionRaw.error)) {
     const isEndedInfo = isEndedMatch(matchInfo);
     const needsPrimary = !cricket && Boolean(matchInfo) && !(sport === 'cricket' && isEndedInfo);
-    const sessionMatches = typeof dataCache.getSessionMatches === 'function' ? dataCache.getSessionMatches() : null;
-    const hasSessionListing = Boolean(findMatchInfo(sessionMatches, mid));
+    const hasSessionListing = Boolean(sessionInfo);
     const needsSession = sport !== 'tennis' && (!sessionRaw || sessionRaw.error) && hasSessionListing;
     if (process.env.INGESTION_ENABLED !== 'false') {
       try {
@@ -799,7 +812,6 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     getDefaultProviderTotalStore().attach(toss, { matchId: mid, market: 'toss', matchInfo: tossInfo || matchInfo }),
   ]);
 
-  const mayViewToss = isBroadcaster || getSiteModeSync() === 'free' || isEndedMatch(matchInfo) || isEndedMatch(tossInfo) || hasFeatureAccess(user, 'toss');
   if (!mayViewToss) toss = null;
   let session = !sessionRaw || sessionRaw.error ? null : sessionRaw;
   let crex = cachedCrex || matchInfo?.crex || null;
@@ -817,7 +829,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     toss,
     session,
     crex,
-    updatedAt: new Date().toISOString(),
+    updatedAt: marketUpdatedAt(cricket || toss || session),
   };
 }
 

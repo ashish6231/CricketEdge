@@ -1,3 +1,4 @@
+import { watchMarketFeed } from '../lib/marketFeed'
 import PageLoading from '../components/PageLoading'
 import LeagueSidebar from '../components/LeagueSidebar'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
@@ -6,8 +7,7 @@ import { Activity, ChevronRight, Lock, BarChart3 } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import { routeLoaders } from '../lib/routePrefetch'
 const SessionDetail = lazy(routeLoaders.sessionDetail)
-import { getCachedFeed, getSocket, releaseFeed, requestSessionFeed } from '../socket'
-import { getSessionMatches } from '../api'
+import { getCachedFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
 import {
   readHubStatus, writeHubStatus,
@@ -91,12 +91,7 @@ export default function SessionPage() {
   })
 
   useEffect(() => {
-    const socket = getSocket()
-    let cancelled = false
-    let receivedFeed = false
-
     const applySessionMatches = (payload) => {
-      if (cancelled) return
       if (!payload?.matches) return
       setLoadError('')
       const grouped = groupSessionMatches(payload.matches)
@@ -107,35 +102,11 @@ export default function SessionPage() {
       setLoading(false)
     }
 
-    const fallbackTimer = setTimeout(() => {
-      if (cancelled || receivedFeed || document.hidden) return
-      getSessionMatches()
-        .then(payload => {
-          if (!receivedFeed) applySessionMatches(payload)
-        })
-        .catch(error => {
-          if (cancelled || receivedFeed) return
-          setLoadError(error?.detail || 'Session data is temporarily unavailable. Please try again.')
-          setLoading(false)
-        })
-    }, 200)
-
-    const onSessionUpdate = (payload) => {
-      receivedFeed = true
-      applySessionMatches(payload)
-    }
-
-    socket.on('session:matches', onSessionUpdate)
-
-    requestSessionFeed()
-
-    return () => {
-      cancelled = true
-      clearTimeout(fallbackTimer)
-      socket.off('session:matches', onSessionUpdate)
-      releaseFeed('session')
-    }
-  }, [])
+    return watchMarketFeed('session', applySessionMatches, error => {
+      setLoadError(error?.detail || 'Session data is temporarily unavailable. Retrying automatically.')
+      setLoading(false)
+    }, matchId)
+  }, [matchId])
 
   const handleCompSelect = (comp) => {
     setSelectedComp(comp)
@@ -214,9 +185,10 @@ export default function SessionPage() {
         {/* Main content */}
         <div ref={scrollRef} className="sports-content flex-1 min-w-0 overflow-y-auto">
         {matchId ? (
-          <SessionDetail />
+          <SessionDetail key={matchId} />
         ) : (
           <div className="p-4 fade-in">
+            {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}
             {selectedComp && currentMatches.length > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-1">

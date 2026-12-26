@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { watchLiveUpdates, mergeMarketCards } from './liveRefresh.js'
+
+const sample = n => ({ serverTime: 1798270000000 + n * 1000, n })
+function setup(t, load, initial = null) {
+  const page = new EventTarget()
+  const events = new EventTarget()
+  const seen = [], errors = []
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const updates = watchLiveUpdates({
+    page, events, initial, load,
+    apply: data => seen.push(data.n),
+    onError: error => errors.push(error.message),
+  })
+  t.after(updates.stop)
+  const tick = async ms => {
+    await Promise.resolve()
+    t.mock.timers.tick(ms)
+    await new Promise(resolve => setImmediate(resolve))
+  }
+  return { page, events, seen, errors, tick, ...updates }
+}
+
+test('without socket delivery a cached view keeps refreshing through failure and recovery', async t => {
+  let n = 0
+  const flow = setup(t, () => {
+    if (++n === 2) throw new Error('offline')
+    return sample(n)
+  }, sample(0))
+  await flow.tick(250)
+  await flow.tick(10000)
+  await flow.tick(10000)
+  assert.deepEqual(flow.seen, [1, 3])
+  assert.deepEqual(flow.errors, ['offline'])
+})
+
+test('active pushes defer HTTP, then silence resumes it even with a connected socket', async t => {
+  let requests = 0
+  const flow = setup(t, () => { requests++; return sample(3) })
+  flow.push(sample(1))
+  await flow.tick(7500)
+  flow.push(sample(2))
+  await flow.tick(7500)
+  assert.equal(requests, 0)
+  await flow.tick(2500)
+  assert.deepEqual(flow.seen, [1, 2, 3])
+})
+
+test('hidden views pause, resume and reconnect immediately, then release all listeners', async t => {
+  let n = 0
+  const flow = setup(t, () => sample(++n))
+  const visibility = hidden => {
+    flow.page.hidden = hidden
+    flow.page.dispatchEvent(new Event('visibilitychange'))
+  }
+  visibility(true)
+  await flow.tick(35000)
+  assert.equal(n, 0)
+  visibility(false)
+  await flow.tick(0)
+  flow.events.dispatchEvent(new Event('online'))
+  await flow.tick(0)
+  flow.stop()
+  flow.events.dispatchEvent(new Event('pageshow'))
+  visibility(false)
+  await flow.tick(30000)
+  assert.deepEqual(flow.seen, [1, 2])
+})
+
+test('overlapping resume and late HTTP or stale replicas cannot undo a newer price', async t => {
+  let resolve, requests = 0
+  const flow = setup(t, () => new Promise(done => { requests++; resolve = done }))
+  await flow.tick(250)
+  flow.events.dispatchEvent(new Event('online'))
+  assert.equal(requests, 1)
+  flow.push(sample(5))
+  resolve(sample(4))
+  await flow.tick(10000)
+  resolve(sample(3))
+  await flow.tick(10000)
+  assert.equal(requests, 3)
+  flow.stop()
+  resolve(sample(6))
+  await flow.tick(0)
+  assert.deepEqual(flow.seen, [5])
+})
+
+test('new fixture metadata can arrive with an older market, and real volume corrections are allowed', () => {
+  const first = [{ matchId: '1', inPlay: true, totalMatched: 200, snapshotAt: 20 }]
+  const stale = [{ ...first[0], totalMatched: 150, snapshotAt: 10, score: '42/1' }]
+  const merged = mergeMarketCards(first, stale)
+  assert.deepEqual(merged, [{ ...first[0], score: '42/1' }])
+  const corrected = [{ ...stale[0], snapshotAt: 30 }]
+  assert.deepEqual(mergeMarketCards(merged, corrected), corrected)
+})

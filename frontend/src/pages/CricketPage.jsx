@@ -1,3 +1,4 @@
+import { watchMarketFeed } from '../lib/marketFeed'
 import { savedBackOdds, validBackOdds } from '../../../server/utils/endedMatchOdds.mjs'
 import PageLoading from '../components/PageLoading'
 import useDebouncedValue from '../lib/useDebouncedValue'
@@ -9,7 +10,7 @@ import { getCricketMatches } from '../api'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
-import { getSocket, releaseFeed, requestCricketFeed } from '../socket'
+import { getSocket } from '../socket'
 import { isMatchResultText } from '../../../server/shared/cricketResult.mjs'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
@@ -297,6 +298,7 @@ export default function CricketPage() {
             String(p.matchId) === String(m.matchId) &&
             p.status === m.status &&
             p.inPlay === m.inPlay &&
+            p.snapshotAt === m.snapshotAt &&
             p.totalMatched === m.totalMatched &&
             p.matchLoad?.team1?.money === m.matchLoad?.team1?.money &&
             p.matchLoad?.team2?.money === m.matchLoad?.team2?.money &&
@@ -371,25 +373,10 @@ export default function CricketPage() {
 
   useEffect(() => {
     const socket = getSocket()
-    let cancelled = false
-    let receivedFeed = false
-    const fallbackTimer = setTimeout(() => {
-      if (cancelled || receivedFeed || document.hidden) return
-      getCricketMatches().then(data => {
-        if (!cancelled && !receivedFeed) processMatches(data)
-      }).catch(error => {
-        if (!cancelled && !receivedFeed) {
-          setLoadError(error?.detail || 'Live match data is temporarily unavailable. Please try again.')
-          setLoading(false)
-        }
-      })
-    }, 200)
-
-    const onMatchesUpdate = (payload) => {
-      receivedFeed = true
-      processMatches(payload)
-    }
-
+    const stopFeed = watchMarketFeed('cricket', processMatches, error => {
+      setLoadError(error?.detail || 'Live match data is temporarily unavailable. Retrying automatically.')
+      setLoading(false)
+    }, matchId)
     const onCrexLive = (payload) => {
       if (!payload?.matchId) return
       const mid = String(payload.matchId)
@@ -410,17 +397,10 @@ export default function CricketPage() {
     // Overview team names are insufficient to identify a dated fixture.
     // Only consume scores linked to this market's match ID by the server.
 
-    socket.on('cricket:matches', onMatchesUpdate)
     socket.on('crex:live', onCrexLive)
-
-    requestCricketFeed()
-
     return () => {
-      cancelled = true
-      clearTimeout(fallbackTimer)
-      socket.off('cricket:matches', onMatchesUpdate)
+      stopFeed()
       socket.off('crex:live', onCrexLive)
-      releaseFeed('cricket')
     }
   }, [matchId])
 
@@ -561,6 +541,7 @@ export default function CricketPage() {
           <MatchDetail key={matchId} sport="cricket" />
         ) : (
           <>
+            {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}
             <SportHubHeader title="Cricket matches" description="Live scores, match odds and market activity."
               league={selectedComp} total={displayedMatches.length} live={displayedMatches.filter(isLiveMatch).length}
               upcoming={displayedMatches.filter(m => !isLiveMatch(m) && !isEndedMatch(m)).length} completed={displayedMatches.filter(isEndedMatch).length}

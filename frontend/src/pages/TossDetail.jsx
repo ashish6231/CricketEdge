@@ -140,10 +140,12 @@ export default function TossDetail({ isEmbedded = false }) {
     stopTimersIfClosed = () => {
       if (!isTossResolvedClosed()) return
       clearInterval(refreshTimer)
+      window.removeEventListener('online', refreshOpenMarket)
       document.removeEventListener('visibilitychange', refreshOpenMarket)
       unsubscribeMatch(matchId)
     }
     document.addEventListener('visibilitychange', refreshOpenMarket)
+    window.addEventListener('online', refreshOpenMarket)
     socket.on(`match:bundle:${matchId}`, onBundle)
     socket.on('match:bundle', onGenericBundle)
     socket.on('toss:matches', onTossFeed)
@@ -163,6 +165,7 @@ export default function TossDetail({ isEmbedded = false }) {
       clearTimeout(loadingTimeout)
       clearTimeout(fallbackTimer)
       clearInterval(refreshTimer)
+      window.removeEventListener('online', refreshOpenMarket)
       document.removeEventListener('visibilitychange',refreshOpenMarket)
       unsubscribeMatch(matchId)
       socket.off(`match:bundle:${matchId}`, onBundle)

@@ -1,3 +1,4 @@
+import { snapshotTime } from './liveRefresh.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -25,7 +26,7 @@ function browser(hidden = false, cache = new Map()) {
   const context = { env: { DEV: false }, document,
     window: { location: { origin: 'https://offline.test' }, dispatchEvent() {} },
     localStorage: storage, sessionStorage: storage, CustomEvent: class {},
-    applyFeedDelta, isCompleteMatchBundle,
+    applyFeedDelta, isCompleteMatchBundle, snapshotTime,
     io: (_url, options) => { socket.auth = options.auth; socket.options = options; return socket },
   }
   vm.runInNewContext(`${source}\nthis.api = {getSocket, getMatchBundle, setMatchBundle, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth};`, context)
@@ -111,4 +112,14 @@ test('hidden initial tabs do not auto-connect; auth updates retain protocol capa
   document.hidden = false
   visibility()
   assert.equal(socket.connectCalls, 1)
+})
+
+test('a late socket bundle can update the session without reverting newer HTTP match values', () => {
+  const { api, socket } = browser()
+  const time = Date.now()
+  api.setMatchBundle('one', { matchId: 'one', cricket: { serverTime: time, price: 2 }, session: { observedAt: time } })
+  socket.receive('match:bundle', { matchId: 'one', cricket: { serverTime: time - 4000, price: 3 },
+    session: { observedAt: time + 1000 } })
+  assert.equal(api.getMatchBundle('one').cricket.price, 2)
+  assert.equal(api.getMatchBundle('one').session.observedAt, time + 1000)
 })

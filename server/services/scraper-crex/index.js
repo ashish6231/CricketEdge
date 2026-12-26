@@ -8,6 +8,7 @@
  */
 
 const CrexAdapter = require('./adapter');
+const { httpDemand } = require('../httpMarketDemand');
 const { getIngestQueue } = require('../normalizer/queue');
 const dataCache = require('../dataCache');
 const crexService = require('../crexService');
@@ -56,7 +57,7 @@ function overviewFingerprint(matches) {
 function getSubscribedMatchIds() {
   try {
     const socketService = require('../socketService');
-    return new Set(socketService.getActiveSubscribedMatchIds().map(String));
+    return new Set([...socketService.getActiveSubscribedMatchIds().map(String), ...httpDemand.cricketIds()]);
   } catch {
     return new Set();
   }
@@ -126,7 +127,7 @@ function getEffectiveOverviewInterval() {
     const socketService = require('../socketService');
     const clientsCount = socketService.getConnectedClientsCount?.() || 0;
     if (dataCache.getCricketMatches()?.some(m=>researchCadence(m))) return OVERVIEW_POLL_MS;
-    if (clientsCount === 0) {
+    if (clientsCount === 0 && !httpDemand.watching('cricket')) {
       // Idle sleep mode: Nobody is looking at the site! (save 90% bandwidth)
       return 90000;
     }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Activity, ChevronRight, LoaderCircle, Lock, Radio, Search } from 'lucide-react'
 import { hasProAccess } from '../lib/subscriptionAccess'
-import { getSocket, releaseFeed, requestTennisFeed } from '../socket'
+import { watchMarketFeed } from '../lib/marketFeed'
 import { getMatchStartTimestamp, isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 
 const SPORT_FILTERS = [
@@ -68,7 +68,6 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
 
   useEffect(() => {
     if (!authReady) return
-    const socket = getSocket()
 
     const onCricket = (payload) => {
       const list = Array.isArray(payload?.matches) ? payload.matches : []
@@ -84,17 +83,15 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
       setLoading(false)
     }
 
-    socket.on('cricket:matches', onCricket)
-    socket.on('tennis:matches', onTennis)
-    requestTennisFeed()
-
-    const loadingTimeout = setTimeout(() => setLoading(false), 10000)
-
+    const onError = () => {
+      setLoadError('Live data is temporarily unavailable. Retrying automatically.')
+      setLoading(false)
+    }
+    const stopCricket = watchMarketFeed('cricket', onCricket, onError)
+    const stopTennis = watchMarketFeed('tennis', onTennis, onError)
     return () => {
-      clearTimeout(loadingTimeout)
-      socket.off('cricket:matches', onCricket)
-      socket.off('tennis:matches', onTennis)
-      releaseFeed('tennis')
+      stopCricket()
+      stopTennis()
     }
   }, [isLoggedIn, authReady])
 
@@ -139,7 +136,7 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
 
   // Restore scroll / focus after list is painted (back from match detail)
   useLayoutEffect(() => {
-    if (loading || !(cricketMatches.length + tennisMatches.length)) return
+    if (loading || !matches.length) return
     let focus = null
     let y = null
     try {
@@ -192,7 +189,7 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
     )
   }
 
-  if (loadError) {
+  if (loadError && !matches.length) {
     return (
       <div className="flex h-[70vh] items-center justify-center px-6">
         <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-center">

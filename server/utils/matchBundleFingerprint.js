@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const VOLATILE_ROOT_FIELDS = new Set([
   'updatedAt',
   'serverTime',
+  'observedAt',
   'fetchedAt',
   'scrapedAt',
   'timestamp',
