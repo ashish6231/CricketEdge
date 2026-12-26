@@ -1,0 +1,4 @@
+{
+  "ext": "js,cjs,mjs",
+  "ignore": ["data/**", "tests/**", "logs/**"]
+}

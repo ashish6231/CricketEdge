@@ -20,6 +20,17 @@ stub('../services/dataCache',{
 });
 const {getCricketMatchesPayload}=require('../services/matchPayloadService');
 
+test('a cold cricket list is retryable and only returns the public archived card for a known ID', async t => {
+  t.mock.method(require('../services/dataCache'),'getCricketMatches',()=>[]);
+  const {getMatchBundlePayload}=require('../services/matchPayloadService');
+  assert.equal((await getCricketMatchesPayload()).feedUnavailable,true);
+  const result=await getMatchBundlePayload('saved',null,'cricket',{http:true});
+  assert.equal(result.marketSummary.totalMatched,205);
+  assert.equal(result.cricket,null);
+  assert.equal(result.toss,undefined);
+  assert.equal((await getMatchBundlePayload('unknown',null)).error,'login_required');
+});
+
 test('an old ended-card cache with null odds repairs itself from the snapshot and stays repaired',async()=>{
   const first=await getCricketMatchesPayload(),card=first.matches.find(match=>match.matchId==='saved');
   assert.equal(card.matchLoad.team1.odds,2.3);assert.equal(card.matchLoad.team2.odds,1.8);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { applyFeedDelta } from './feedDelta.js'
-import { isCompleteMatchBundle } from './matchBundle.js'
+import { isCompleteMatchBundle, hasMatchReadings } from './matchBundle.js'
 
 function browser(hidden = false, cache = new Map()) {
   const handlers = new Map(), documentHandlers = new Map()
@@ -26,7 +26,7 @@ function browser(hidden = false, cache = new Map()) {
   const context = { env: { DEV: false }, document,
     window: { location: { origin: 'https://offline.test' }, dispatchEvent() {} },
     localStorage: storage, sessionStorage: storage, CustomEvent: class {},
-    applyFeedDelta, isCompleteMatchBundle, snapshotTime,
+    applyFeedDelta, isCompleteMatchBundle, hasMatchReadings, snapshotTime,
     io: (_url, options) => { socket.auth = options.auth; socket.options = options; return socket },
   }
   vm.runInNewContext(`${source}\nthis.api = {getSocket, getMatchBundle, setMatchBundle, subscribeMatch, unsubscribeMatch, requestCricketFeed, releaseFeed, updateSocketAuth};`, context)
@@ -47,11 +47,14 @@ test('private market signals are not persisted or reused across accounts', () =>
   assert.equal(api.getMatchBundle('one'), null)
   assert.equal(cache.has('_cx_b_one'), false)
   const restricted = { cricket: { trueMarketLoad: { heavierSide: "A" } } }
+  api.setMatchBundle('flow', { cricket: { preMatchFlow: { five:[2,1] } } })
+  assert.equal(cache.has('_cx_b_flow'), false)
   api.setMatchBundle('one', restricted)
   api.setMatchBundle('two', { cricket: { firstCricketPrediction: { pnlPreMatchEvidence: {} } } })
   assert.equal(api.getMatchBundle('one'), restricted)
   assert.equal(cache.has('_cx_b_one'), false)
   api.updateSocketAuth(null)
+  assert.equal(api.getMatchBundle('flow'), null)
   assert.equal(api.getMatchBundle('one'), null)
   assert.equal(api.getMatchBundle('tennis'), null)
   assert.ok(api.getMatchBundle('two'))
@@ -122,4 +125,24 @@ test('a late socket bundle can update the session without reverting newer HTTP m
     session: { observedAt: time + 1000 } })
   assert.equal(api.getMatchBundle('one').cricket.price, 2)
   assert.equal(api.getMatchBundle('one').session.observedAt, time + 1000)
+})
+
+test('a later empty score header cannot erase cached market readings', () => {
+  const { api, socket } = browser()
+  const cricket = { teamNames: ['A', 'B'], preMatchPnl: { team1: 0, team2: 10 }, serverTime: Date.now() }
+  api.setMatchBundle('one', { matchId: 'one', cricket })
+  socket.receive('match:bundle', { matchId:'one', cricket:{teamNames: cricket.teamNames, serverTime: Date.now()+1000} })
+  assert.equal(api.getMatchBundle('one').cricket, cricket)
+})
+
+test('partial cricket updates and temporary errors do not erase independent detail markets', () => {
+  const {api} = browser()
+  const toss = {serverTime: Date.now(), teamNames: ['Alpha','Beta']}
+  api.setMatchBundle('one', {matchId:'one', cricket:{price:2}, toss, session:{trades:[1]}})
+  for (const missing of [null, undefined, {error:'temporary'}]) {
+    const next = api.setMatchBundle('one', { matchId:'one', cricket:{price:3}, toss:missing })
+    assert.equal(next.cricket.price, 3)
+    assert.equal(next.toss, toss)
+    assert.deepEqual(next.session.trades, [1])
+  }
 })

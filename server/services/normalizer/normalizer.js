@@ -7,7 +7,7 @@
 
 const { getRedisClient } = require('../../shared/redis');
 const { getCacheRedisClient, REDIS_URL } = require('../../shared/redis');
-const { createNormalizedMatch, createNormalizedOdds, mergeMatches } = require('../../shared/schema');
+const { createNormalizedMatch, createNormalizedOdds } = require('../../shared/schema');
 const crexService = require('../crexService');
 const prisma = require('../../db/prisma');
 const { createFirstCricketPredictionStore } = require('../firstCricketPrediction');
@@ -20,6 +20,7 @@ const { compactSessionPayload } = require('../../utils/sessionPayload');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
 const { isEndedMatch } = require('../../shared/matchStatus');
 const { snapshotTime, isOlder } = require('../liveSnapshot');
+const { trackTossFlow } = require('../tossFlowTracker');
 const ENDED_REDIS_TTL_SECONDS = 6 * 60 * 60;
 const bundleTtlSeconds = (matchInfo, snapshot) => (isEndedMatch(matchInfo) || isEndedMatch(snapshot) ? ENDED_REDIS_TTL_SECONDS : 120);
 
@@ -47,6 +48,7 @@ class TouchedMap extends Map {
 const _cricketSnapshots = new TouchedMap();
 const _crexDetails = new TouchedMap();
 const _tossSnapshots = new TouchedMap();
+const _tossFlow = new Map();
 const _sessionTrades = new TouchedMap();
 const _sessionTradeFingerprints = new TouchedMap();
 const _bundleReads = new Map();
@@ -80,6 +82,7 @@ function pruneCaches({ now = Date.now(), retentionMs = CACHE_RETENTION_MS } = {}
     if (active.has(key) || _bundleReads.has(key)) continue;
     if (now - (_touchedAt.get(key) || 0) <= retentionMs) continue;
     for (const map of maps) map.delete(key);
+    _tossFlow.delete(key);
     _bundleReadTimes.delete(key);
     _touchedAt.delete(key);
     removed++;
@@ -94,9 +97,29 @@ function applyCachedBundle(mid, bundle) {
   for (const [field, cache] of [['cricket', _cricketSnapshots], ['toss', _tossSnapshots],
     ['session', _sessionTrades], ['crex', _crexDetails]]) {
     const value = bundle?.[field];
-    if (value && !isOlder(value, cache.get(mid))) cache.set(mid, value);
+    if (value && !value.error && !isOlder(value, cache.get(mid))) cache.set(mid, value);
   }
 }
+// A different worker can replace the combined bundle with a cricket-only
+// update. The dedicated toss key survives that write and has its own TTL.
+const tossReads = new Map();
+async function syncTossSnapshot(matchId) {
+  if (!REDIS_URL) return;
+  const mid = String(matchId);
+  if (tossReads.has(mid)) return tossReads.get(mid);
+  const work = (async () => {
+    try {
+      const raw = await getCacheRedisClient().get(`match:${mid}:toss`);
+      if (!raw) return;
+      const toss = JSON.parse(raw);
+      if (toss?.matchId != null && String(toss.matchId) !== mid) return;
+      if (Array.isArray(toss?.teamNames) && toss.teamNames.length >= 2) applyCachedBundle(mid, { toss });
+    } catch { /* Keep the last usable snapshot during cache outages. */ }
+  })().finally(() => tossReads.delete(mid));
+  tossReads.set(mid, work);
+  return work;
+}
+
 async function syncCachedBundles(ids) {
   if(!REDIS_URL)return;
   const now=Date.now(),missing=[...new Set(ids.map(String))].filter(id=>now-(_bundleReadTimes.get(id)||0)>2000);
@@ -187,7 +210,7 @@ function buildCrexField(cm) {
  * Process incoming raw ingestion job
  */
 async function processIngestJob(job) {
-  const { source, type, matchId, data: raw, notifySubscribers = false } = job.data || {};
+  const { type, matchId, data: raw, notifySubscribers = false } = job.data || {};
   const market = type === 'cricket:snapshot' || type === 'tennis:snapshot' || type === 'toss:snapshot' || type === 'session:trades';
   const data = market && raw && job.data.observedAt && !snapshotTime(raw)
     ? { ...raw, observedAt: job.data.observedAt } : raw;
@@ -289,11 +312,12 @@ async function processIngestJob(job) {
 
   else if (type === 'toss:snapshot' && matchId && data) {
     const mid = String(matchId);
-    const matchInfo = _tossMatches.find(match => String(match.matchId || match.id) === mid)
-      || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
-    const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
+    const tossInfo = _tossMatches.find(match => String(match.matchId || match.id) === mid);
+    const matchInfo = tossInfo || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
+    const normalized = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
     const prevToss = _tossSnapshots.get(mid) || null;
-    if (isOlder(snapshot, prevToss)) return;
+    if (isOlder(normalized, prevToss)) return;
+    const snapshot = trackTossFlow(_tossFlow, mid, normalized, tossInfo);
     const changed = !prevToss || marketFingerprint(prevToss) !== marketFingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _tossSnapshots.set(mid, snapshot);
@@ -336,7 +360,7 @@ async function processIngestJob(job) {
     const mid = String(matchId);
     const matchInfo = _tennisMatches.find(match => String(match.matchId || match.id) === mid);
     const fixture = job.data.fixture ? { ...matchInfo, ...job.data.fixture } : matchInfo;
-    await tennisResearch.observe(mid, fixture, data, null, job.data.observedAt)
+    void tennisResearch.observe(mid, fixture, data, null, job.data.observedAt)
       .catch(err => console.warn('[TennisResearch] Capture failed', mid, err.code || err.name));
     const snapshot = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'tennis',matchInfo});
     const prevTennis = _cricketSnapshots.get(mid) || null;
@@ -367,9 +391,12 @@ async function processIngestJob(job) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const researchInfo = job.data.fixture ? { ...matchInfo, ...job.data.fixture } : matchInfo;
-    await research.observe(mid, researchInfo, data, _crexDetails.get(mid), job.data.observedAt)
+    void research.observe(mid, researchInfo, data, _crexDetails.get(mid), job.data.observedAt)
       .catch(err => console.warn('[CricketResearch] Capture failed', mid, err.code || err.name));
-    const market = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'cricket',matchInfo});
+    const market = await getDefaultProviderTotalStore().attach(data, {
+      matchId:mid, market:'cricket', matchInfo,
+      flowObservation: { fixture:researchInfo, crex:_crexDetails.get(mid) },
+    });
     const snapshot = await cricketPredictions.attach(market, {
       matchId: mid, matchInfo, crex: _crexDetails.get(mid), raw: data,
     });
@@ -551,6 +578,7 @@ module.exports = {
   syncCachedState,
   syncCachedBundle,
   syncCachedBundles,
+  syncTossSnapshot,
   processIngestJob,
   getCricketMatches,
   getTossMatches,

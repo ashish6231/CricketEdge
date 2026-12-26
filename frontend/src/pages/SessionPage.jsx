@@ -5,7 +5,7 @@ import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Activity, ChevronRight, Lock, BarChart3 } from 'lucide-react'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
-import { routeLoaders } from '../lib/routePrefetch'
+import { prefetchRoute, routeLoaders } from '../lib/routePrefetch'
 const SessionDetail = lazy(routeLoaders.sessionDetail)
 import { getCachedFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
@@ -143,7 +143,7 @@ export default function SessionPage() {
     [competitions],
   )
 
-  if (loading && !allMatches.length) return <PageLoading label="Loading session markets" />
+  if (!matchId && loading && !allMatches.length) return <PageLoading label="Loading session markets" />
   const currentMatches = selectedComp === ALL_COMPETITIONS
     ? allMatches
     : (competitions[selectedComp] || [])
@@ -183,7 +183,11 @@ export default function SessionPage() {
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         {/* Main content */}
-        <div ref={scrollRef} className="sports-content flex-1 min-w-0 overflow-y-auto">
+        <div ref={scrollRef}
+          onPointerOver={matchId ? undefined : () => prefetchRoute('sessionDetail')}
+          onFocus={matchId ? undefined : () => prefetchRoute('sessionDetail')}
+          onTouchStart={matchId ? undefined : () => prefetchRoute('sessionDetail')}
+          className="sports-content flex-1 min-w-0 overflow-y-auto">
         {matchId ? (
           <SessionDetail key={matchId} />
         ) : (
@@ -236,7 +240,7 @@ export default function SessionPage() {
                             scrollTop: scrollRef.current?.scrollTop || 0,
                             matchId: match.matchId,
                           })
-                          navigate(`/session/match/${match.matchId}`)
+                          navigate(`/session/match/${match.matchId}`, { state: { matchData: match } })
                         }}
                         className={`session-card fc-card text-left group ${isLive ? 'is-live' : ''}`}
                       >
@@ -306,6 +310,7 @@ export default function SessionPage() {
                 <Activity className="h-10 w-10 text-[#3a3a3c] mb-3" />
                 <h2 className="text-xl font-bold text-white">No Session Markets</h2>
                 <p className="text-[#8e8e93] text-sm mt-1">{loadError || 'Abhi koi session match available nahi hai'}</p>
+                {loadError && <button type="button" className="mt-3 underline" onClick={() => window.dispatchEvent(new Event('market-refresh'))}>Retry now</button>}
               </div>
             )}
           </div>

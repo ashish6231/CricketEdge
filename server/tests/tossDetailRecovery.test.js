@@ -116,3 +116,33 @@ test('a missing market stays a 404 on retry and a newer concurrent snapshot wins
   assert.equal(calls, 1);
   assert.equal(await refresh(matchId, info, null), cached);
 });
+
+test('slow toss reads return last good data while a single pending refresh fills the cache', async () => {
+  let finish, calls = 0;
+  let cached = { ...snapshot(matchId), serverTime: Date.now() - 60000 };
+  const refresh = createTossDetailRefresh({
+    waitMs: 15, readCached: () => cached,
+    fetchSnapshot: () => { calls++; return new Promise(resolve => { finish = resolve; }); },
+    ingestSnapshot: async (_, value) => { cached = value; },
+  });
+  const results = await Promise.all([refresh(matchId, info, cached), refresh(matchId, info, cached)]);
+  assert.deepEqual(results, [cached, cached]);
+  assert.equal(calls, 1);
+  const fresh = snapshot(matchId);
+  finish(fresh);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(await refresh(matchId, info, cached), fresh);
+  assert.equal(calls, 1);
+});
+
+test('a transient toss error is retryable on the next 3 second check', async () => {
+  let at = Date.now(), calls = 0;
+  const refresh = createTossDetailRefresh({
+    now: () => at, readCached: () => null,
+    fetchSnapshot: async id => ++calls === 1 ? { error: 'offline' } : snapshot(id),
+    ingestSnapshot: async () => {},
+  });
+  assert.ok((await refresh(matchId, info, null)).error);
+  at += 3000;
+  assert.equal((await refresh(matchId, info, null)).matchId, matchId);
+});

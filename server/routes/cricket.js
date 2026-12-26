@@ -299,7 +299,7 @@ router.get('/cricket/match/:matchId', optionalAuth, assertTelegramMembership, as
   const responseData = await getDefaultProviderTotalStore().attach(attachMatchMeta(snapshot, matchInfo, false, req.user?.role),
     { matchId, market: 'cricket', matchInfo });
   res.set('Cache-Control', 'private, no-store');
-  res.json(responseData);
+  res.json(matchPayloadService.filterFlowForViewer(responseData, req.user?.role));
 });
 
 /** One request for MatchDetail poll — cricket + toss + session (single auth). */
@@ -454,6 +454,23 @@ function tossContext(req, res, next) {
   next();
 }
 
+// Scorecard enrichment is optional. One slow lookup must not delay all
+// clients waiting for the already available exchange data.
+const pendingTossScores = new Map();
+async function tossScorecard(info, id) {
+  const cached = dataCache.getCrexDetail(id);
+  if (cached) return cached;
+  if (!pendingTossScores.has(id)) {
+    pendingTossScores.set(id, getCrexForMatch(info, id).finally(() => pendingTossScores.delete(id)));
+  }
+  let timer;
+  try {
+    return await Promise.race([pendingTossScores.get(id), new Promise(resolve => {
+      timer = setTimeout(() => resolve(null), 350);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
 async function tossSnapshot({ matchId, savedTossStore, tossInfo, cricketInfo, coldStart }, refresh = false) {
   let data = null;
   try {
@@ -510,16 +527,17 @@ router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, tossC
   const matchInfo = tossInfo || cricketInfo || { matchId, matchName: data.matchName || (data.teamNames ? data.teamNames.join(' v ') : null) };
   const meta = await getDefaultProviderTotalStore().attach(attachMatchMeta({ ...data }, matchInfo, true),
     { matchId, market: 'toss', matchInfo });
+  if (tossInfo?.marketId != null) meta.marketId = tossInfo.marketId;
   Object.assign(meta, savedTossStore.getTossResult(matchId, data, tossInfo));
   try {
-    const crex = await getCrexForMatch(matchInfo, matchId);
+    const crex = await tossScorecard(matchInfo, matchId);
     if (crex) {
       meta.crex = crex;
       meta.tossText = meta.tossText || crex.scorecard?.tossText || crex.tossText || (crex.scorecard?.statusEquation && /opt|chose|elected|toss/i.test(crex.scorecard.statusEquation) ? crex.scorecard.statusEquation : null);
     }
   } catch (e) { }
 
-  res.json(meta);
+  res.json(matchPayloadService.filterFlowForViewer(meta, req.user?.role));
 });
 
 router.get('/session/matches', optionalAuth, assertTelegramMembership, async (req, res) => {

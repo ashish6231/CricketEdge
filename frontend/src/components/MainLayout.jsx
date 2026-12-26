@@ -1,3 +1,4 @@
+import RouteBoundary from './RouteBoundary'
 import MemberName, { MembershipBadge } from './MemberName'
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom'
 import { Activity, Menu, X, Shield, LogOut, User, ChevronDown, BarChart3, Coins, Crown, CircleDot, Moon, Sun, RefreshCw } from 'lucide-react'
@@ -106,13 +107,14 @@ export default function MainLayout() {
       }
 
       // If token exists, show logged-in state immediately while confirming with server.
-      const hasToken = !!localStorage.getItem('auth_token')
+      const requestToken = localStorage.getItem('auth_token')
+      const hasToken = !!requestToken
       if (hasToken && force) {
         setIsLoggedIn(true)
       }
 
       getAuthStatus().then(data => {
-        if (cancelled) return
+        if (cancelled || (requestToken !== localStorage.getItem('auth_token') && !data.reason)) return
         if (data.softFail) {
           if (localStorage.getItem('auth_token')) {
             setIsLoggedIn(true)
@@ -503,7 +505,7 @@ export default function MainLayout() {
   const [ptrRefreshing, setPtrRefreshing] = useState(false)
 
   const handlePtrTouchStart = (event) => {
-    if (ptrRefreshing || mobileMenu || loginOpen || telegramGateOpen) return
+    if (!isSportsPage || ptrRefreshing || mobileMenu || loginOpen || telegramGateOpen) return
     if (event.touches.length !== 1) return
     const target = event.target
     if (target?.closest?.('[data-league-drawer], [role="dialog"], .recharts-wrapper, input, textarea, select')) return
@@ -540,7 +542,8 @@ export default function MainLayout() {
     if (shouldRefresh) {
       setPtrRefreshing(true)
       setPullDistance(50)
-      window.setTimeout(() => window.location.reload(), 160)
+      window.dispatchEvent(new Event('market-refresh'))
+      window.setTimeout(() => { setPtrRefreshing(false); setPullDistance(0) }, 550)
       return
     }
     setPullDistance(0)
@@ -603,11 +606,6 @@ export default function MainLayout() {
                   onPointerEnter={() => prefetchRoute(item.path)}
                   onTouchStart={() => prefetchRoute(item.path)}
                   onFocus={() => prefetchRoute(item.path)}
-                  onClick={() => {
-                    if (item.path === '/toss') {
-                      try { localStorage.setItem('toss_selected_comp', 'ALL') } catch {}
-                    }
-                  }}
                   className={active ? 'is-active' : ''}
                   aria-current={active ? 'page' : undefined}>
                   <Icon size={17} />
@@ -774,9 +772,11 @@ export default function MainLayout() {
           transition: isPullDragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
         } : undefined}
       >
-        <Suspense fallback={<PageLoading />}>
-          <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu }} />
-        </Suspense>
+        <RouteBoundary route={location.pathname + location.search}>
+          <Suspense fallback={<PageLoading />}>
+            <Outlet context={{ isLoggedIn, user: authUser, authReady, siteMode, isFreeMode: isFree, onLoginSuccess: handleLoginSuccess, onLogout: handleLogout, mobileMenu, setMobileMenu }} />
+          </Suspense>
+        </RouteBoundary>
       </main>
 
       <DataDelayedBanner />

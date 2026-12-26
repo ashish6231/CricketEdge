@@ -138,3 +138,26 @@ test('older fixture list still contributes a newer price without reverting score
   ] })
   assert.equal(mergeMarketFeed(seen, lagged, true), seen)
 })
+
+test('leaving, hiding and resuming cannot deliver a late request to a different view', async t => {
+  const calls = []
+  const flow = setup(t, signal => new Promise(resolve => calls.push({ signal, resolve })))
+  await flow.tick(250)
+  flow.page.hidden = true
+  flow.page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(calls[0].signal.aborted, true)
+  flow.page.hidden = false
+  flow.page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(calls.length, 2)
+  calls[1].resolve(sample(2))
+  calls[0].resolve(sample(3))
+  await flow.tick(0)
+  assert.deepEqual(flow.seen, [2])
+  flow.events.dispatchEvent(new Event('market-refresh'))
+  assert.equal(calls.length, 3)
+  flow.stop()
+  assert.equal(calls[2].signal.aborted, true)
+  calls[2].resolve(sample(4))
+  await flow.tick(0)
+  assert.deepEqual(flow.seen, [2])
+})

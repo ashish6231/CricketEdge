@@ -18,6 +18,8 @@ export default function SubscriptionPage() {
   const [plans, setPlans] = useState([])
   const [mySub, setMySub] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [cycle, setCycle] = useState('monthly')
   const [checkout, setCheckout] = useState(null)
   const [paymentSettings, setPaymentSettings] = useState(null)
@@ -55,17 +57,22 @@ export default function SubscriptionPage() {
   }
 
   useEffect(() => {
+    let active = true
+    setLoading(true)
+    setFailed(false)
     Promise.all([getPlans(), isLoggedIn ? getMySubscription() : Promise.resolve(null)])
       .then(([plansRes, subRes]) => {
+        if (!active) return
         setPlans((plansRes.data || []).filter(plan => PAID_SLUGS.has(plan.slug)))
         setMySub(subRes)
       })
-      .catch(() => toast.error('Failed to load subscription plans'))
-      .finally(() => setLoading(false))
-  }, [isLoggedIn, toast])
+      .catch(() => { if (active) setFailed(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [isLoggedIn, user?.id, retry])
 
   useEffect(() => {
-    if (!isLoggedIn || !user?.email || loading || restoredCheckout.current) return
+    if (!isLoggedIn || !user?.email || loading || failed || restoredCheckout.current) return
     restoredCheckout.current = true
     let pending
     try { pending = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) || 'null') } catch {}
@@ -75,9 +82,13 @@ export default function SubscriptionPage() {
     const activeSlug = activeSubscription?.planSlug || 'free'
     const purchaseState = getPlanPurchaseState({ currentSlug: activeSlug, planSlug: plan?.slug, active: PAID_SLUGS.has(activeSlug) && hasProAccess({ role: user?.role, subscription: activeSubscription }) })
     if (plan && !purchaseState.disabled) openCheckout(plan, pending.cycle === 'yearly' ? 'yearly' : 'monthly')
-  }, [isLoggedIn, user, mySub, loading, plans, openCheckout])
+  }, [isLoggedIn, user, mySub, loading, failed, plans, openCheckout])
 
   if (loading) return <div className="flex h-[80vh] items-center justify-center"><LoaderCircle className="h-8 w-8 animate-spin text-primary" /></div>
+
+  if (failed) return <div role="alert" className="p-8 text-center text-text-secondary">
+    Could not load plans. <button type="button" className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button>
+  </div>
 
   const subscription = mySub?.subscription
   const currentSlug = subscription?.planSlug || user?.subscription?.planSlug || 'free'

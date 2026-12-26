@@ -26,7 +26,8 @@ function getAllowedOrigins() {
     .map(s => s.trim())
     .filter(Boolean);
   const dev = process.env.NODE_ENV !== 'production'
-    ? ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:3001']
+    ? ['localhost', '127.0.0.1', '[::1]'].flatMap(host =>
+      [5173, 3000, 3001].map(port => `http://${host}:${port}`))
     : [];
   return [...new Set([...defaults, ...fromEnv, ...dev])];
 }

@@ -27,7 +27,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       fs: {
-        allow: ['..'],
+        // Only the shared modules are browser inputs. The server root also
+        // contains private session files and must stay outside the dev site.
+        allow: [envDir, '../server/shared', '../server/utils'],
       },
       proxy: {
         '/api': {

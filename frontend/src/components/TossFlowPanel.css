@@ -1,0 +1,105 @@
+.tf-panel {
+  --tf-a: var(--color-back);
+  --tf-b: #7847bd;
+  --tf-muted: var(--color-text-secondary);
+  --tf-line: var(--color-border);
+  container: toss-flow / inline-size;
+  background: var(--color-bg-card);
+  border: 1px solid var(--tf-line);
+  border-radius: 13px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+:root[data-theme="dark"] .tf-panel { --tf-a: #81c7ff; --tf-b: #c6a7ff; }
+.tf-panel :is(h2,h3,p) { margin: 0; }
+.tf-head, .tf-panel h2, .tf-panel h3, .tf-method summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tf-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--tf-line);
+}
+.tf-panel h2 { font-size: 16px; font-weight: 800; }
+.tf-panel h2 svg, .tf-panel h3 svg { color: var(--tf-a); }
+.tf-panel h3 { font-size: 13px; font-weight: 700; }
+.tf-panel small, .tf-head > span, .tf-row > span {
+  color: var(--tf-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.tf-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+.tf-momentum, .tf-empty { padding: 15px 18px 8px; }
+.tf-momentum h3 { justify-content: space-between; }
+.tf-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 8px; }
+.tf-teams > div { display: grid; grid-template-rows: 1fr auto auto; min-width: 0; overflow-wrap: anywhere; }
+.tf-teams > div:last-child { text-align: right; }
+.tf-teams strong { font-size: clamp(22px, 4cqi, 30px); letter-spacing: -.04em; line-height: 1.3; }
+.tf-teams span { font-size: 11px; color: var(--tf-muted); }
+.tf-teams > div:first-child strong, .tf-split b:first-child { color: var(--tf-a); }
+.tf-teams > div:last-child strong, .tf-split b:last-child { color: var(--tf-b); }
+.tf-track { background: #976adc; height: 6px; border-radius: 12px; overflow: hidden; }
+.tf-track i { display: block; height: 100%; background: #218aca; }
+.tf-momentum > .tf-track { height: 10px; margin-bottom: 12px; }
+.tf-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--tf-line);
+  font-weight: 600;
+  font-size: 12px;
+}
+.tf-row small { display: block; }
+.tf-split { flex: 1; display: grid; grid-template-columns: 53px 1fr 53px; align-items: center; gap: 6px; }
+.tf-split b { text-align: right; }
+.tf-split b:last-child { text-align: left; }
+.tf-insights {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border-left: 1px solid var(--tf-line);
+  background: color-mix(in srgb, var(--tf-a) 3%, var(--color-bg-card));
+}
+.tf-insights > div { padding: 16px 18px; overflow-wrap: anywhere; }
+.tf-insights > div + div { border-top: 1px solid var(--tf-line); }
+.tf-insights b { display: block; margin: 8px 0 3px; font-size: 15px; }
+.tf-insights p, .tf-method p, .tf-empty { font-size: 12px; color: var(--tf-muted); }
+.tf-method { padding: 10px 18px; border-top: 1px solid var(--tf-line); }
+.tf-method summary { cursor: pointer; color: var(--tf-a); font-size: 12px; font-weight: 700; }
+.tf-method summary::after { margin-left: auto; content: '+'; font-size: 16px; }
+.tf-method[open] summary::after { content: '−'; }
+.tf-method p { max-width: 90ch; margin-top: 8px; }
+.tf-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px 18px;
+  background: linear-gradient(110deg, #102947, #153a56);
+  color: white;
+}
+.tf-pick svg { color: #85e9d2; flex: none; }
+.tf-pick > div { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.tf-label { color: #9debd9; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+.tf-pick strong { font-size: 21px; line-height: 1.25; display: block; margin-top: 5px; }
+.tf-pick p { font-size: 12px; color: #d2e5f7; margin-top: 4px; }
+.tf-pick > span { font-size: 10px; border: 1px solid #63839d; color: #d6e6f3; padding: 3px 7px; border-radius: 6px; }
+
+@container toss-flow (max-width: 655px) {
+  .tf-head, .tf-momentum, .tf-method, .tf-pick { padding-inline: 12px; }
+  .tf-head > span { font-size: 10px; }
+  .tf-grid { grid-template-columns: minmax(0, 1fr); }
+  .tf-insights { border-left: none; border-top: 1px solid var(--tf-line); grid-template-rows: auto; }
+  .tf-insights > div { padding: 10px 12px; }
+  .tf-insights b { font-size: 13px; margin-top: 4px; }
+  .tf-pick { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; }
+  .tf-pick > span { grid-column: 2; justify-self: start; }
+  .tf-pick strong { font-size: 18px; }
+}

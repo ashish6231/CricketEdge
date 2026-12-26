@@ -1,13 +1,13 @@
 import { isMatchEnded } from '../utils/matchTiming'
 import { snapshotTime, watchLiveUpdates } from '../utils/liveRefresh'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { useNavigate, useOutletContext, useParams, useLocation } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, LoaderCircle, RefreshCw, TrendingUp } from 'lucide-react'
 import { getSessionTrades } from '../api'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import SessionPanel from '../components/SessionPanel'
-import { getMatchBundle, getSocket, subscribeMatch, unsubscribeMatch } from '../socket'
+import { getMatchBundle, recentDetail, rememberDetail, getSocket, subscribeMatch, unsubscribeMatch } from '../socket'
 import { isLoginRequiredError } from '../utils/publicAuth'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import { buildAllSessions, formatVolStr, sessionDataFingerprint } from '../utils/sessionMetrics'
@@ -17,9 +17,10 @@ export default function SessionDetail() {
   const navigate = useNavigate()
   const { isLoggedIn, authReady, user } = useOutletContext()
   const initialBundle = getMatchBundle(matchId)
-  const cached = initialBundle?.session || null
+  const cached = recentDetail('session', matchId) || null
+  const seed = useLocation().state?.matchData
   const [data, setData] = useState(cached)
-  const [matchMeta, setMatchMeta] = useState(initialBundle?.cricket || null)
+  const [matchMeta, setMatchMeta] = useState(initialBundle?.cricket || seed || null)
   const [crexData, setCrexData] = useState(initialBundle?.crex || null)
   const [loading, setLoading] = useState(!cached)
   const [requiresLogin, setRequiresLogin] = useState(false)
@@ -36,7 +37,8 @@ export default function SessionDetail() {
 
     const applySession = sessionData => {
       if (cancelled || !sessionData) return
-      if (sessionData.error) return
+      if (sessionData.error) { setDelayed(true); setLoading(false); return }
+      rememberDetail('session', matchId, sessionData)
       if (sessionData.status) {
         setMatchMeta(previous => ({ ...previous, status: sessionData.status, inPlay: sessionData.inPlay }))
         if (isMatchEnded(sessionData)) updates.stop()
@@ -60,15 +62,16 @@ export default function SessionDetail() {
       if (bundle.cricket) setMatchMeta(bundle.cricket)
       if (bundle.crex) setCrexData(bundle.crex)
       if (bundle.session && !bundle.session.error) updates.push(bundle.session)
-      if (bundle.session && isMatchEnded(bundle.cricket)) updates.stop()
+      if (bundle.session && !bundle.session.error && isMatchEnded(bundle.cricket)) updates.stop()
     }
     const onGenericBundle = bundle => {
       if (String(bundle?.matchId) === String(matchId)) handleBundle(bundle)
     }
 
     const updates = watchLiveUpdates({
-      initial: getMatchBundle(matchId)?.session,
-      load: () => getSessionTrades(matchId),
+      initial: recentDetail('session', matchId),
+      initialMs: 0,
+      load: signal => getSessionTrades(matchId, signal),
       apply: applySession,
       onError: error => {
         setDelayed(true)
@@ -133,7 +136,7 @@ export default function SessionDetail() {
         <AlertCircle className="mx-auto mb-3 text-amber-600" size={36} />
         <h2 className="font-bold text-text-primary">Session data abhi nahi mila</h2>
         <p className="mt-1 text-xs text-text-muted">Live data ke liye automatic retry ho raha hai.</p>
-        <button type="button" onClick={() => { setLoading(true); setRetryToken(value => value + 1) }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white"><RefreshCw size={14} /> Retry</button>
+        <button type="button" onClick={() => { setLoading(!data); setRetryToken(value => value + 1) }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-white"><RefreshCw size={14} /> Retry</button>
       </div>
     </div>
   )
@@ -141,7 +144,7 @@ export default function SessionDetail() {
   return (
     <div className="detail-page session-shell">
       <div className="session-topbar">
-        <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/session'))} className="flex items-center gap-1.5 text-xs font-semibold text-text-muted hover:text-primary"><ArrowLeft size={14} /> Back to Sessions</button>
+        <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/session', { replace: true }))} className="flex items-center gap-1.5 text-xs font-semibold text-text-muted hover:text-primary"><ArrowLeft size={14} /> Back to Sessions</button>
         <div className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${isLive ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-blue-200 bg-blue-50 text-blue-700'}`}>
           {isEnded ? 'COMPLETED' : delayed ? 'DELAYED · RETRYING' : isLive ? '● LIVE' : 'UPDATED'}{lastRefresh && ` · ${lastRefresh.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`}
         </div>
@@ -172,7 +175,7 @@ export default function SessionDetail() {
         t2={t2}
         crexData={crexData}
         completed={isEnded}
-        onRetry={() => { setLoading(true); setRetryToken(value => value + 1) }}
+        onRetry={() => { setLoading(!data); setRetryToken(value => value + 1) }}
       />
     </div>
   )

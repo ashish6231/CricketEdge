@@ -5,12 +5,14 @@ const snapshotTime = snapshot => timestamp(snapshot?.serverTime ?? snapshot?.obs
 /** Follow the compact list feed, fetching only this open match when its snapshot is newer. */
 export function createTossSnapshotSync({matchId,fetchSnapshot,onSnapshot,onError=()=>{},onSummary=()=>{}}) {
   let current=null, cancelled=false, pending=null, targetTime=-Infinity, attemptedTime=-Infinity
-  function apply(snapshot) {
+  function apply(snapshot, cached = false) {
     if (cancelled || !snapshot || snapshot.error) return false
+    if (snapshot.matchId != null && String(snapshot.matchId) !== String(matchId) &&
+        String(snapshot.marketId) !== String(matchId)) return false
     const nextTime=snapshotTime(snapshot), currentTime=snapshotTime(current)
     if (current && currentTime!=null && (nextTime==null || nextTime<currentTime)) return false
     current=snapshot
-    onSnapshot(snapshot)
+    onSnapshot(snapshot, cached)
     return true
   }
   function refresh(summary,{force=false}={}) {
@@ -23,7 +25,11 @@ export function createTossSnapshotSync({matchId,fetchSnapshot,onSnapshot,onError
       while (!cancelled && (forced || targetTime>(snapshotTime(current) ?? -Infinity) && targetTime>attemptedTime)) {
         forced=false
         attemptedTime=targetTime
-        try {apply(await fetchSnapshot(matchId))}
+        try {
+          const value = await fetchSnapshot(matchId)
+          if (!cancelled && (!value || value.error)) onError(value || {detail:'Missing toss details'})
+          else apply(value)
+        }
         catch(error) {if(!cancelled) onError(error)}
       }
     })().finally(()=>{pending=null})

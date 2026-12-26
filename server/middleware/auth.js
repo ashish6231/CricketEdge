@@ -212,6 +212,9 @@ async function optionalAuth(req, res, next) {
       req.user = result.user;
       return next();
     }
+    // Same public-only fallback as a timed-out lookup below. All protected
+    // routes still require a verified user, including live match details.
+    if (result.errorStatus === 503 && result.errorBody?.code === 'AUTH_UNAVAILABLE') return next();
     return res.status(result.errorStatus).json(result.errorBody);
   } catch {
     const stale = getStaleCachedAuth(token);

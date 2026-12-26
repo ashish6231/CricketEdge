@@ -46,7 +46,7 @@ export function getRealTossWinner(match = {}, teamNames = []) {
 export function getTossMarketStatus(snapshot,matchInfo={},now=Date.now()) {
   const names=Array.isArray(snapshot?.teamNames)?snapshot.teamNames:[]
   const {winner,resultText} = resolveTossResult(snapshot, matchInfo, names)
-  const sourceTime=timestamp(snapshot?.serverTime ?? snapshot?.updatedAt)
+  const sourceTime=timestamp(snapshot?.serverTime ?? snapshot?.observedAt ?? snapshot?.updatedAt)
   const tradeTimes=names.flatMap(name=>{
     const rows=snapshot?.teams?.[name]?.trades
     return (Array.isArray(rows)?rows:[]).map(tradeTimestamp).filter(time=>time!=null && time<=now)

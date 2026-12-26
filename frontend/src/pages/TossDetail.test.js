@@ -28,8 +28,34 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       runners: [{ name: 'Alpha', back: 1.98, backSize: 2000 }, { name: 'Beta', back: 2.04, backSize: 1000 }],
     }
 
-    const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, isEmbedded: true }))
+    const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, role: 'admin', isEmbedded: true }))
     assert.match(detailHtml, /Market overview/)
+    assert.match(detailHtml, /Market overview.*?Toss signals.*?True aggressive momentum.*?Last 5 min.*?Last 10 min.*?Fake order %.*?Momentum reversal.*?P\/L vs momentum.*?tf-pick.*?Toss Market Graphs/)
+    assert.match(detailHtml, /No cancellation data/)
+    const now = Date.now()
+    const withFlow = {
+      ...comparison, startTime: now + 3600000, serverTime: now,
+      tossFlow: { five: [9, 1], ten: [10, 8], removed: [33, 67] },
+    }
+    for (const role of ['user', undefined]) {
+      for (const isEmbedded of [false, true]) {
+        const html = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: withFlow, role, isEmbedded }))
+        assert.match(html, /Predicted toss winner.*?Market overview/)
+        assert.doesNotMatch(html, /Toss signals|True aggressive momentum|Fake order %|Momentum reversal|tf-pick/)
+      }
+    }
+    const flowHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: withFlow, role: 'superadmin', isEmbedded: true }))
+    assert.match(flowHtml, /Predicted toss winner.*?<h2>Beta<\/h2>.*?Momentum · Predicted toss winner.*?<strong>Alpha<\/strong>/)
+    assert.match(flowHtml, /Fake order %<small>Estimated<\/small>.*?33\.00%.*?67\.00%/)
+    assert.match(flowHtml, /Lead changed.*?Opposite sides.*?5m and 10m agree/)
+    const frozenHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      role: 'admin',
+      snap: { ...withFlow, status: 'ended', actualWinner: 'Alpha', tossFlow: {
+        ...withFlow.tossFlow, forecast: { winner: 'Beta', basis: 'Overall momentum', warnings: [], at: now - 20000 },
+      } },
+    }))
+    assert.match(frozenHtml, /Momentum · Saved pre-toss pick.*?<strong>Beta<\/strong>/)
+    assert.doesNotMatch(frozenHtml, /Momentum · Predicted toss winner/)
     const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
     assert.match(detailHtml, /Predicted toss winner/)
     assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2><small class="toss-pick-rule">Positive Backers P\/L<\/small>/)
@@ -166,6 +192,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
     const matchOverviewHtml = renderToStaticMarkup(createElement(MarketWorkbench, { snapshot: fullLevelsSnap, isToss: false }))
     assert.match(matchOverviewHtml, /Market overview/)
+    assert.doesNotMatch(matchOverviewHtml, /Toss signals/)
     assert.doesNotMatch(matchOverviewHtml, /Predicted winner|Prediction shows|Prediction fixture|match-v2-prediction/)
     assert.deepEqual(backersPnlCells(matchOverviewHtml), [['−€20.00', 'text-loss'], ['−€20.00', 'text-loss']])
 
@@ -219,6 +246,23 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
           createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true, user: { role } } }) },
             createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport }) })))))
     }
+    const flowStart = Date.now() - 3600000
+    const flowFields = {
+      status: 'completed', actualWinner: 'Dubai Capitals', startTime: flowStart,
+      preMatchVolume: { team1: { back: 10, lay: 20 }, team2: { back: 55, lay: 15 } },
+      preMatchPnl: { team1: -30, team2: 20 },
+    }
+    const replay = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
+    assert.match(replay, /Pre-match momentum signals.*Last 5 min.*Last 10 min.*Fake order %.*Momentum reversal.*P\/L vs momentum/)
+    assert.match(replay, /Predicted match winner<\/div><strong>Gulf Giants<\/strong>.*Pre-match replay/)
+    for (const role of ['user', undefined]) {
+      const html = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', role)
+      assert.match(html, /Predicted winner/)
+      assert.doesNotMatch(html, /Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
+    }
+    const noFlow = renderMatchDetail('match-flow-missing', { status: 'live', startTime: flowStart }, null, 'cricket', 'superadmin')
+    assert.match(noFlow, /No reliable pre-match data saved/)
+    assert.doesNotMatch(noFlow, /Predicted match winner/)
     for (const status of ['upcoming', 'live', 'completed']) {
       const laPazPick = renderMatchDetail(`la-paz-${status}`, {
         competitionName: 'La Paz Challenger 2026',
@@ -227,6 +271,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         preMatchPnl: { team1: 75, team2: -120 },
         inPlayPnl: { team1: -500, team2: 500 },
       }, null, 'tennis')
+      assert.doesNotMatch(laPazPick, /Pre-match momentum signals/)
       assert.match(laPazPick, /Predicted winner.*?lucide-arrow-down.*?aria-label="Lower in-play P\/L".*?<h2>G Voelzke<\/h2>/)
     }
     const laPazTradingStart = 1796571000000

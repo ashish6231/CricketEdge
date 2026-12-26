@@ -128,16 +128,28 @@ export default function AdminDashboard({ openDataFeed, isSuperAdmin, setTab, acc
     let live = true
     setBusy(true)
     setError('')
-    adminDashboard().then(res => { if (live) setData(res.data) })
-      .catch(e => { if (live) { setData(null); setError(e.detail || 'Could not load dashboard') } })
+    adminDashboard().then(({ data: next }) => {
+      if (!next?.stats || !next.sales?.total?.plans || !Array.isArray(next.sales.months) ||
+          !next.sales.months.length || next.sales.months.some(month => !month?.plans) ||
+          (access.rights.includes('users') && !Array.isArray(next.recent?.users))) {
+        throw new Error('Incomplete dashboard')
+      }
+      if (live) setData(next)
+    })
+      .catch(e => {
+        if (!live) return
+        if (e.status === 401 || e.status === 403) setData(null)
+        setError(e.detail || 'Could not load dashboard')
+      })
       .finally(() => { if (live) setBusy(false) })
     if (isSuperAdmin) adminGetScraperStatus().then(res => { if (live) setScraper(res.data) }).catch(() => { if (live) setScraper(null) })
     return () => { live = false }
-  }, [isSuperAdmin, refresh])
-  if (error) return <div className="ce-panel" role="alert">{error} <button className="admin-btn-secondary" onClick={() => setRefresh(n => n+1)}>Retry</button></div>
+  }, [isSuperAdmin, refresh, access.rights])
+  if (error && !data) return <div className="ce-panel" role="alert">{error} <button className="admin-btn-secondary" onClick={() => setRefresh(n => n+1)}>Retry</button></div>
   if (!data) return <div className="flex justify-center py-16"><LoaderCircle className="animate-spin text-primary" aria-label="Loading dashboard" /></div>
   const { stats, recent, sales } = data
   return <div className="ce-dashboard">
+    {error && <p role="status">Showing the previous report. Refresh to try again.</p>}
     <div className="ce-row">
       <h2>Business overview</h2>
       <div className="ce-tools">
@@ -168,6 +180,6 @@ export default function AdminDashboard({ openDataFeed, isSuperAdmin, setTab, acc
     </section>}
     {isSuperAdmin ? <button className="ce-control" onClick={openDataFeed}>
       Data feed · {scraper?.isConnected ? 'Connected' : scraper?.sessionState || 'Unavailable'} {scraper?.hoursLeft != null && scraper.hoursLeft !== 'Unknown' && ' · ' + scraper.hoursLeft + 'h left'} <ArrowUpRight size={14} />
-    </button> : <section className="ce-panel"><h3>Your access</h3><small>Dashboard counts{access.capabilities.map(c => ' · ' + c)}</small></section>}
+    </button> : <section className="ce-panel"><h3>Your access</h3><small>Dashboard counts{access.capabilities?.map(c => ' · ' + c)}</small></section>}
   </div>
 }

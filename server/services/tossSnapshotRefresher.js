@@ -4,16 +4,27 @@ const { providerTimestamp } = require('../utils/providerTotals.mjs');
 
 // HTTP detail views don't necessarily have a socket watching the toss feed.
 // Refresh only the requested match, independently of the bulk list poller.
-function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, now = Date.now }) {
+function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, now = Date.now, waitMs = 2500 }) {
   const pending = new Map();
   const attempts = new Map();
   const refreshMs = REFRESH_DUE_MS;
   const timestamp = snap => providerTimestamp(snap?.serverTime ?? snap?.observedAt ?? snap?.updatedAt) ?? 0;
   const unavailable = { error: 'Toss feed is temporarily unavailable. Please retry.' };
+  async function waitFor(work, id, cached) {
+    let timer;
+    try {
+      return await Promise.race([work, new Promise(resolve => {
+        timer = setTimeout(() => {
+          const latest = readCached(id);
+          resolve(latest && !latest.error ? latest : cached || unavailable);
+        }, cached ? Math.min(waitMs, 850) : waitMs);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
   return async function refresh(id, info, cached) {
     if (cached?.error) cached = null;
     if (cached && (ended(info) || now() - timestamp(cached) < refreshMs)) return cached;
-    if (pending.has(id)) return pending.get(id);
+    if (pending.has(id)) return waitFor(pending.get(id), id, cached);
     const last = attempts.get(id);
     if (last && now() < last.retryAt) return cached || last.failure || unavailable;
     const previous = () => {
@@ -29,7 +40,7 @@ function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, no
         if (fresh?.upstreamStatus === 404) return current || { error: 'No toss market found for this match.', notFound: true };
         return current || unavailable;
       }
-      if (current && timestamp(current) > timestamp(fresh)) return current;
+      if (current && timestamp(fresh) && timestamp(current) > timestamp(fresh)) return current;
       // Await normalization here. Enqueuing alone can return before the worker runs.
       try {
         await ingestSnapshot(id, fresh);
@@ -40,14 +51,14 @@ function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, no
       return readCached(id) || fresh;
     })().catch(() => previous() || unavailable).then(result => {
       // Do not retain large trade histories outside the normalizer's cache.
-      attempts.set(id, { retryAt: result?.error ? now() + 10000 : startedAt + refreshMs, failure: result?.error ? result : null });
+      attempts.set(id, { retryAt: result?.notFound ? now() + 10000 : startedAt + refreshMs, failure: result?.error ? result : null });
       if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
       return result;
     }).finally(() => {
       pending.delete(id);
     });
     pending.set(id, work);
-    return work;
+    return waitFor(work, id, cached);
   };
 }
 

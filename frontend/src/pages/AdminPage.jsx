@@ -92,14 +92,15 @@ export default function AdminPage() {
       const id = ++version
       try {
         const { data } = await adminGetPermissions()
-        if (id === version) setAccess(Array.isArray(data?.rights) ? { identity, ...data } : { identity, error: true })
+        if (id === version) setAccess(Array.isArray(data?.rights) ? { ...data, identity } : { identity, error: true })
       } catch {
         if (id === version) setAccess({ identity, error: true })
       }
     }
     refresh()
     window.addEventListener('focus', refresh)
-    const timer = setInterval(refresh, 60000)
+    const visibleRefresh = () => { if (!document.hidden) refresh() }
+    const timer = setInterval(visibleRefresh, 60000)
     return () => { version++; clearInterval(timer); window.removeEventListener('focus', refresh) }
   }, [identity, isLoggedIn, retry])
 

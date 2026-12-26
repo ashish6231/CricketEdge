@@ -17,9 +17,33 @@ stub('../db/prisma', { siteSettings: {
   async findUnique({ where }) { return picks.get(where.key); },
 } });
 stub('../services/crexService', { findCrexMatch: () => null });
-stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
+const inMemoryTotals = require('../services/providerTotalStore').createProviderTotalStore();
+const passThrough = { attach: async value => value };
+let providerTotals = passThrough;
+stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => providerTotals });
 const { processIngestJob, getMatchBundle } = require('../services/normalizer/normalizer');
 const ingest = (type, data, matchId) => processIngestJob({ data: { type, data, matchId } });
+
+test('cricket ingestion publishes the pre-match reading and freezes it on early live status', async t => {
+  providerTotals = inMemoryTotals;
+  t.after(() => { providerTotals = passThrough; });
+  const matchId = 'flow-integration';
+  const now = Date.now();
+  const fixture = { startTime: now + 600000, status: 'upcoming' };
+  const send = (status, serverTime, back) => processIngestJob({ data: {
+    type: 'cricket:snapshot', matchId, fixture: { ...fixture, status },
+    data: { teamNames:['Alpha', 'Beta'], serverTime,
+      advancedMetrics: { team1:{back,lay:5}, team2:{back:200,lay:6} } },
+  } });
+  await send('upcoming', now, 10);
+  const capture = rows.get('match:' + matchId + ':bundle').cricket.preMatchFlow;
+  assert.equal(capture.stakes[0].back, 10);
+  await send('live', now + 1000, 900);
+  const live = rows.get('match:' + matchId + ':bundle').cricket;
+  assert.deepEqual(live.preMatchFlow, capture);
+  assert.equal(live.preMatchFlowClosed, true);
+  assert.equal(live.advancedMetrics.team1.back, 900);
+});
 
 test('Redis invalidations stay tiny while complete cricket, toss and session data remains intact', async () => {
   const matchId = 'bandwidth-test';
@@ -44,6 +68,24 @@ test('toss snapshot changes invalidate the list feed without requiring a match d
   await ingest('toss:snapshot',structuredClone(snapshot),'list-only');assert.equal(count(),before+1);
   snapshot.teams.A.trades.push({type:'back',price:1.98,size:10});
   await ingest('toss:snapshot',snapshot,'list-only');assert.equal(count(),before+2);
+});
+
+test('the toss bundle includes compact rolling flow without borrowing cricket liquidity', async () => {
+  const id = 'toss-flow';
+  const at = Date.now();
+  const update = async (age, a, b) => ingest('toss:snapshot', {
+    matchId: id, serverTime: at - age * 60000, startTime: at + 7200000,
+    teamNames: ['Alpha', 'Beta'], advancedMetrics: { team1: { back: a, lay: 0 }, team2: { back: b, lay: 0 } },
+  }, id);
+  await update(10, 200, 100);
+  await update(5, 225, 110);
+  await update(0, 230, 175);
+  const { tossFlow } = rows.get('match:' + id + ':bundle').toss;
+  assert.deepEqual(tossFlow.five, [5, 65]);
+  assert.deepEqual(tossFlow.ten, [30, 75]);
+  assert.equal(tossFlow.forecast.winner, 'Beta');
+  assert.equal(tossFlow.removed, null);
+  assert.equal(tossFlow.samples, undefined);
 });
 
 test('unchanged cricket and tennis snapshots skip duplicate Redis writes and bundle broadcasts', async () => {

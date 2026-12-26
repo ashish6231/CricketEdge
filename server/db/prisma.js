@@ -14,9 +14,12 @@ if (connectionUrl.startsWith('mysql://')) {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ''),
-    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || 10)),
+    // MariaDB otherwise opens the whole pool on startup, even with no users.
+    // Repeated dev restarts can exhaust the host's hourly connection quota.
+    connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || (process.env.NODE_ENV === 'production' ? 10 : 3))),
+    minimumIdle: 0,
     connectTimeout: 15000,
-    acquireTimeout: 15000,
+    acquireTimeout: process.env.NODE_ENV === 'production' ? 15000 : 2500,
     // Recycle idle connections before host wait_timeout drops the socket.
     idleTimeout: 45,
     minDelayValidation: 2000,

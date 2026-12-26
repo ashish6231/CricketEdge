@@ -130,11 +130,7 @@ async function saveSession(newCookie, { previousCookie, expectedRow } = {}) {
     await redis.set('tll:session:cookies', trimmed, 'EX', 86400 * 2);
   } catch {}
 
-  // Keep the local fallback private, including copies created by older builds.
-  try {
-    if (fs.existsSync(COOKIES_FILE)) fs.chmodSync(COOKIES_FILE, 0o600);
-    fs.writeFileSync(COOKIES_FILE, JSON.stringify({ cookies: trimmed, expiry: expiryMs, updatedAt: new Date().toISOString() }, null, 2), { mode: 0o600 });
-  } catch {}
+  cacheLocalSession(trimmed);
 
   const msLeft = getCookieExpiryMs(trimmed);
   const hoursLeft = msLeft > 0 ? (msLeft / (1000 * 60 * 60)).toFixed(1) : 'unknown';
@@ -172,17 +168,21 @@ async function syncSessionFromDb({ excludeCookie = '', requireRead = false } = {
   if (!ok && requireRead) throw new Error('Session lookup failed');
   if (!ok) return false;
   _lastDbSyncAt = Date.now();
-  if (!cookie) return false;
-  const msLeft = getCookieExpiryMs(cookie);
-  if (msLeft === 0) return false;
-
   const current = getCookies();
   if (current !== previous) return isConnected() && current !== excluded;
+  if (!cookie || getCookieExpiryMs(cookie) === 0) {
+    if (current) {
+      _sessionCookies = cookie;
+      cacheLocalSession('');
+    }
+    return false;
+  }
   if (cookie === excluded) return false;
   if (cookie !== current) {
     _sessionCookies = cookie;
     _consecutive401Count = 0;
     _lastLoginError = null;
+    cacheLocalSession(cookie);
     console.log('🔄 [TLL-Session] synced newer session cookie from MariaDB Database');
   }
   return isConnected();
@@ -196,20 +196,46 @@ async function syncFromDbIfStale(maxAgeMs = 60000) {
   return _dbSyncPromise;
 }
 
-async function loadSavedSession() {
-  _lastDbSyncAt = Date.now();
-  const { ok: dbOk, cookie } = await readSessionRowFromDb({ retries: 2 });
+// Mirror only a successful DB read. A missing/cleared row is authoritative.
+function cacheLocalSession(cookie) {
+  try {
+    const tmp = COOKIES_FILE + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify({ cookies: cookie, expiry: getCookieExpiryTimestamp(cookie), updatedAt: new Date().toISOString() }), { mode: 0o600 });
+    fs.renameSync(tmp, COOKIES_FILE);
+  } catch { /* Read-only deployments can still use MariaDB. */ }
+}
 
-  if (dbOk && cookie !== getCookies()) {
-    _sessionCookies = cookie;
-    _consecutive401Count = 0;
+async function loadSavedSession() {
+  const previous = getCookies();
+  _lastDbSyncAt = Date.now();
+  const { ok: dbOk, cookie } = await readSessionRowFromDb({ retries: 0 });
+
+  if (previous !== getCookies()) return isConnected();
+  if (dbOk) {
+    if (cookie !== getCookies()) {
+      _sessionCookies = cookie;
+      _consecutive401Count = 0;
+    }
+    cacheLocalSession(cookie);
+  } else if (!getCookies() && !_consecutive401Count) {
+    // Do not initiate a second login or overwrite MariaDB during an outage.
+    try {
+      const saved = normalizeSessionCookie(JSON.parse(fs.readFileSync(COOKIES_FILE, 'utf8')).cookies);
+      if (getCookieExpiryMs(saved) > 0) _sessionCookies = saved;
+    } catch { /* No usable local copy. */ }
   }
+  _lastDbSyncAt = Date.now();
   return isConnected();
 }
 
 async function prepareRequest() {
   // Keep picking up replacements from other workers even during a login cooldown.
-  await syncFromDbIfStale(isConnected() ? 60000 : 10000);
+  if (isConnected()) {
+    // A slow database check must not stall all four healthy feeds at once.
+    void syncFromDbIfStale(60000).catch(() => {});
+    return true;
+  }
+  await syncFromDbIfStale(10000);
   if (isConnected()) return true;
   const cookie = getCookies();
   const reason = !cookie ? 'missing_session' : getCookieExpiryMs(cookie) === 0 ? 'expired_session' : 'rejected_session';

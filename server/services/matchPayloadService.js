@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const dataCache = require('./dataCache');
 const { snapshotTime } = require('./liveSnapshot');
+const { providerStartTime } = require('../utils/providerTotals.mjs');
 const { getDefaultProviderTotalStore } = require('./providerTotalStore');
 const { getDefaultSavedTossStore } = require('./savedTossStore');
 const crexService = require('./crexService');
@@ -190,6 +191,14 @@ function stripMarketSignals(snapshot) {
   delete snapshot.marketSignals;
   delete snapshot.trueMarketLoad;
   delete snapshot.syntheticSupport;
+}
+
+// Apply after provider totals are attached, since they can restore a saved
+// forecast. Never remove fields from the shared admin/worker snapshot.
+function filterFlowForViewer(snapshot, role) {
+  if (!snapshot || canViewMarketSignals(role)) return snapshot;
+  const { tossFlow, preMatchFlow, preMatchFlowClosed, ...visible } = snapshot;
+  return visible;
 }
 
 function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex, role) {
@@ -425,9 +434,9 @@ async function getCricketMatchesPayload() {
     m.hasToss = tossIdSet.has(String(m.matchId));
   });
 
-  const health = !allMatches.length && await require('./feedHealth').getHealth();
   return {
-    ...(health && health.feeds.cricket.stale ? { feedUnavailable: true } : {}),
+    // A cold worker has no fixtures yet, even if health is still "unknown".
+    ...(!allMatches.length ? { feedUnavailable: true } : {}),
     total: allMatches.length,
     matches: allMatches,
     tossMatchIds,
@@ -445,6 +454,7 @@ async function getTossMatchesPayload() {
 
   const liveData = dataCache.getTossMatches();
   if (Array.isArray(liveData)) {
+    await dataCache.warmCricketSnapshots?.(liveData.map(match => match.matchId));
     for (const m of liveData) {
       const id = String(m.matchId);
       const isEnded = isEndedMatch(m);
@@ -605,6 +615,7 @@ function summarizeSessionData(sessionData, match = {}) {
 async function getSessionMatchesPayload() {
   const data = dataCache.getSessionMatches();
   const rawMatches = Array.isArray(data) ? data : [];
+  await dataCache.warmCricketSnapshots?.(rawMatches.map(match => match.matchId || match.id).filter(Boolean));
   const matches = await Promise.all(rawMatches.map(async (match) => {
     const matchId = String(match.matchId || match.id || '');
     let sessionData = null;
@@ -728,6 +739,20 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   const tossMatches = dataCache.getTossMatches();
   const matchInfo = findMatchInfo(cricketMatches, mid);
   const tossInfo = findMatchInfo(tossMatches, mid) || savedTossStore.getSummary(mid);
+  // The public list can take a poll cycle to repopulate after restart. Return
+  // only the archived list card here. Never infer entitlement to current
+  // markets, toss or session data from the existence of a historical ID.
+  const saved = sport === 'cricket' && (!matchInfo || isEndedMatch(matchInfo)) && endedMatchesCache.get(mid);
+  const load = saved?.matchLoad;
+  const marketSummary = load?.team1?.name && load?.team2?.name ? {
+    matchId: mid, status: 'ended', inPlay: false,
+    matchName: matchInfo?.matchName || `${load.team1.name} v ${load.team2.name}`,
+    competitionName: matchInfo?.competitionName, startTime: matchInfo?.startTime,
+    matchLoad: load, totalMatched: saved.totalMatched ?? load.totalMatched,
+  } : null;
+  if (!matchInfo && marketSummary && !cricketMatches?.length && !isBroadcaster) {
+    return { matchId: mid, cricket: null, marketSummary, feedUnavailable: true };
+  }
 
   // Access check
   if (!isBroadcaster) {
@@ -748,15 +773,26 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
   const httpDetail = options.http && !isBroadcaster;
   const cricketDetail = !isBroadcaster && sport === 'cricket' && (httpDetail || isEndedMatch(matchInfo));
   const mayViewToss = isBroadcaster || getSiteModeSync() === 'free' || isEndedMatch(matchInfo) || isEndedMatch(tossInfo) || hasFeatureAccess(user, 'toss');
-  const openToss = httpDetail && mayViewToss && tossInfo && !isEndedMatch(tossInfo);
+  const completedCricket = sport === 'cricket' && isEndedMatch(matchInfo);
+  // The provider sometimes reuses a completed match ID for a next-day toss.
+  // Don't wait for live auxiliary markets when opening the archived book.
+  const openToss = !completedCricket && httpDetail && mayViewToss && tossInfo && !isEndedMatch(tossInfo);
   const tossDetail = !isBroadcaster && (sport === 'toss' || openToss) ? (tossInfo || matchInfo) : null;
   const sessionInfo = findMatchInfo(dataCache.getSessionMatches?.(), mid);
   let [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
     dataCache.getCricketSnapshot(mid, cricketDetail ? matchInfo : null),
     dataCache.getTossSnapshot(tossInfo?.matchId ?? mid, tossDetail).catch(() => null),
-    dataCache.getSessionTrades(mid, httpDetail ? sessionInfo : null).catch(() => null),
+    dataCache.getSessionTrades(mid, httpDetail && !completedCricket ? sessionInfo : null).catch(() => null),
   ]);
-  const tossRaw = (!tossLiveRaw || tossLiveRaw.error) ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
+  const start = providerStartTime(matchInfo);
+  const differentFixture = value => {
+    const other = providerStartTime(value);
+    return completedCricket && start != null && other != null && other - start >= 12 * 3600000;
+  };
+  const savedToss = !tossLiveRaw || tossLiveRaw.error || differentFixture(tossLiveRaw) || differentFixture(tossInfo);
+  const candidate = savedToss ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
+  const tossRaw = differentFixture(candidate) || (differentFixture(tossInfo) && !providerStartTime(candidate)) ? null : candidate;
+  const relatedToss = differentFixture(tossInfo) ? null : tossInfo;
   const cachedCrex = dataCache.getCrexDetail(mid);
 
   let cricket = (!cricketRaw || cricketRaw.error)
@@ -805,11 +841,11 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   let toss = (!tossRaw || tossRaw.error)
     ? null
-    : { ...attachMatchMeta(tossRaw, tossInfo || matchInfo, true), ...savedTossStore.getTossResult(mid, tossRaw, tossInfo) };
+    : { ...attachMatchMeta(tossRaw, relatedToss || matchInfo, true), ...savedTossStore.getTossResult(mid, tossRaw, relatedToss) };
 
   [cricket, toss] = await Promise.all([
     getDefaultProviderTotalStore().attach(cricket, { matchId: mid, market: 'cricket', matchInfo }),
-    getDefaultProviderTotalStore().attach(toss, { matchId: mid, market: 'toss', matchInfo: tossInfo || matchInfo }),
+    getDefaultProviderTotalStore().attach(toss, { matchId: mid, market: 'toss', matchInfo: relatedToss || matchInfo }),
   ]);
 
   if (!mayViewToss) toss = null;
@@ -825,8 +861,9 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
 
   return {
     matchId: mid,
-    cricket,
-    toss,
+    cricket: filterFlowForViewer(cricket, user?.role),
+    ...(!cricket && marketSummary && mayViewCricket ? { marketSummary } : {}),
+    toss: filterFlowForViewer(toss, user?.role),
     session,
     crex,
     updatedAt: marketUpdatedAt(cricket || toss || session),
@@ -917,4 +954,5 @@ module.exports = {
   alignScorecardTeams,
   findMatchInfo,
   attachMatchMeta,
+  filterFlowForViewer,
 };

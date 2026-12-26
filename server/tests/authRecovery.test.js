@@ -65,4 +65,16 @@ test('resolveBearerUser retries transient DB errors, falls back to stale cache, 
   const unavailable = await resolveBearerUser(token1);
   assert.equal(unavailable.errorStatus, 503);
   assert.equal(unavailable.errorBody.code, 'AUTH_UNAVAILABLE');
+
+  // Public feeds can still render as a guest. The same unavailable account
+  // must not gain access to a protected endpoint.
+  const { optionalAuth, verifyToken } = require('../middleware/auth');
+  const request = { headers: { authorization: 'Bearer ' + token1 } };
+  const response = { status(code) { this.code=code; return this; }, json() {} };
+  let passed = false;
+  await optionalAuth(request, response, () => { passed = true; });
+  assert.equal(passed, true);
+  assert.equal(request.user, undefined);
+  await verifyToken(request, response, () => assert.fail('protected request should wait for authentication'));
+  assert.equal(response.code, 503);
 });

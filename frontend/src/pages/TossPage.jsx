@@ -10,7 +10,7 @@ import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
 import TossMarketCard from '../components/TossMarketCard'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
-import { routeLoaders } from '../lib/routePrefetch'
+import { prefetchRoute, routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
@@ -209,7 +209,7 @@ export default function TossPage() {
         <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-center shadow-lg">
           <p className="text-sm font-bold text-red-400 mb-2">{loadError}</p>
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => window.dispatchEvent(new Event('market-refresh'))}
             className="mt-4 rounded-xl bg-red-600 px-6 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors shadow-md"
           >
             Retry
@@ -249,9 +249,13 @@ export default function TossPage() {
       />
 
       {/* ── Main Content Area: Toss Smart Money Table ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef}
+          onPointerOver={matchId ? undefined : () => prefetchRoute('tossDetail')}
+          onFocus={matchId ? undefined : () => prefetchRoute('tossDetail')}
+          onTouchStart={matchId ? undefined : () => prefetchRoute('tossDetail')}
+          className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
-          <TossDetail />
+          <TossDetail key={matchId} />
         ) : (
           <>
             {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}

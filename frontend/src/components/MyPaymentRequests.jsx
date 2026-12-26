@@ -18,7 +18,14 @@ export default function MyPaymentRequests({ refreshKey = 0, onApproved }) {
   const load = useCallback(async () => {
     const current = ++version.current
     setLoading(true)
-    try { const result = await getMyPaymentRequests(page); if (current === version.current) { setData(result.data); setPagination(result.pagination); setError('') } }
+    try {
+      const result = await getMyPaymentRequests(page)
+      if (current !== version.current) return
+      if (!Array.isArray(result?.data)) throw new Error('Missing payment history')
+      setData(result.data)
+      setPagination(result.pagination || {})
+      setError('')
+    }
     catch (failure) { if (current === version.current) setError(failure.detail || 'Unable to load requests') }
     finally { if (current === version.current) setLoading(false) }
   }, [page])

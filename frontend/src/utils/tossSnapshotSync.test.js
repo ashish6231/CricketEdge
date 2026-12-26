@@ -80,3 +80,13 @@ test('simultaneous periodic refreshes share one request and failures remain retr
   await retry.refreshNow();await retry.refreshNow()
   assert.equal(attempts,2);assert.equal(errors.length,2)
 })
+
+test('cached detail is distinguishable from a fresh response and other matches are rejected', async () => {
+  const delivered=[]
+  const sync=createTossSnapshotSync({matchId:'one', onSnapshot:(value,cached)=>delivered.push([value.price,cached]),
+    fetchSnapshot:async()=>({matchId:'one',serverTime:time+1,price:3})})
+  sync.apply({matchId:'one',serverTime:time,price:2},true)
+  assert.equal(sync.apply({matchId:'two',serverTime:time+2,price:4}),false)
+  await sync.refreshNow()
+  assert.deepEqual(delivered,[[2,true],[3,false]])
+})

@@ -36,3 +36,17 @@ test('cold ended detail waits for the actual snapshot',async()=>{
   const read=createCompletedRefresh({fetchSnapshot:async()=>fresh,ingest:async(id,s)=>s});
   assert.equal((await read(cached.matchId,info,null)).inPlayPnl.team1,-7564.9359);
 });
+
+test('slow prediction storage does not block trades or trigger a second provider fetch', async()=>{
+  let release, calls=0;
+  const read=createCompletedRefresh({ ingestWaitMs:5, fetchSnapshot:async()=>{calls++;return fresh;},
+    ingest:()=>new Promise(resolve=>{ release=resolve; }) });
+  const partial=await read(cached.matchId,info,null);
+  assert.equal(partial.refreshPending,true);
+  assert.equal(partial.inPlayPnl.team2,17103.2431);
+  assert.equal(await read(cached.matchId,info,null),partial);
+  assert.equal(calls,1);
+  release(fresh);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(await read(cached.matchId,info,fresh),fresh);
+});

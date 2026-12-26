@@ -30,8 +30,9 @@ stub('../services/dataCache', {
   getTossMatches: () => [], getTossSnapshot: async () => null, getSessionTrades: async () => ({ trades: [] }),
 });
 stub('../services/crexService', { getCrexOverview: async () => [] });
-stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => ({ attach: async value => value }) });
-stub('../services/savedTossStore', { getDefaultSavedTossStore: () => ({ getSummary: () => null, getSnapshot: () => null }) });
+const providerStore = { attach: async value => value };
+stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => providerStore });
+stub('../services/savedTossStore', { getDefaultSavedTossStore: () => ({ getSummary: () => null, getSnapshot: () => null, getTossResult: () => ({}) }) });
 let reads = 0;
 stub('../services/cricketResearch', { createResearchStore: (_db, sport) => ({
   async history() { reads++; return { rows: [{ stage: 'T1', sport }] }; },
@@ -48,13 +49,32 @@ stub('../middleware/auth', {
 });
 const router = require('../routes/cricket');
 const { getMatchBundlePayload } = require('../services/matchPayloadService');
+
+test('an archived match avoids live refresh and excludes a next-day toss with the same ID', async t => {
+  const cache = require('../services/dataCache');
+  const match = { ...matches[1], startTime: 1798268700000 };
+  const later = { ...match, startTime: match.startTime + 86400000, status: 'upcoming' };
+  t.mock.method(cache, 'getCricketMatches', () => [match]);
+  t.mock.method(cache, 'getTossMatches', () => [later]);
+  t.mock.method(cache, 'getTossSnapshot', async (_id, refresh) => {
+    assert.equal(refresh, null);
+    return later;
+  });
+  cache.getSessionMatches = () => [match];
+  t.after(() => { delete cache.getSessionMatches; });
+  const sessions = t.mock.method(cache, 'getSessionTrades', async () => ({ trades: [] }));
+  const result = await getMatchBundlePayload('two', null, 'cricket', { http: true });
+  assert.ok(result.cricket);
+  assert.equal(result.toss, null);
+  assert.equal(sessions.mock.calls[0].arguments[1], null);
+});
 const viewer = role => role && ({ role, userId: role, subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: '2099-01-01' });
 function request(id, path, role, sport = 'cricket') {
   const req = { method: 'GET', url: '/' + sport + '/match/' + id + path, user: viewer(role),
     headers: { authorization: 'Bearer ' + role } };
   return new Promise((resolve, reject) => {
     const res = {
-      statusCode: 200, status(code) { this.statusCode = code; return this; },
+      locals: {}, statusCode: 200, status(code) { this.statusCode = code; return this; },
       set(name, value) { this[name] = value; return this; },
       json(body) { resolve({ status: this.statusCode, body, cache: this['Cache-Control'] }); },
     };
@@ -95,6 +115,33 @@ test('tennis signals stay private on lists, HTTP details and socket updates', as
       }
     }
   }
+});
+
+test('only admins receive saved flow after enrichment in HTTP detail and socket bundles', async t => {
+  const cache = require('../services/dataCache');
+  const toss = { teamNames:['A','B'], tossFlow: { forecast: { winner:'B' } } };
+  t.mock.method(cache, 'getTossMatches', () => matches);
+  t.mock.method(cache, 'getTossSnapshot', async () => toss);
+  t.mock.method(providerStore, 'attach', async (value, { market }) => market === 'cricket'
+      ? { ...value, preMatchFlow: { five:[1,2] }, preMatchFlowClosed: true }
+      : value);
+  for (const role of ['user', null, 'admin', 'superadmin']) {
+    const allowed = role === 'admin' || role === 'superadmin';
+    const direct = await request('two', '', role);
+    const standalone = await request('two', '', role, 'toss');
+    const bundle = await request('two', '/bundle', role);
+    const socket = await getMatchBundlePayload('two', viewer(role), 'toss');
+    for (const row of [direct.body, bundle.body.cricket, socket.cricket]) {
+      assert.deepEqual(row.teamNames, ['A', 'B']);
+      assert.equal(Object.hasOwn(row, 'preMatchFlow'), allowed);
+      assert.equal(Object.hasOwn(row, 'preMatchFlowClosed'), allowed);
+    }
+    for (const row of [standalone.body, bundle.body.toss, socket.toss]) {
+      assert.deepEqual(row.teamNames, ['A', 'B']);
+      assert.equal(Object.hasOwn(row, 'tossFlow'), allowed);
+    }
+  }
+  assert.equal(toss.tossFlow.forecast.winner, 'B');
 });
 
 test('detail, bundle and socket reads restrict market signals while retaining predictions and regular metrics', async () => {

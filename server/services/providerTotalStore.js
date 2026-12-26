@@ -3,6 +3,7 @@ const path = require('node:path');
 const { freezePreMatchProviderTotals, getExplicitPreMatchProviderTotals, providerStartTime } = require('../utils/providerTotals.mjs');
 const { capturePreMatchExposure } = require('../utils/preMatchExposure.mjs');
 const { isTerminalOrLiveStatus } = require('../shared/matchStatus');
+const { attachMatchFlow } = require('./preMatchFlowTracker');
 
 // Redis-backed durable storage for provider totals so pre-match data survives
 // server restarts (e.g. Railway deployments). Falls back to in-memory mock on
@@ -34,7 +35,7 @@ async function redisWrite(key, value) {
 }
 
 function createProviderTotalStore({ filePath = null } = {}) {
-  const cached = new Map(), pending = new Map();
+  const cached = new Map(), pending = new Map(), matchWindows = new Map();
   let fileRows, writeChain = Promise.resolve();
   const readFile = async key => {
     if (!filePath) return null;
@@ -76,10 +77,13 @@ function createProviderTotalStore({ filePath = null } = {}) {
     if (now - lastPruneAt < 10 * 60 * 1000) return;
     lastPruneAt = now;
     for (const [key, state] of cached) {
-      if (!state.dirty && !pending.has(key) && now - state.retryAt > 6 * 60 * 60 * 1000) cached.delete(key);
+      if (!state.dirty && !pending.has(key) && now - state.retryAt > 6 * 60 * 60 * 1000) {
+        cached.delete(key);
+        matchWindows.delete(key);
+      }
     }
   }
-  async function attach(snapshot, { matchId, market = 'cricket', matchInfo = null, now = Date.now() } = {}) {
+  async function attach(snapshot, { matchId, market = 'cricket', matchInfo = null, now = Date.now(), flowObservation = null } = {}) {
     if (!snapshot || snapshot.error || !matchId) return snapshot;
     prune(now);
     const key = `${market}:${matchId}`;
@@ -94,22 +98,28 @@ function createProviderTotalStore({ filePath = null } = {}) {
         cached.set(key, state);
       }
       const input = { ...snapshot,
-        startTime:providerStartTime(snapshot) ?? providerStartTime(matchInfo),
+        startTime:providerStartTime(snapshot) ?? providerStartTime(matchInfo) ?? providerStartTime(flowObservation?.fixture),
         competitionName:snapshot.competitionName || matchInfo?.competitionName,
         inPlay:Boolean(snapshot.inPlay || matchInfo?.inPlay),
         status:isTerminalOrLiveStatus(matchInfo?.status)
           ? matchInfo.status : snapshot.status || matchInfo?.status };
-      const next = capturePreMatchExposure(freezePreMatchProviderTotals(input, state.value, {now}), state.value, {now});
+      let next = capturePreMatchExposure(freezePreMatchProviderTotals(input, state.value, {now}), state.value, {now});
+      if (market === 'cricket') {
+        next = attachMatchFlow(matchWindows, key, next, state.value, { matchId, matchInfo, flowObservation, now });
+      }
       const totals = getExplicitPreMatchProviderTotals(next);
       const lockedCapture = next.preMatchCapture?.state==='locked' ? next.preMatchCapture : null;
-      if (!totals && !lockedCapture) return next;
+      if (!totals && !lockedCapture && !next.preMatchFlow && !next.preMatchFlowClosed) return next;
       const value = {matchId:String(matchId),market,teamNames:next.teamNames,startTime:next.startTime,
         preMatchProviderTotals:next.preMatchProviderTotals,preMatchProviderTotalsCapturedAt:next.preMatchProviderTotalsCapturedAt,
-        preMatchExposure:lockedCapture?.exposure,preMatchCapture:lockedCapture};
+        preMatchExposure:lockedCapture?.exposure,preMatchCapture:lockedCapture,
+        preMatchFlow:next.preMatchFlow,preMatchFlowClosed:next.preMatchFlowClosed};
       const unchanged = state.value && ['matchId','market','teamNames','startTime','preMatchProviderTotals','preMatchExposure','preMatchCapture']
         .every(field => JSON.stringify(state.value[field]) === JSON.stringify(value[field]));
       if (unchanged) value.preMatchProviderTotalsCapturedAt = state.value.preMatchProviderTotalsCapturedAt;
-      if (!unchanged || state.dirty) {
+      const flowChanged = state.value?.preMatchFlowClosed !== value.preMatchFlowClosed ||
+        JSON.stringify(state.value?.preMatchFlow) !== JSON.stringify(value.preMatchFlow);
+      if (!unchanged || flowChanged || state.dirty) {
         if (!state.dirty || now >= state.retryAt) {
           try { await writeDurable(key, value); state = {value,retryAt:now+60000,dirty:false}; }
           catch { state = {value,retryAt:now+60000,dirty:true}; console.warn('[Provider totals] Durable save unavailable; keeping captured totals in memory.'); }

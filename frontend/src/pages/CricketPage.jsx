@@ -6,15 +6,14 @@ import useVisibilityClock from '../lib/useVisibilityClock'
 import { lazy, useEffect, useRef, useState, useMemo, memo, useCallback } from 'react'
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Trophy, Lock } from 'lucide-react'
-import { getCricketMatches } from '../api'
 import { hasFeatureAccess } from '../lib/subscriptionAccess'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
-import { getSocket } from '../socket'
+import { getSocket, getCachedFeed } from '../socket'
 import { isMatchResultText } from '../../../server/shared/cricketResult.mjs'
 import { crexScoreFingerprint, mergeCrexUpdate, resolveCrexScores } from '../utils/crexScore'
 import { isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
-import { routeLoaders } from '../lib/routePrefetch'
+import { prefetchRoute, routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
@@ -182,17 +181,16 @@ export default function CricketPage() {
   const { matchId } = useParams()
   const [searchParams] = useSearchParams()
 
-  const [loading, setLoading] = useState(() => {
-    // If we have cached matches, don't show full-page loader
+  const [initialMatches] = useState(() => {
+    const current = getCachedFeed('cricket')?.matches
+    if (current?.length) return current
     try {
-      const raw = sessionStorage.getItem('_cx_matches_list')
-      if (raw) {
-        const list = JSON.parse(raw)
-        if (Array.isArray(list) && list.length > 0) return false
-      }
+      const saved = JSON.parse(sessionStorage.getItem('_cx_matches_list') || '[]')
+      if (Array.isArray(saved)) return saved
     } catch { }
-    return true
+    return []
   })
+  const [loading, setLoading] = useState(!initialMatches.length)
   const [loadError, setLoadError] = useState('')
   const [matchStatus, setMatchStatus] = useState(() => readHubStatus('cricket', {
     defaultStatus: 'all',
@@ -205,19 +203,13 @@ export default function CricketPage() {
     }
   }, [searchParams])
   const [leagueQuery, setLeagueQuery] = useState('')
-  const [allMatches, setAllMatches] = useState(() => {
-    // Restore cached matches list from sessionStorage for instant render
-    try {
-      const raw = sessionStorage.getItem('_cx_matches_list')
-      if (raw) {
-        const list = JSON.parse(raw)
-        if (Array.isArray(list) && list.length > 0) return list
-      }
-    } catch { }
-    return []
-  })
+  const [allMatches, setAllMatches] = useState(initialMatches)
   const allMatchesRef = useRef(allMatches)
-  const [competitions, setCompetitions] = useState({})
+  const [competitions, setCompetitions] = useState(() => {
+    const grouped = {}
+    for (const match of initialMatches) (grouped[match.competitionName || 'Other'] ??= []).push(match)
+    return grouped
+  })
   const [selectedComp, setSelectedComp] = useState(() => localStorage.getItem(STORAGE_KEY) || 'ALL')
   const now = useVisibilityClock()
   const [tossMatchIds, setTossMatchIds] = useState(new Set())
@@ -297,6 +289,10 @@ export default function CricketPage() {
           return p &&
             String(p.matchId) === String(m.matchId) &&
             p.status === m.status &&
+            p.matchName === m.matchName &&
+            p.startTime === m.startTime &&
+            p.competitionName === m.competitionName &&
+            JSON.stringify(p.runners) === JSON.stringify(m.runners) &&
             p.inPlay === m.inPlay &&
             p.snapshotAt === m.snapshotAt &&
             p.totalMatched === m.totalMatched &&
@@ -358,17 +354,6 @@ export default function CricketPage() {
       setSelectedComp('ALL')
     }
     setLoading(false)
-  }
-
-  const fetchMatches = () => {
-    getCricketMatches()
-      .then((data) => {
-        processMatches(data)
-      })
-      .catch((err) => {
-        setLoadError(err?.detail || 'Live match data is temporarily unavailable. Please try again.')
-        setLoading(false)
-      })
   }
 
   useEffect(() => {
@@ -494,7 +479,7 @@ export default function CricketPage() {
         <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-6 py-5 text-center shadow-lg">
           <p className="text-sm font-bold text-red-400 mb-2">{loadError}</p>
           <button
-            onClick={() => fetchMatches()}
+            onClick={() => window.dispatchEvent(new Event('market-refresh'))}
             className="mt-4 rounded-xl bg-red-600 px-6 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors shadow-md"
           >
             Retry
@@ -536,9 +521,13 @@ export default function CricketPage() {
       />
 
       {/* ── Main Content Area ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef}
+          onPointerOver={matchId ? undefined : () => prefetchRoute('detail')}
+          onFocus={matchId ? undefined : () => prefetchRoute('detail')}
+          onTouchStart={matchId ? undefined : () => prefetchRoute('detail')}
+          className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
-          <MatchDetail key={matchId} sport="cricket" />
+          <MatchDetail key={matchId} sport="cricket" matchCard={allMatches.find(m => String(m.matchId) === matchId)} />
         ) : (
           <>
             {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}

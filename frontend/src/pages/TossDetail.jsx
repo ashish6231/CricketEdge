@@ -1,17 +1,20 @@
 import { LIVE_REFRESH_MS } from '../utils/liveRefresh'
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
 import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { isLoginRequiredError } from '../utils/publicAuth'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { isSubscriptionRequiredError, requiresPaidMatchAccess } from '../utils/matchAccess'
-import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle } from '../socket'
+import { getSocket, subscribeMatch, unsubscribeMatch, recentDetail, rememberDetail } from '../socket'
 import { getCricketMatchBundle, getTossSnapshot } from '../api'
+import { formatTossMoney } from '../utils/tossMarketDisplay'
 import { hasTossSnapshot } from '../utils/matchBundle'
 import { createTossSnapshotSync } from '../utils/tossSnapshotSync'
 import { getTossMarketStatus, formatTossTime } from '../utils/tossMarketStatus'
 import TossPrediction from '../components/TossPrediction'
+import TossFlowPanel from '../components/TossFlowPanel'
+import { canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import MarketWorkbench from '../components/MarketWorkbench'
 
 export default function TossDetail({ isEmbedded = false }) {
@@ -19,196 +22,146 @@ export default function TossDetail({ isEmbedded = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { isLoggedIn, isFreeMode, authReady, user } = useOutletContext()
-  const [snap, setSnap] = useState(null)
-  const [marketInfo, setMarketInfo] = useState(location.state?.matchData)
-  const [loading, setLoading] = useState(true)
-  const [requiresLogin, setRequiresLogin] = useState(false)
-  const [requiresPro, setRequiresPro] = useState(false)
-  const [loadError, setLoadError] = useState('')
+  const info = location.state?.matchData
+  const [snap, setSnap] = useState(() => recentDetail('toss', matchId) || null)
+  const [marketInfo, setMarketInfo] = useState(info)
+  const [gate, setGate] = useState(null)
+  const [delayed, setDelayed] = useState(false)
+  const retry = useRef(null)
+  const blocked = requiresPaidMatchAccess({ authReady, isLoggedIn, isFreeMode, user, match: snap || marketInfo, feature: 'toss' })
 
   useEffect(() => {
+    if (blocked) return
     const socket = getSocket()
-    let cancelled = false
-    let resolved = false
-    let sync
-
-    setLoading(true)
+    const controller = new AbortController()
+    let current = null, summary = info, stopped = false, confirmed = false
+    let interval, fallback, slow, sync
+    setGate(null)
+    setDelayed(false)
     setSnap(null)
-    setMarketInfo(location.state?.matchData)
-    setLoadError('')
-    setRequiresLogin(false)
-    setRequiresPro(false)
+    setMarketInfo(info)
 
-    const handleBundle = (bundle) => {
-      if (cancelled || !bundle) return false
-      if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
-        setRequiresLogin(true)
-        setLoading(false)
-        resolved = true
-        return true
-      }
-      if (isSubscriptionRequiredError(bundle)) {
-        setRequiresPro(true)
-        setLoading(false)
-        resolved = true
-        return true
-      }
-      const tossData = bundle?.toss
-      if (tossData && !tossData.error) {
-        return handleSnapshot(bundle.crex && !tossData.crex ? { ...tossData, crex: bundle.crex } : tossData)
-      }
-      return false
-    }
-
-    const handleSnapshot = snapshot => cancelled ? false : sync.apply(snapshot)
-    const handleRequestError = error => {
-      if (cancelled) return true
-      if (isLoginRequiredError(error)) {
-        setRequiresLogin(true)
-        setLoading(false)
-        resolved = true
-        return true
-      }
-      if (isSubscriptionRequiredError(error)) {
-        setRequiresPro(true)
-        setLoading(false)
-        resolved = true
-        return true
-      }
-      return false
-    }
-
-    let latestSnap = null
-    let latestInfo = location.state?.matchData || null
-    let stopTimersIfClosed = () => {}
-
-    sync = createTossSnapshotSync({
-      matchId,
-      fetchSnapshot: getTossSnapshot,
-      onSummary: info => {
-        latestInfo = info
-        setMarketInfo(info)
-        stopTimersIfClosed()
-      },
-      onSnapshot: snapshot => {
-        latestSnap = snapshot
-        setSnap(snapshot)
-        setLoadError('')
-        setLoading(false)
-        resolved = true
-        stopTimersIfClosed()
-      },
-      onError: handleRequestError,
-    })
-    const onTossFeed=payload=>{sync.refreshFromFeed(payload)}
-    const onBundle = bundle => handleBundle(bundle)
-    const onGenericBundle = bundle => {
-      if (String(bundle?.matchId) === String(matchId)) onBundle(bundle)
-    }
-    const cached = getMatchBundle(matchId)
-    if (hasTossSnapshot(cached)) handleBundle(cached)
-    // Direct links and cold list cards have no tossLoad.updatedAt to compare.
-    if (latestSnap) sync.refresh(location.state?.matchData?.tossLoad)
-    else sync.refreshNow()
-
-    const isTossResolvedClosed = () => Boolean(resolved && latestSnap && getTossMarketStatus(latestSnap, latestInfo).closed)
-
-    const loadFromHttp = async () => {
-      try {
-        const bundle = await getCricketMatchBundle(matchId)
-        if (handleBundle(bundle)) return
-      } catch (error) {
-        if (handleRequestError(error)) return
-      }
-      try {
-        const snapshot = await getTossSnapshot(matchId)
-        if (handleSnapshot(snapshot)) return
-      } catch (error) {
-        if (handleRequestError(error)) return
-        if (!cancelled) setLoadError(error?.detail || 'Toss data is not available for this match yet.')
-      }
-      if (!cancelled) setLoading(false)
-    }
-    const fallbackTimer = setTimeout(() => {
-      if (!cancelled && !resolved && !document.hidden) loadFromHttp()
-    }, 6000)
-    // Keep checking this open detail only while toss is open/pending; stop once closed & resolved.
-    const refreshOpenMarket = () => {
-      if (cancelled || document.hidden || isTossResolvedClosed()) return
-      sync.refreshNow()
-    }
-    const refreshTimer = setInterval(refreshOpenMarket, LIVE_REFRESH_MS)
-    stopTimersIfClosed = () => {
-      if (!isTossResolvedClosed()) return
-      clearInterval(refreshTimer)
-      window.removeEventListener('online', refreshOpenMarket)
-      document.removeEventListener('visibilitychange', refreshOpenMarket)
-      unsubscribeMatch(matchId)
-    }
-    document.addEventListener('visibilitychange', refreshOpenMarket)
-    window.addEventListener('online', refreshOpenMarket)
-    socket.on(`match:bundle:${matchId}`, onBundle)
-    socket.on('match:bundle', onGenericBundle)
-    socket.on('toss:matches', onTossFeed)
-
-    if (!isTossResolvedClosed()) subscribeMatch(matchId, 'toss')
-
-    const loadingTimeout = setTimeout(() => {
-      if (!cancelled && !resolved) {
-        setLoading(false)
-        setLoadError(current => current || 'Toss data is taking longer than expected. Please retry.')
-      }
-    }, 12000)
-
-    return () => {
-      cancelled = true
+    function stop() {
+      if (stopped) return
+      stopped = true
+      controller.abort()
       sync.cancel()
-      clearTimeout(loadingTimeout)
-      clearTimeout(fallbackTimer)
-      clearInterval(refreshTimer)
-      window.removeEventListener('online', refreshOpenMarket)
-      document.removeEventListener('visibilitychange',refreshOpenMarket)
-      unsubscribeMatch(matchId)
+      clearTimeout(fallback)
+      clearTimeout(slow)
+      clearInterval(interval)
+      retry.current = null
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('market-refresh', refresh)
       socket.off(`match:bundle:${matchId}`, onBundle)
       socket.off('match:bundle', onGenericBundle)
-      socket.off('toss:matches', onTossFeed)
+      socket.off('toss:matches', onFeed)
+      unsubscribeMatch(matchId)
     }
-  }, [matchId, isLoggedIn, isFreeMode, location.state?.matchData])
+    function onError(error) {
+      if (stopped) return
+      const reason = isLoginRequiredError(error) ? 'login' : isSubscriptionRequiredError(error) ? 'pro' : null
+      if (reason) {
+        setGate(reason)
+        stop()
+      } else setDelayed(true)
+    }
+    function onBundle(bundle) {
+      if (stopped || !bundle) return
+      if (isLoginRequiredError(bundle) || isSubscriptionRequiredError(bundle)) return onError(bundle)
+      if (!hasTossSnapshot(bundle)) return
+      sync.apply(bundle.crex && !bundle.toss.crex ? { ...bundle.toss, crex: bundle.crex } : bundle.toss)
+    }
+    function onGenericBundle(bundle) {
+      if (String(bundle?.matchId) === String(matchId)) onBundle(bundle)
+    }
+    function onFeed(payload) {
+      if (!stopped && !document.hidden) sync.refreshFromFeed(payload)
+    }
+    function refresh() {
+      if (!stopped && !document.hidden) sync.refreshNow()
+    }
+    sync = createTossSnapshotSync({
+      matchId,
+      fetchSnapshot: id => getTossSnapshot(id, controller.signal),
+      onSummary: item => {
+        summary = item
+        setMarketInfo(item)
+      },
+      onSnapshot: (value, cached) => {
+        if (stopped) return
+        current = value
+        setSnap(value)
+        if (cached) return
+        confirmed = true
+        clearTimeout(fallback)
+        clearTimeout(slow)
+        rememberDetail('toss', matchId, value)
+        const status = getTossMarketStatus(value, summary)
+        setDelayed(!status.closed && status.stale)
+        if (status.closed) stop()
+      },
+      onError,
+    })
+    const cached = recentDetail('toss', matchId)
+    if (cached) sync.apply(cached, true)
+    socket.on(`match:bundle:${matchId}`, onBundle)
+    socket.on('match:bundle', onGenericBundle)
+    socket.on('toss:matches', onFeed)
+    subscribeMatch(matchId, 'toss')
+    retry.current = refresh
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('market-refresh', refresh)
+    interval = setInterval(refresh, LIVE_REFRESH_MS)
+    slow = setTimeout(() => { if (!confirmed) setDelayed(true) }, 3500)
+    // A cold direct endpoint can lag behind the combined cache. Its sibling
+    // cricket feature has separate permissions, so only consume a valid toss.
+    fallback = setTimeout(async () => {
+      if (stopped || current || document.hidden) return
+      try {
+        const bundle = await getCricketMatchBundle(matchId, controller.signal)
+        if (!confirmed && hasTossSnapshot(bundle)) onBundle(bundle)
+      } catch { /* Direct toss refresh remains active. */ }
+    }, 1800)
+    refresh()
+    return stop
+  }, [matchId, isLoggedIn, blocked, info, isFreeMode])
 
-  if (requiresPaidMatchAccess({ authReady, isLoggedIn, isFreeMode, user, match: snap || marketInfo, feature: 'toss' })) return <SubscriptionRequiredGate featureLabel="Toss" onBack={() => navigate('/toss')} />
+  const back = () => window.history.state?.idx > 0 ? navigate(-1) : navigate('/toss', { replace: true })
+  if (blocked || gate === 'pro') return <SubscriptionRequiredGate featureLabel="Toss" onBack={back} />
+  if (gate === 'login') return <LoginRequiredGate description="Sign in to view live and upcoming toss data." />
 
-  if (loading) return (
-    <div className="flex h-[80vh] items-center justify-center">
-      <LoaderCircle className="h-8 w-8 animate-spin text-primary" />
-    </div>
-  )
-
-  if (requiresPro && !isFreeMode) return <SubscriptionRequiredGate featureLabel="Toss" onBack={() => navigate('/toss')} />
-
-  if (requiresLogin) {
+  if (!snap || !authReady) {
+    const load = marketInfo?.tossLoad
     return (
-      <LoginRequiredGate
-        description="Sign in to view live and upcoming toss data."
-      />
+      <div className="detail-page match-workbench p-4">
+        <button type="button" onClick={back} className="match-detail-back"><ArrowLeft size={14} /> Back</button>
+        <section className="glass-card mx-auto mt-6 max-w-xl rounded-2xl p-5">
+          <span className="match-eyebrow">{marketInfo?.competitionName || 'Toss market'}</span>
+          <h1 className="mt-2 text-xl font-bold text-text-primary">{marketInfo?.matchName || 'Toss details'}</h1>
+          {load && [load.team1, load.team2].map((team, i) => team && (
+            <div key={i} className="flex justify-between gap-3 border-b border-border py-3 text-sm">
+              <strong>{team.name}</strong>
+              <span>{team.money != null && formatTossMoney(team.money) + ' matched'} {team.odds != null && ' · ' + team.odds}</span>
+            </div>
+          ))}
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-text-muted">
+            <LoaderCircle className="size-4 shrink-0 animate-spin" />
+            {delayed ? 'Waiting for detailed toss data. Retrying automatically.' : 'Loading toss details…'}
+          </p>
+          {delayed && authReady && <TossPrediction key={matchId} matchId={matchId} role={user?.role} />}
+          {delayed && <button type="button" onClick={() => retry.current?.()} className="ui-button-primary mt-4 rounded-lg px-4 py-2 text-sm">Retry now</button>}
+        </section>
+      </div>
     )
   }
-
-  if (!snap) return (
-    <div className="detail-page flex min-h-[65vh] items-center justify-center p-4">
-      <div className="glass-card max-w-md w-full rounded-2xl p-6 text-center">
-        <TossPrediction key={matchId} matchId={matchId} role={user?.role} />
-        <h2 className="text-lg font-bold text-text-primary">Toss data unavailable</h2>
-        <p className="mt-2 text-sm text-text-muted">{loadError || 'The market opened, but its detailed snapshot has not arrived yet.'}</p>
-        {location.state?.matchData?.matchName && <p className="mt-3 text-sm font-semibold text-text-secondary">{location.state.matchData.matchName}</p>}
-        <div className="mt-5 flex justify-center gap-2">
-          <button type="button" onClick={() => window.location.reload()} className="ui-button-primary rounded-lg px-4 py-2 text-sm font-semibold">Retry</button>
-          <button type="button" onClick={() => navigate('/toss')} className="ui-button-secondary rounded-lg border px-4 py-2 text-sm font-semibold">Back to matches</button>
-        </div>
-      </div>
-    </div>
-  )
-
-  return <TossSnapshotDetails matchId={matchId} role={user?.role} snap={snap} matchInfo={marketInfo} isEmbedded={isEmbedded} onBack={() => navigate(-1)} />
+  return <>
+    {delayed && <p role="status" className="px-4 py-2 text-xs text-amber-600">Showing the last toss reading. Retrying automatically.</p>}
+    <TossSnapshotDetails matchId={matchId} role={authReady && isLoggedIn ? user?.role : undefined} snap={snap} matchInfo={marketInfo} isEmbedded={isEmbedded} onBack={back} />
+  </>
 }
 
 // Shared by the dedicated toss page and Match Detail's toss section.
@@ -230,6 +183,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
   ].find(value => value && String(value).trim().toLowerCase() !== 'other') || ''
   const marketSnapshot = {
     ...snap,
+    startTime: snap.startTime ?? matchInfo?.startTime,
     competitionName: competition || snap.competitionName,
     status: snap.status ?? matchInfo?.status,
   }
@@ -242,6 +196,7 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
         snapshot={marketSnapshot}
         loadLabel="Toss Load"
         isToss={true}
+        tossSignals={canViewMarketSignals(role) && <TossFlowPanel snapshot={marketSnapshot} closed={marketStatus.closed} now={statusNow} />}
         startTime={snap.startTime ?? matchInfo?.startTime ?? null}
       />
     </>

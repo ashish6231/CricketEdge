@@ -1,7 +1,7 @@
 import { createRequestClient } from './lib/requestClient.js'
 
 const API_BASE = (import.meta.env?.VITE_API_URL || '') + '/api'
-const AUTH_TIMEOUT_MS = 12000
+const AUTH_TIMEOUT_MS = 6500
 const LOGIN_TIMEOUT_MS = 20000
 
 function readAuthToken() {
@@ -51,7 +51,7 @@ const fetchAPI = createRequestClient({
 
 // Visible markets retry on their own cadence. Never reuse an HTTP cache
 // entry on tab resume, or wait through a second network timeout.
-const readMarket = endpoint => fetchAPI(endpoint, { cache: 'no-store', retries: 0 })
+const readMarket = (endpoint, signal) => fetchAPI(endpoint, { cache: 'no-store', retries: 0, signal, timeoutMs: 8500 })
 
 // ──── Cricket ────
 
@@ -59,9 +59,9 @@ export async function getSummary() {
   return fetchAPI('/summary')
 }
 
-export async function getCricketMatches(params) {
+export async function getCricketMatches(params, signal) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return readMarket(`/cricket/matches${query}`)
+  return readMarket(`/cricket/matches${query}`, signal)
 }
 
 export async function getCricketSnapshot(matchId) {
@@ -77,8 +77,8 @@ export function getMarketResearch(matchId, sport) {
 }
 
 /** Cricket + toss + session in one request (initial/fallback MatchDetail load). */
-export async function getCricketMatchBundle(matchId) {
-  return readMarket(`/cricket/match/${matchId}/bundle`)
+export async function getCricketMatchBundle(matchId, signal) {
+  return readMarket(`/cricket/match/${matchId}/bundle`, signal)
 }
 
 export async function getCricketOdds(matchId) {
@@ -94,34 +94,34 @@ export async function getCricketOddsBulk(matchIds) {
 
 // ──── Tennis ────
 
-export async function getTennisMatches() {
-  return readMarket('/tennis/matches')
+export async function getTennisMatches(signal) {
+  return readMarket('/tennis/matches', signal)
 }
 
-export async function getTennisSnapshot(matchId) {
-  return readMarket(`/tennis/match/${matchId}`)
+export async function getTennisSnapshot(matchId, signal) {
+  return readMarket(`/tennis/match/${matchId}`, signal)
 }
 
 // ──── Session ────
 
-export async function getSessionMatches(params) {
+export async function getSessionMatches(params, signal) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return readMarket(`/session/matches${query}`)
+  return readMarket(`/session/matches${query}`, signal)
 }
 
-export async function getSessionTrades(matchId) {
-  return readMarket(`/session/trades/${matchId}`)
+export async function getSessionTrades(matchId, signal) {
+  return readMarket(`/session/trades/${matchId}`, signal)
 }
 
 // ──── Toss ────
 
-export async function getTossMatches(params) {
+export async function getTossMatches(params, signal) {
   const query = params ? `?${new URLSearchParams(params)}` : ''
-  return readMarket(`/toss/matches${query}`)
+  return readMarket(`/toss/matches${query}`, signal)
 }
 
-export async function getTossSnapshot(matchId) {
-  return readMarket(`/toss/match/${matchId}`)
+export async function getTossSnapshot(matchId, signal) {
+  return readMarket(`/toss/match/${matchId}`, signal)
 }
 
 export function getTossPrediction(matchId, signal) {
@@ -195,12 +195,12 @@ let pendingAuthStatus = null
 export async function getAuthStatus() {
   const token = readAuthToken()
   if (!token) return { isLoggedIn: false }
-  if (pendingAuthStatus) return pendingAuthStatus
+  if (pendingAuthStatus?.token === token) return pendingAuthStatus.request
 
-  pendingAuthStatus = (async () => {
+  const request = (async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await fetchAPI('/auth/me', { timeoutMs: AUTH_TIMEOUT_MS })
+        const res = await fetchAPI('/auth/me', { timeoutMs: AUTH_TIMEOUT_MS, retries: 0 })
         if (!res) return { isLoggedIn: true, softFail: true }
         return { isLoggedIn: true, email: res.user?.email, user: res.user }
       } catch (err) {
@@ -209,6 +209,7 @@ export async function getAuthStatus() {
         const isSessionReplaced = err.code === 'SESSION_REPLACED'
         const isTokenPermanentlyInvalid = err.code === 'INVALID_TOKEN' || err.code === 'ACCOUNT_BANNED'
 
+        if (token !== readAuthToken()) return { softFail: true }
         if (isSessionReplaced || isTokenPermanentlyInvalid) {
           localStorage.removeItem('auth_token')
           if (typeof window !== 'undefined') {
@@ -219,7 +220,7 @@ export async function getAuthStatus() {
         }
 
         const isTransient = !err.status || err.status >= 500
-        if (isTransient && attempt === 0) {
+        if (isTransient && attempt === 0 && err.status) {
           await new Promise(resolve => setTimeout(resolve, 700))
           continue
         }
@@ -229,10 +230,10 @@ export async function getAuthStatus() {
     }
     return { isLoggedIn: true, softFail: true }
   })().finally(() => {
-    pendingAuthStatus = null
+    if (pendingAuthStatus?.request === request) pendingAuthStatus = null
   })
-
-  return pendingAuthStatus
+  pendingAuthStatus = { token, request }
+  return request
 }
 
 export async function logout() {

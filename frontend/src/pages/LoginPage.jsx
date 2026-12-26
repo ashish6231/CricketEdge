@@ -1,5 +1,5 @@
 import { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } from '../../../server/shared/accountEmail.mjs'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Lock, Mail, Eye, EyeOff, User, LoaderCircle, AlertTriangle, X, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react'
 import { login, register, getSignupStatus } from '../api'
@@ -19,27 +19,6 @@ export default function LoginPage({ onLoginSuccess, isModal = false, onClose, si
   const [error, setError] = useState('')
   const [allowSignups, setAllowSignups] = useState(false)
   const [siteName, setSiteName] = useState(siteNameProp || 'CricEdge')
-  const [serverReady, setServerReady] = useState(false)
-  const serverPingRef = useRef(null)
-
-  // Wake Render from cold start as soon as modal opens
-  // Poll /api/health until it responds, then mark serverReady
-  useEffect(() => {
-    const API_BASE = (import.meta.env?.VITE_API_URL || '') + '/api'
-    let cancelled = false
-    const ping = async () => {
-      while (!cancelled) {
-        try {
-          const r = await fetch(`${API_BASE}/health`, { cache: 'no-store' })
-          if (r.ok && !cancelled) { setServerReady(true); return }
-        } catch { }
-        if (!cancelled) await new Promise(r => setTimeout(r, 2000))
-      }
-    }
-    serverPingRef.current = ping()
-    return () => { cancelled = true }
-  }, [])
-
   const [sessionReplacedMsg] = useState(() => {
     const urlReason = new URLSearchParams(window.location.search).get('reason') === 'session_replaced'
     const saved = sessionStorage.getItem('session_replaced_msg')
@@ -136,10 +115,6 @@ export default function LoginPage({ onLoginSuccess, isModal = false, onClose, si
         <div className="auth-header">
           <div className="auth-brand-row">
             <span className="brand-logo auth-logo-img" aria-hidden="true" />
-            <div className={`auth-status-pill ${serverReady ? 'is-ready' : 'is-waking'}`}>
-              <span className="auth-status-dot" />
-              <span>{serverReady ? 'Live Auth Ready' : 'Waking Server…'}</span>
-            </div>
           </div>
 
           <h1 className="auth-title">
@@ -295,18 +270,13 @@ export default function LoginPage({ onLoginSuccess, isModal = false, onClose, si
 
               <button
                 type="submit"
-                disabled={loading || !serverReady}
+                disabled={loading}
                 className="auth-submit-btn"
               >
                 {loading ? (
                   <>
                     <LoaderCircle size={15} className="animate-spin" />
                     <span>{tab === 'login' ? 'Signing in…' : 'Creating account…'}</span>
-                  </>
-                ) : !serverReady ? (
-                  <>
-                    <LoaderCircle size={15} className="animate-spin" />
-                    <span>Connecting to server…</span>
                   </>
                 ) : (
                   <>

@@ -107,13 +107,16 @@ const refreshTossDetail = createTossDetailRefresh({
   readCached: cachedToss,
   fetchSnapshot: id => require('./scraper-tennisliveload').adapter.getTossSnapshot(id),
   ingestSnapshot: (matchId, data) => normalizer.processIngestJob({
-    data: { source: 'tll', type: 'toss:snapshot', matchId, data },
+    data: { source: 'tll', type: 'toss:snapshot', matchId, data, observedAt: Date.now() },
   }),
 });
 
 async function getTossSnapshot(matchId, detailInfo = null) {
   const id = String(matchId);
   if (detailInfo || !cachedToss(id)) await normalizer.syncCachedBundle(id);
+  if (detailInfo && (!cachedToss(id) || cachedToss(id).error || !isEndedMatch(detailInfo))) {
+    await normalizer.syncTossSnapshot(id);
+  }
   const cached = cachedToss(id);
   // Listing every fixture and broadcasting updates must remain cache-only.
   if (!detailInfo || process.env.INGESTION_ENABLED === 'false') return cached;

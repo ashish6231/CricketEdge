@@ -197,6 +197,25 @@ function recoveryFixture(t, oldCookie) {
   return { session, adapter: new Adapter(), rows };
 }
 
+test('a DB outage can reuse a valid private session but never an expired or explicitly cleared one', async t => {
+  const cookie = makeCookie('existing')
+  const { session, rows } = recoveryFixture(t, cookie)
+  assert.equal(await session.loadSavedSession(), true)
+  const settings = require('../db/prisma').siteSettings
+  const down = t.mock.method(settings, 'findUnique', async () => { throw Error('unavailable') })
+  const restart = () => freshModule('../services/scraper-tennisliveload/session')
+  assert.equal(await restart().loadSavedSession(), true)
+  const file = process.env.TLL_COOKIES_FILE
+  assert.equal(fs.statSync(file).mode & 0o077, 0)
+  fs.writeFileSync(file, JSON.stringify({ cookies: makeCookie('expired', Date.now()-1000) }))
+  assert.equal(await restart().loadSavedSession(), false)
+  down.mock.restore()
+  fs.writeFileSync(file, JSON.stringify({ cookies: cookie }))
+  rows.delete(cookieKey)
+  assert.equal(await restart().loadSavedSession(), false)
+  assert.equal(JSON.parse(fs.readFileSync(file)).cookies, '')
+})
+
 test('an expired cookie is replaced once before parallel feed requests start', async t => {
   const { session, adapter, rows } = recoveryFixture(t, makeCookie('old', Date.now() + 30000));
   const fresh = makeCookie('fresh');

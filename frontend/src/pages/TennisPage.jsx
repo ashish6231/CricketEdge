@@ -7,7 +7,7 @@ import { getCachedFeed } from '../socket'
 import { isMatchEnded } from '../utils/matchTiming'
 import SportHubHeader from '../components/SportHubHeader'
 import LeagueSidebar from '../components/LeagueSidebar'
-import { routeLoaders } from '../lib/routePrefetch'
+import { prefetchRoute, routeLoaders } from '../lib/routePrefetch'
 import {
   readHubStatus, writeHubStatus, readHubSearch, writeHubSearch,
   saveHubScrollTarget, clearHubScrollTarget, useHubScrollRestore,
@@ -110,7 +110,7 @@ export default function TennisPage() {
       <div className="max-w-md rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-center">
         <p className="text-sm font-semibold text-red-300 mb-3">{loadError}</p>
         <p className="text-xs text-text-muted">We’ll retry automatically when the feed reconnects.</p>
-        <button onClick={() => window.location.reload()} className="mt-4 rounded-lg bg-red-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-red-500 transition-colors">Retry</button>
+        <button onClick={() => window.dispatchEvent(new Event('market-refresh'))} className="mt-4 rounded-lg bg-red-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-red-500 transition-colors">Retry</button>
       </div>
     </div>
   )
@@ -166,9 +166,13 @@ export default function TennisPage() {
       />
 
       {/* ── Main content ── */}
-      <div ref={scrollRef} className="sports-content flex-1 overflow-y-auto">
+      <div ref={scrollRef}
+          onPointerOver={matchId ? undefined : () => prefetchRoute('detail')}
+          onFocus={matchId ? undefined : () => prefetchRoute('detail')}
+          onTouchStart={matchId ? undefined : () => prefetchRoute('detail')}
+          className="sports-content flex-1 overflow-y-auto">
         {matchId ? (
-          <MatchDetail sport="tennis" />
+          <MatchDetail key={matchId} sport="tennis" />
         ) : (
           <div className="fade-in">
             {loadError && allMatches.length > 0 && <p role="status" className="px-4 py-2 text-xs font-semibold text-amber-600">Showing saved values. Retrying live updates…</p>}

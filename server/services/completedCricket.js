@@ -17,14 +17,14 @@ function staleCompleted(info, snapshot) {
 
 // A completed fixture can still have yesterday's upcoming snapshot. Never let
 // the mere presence of a bundle suppress the first completed-market refresh.
-function createCompletedRefresh({ fetchSnapshot, ingest, now = Date.now }) {
+function createCompletedRefresh({ fetchSnapshot, ingest, now = Date.now, ingestWaitMs = 400 }) {
   const attempts = new Map();
   return async (id, info, cached) => {
     if (!staleCompleted(info,cached)) return cached;
     const previous = attempts.get(id);
-    if (previous?.pending) return previous.pending;
+    if (previous?.pending) return previous.provisional || previous.pending;
     if (previous && now() < previous.retryAt) return cached;
-    const entry = { retryAt: now()+60000 };
+    const entry = { retryAt: now() + (cached ? 60000 : 3000) };
     attempts.set(id,entry);
     if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
     entry.pending = (async () => {
@@ -44,11 +44,31 @@ function createCompletedRefresh({ fetchSnapshot, ingest, now = Date.now }) {
           if (prior != null) merged[field]['team'+(i+1)] ??= prior;
         });
       }
-      return await ingest(id,merged) || merged;
+      // A saved prediction lookup can take longer than the browser timeout.
+      // Serve the verified trades while the same ingest finishes in background.
+      entry.retryAt = now() + 60000;
+      let timer;
+      const work = Promise.resolve().then(() => ingest(id, merged)).catch(() => null);
+      try {
+        const result = await Promise.race([work, new Promise(resolve => {
+          timer = setTimeout(() => {
+            entry.provisional = { ...merged, refreshPending: true };
+            resolve(entry.provisional);
+          }, ingestWaitMs);
+        })]);
+        if (entry.provisional) {
+          work.finally(() => {
+            entry.provisional = null;
+            entry.pending = null;
+            entry.retryAt = now() + 3000;
+          });
+        }
+        return result || merged;
+      } finally { clearTimeout(timer); }
     })().catch(err=>{
       console.warn('[Completed cricket] Refresh failed', id, err.code || err.name);
       return cached;
-    }).finally(()=>{entry.pending=null;});
+    }).finally(()=>{if (!entry.provisional) entry.pending=null;});
     return entry.pending;
   };
 }

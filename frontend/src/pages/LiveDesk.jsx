@@ -177,7 +177,7 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
       sessionStorage.setItem(`match_start_${match.matchId}`, String(match.startTime))
     }
     navigate(`/${match.sport}/match/${match.matchId}`, {
-      state: { startTime: match.startTime ?? null },
+      state: { startTime: match.startTime ?? null, matchData: match },
     })
   }
 
@@ -196,7 +196,7 @@ export default function LiveDesk({ isLoggedIn, authReady, user, stickyTop = 56 }
           <p className="text-sm font-semibold text-red-300">{loadError}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => window.dispatchEvent(new Event('market-refresh'))}
             className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white"
           >
             Retry

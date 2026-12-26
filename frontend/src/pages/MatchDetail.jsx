@@ -6,12 +6,14 @@ import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMa
 import { TossSnapshotDetails } from './TossDetail'
 import MarketResearch from '../components/MarketResearch'
 import MarketWorkbench from '../components/MarketWorkbench'
+import { PreMatchFlowPanel } from '../components/TossFlowPanel'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Clock, Coins, Radio, TrendingUp, Trophy } from 'lucide-react'
 import { CrexScorecardBanner, CrexLiveTab } from '../components/CrexLiveSection'
 import { isLoginRequiredError } from '../utils/publicAuth'
+import PageLoading from '../components/PageLoading'
 import LoginRequiredGate from '../components/LoginRequiredGate'
 import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import { requiresPaidMatchAccess, isSubscriptionRequiredError } from '../utils/matchAccess'
@@ -21,7 +23,7 @@ import { sessionDataFingerprint, sessionMarketRows, mergeOddsAndTrades } from '.
 import SessionPanel from '../components/SessionPanel'
 import { getSocket, subscribeMatch, unsubscribeMatch, getMatchBundle, setMatchBundle } from '../socket'
 import { getCricketMatchBundle, getSessionTrades, getTennisSnapshot } from '../api'
-import { isCompleteMatchBundle } from '../utils/matchBundle'
+import { isCompleteMatchBundle, hasMatchReadings } from '../utils/matchBundle'
 import { getMatchStartTimestamp, isMatchEnded, isMatchLiveByStart } from '../utils/matchTiming'
 
 /** Match scheduled start — not live clock / serverTime */
@@ -42,7 +44,7 @@ const formatMatchSchedule = (ts) => {
 }
 
 
-export default function MatchDetail({ sport }) {
+export default function MatchDetail({ sport, matchCard }) {
   const { matchId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -51,57 +53,24 @@ export default function MatchDetail({ sport }) {
 
   // Try to get prefetched bundle from socket cache (server pushes all active bundles on connect)
   const prefetched = getMatchBundle(matchId)
-  const seedData = location.state?.matchData || null
+  const [archive, setArchive] = useState(null)
+  const seedData = matchCard || location.state?.matchData || archive
   const seedCrex = prefetched?.crex || seedData?.crex || null
 
-  // Build initial snapshot: prefetch cache first, then navigation state fallback
-  const buildInitialSnapshot = () => {
-    // prefetched?.cricket from cricket:matches snapshot — real data, no skeleton needed
-    if (prefetched?.cricket && !prefetched._seeded) return prefetched.cricket
-    // seeded bundle from cricket:matches list
-    if (prefetched?.cricket) return { ...prefetched.cricket, _seeded: true }
-    const m = seedData
-    if (!m?.matchName) return null
-    const parts = m.matchName.split(' v ')
-    const t1 = parts[0]?.trim() || 'Team 1'
-    const t2 = parts[1]?.trim() || 'Team 2'
+  // List rows supply a summary only. Never feed them into the prediction
+  // or period calculations as if they contained a full order book.
+  const [detail, setSnapshot] = useState(() =>
+    !prefetched?._seeded && hasMatchReadings(prefetched?.cricket) ? prefetched.cricket : null)
+  const snapshot = useMemo(() => {
+    if (detail) return detail
+    if (!seedData?.matchName) return null
+    const parts = seedData.matchName.split(' v ')
     return {
-      teamNames: [t1, t2],
-      competitionName: m.competitionName || '',
-      startTime: m.startTime || null,
-      inPlay: m.inPlay || false,
-      status: m.status || '',
-      totalMatched: m.totalMatched || 0,
-      runners: m.runners || [],
-      matchLoad: m.matchLoad || null,
-      teams: m.snapshot?.teams || {
-        [t1]: {
-          totalBet: m.matchLoad?.team1?.money || 0,
-          trades: [],
-          odds: m.matchLoad?.team1?.odds || m.runners?.[0]?.price || null,
-        },
-        [t2]: {
-          totalBet: m.matchLoad?.team2?.money || 0,
-          trades: [],
-          odds: m.matchLoad?.team2?.odds || m.runners?.[1]?.price || null,
-        },
-      },
-      deepMetrics: m.snapshot?.deepMetrics || {},
-      advancedMetrics: m.snapshot?.advancedMetrics || {},
-      preMatchPnl: m.snapshot?.preMatchPnl || {},
-      preMatchTotalBets: m.snapshot?.preMatchTotalBets || {},
-      inPlayPnl: m.snapshot?.inPlayPnl || {},
-      inPlayTotalBets: m.snapshot?.inPlayTotalBets || {},
-      preMatchVolume: m.snapshot?.preMatchVolume || {},
-      inPlayVolume: m.snapshot?.inPlayVolume || {},
-      bookmakerExposure: m.snapshot?.bookmakerExposure || {},
-      netSupport: m.snapshot?.netSupport || {},
-      sentimentScore: m.snapshot?.sentimentScore || {},
+      ...seedData,
+      teamNames: seedData.teamNames || [seedData.matchLoad?.team1?.name || parts[0], seedData.matchLoad?.team2?.name || parts[1]],
       _seeded: true,
     }
-  }
-
-  const [snapshot, setSnapshot] = useState(buildInitialSnapshot)
+  }, [detail, seedData])
   const [loading, setLoading] = useState(false)
   const [fetchError, setFetchError] = useState(null)
   const [requiresLogin, setRequiresLogin] = useState(() => authReady && !isLoggedIn)
@@ -182,8 +151,8 @@ export default function MatchDetail({ sport }) {
     }
 
     const handleBundle = (incoming) => {
-      if (cancelled || !incoming) return
-      const bundle = incoming.matchId && incoming.cricket && !incoming.cricket.error
+      if (cancelled || !incoming || (incoming.matchId != null && String(incoming.matchId) !== String(matchId))) return
+      const bundle = incoming.matchId && hasMatchReadings(incoming.cricket)
         ? setMatchBundle(incoming.matchId, incoming) : incoming
       if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
         updates.stop()
@@ -198,11 +167,12 @@ export default function MatchDetail({ sport }) {
         return
       }
 
+      if (bundle.marketSummary) setArchive(bundle.marketSummary)
       const data = bundle?.cricket
       if (isLoginRequiredError(data)) {
         updates.stop()
         setRequiresLogin(true)
-      } else if (data && !data.error) {
+      } else if (hasMatchReadings(data)) {
         setRequiresPro(false)
         setRequiresLogin(false)
         setSnapshot(data)
@@ -214,16 +184,15 @@ export default function MatchDetail({ sport }) {
         // The bundle already includes current back/lay trades. A previous
         // socket quote must not override them after socket delivery stops.
         setLiveOdds(null)
-        if (ended && !data._seeded) updates.stop()
-      } else if (data?.error || bundle.error || bundle.detail || bundle.cricket === null) {
+        clearTimeout(loadingTimeout)
+        if (ended && !data.refreshPending) updates.stop()
+      } else if ('cricket' in bundle || bundle.error || bundle.detail) {
         setFetchError(data?.error || bundle.detail || bundle.error || 'Waiting for market data. Retrying automatically.')
         setDelayed(true)
       }
 
       if (bundle?.toss && !bundle.toss.error) {
-        setTossSnapshot(bundle.toss)
-      } else if (bundle?.toss === null && data) {
-        setTossSnapshot(null)
+        setTossSnapshot(old => snapshotTime(old) > snapshotTime(bundle.toss) ? old : bundle.toss)
       }
 
       if (bundle?.session) applySessionData(bundle.session)
@@ -266,16 +235,31 @@ export default function MatchDetail({ sport }) {
 
     const updates = watchLiveUpdates({
       initial: getMatchBundle(matchId),
-      timeOf: bundle => snapshotTime(bundle?.cricket),
-      load: async () => sport === 'tennis'
-        ? { matchId, sport, cricket: await getTennisSnapshot(matchId) }
-        : getCricketMatchBundle(matchId),
+      timeOf: bundle => hasMatchReadings(bundle?.cricket) ? snapshotTime(bundle.cricket) : null,
+      initialMs: 0,
+      load: async signal => sport === 'tennis'
+        ? { matchId, sport, cricket: await getTennisSnapshot(matchId, signal) }
+        : getCricketMatchBundle(matchId, signal),
       apply: handleBundle,
+      onOlder: bundle => {
+        // A lagging match tick may still contain a newer toss or session.
+        const prior = getMatchBundle(matchId)
+        if (!prior || !bundle) return
+        const patch = {}
+        for (const key of ['session', 'toss', 'crex']) {
+          const value = bundle[key]
+          if (value && !value.error && (!prior[key] || snapshotTime(value) > snapshotTime(prior[key]))) patch[key] = value
+        }
+        if (Object.keys(patch).length) {
+          setMatchBundle(matchId, { ...prior, ...patch })
+          handleBundle(patch)
+        }
+      },
       onError: handleBundle,
     })
     const onSpecificBundle = (bundle) => {
       if (String(bundle?.matchId) === String(matchId) && (bundle.error || isCompleteMatchBundle(bundle))) {
-        if (bundle.cricket || bundle.error) updates.push(bundle)
+        if (hasMatchReadings(bundle.cricket)) updates.push(bundle)
         else handleBundle(bundle)
       }
     }
@@ -287,12 +271,15 @@ export default function MatchDetail({ sport }) {
     socket.on('match:bundle', onSpecificBundle)
     socket.on(`match:crex:${matchId}`, onSpecificCrex)
 
-    subscribeMatch(matchId, sport)
 
     // Safety timeout — agar 8s mein data nahi aaya toh loading hatao
     const loadingTimeout = setTimeout(() => {
-      if (!cancelled) setLoading(false)
+      if (!cancelled) {
+        setLoading(false)
+        setFetchError(previous => previous || 'Waiting for match data. Retrying automatically.')
+      }
     }, 8000)
+    subscribeMatch(matchId, sport)
 
     return () => {
       cancelled = true
@@ -311,7 +298,7 @@ export default function MatchDetail({ sport }) {
   const matchEnded = isMatchEnded(matchState)
 
   useEffect(() => {
-    if (!matchId || !matchEnded || !snapshot || snapshot._seeded) return
+    if (!matchId || !matchEnded || !snapshot || snapshot._seeded || snapshot.refreshPending) return
     const timer = setTimeout(() => { unsubscribeMatch(matchId) }, 3000)
     return () => clearTimeout(timer)
   }, [matchId, matchEnded, snapshot])
@@ -490,8 +477,8 @@ export default function MatchDetail({ sport }) {
 
 
   useEffect(() => {
-    if (authReady && !isLoggedIn) setRequiresLogin(true)
-  }, [authReady, isLoggedIn])
+    if (authReady && !isLoggedIn && !matchEnded) setRequiresLogin(true)
+  }, [authReady, isLoggedIn, matchEnded])
 
   const activeSessions = useMemo(() => mergeOddsAndTrades(sessionOdds, sessionTrades, sessionMarkets)
     .map(item => item.marketName), [sessionOdds, sessionMarkets, sessionTrades])
@@ -541,7 +528,7 @@ export default function MatchDetail({ sport }) {
 
   // On slow networks: if token exists, show skeleton instead of blank null
   // authReady false only blocks when no token at all (truly logged out)
-  if (!authReady && !localStorage.getItem('auth_token')) return null
+  if (!authReady && !localStorage.getItem('auth_token')) return <PageLoading label="Loading match" />
 
   if ((requiresPro || subscriptionBlocked) && !isFreeMode) {
     return <SubscriptionRequiredGate featureLabel={sport === 'tennis' ? 'Tennis' : 'Cricket'} onBack={() => navigate(sport === 'tennis' ? '/tennis' : '/cricket')} />
@@ -556,10 +543,11 @@ export default function MatchDetail({ sport }) {
       <div className="flex h-[80vh] items-center justify-center p-4">
         <div className="rounded-2xl p-8 max-w-md w-full text-center" style={{ background: '#111', border: '1px solid #2c2c2e' }}>
           <div className="text-4xl mb-3">⚠️</div>
-          <h2 className="text-lg font-bold text-text-primary mb-2">Data load nahi ho paya</h2>
+          <h2 className="text-lg font-bold text-white mb-2">Connecting to the market</h2>
           <p className="text-text-muted text-sm mb-4">{fetchError}</p>
+          <button className="mr-3 text-sm text-white" onClick={() => navigate(sport === 'tennis' ? '/tennis' : '/', { replace: true })}>Back to matches</button>
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => window.dispatchEvent(new Event('market-refresh'))}
             className="px-5 py-2 rounded-xl text-white text-sm font-semibold"
             style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb)' }}
           >
@@ -650,7 +638,7 @@ export default function MatchDetail({ sport }) {
       <div className="match-detail-toolbar sticky top-0 z-30">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate(sport === 'tennis' ? '/tennis' : '/', { replace: true })}
           className="match-detail-back"
         >
           <ArrowLeft size={14} /> <span>Back</span>
@@ -696,7 +684,7 @@ export default function MatchDetail({ sport }) {
         {(visitedTabs.has('toss') || resolvedTab === 'toss') && sport === 'cricket' && (
           <div hidden={resolvedTab !== 'toss'} className={resolvedTab === 'toss' ? 'space-y-4' : 'hidden'}>
             {tossSnapshot ? (
-              <TossSnapshotDetails matchId={matchId} role={user?.role} snap={tossSnapshot} isEmbedded matchInfo={{
+              <TossSnapshotDetails matchId={matchId} role={authReady && isLoggedIn ? user?.role : undefined} snap={tossSnapshot} isEmbedded matchInfo={{
                 competitionName: snapshot?.competitionName,
                 seriesName: snapshot?.seriesName,
                 startTime: snapshot?.startTime,
@@ -739,6 +727,9 @@ export default function MatchDetail({ sport }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
+            {snapshot._seeded ? (
+              <MarketSummary card={seedData?.matchLoad ? seedData : archive || seedData} error={fetchError} />
+            ) : <>
             <section className={`match-v2-prediction${cricketView ? ' is-cricket' : ''}${matchPrediction ? '' : ' is-pending'}`}
               aria-label="Predicted winner" aria-live="polite">
               {!cricketView && !bookmaker && <PredictionIcon size={18} aria-hidden="true" />}
@@ -775,16 +766,46 @@ export default function MatchDetail({ sport }) {
               preMatchCapture={completePreMatchCapture}
               preMatchFields={preMatchFields}
               initialMetricsPeriod={laPazCompetition ? 'live' : 'pre'}
-              research={marketSignals}
+              research={<>
+                {sport === 'cricket' && canResearch && <PreMatchFlowPanel snapshot={{ ...matchState, startTime: matchStartTime }} />}
+                {marketSignals}
+              </>}
               sessionLoading={sessionLoading}
               sessionMessage={sessionMessage}
               retrySessions={fetchSessionFallback}
               activeSessions={activeSessions}
               sessionTrades={sessionTrades}
             />
+            </>}
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+function MarketSummary({ card, error }) {
+  const load = card?.matchLoad
+  const matched = Number(card?.totalMatched || load?.totalMatched)
+  return (
+    <section className="rounded-xl border border-slate-300 p-4 space-y-3" aria-label="Market summary">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <h2 className="font-bold">Match summary</h2>
+        {matched > 0 && <strong>€{matched.toLocaleString('en-US')} matched</strong>}
+      </div>
+      {load && <div className="grid gap-3 sm:grid-cols-2">
+        {[load.team1, load.team2].map(team => team?.name && (
+          <div key={team.name} className="rounded-lg border border-slate-300 p-3">
+            <strong>{team.name}</strong>
+            {team.money > 0 && <p>Market load · €{Number(team.money).toLocaleString('en-US')}</p>}
+            {team.odds > 1 && <p>Last back odds · {Number(team.odds).toFixed(2)}</p>}
+          </div>
+        ))}
+      </div>}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span role="status">{error ? 'Showing saved match details. Retrying the full market…' : 'Loading trades and P/L…'}</span>
+        <button type="button" className="match-detail-back" onClick={() => window.dispatchEvent(new Event('market-refresh'))}>Retry now</button>
+      </div>
+    </section>
   )
 }

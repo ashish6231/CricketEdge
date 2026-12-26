@@ -12,7 +12,7 @@ export function watchLiveUpdates({
 }) {
   let timer
   let stopped = false
-  let pending = false
+  let pending = null
   let revision = 0
   let lastTime = timeOf(initial)
   const schedule = delay => {
@@ -37,31 +37,39 @@ export function watchLiveUpdates({
     // Skip a busy tick instead of queueing another large match response.
     schedule(intervalMs)
     if (pending) return
-    pending = true
+    const controller = new AbortController()
+    pending = controller
     const atStart = revision
     try {
-      const value = await load()
+      const value = await load(controller.signal)
+      if (stopped || controller.signal.aborted) return
       // A late request must not undo an intervening push.
       if (revision === atStart || timeOf(value) > lastTime) deliver(value, false)
       else onOlder?.(value)
     } catch (error) {
-      if (!stopped && revision === atStart) onError?.(error)
+      if (!stopped && !controller.signal.aborted && revision === atStart) onError?.(error)
     } finally {
-      pending = false
+      if (pending === controller) pending = null
     }
   }
   function resume() {
     clearTimeout(timer)
-    if (!page.hidden) check()
+    if (page.hidden) {
+      pending?.abort()
+      pending = null
+    } else check()
   }
   function stop() {
     stopped = true
+    pending?.abort()
     clearTimeout(timer)
     page.removeEventListener('visibilitychange', resume)
+    events.removeEventListener('market-refresh', resume)
     events.removeEventListener('online', resume)
     events.removeEventListener('pageshow', resume)
   }
   page.addEventListener('visibilitychange', resume)
+  events.addEventListener('market-refresh', resume)
   events.addEventListener('online', resume)
   events.addEventListener('pageshow', resume)
   schedule(initialMs)

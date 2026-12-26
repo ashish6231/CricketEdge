@@ -27,3 +27,19 @@ test('a cold replica mirrors feed state and fetches compressed bundles in a sing
   assert.deepEqual(normalizer.getMatchBundle('b').toss.teamNames,['C','D']);
   await normalizer.syncCachedBundles(['a','b']);assert.equal(batches,1);
 });
+
+test('toss detail recovers from its independent key after a cricket-only bundle write', async () => {
+  const mid = 'isolated-toss';
+  const earlier = {matchId:mid,teamNames:['Alpha','Beta'],serverTime:Date.now()};
+  const later = {...earlier,serverTime:earlier.serverTime+3000};
+  rows.set('match:'+mid+':bundle',JSON.stringify({cricket:earlier,toss:null}));
+  rows.set('match:'+mid+':toss',JSON.stringify(later));
+  await normalizer.syncCachedBundle(mid);
+  await normalizer.syncTossSnapshot(mid);
+  assert.deepEqual(normalizer.getMatchBundle(mid).toss,later);
+  for (const stale of [earlier,{...later,error:'failed'},{...later,matchId:'another'}]) {
+    rows.set('match:'+mid+':toss',JSON.stringify(stale));
+    await normalizer.syncTossSnapshot(mid);
+    assert.deepEqual(normalizer.getMatchBundle(mid).toss,later);
+  }
+});
