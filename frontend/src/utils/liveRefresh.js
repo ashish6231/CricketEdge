@@ -7,7 +7,7 @@ export const snapshotTime = snapshot => providerTimestamp(snapshot?.serverTime) 
 // A socket can stay connected while a particular room stops sending data.
 // Only a fresh message for this view postpones its next HTTP check.
 export function watchLiveUpdates({
-  load, apply, onError, timeOf = snapshotTime, initial = null, initialMs = 250, intervalMs = LIVE_REFRESH_MS,
+  load, apply, onError, onOlder, timeOf = snapshotTime, initial = null, initialMs = 250, intervalMs = LIVE_REFRESH_MS,
   page = document, events = window,
 }) {
   let timer
@@ -22,7 +22,7 @@ export function watchLiveUpdates({
   function deliver(value, pushed) {
     if (stopped || !value) return
     const stamp = timeOf(value)
-    if (stamp && lastTime && stamp < lastTime) return
+    if (stamp && lastTime && stamp < lastTime) return onOlder?.(value)
     const advances = !stamp || stamp !== lastTime
     if (stamp) lastTime = stamp
     if (pushed && advances) {
@@ -43,6 +43,7 @@ export function watchLiveUpdates({
       const value = await load()
       // A late request must not undo an intervening push.
       if (revision === atStart || timeOf(value) > lastTime) deliver(value, false)
+      else onOlder?.(value)
     } catch (error) {
       if (!stopped && revision === atStart) onError?.(error)
     } finally {
@@ -81,4 +82,14 @@ export function mergeMarketCards(previous, incoming) {
     }
     return merged
   })
+}
+
+// A replica may have a newer price for one match even though it fetched
+// the fixture list earlier. Keep the latest fixture order, status and score.
+export function mergeMarketFeed(current, incoming, olderList = false) {
+  if (!Array.isArray(incoming?.matches) || incoming.feedUnavailable) return olderList ? current : incoming
+  if (!olderList) return { ...incoming, matches: mergeMarketCards(current?.matches, incoming.matches) }
+  if (!current?.matches) return current
+  const matches = mergeMarketCards(incoming.matches, current.matches)
+  return matches.some((row, i) => row !== current.matches[i]) ? { ...current, matches } : current
 }

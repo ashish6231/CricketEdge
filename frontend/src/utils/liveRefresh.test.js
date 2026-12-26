@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { watchLiveUpdates, mergeMarketCards } from './liveRefresh.js'
+import { watchLiveUpdates, mergeMarketCards, mergeMarketFeed } from './liveRefresh.js'
 
 const sample = n => ({ serverTime: 1798270000000 + n * 1000, n })
 function setup(t, load, initial = null) {
@@ -113,4 +113,28 @@ test('three-second cadence includes network time and skips busy ticks', async t 
   done(sample(3))
   await flow.tick(0)
   assert.deepEqual(flow.seen, [1, 2, 3])
+})
+
+test('older fixture list still contributes a newer price without reverting scores or reviving removed cards', async t => {
+  const current = { ...sample(2), matches: [
+    { matchId: 'open', snapshotAt: 50, totalMatched: 120, score: '163/6' },
+    { matchId: 'closed', status: 'completed', totalMatched: 90 },
+  ] }
+  const lagged = { ...sample(1), matches: [
+    { matchId: 'open', snapshotAt: 60, totalMatched: 140, score: '123/4' },
+    { matchId: 'closed', snapshotAt: 70, totalMatched: 40 },
+    { matchId: 'removed', snapshotAt: 70 },
+  ] }
+  let seen = current
+  const flow = watchLiveUpdates({
+    page: new EventTarget(), events: new EventTarget(), initial: current,
+    load: () => lagged, apply: () => assert.fail('do not revert list metadata'),
+    onOlder: payload => { seen = mergeMarketFeed(seen, payload, true) },
+  })
+  t.after(flow.stop)
+  flow.push(lagged)
+  assert.deepEqual(seen, { ...current, matches: [
+    { ...current.matches[0], snapshotAt: 60, totalMatched: 140 }, current.matches[1],
+  ] })
+  assert.equal(mergeMarketFeed(seen, lagged, true), seen)
 })

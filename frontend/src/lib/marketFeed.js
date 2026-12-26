@@ -1,6 +1,6 @@
 import { getCricketMatches, getSessionMatches, getTennisMatches, getTossMatches } from '../api'
 import { getSocket, releaseFeed, requestCricketFeed, requestSessionFeed, requestTennisFeed, requestTossFeed } from '../socket'
-import { mergeMarketCards, watchLiveUpdates } from '../utils/liveRefresh'
+import { mergeMarketFeed, watchLiveUpdates } from '../utils/liveRefresh'
 import { providerTimestamp } from '../../../server/utils/providerTotals.mjs'
 
 const feeds = {
@@ -13,18 +13,23 @@ const feeds = {
 export function watchMarketFeed(feed, apply, onError, detailId) {
   const socket = getSocket()
   const [load, subscribe] = feeds[feed]
-  let previous
+  let current
+  function deliver(payload, olderList = false) {
+    const next = mergeMarketFeed(current, payload, olderList)
+    if (!next || next === current) return
+    if (Array.isArray(next.matches) && !next.feedUnavailable) {
+      current = next
+      const stamp = next.matches.reduce((time, row) => Math.max(time, row.snapshotAt || 0),
+        providerTimestamp(next.updatedAt) || 0)
+      if (!detailId && stamp) window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: new Date(stamp) } }))
+    }
+    apply(next)
+  }
   const updates = watchLiveUpdates({
     load,
     timeOf: payload => providerTimestamp(payload?.updatedAt),
-    apply(payload) {
-      if (Array.isArray(payload.matches) && !payload.feedUnavailable) {
-        const stamp = providerTimestamp(payload.updatedAt)
-        if (!detailId && stamp) window.dispatchEvent(new CustomEvent('data-refreshed', { detail: { time: new Date(stamp) } }))
-        previous = mergeMarketCards(previous, payload.matches)
-        apply({ ...payload, matches: previous })
-      } else apply(payload)
-    },
+    apply: deliver,
+    onOlder: payload => deliver(payload, true),
     onError,
   })
   socket.on(`${feed}:matches`, updates.push)
