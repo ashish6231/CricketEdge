@@ -235,7 +235,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const { default: MatchDetail } = await vite.ssrLoadModule('/src/pages/MatchDetail.jsx')
     const { setMatchBundle } = await vite.ssrLoadModule('/src/socket.js')
     const { captureCricketPick } = await import('../../../server/shared/leaguePnlRules.mjs')
-    const renderMatchDetail = (matchId, fields, crex = null, sport = 'cricket', role) => {
+    const renderMatchDetail = (matchId, fields, crex = null, sport = 'cricket', role, matchCard) => {
       const cricket = { ...fullLevelsSnap, ...fields, matchId }
       if (sport === 'cricket' && !Object.hasOwn(cricket, 'firstCricketPrediction')) {
         cricket.firstCricketPrediction = captureCricketPick({ ...cricket, crex })
@@ -244,7 +244,19 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/${sport}/match/${matchId}`] },
         createElement(Routes, null,
           createElement(Route, { element: createElement(Outlet, { context: { authReady: true, isLoggedIn: true, isFreeMode: true, user: { role } } }) },
-            createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport }) })))))
+            createElement(Route, { path: `/${sport}/match/:matchId`, element: createElement(MatchDetail, { sport, matchCard }) })))))
+    }
+    const seed = {
+      matchName: 'Bhutan v Maldives', totalMatched: 19636,
+      matchLoad: { team1: { name: 'Bhutan', money: 17260, odds: 1.2 }, team2: { name: 'Maldives', money: 2376, odds: 1.66 } },
+    }
+    for (const sport of ['cricket', 'tennis']) {
+      for (const card of [seed, null]) {
+        const html = renderMatchDetail(`loading-${sport}-${Boolean(card)}`, { _seeded: true }, null, sport, 'admin', card)
+        assert.match(html, /match-detail-back.*Loading market data.*match-market-progress/)
+        if (card) assert.match(html, /Bhutan.*Maldives/)
+        assert.doesNotMatch(html, /Match summary|Market load|Last back odds|19,636|Retry now|Predicted winner|Market overview/)
+      }
     }
     const flowStart = Date.now() - 3600000
     const flowFields = {

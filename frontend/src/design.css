@@ -4176,6 +4176,41 @@ input[type="search"]::-webkit-search-cancel-button {
   min-width: 0;
 }
 
+.match-market-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.match-market-progress {
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.match-market-progress::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--color-primary);
+  animation: market-progress 1.35s ease-in-out infinite;
+}
+
+@keyframes market-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-market-progress::after { animation: none; width: 100%; }
+}
+
 .match-workbench .crex-scorecard {
   margin-bottom: 0;
 }

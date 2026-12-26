@@ -72,8 +72,6 @@ export default function MatchDetail({ sport, matchCard }) {
       _seeded: true,
     }
   }, [detail, seedData])
-  const [loading, setLoading] = useState(false)
-  const [fetchError, setFetchError] = useState(null)
   const [requiresLogin, setRequiresLogin] = useState(() => authReady && !isLoggedIn)
   const [requiresPro, setRequiresPro] = useState(false)
   const requiredFeature = sport === 'tennis' ? 'tennis' : 'cricket'
@@ -158,13 +156,11 @@ export default function MatchDetail({ sport, matchCard }) {
       if (isLoginRequiredError(bundle) || bundle?.error === 'login_required') {
         updates.stop()
         setRequiresLogin(true)
-        setLoading(false)
         return
       }
       if (isSubscriptionRequiredError(bundle) && !isFreeMode) {
         updates.stop()
         setRequiresPro(true)
-        setLoading(false)
         return
       }
 
@@ -177,7 +173,6 @@ export default function MatchDetail({ sport, matchCard }) {
         setRequiresPro(false)
         setRequiresLogin(false)
         setSnapshot(data)
-        setFetchError(null)
         const stamp = snapshotTime(data)
         const ended = isMatchEnded(data) || isMatchEnded(bundle.crex)
         setDelayed(Boolean(stamp && Date.now() - stamp > 45000))
@@ -187,8 +182,8 @@ export default function MatchDetail({ sport, matchCard }) {
         setLiveOdds(null)
         clearTimeout(loadingTimeout)
         if (ended && !data.refreshPending) updates.stop()
-      } else if ('cricket' in bundle || bundle.error || bundle.detail) {
-        setFetchError(data?.error || bundle.detail || bundle.error || 'Waiting for market data. Retrying automatically.')
+      } else if (data?.error || bundle.error || bundle.detail || bundle.feedUnavailable || bundle instanceof Error) {
+        // A partial bundle can arrive while the market request is still in flight.
         setDelayed(true)
       }
 
@@ -203,7 +198,6 @@ export default function MatchDetail({ sport, matchCard }) {
       } else if (data?.crex) {
         handleCrex(data.crex)
       }
-      if (data) setLoading(false)
     }
 
     const handleCrex = (crex) => {
@@ -273,12 +267,9 @@ export default function MatchDetail({ sport, matchCard }) {
     socket.on(`match:crex:${matchId}`, onSpecificCrex)
 
 
-    // Safety timeout — agar 8s mein data nahi aaya toh loading hatao
+    // Give partial bundles time to fill in before offering a manual retry.
     const loadingTimeout = setTimeout(() => {
-      if (!cancelled) {
-        setLoading(false)
-        setFetchError(previous => previous || 'Waiting for match data. Retrying automatically.')
-      }
+      if (!cancelled) setDelayed(true)
     }, 8000)
     subscribeMatch(matchId, sport)
 
@@ -527,13 +518,13 @@ export default function MatchDetail({ sport, matchCard }) {
   }, [authReady, requiresLogin, requiresPro, subscriptionBlocked, sport, activeTab, activeSessions.length, fetchSessionFallback])
 
   useEffect(() => {
-    if (!loading && activeTab === 'toss' && !hasTossData) {
+    if (activeTab === 'toss' && !hasTossData) {
       setActiveTab('simple')
     }
     if (sport !== 'cricket' && activeTab !== 'simple') {
       setActiveTab('simple')
     }
-  }, [loading, activeTab, hasTossData, sport])
+  }, [activeTab, hasTossData, sport])
 
   // On slow networks: if token exists, show skeleton instead of blank null
   // authReady false only blocks when no token at all (truly logged out)
@@ -547,61 +538,33 @@ export default function MatchDetail({ sport, matchCard }) {
     return <LoginRequiredGate />
   }
 
-  if (fetchError && !snapshot) {
-    return (
-      <div className="flex h-[80vh] items-center justify-center p-4">
-        <div className="rounded-2xl p-8 max-w-md w-full text-center" style={{ background: '#111', border: '1px solid #2c2c2e' }}>
-          <div className="text-4xl mb-3">⚠️</div>
-          <h2 className="text-lg font-bold text-white mb-2">Connecting to the market</h2>
-          <p className="text-text-muted text-sm mb-4">{fetchError}</p>
-          <button className="mr-3 text-sm text-white" onClick={() => navigate(sport === 'tennis' ? '/tennis' : '/', { replace: true })}>Back to matches</button>
-          <button
-            onClick={() => window.dispatchEvent(new Event('market-refresh'))}
-            className="px-5 py-2 rounded-xl text-white text-sm font-semibold"
-            style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb)' }}
-          >
-            Dubara try karo
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const backButton = (
+    <button
+      type="button"
+      onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate(sport === 'tennis' ? '/tennis' : '/', { replace: true })}
+      className="match-detail-back"
+    >
+      <ArrowLeft size={14} /> <span>Back</span>
+    </button>
+  )
+  const pendingMarket = (
+    <div role="status" className="match-market-pending">
+      {delayed ? <>
+        <span>Market data delayed. Retrying automatically…</span>
+        <button type="button" className="match-detail-back" onClick={() => window.dispatchEvent(new Event('market-refresh'))}>
+          Retry now
+        </button>
+      </> : <>
+        <span className="sr-only">Loading market data…</span>
+        <div className="match-market-progress" aria-hidden="true" />
+      </>}
+    </div>
+  )
 
   if (!snapshot) return (
-    <div className="p-3 sm:p-4 space-y-3 animate-pulse">
-      {/* Header skeleton */}
-      <div className="h-10 rounded-xl bg-[#0f1422] border border-[#1b2234]" />
-      {/* Score banner skeleton */}
-      <div className="h-16 rounded-xl bg-[#0f1422] border border-[#1b2234]" />
-      {/* Main card skeleton */}
-      <div className="rounded-xl bg-[#0c101d] border border-[#1e2538] p-4 space-y-3">
-        <div className="h-4 w-1/3 rounded bg-[#1b2234]" />
-        <div className="h-8 rounded bg-[#1b2234]" />
-        <div className="grid grid-cols-2 gap-2">
-          <div className="h-16 rounded-lg bg-[#1b2234]" />
-          <div className="h-16 rounded-lg bg-[#1b2234]" />
-        </div>
-        <div className="h-4 rounded bg-[#1b2234]" />
-        <div className="grid grid-cols-2 gap-2">
-          <div className="h-16 rounded-lg bg-[#1b2234]" />
-          <div className="h-16 rounded-lg bg-[#1b2234]" />
-        </div>
-      </div>
-      {/* Stats skeleton */}
-      <div className="rounded-xl bg-[#0c101d] border border-[#1e2538] p-4 space-y-2">
-        <div className="h-4 w-1/4 rounded bg-[#1b2234]" />
-        <div className="grid grid-cols-2 gap-2">
-          <div className="h-12 rounded-lg bg-[#1b2234]" />
-          <div className="h-12 rounded-lg bg-[#1b2234]" />
-        </div>
-      </div>
-      <div className="rounded-xl bg-[#0c101d] border border-[#1e2538] p-4 space-y-2">
-        <div className="h-4 w-1/4 rounded bg-[#1b2234]" />
-        <div className="grid grid-cols-2 gap-2">
-          <div className="h-12 rounded-lg bg-[#1b2234]" />
-          <div className="h-12 rounded-lg bg-[#1b2234]" />
-        </div>
-      </div>
+    <div className="detail-page match-workbench w-full">
+      <div className="match-detail-toolbar sticky top-0 z-30">{backButton}</div>
+      {pendingMarket}
     </div>
   )
 
@@ -654,13 +617,7 @@ export default function MatchDetail({ sport, matchCard }) {
 
       {/* Header with Tabs */}
       <div className="match-detail-toolbar sticky top-0 z-30">
-        <button
-          type="button"
-          onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate(sport === 'tennis' ? '/tennis' : '/', { replace: true })}
-          className="match-detail-back"
-        >
-          <ArrowLeft size={14} /> <span>Back</span>
-        </button>
+        {backButton}
 
         <div className="match-detail-tabs" role="tablist" aria-label="Match views">
           {availableTabs.map(({ key, label, icon }) => {
@@ -688,7 +645,7 @@ export default function MatchDetail({ sport, matchCard }) {
       {resolvedTab !== 'toss' && <header className="match-page-heading">
         <div><span className="match-eyebrow">{snapshot.competitionName || 'Match market'}</span><h1>{t1} <span>vs</span> {t2}</h1></div>
         <div className="match-schedule">
-          {effectiveInPlay && (delayed
+          {effectiveInPlay && !snapshot._seeded && (delayed
             ? <span role="status" className="text-amber-600">Data delayed · Retrying</span>
             : <span className="match-live-tag"><span />Live</span>)}
           {matchSchedule && <span>{matchSchedule.date} · {matchSchedule.time}</span>}
@@ -745,9 +702,7 @@ export default function MatchDetail({ sport, matchCard }) {
 
         {(visitedTabs.has('simple') || resolvedTab === 'simple') && (
           <div hidden={resolvedTab !== 'simple'} className={resolvedTab === 'simple' ? undefined : 'hidden'}>
-            {snapshot._seeded ? (
-              <MarketSummary card={seedData?.matchLoad ? seedData : archive || seedData} error={fetchError} />
-            ) : <>
+            {snapshot._seeded ? pendingMarket : <>
             <section className={`match-v2-prediction${cricketView ? ' is-cricket' : ''}${matchPrediction ? '' : ' is-pending'}`}
               aria-label="Predicted winner" aria-live="polite">
               {!cricketView && !bookmaker && <PredictionIcon size={18} aria-hidden="true" />}
@@ -800,31 +755,5 @@ export default function MatchDetail({ sport, matchCard }) {
         )}
       </div>
     </div>
-  )
-}
-
-function MarketSummary({ card, error }) {
-  const load = card?.matchLoad
-  const matched = Number(card?.totalMatched || load?.totalMatched)
-  return (
-    <section className="rounded-xl border border-slate-300 p-4 space-y-3" aria-label="Market summary">
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <h2 className="font-bold">Match summary</h2>
-        {matched > 0 && <strong>€{matched.toLocaleString('en-US')} matched</strong>}
-      </div>
-      {load && <div className="grid gap-3 sm:grid-cols-2">
-        {[load.team1, load.team2].map(team => team?.name && (
-          <div key={team.name} className="rounded-lg border border-slate-300 p-3">
-            <strong>{team.name}</strong>
-            {team.money > 0 && <p>Market load · €{Number(team.money).toLocaleString('en-US')}</p>}
-            {team.odds > 1 && <p>Last back odds · {Number(team.odds).toFixed(2)}</p>}
-          </div>
-        ))}
-      </div>}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span role="status">{error ? 'Showing saved match details. Retrying the full market…' : 'Loading trades and P/L…'}</span>
-        <button type="button" className="match-detail-back" onClick={() => window.dispatchEvent(new Event('market-refresh'))}>Retry now</button>
-      </div>
-    </section>
   )
 }
