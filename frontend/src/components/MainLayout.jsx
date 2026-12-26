@@ -16,15 +16,8 @@ import { shouldShowAnnouncement, markAnnouncementShown } from '../utils/announce
 import { getSocket, updateSocketAuth } from '../socket'
 import { useToast } from './ToastProvider'
 import { prefetchRoute } from '../lib/routePrefetch'
+import { marketBranding } from '../lib/marketBranding'
 import { getPublicPage, indexRobots, noIndexRobots, siteOrigin } from '../lib/publicPages'
-
-const NAV_ITEMS = [
-  { path: '/cricket', label: 'Cricket', icon: Activity },
-  { path: '/toss', label: 'Toss', icon: Coins },
-  { path: '/tennis', label: 'Tennis', icon: CircleDot },
-  { path: '/session', label: 'Session', icon: BarChart3 },
-  { path: '/polymarket', label: 'Polymarket', icon: Radar },
-]
 
 const PTR_THRESHOLD = 58
 
@@ -305,6 +298,13 @@ export default function MainLayout() {
   }, [])
 
   const isAdmin = authUser?.role === 'admin' || authUser?.role === 'superadmin'
+  const navItems = [
+    { path: '/cricket', label: 'Cricket', icon: Activity },
+    { path: '/toss', label: 'Toss', icon: Coins },
+    { path: '/tennis', label: 'Tennis', icon: CircleDot },
+    { path: '/session', label: 'Session', icon: BarChart3 },
+    { path: '/markets', label: marketBranding({ user: authUser, isLoggedIn, authReady }).label, icon: Radar },
+  ]
   const isFree = isFreeMode(siteMode)
   const onTrial = isActiveTrial(authUser)
   const paidPro = isPaidPro(authUser)
@@ -474,7 +474,7 @@ export default function MainLayout() {
     location.pathname.startsWith('/cricket') ||
     location.pathname.startsWith('/session') ||
     location.pathname.startsWith('/tennis') ||
-    (location.pathname === '/polymarket' && isLoggedIn) ||
+    (location.pathname === '/markets' && isLoggedIn) ||
     location.pathname.startsWith('/toss')
 
   const telegramGateOpen = telegramGateRequired && telegramGateEnabled && isLoggedIn && !isAdmin
@@ -597,7 +597,7 @@ export default function MainLayout() {
           {/* Nav */}
           {(
             <nav className="site-nav" aria-label="Main navigation">
-              {NAV_ITEMS.map(item => {
+              {navItems.map(item => {
                 const Icon = item.icon
                 const active = location.pathname.startsWith(item.path) || (item.path === '/cricket' && location.pathname === '/')
                 return (

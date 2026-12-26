@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, BarChart3, ChevronRight, Coins, Layers3, LoaderCircle, Radar, RefreshCw, Trophy } from 'lucide-react'
 import { getPolymarketMatches, getPolymarketSports } from '../api'
+import { useMarketBranding } from '../lib/marketBranding'
 import LeagueSidebar from '../components/LeagueSidebar'
 import SportHubHeader from '../components/SportHubHeader'
 import LoginRequiredGate from '../components/LoginRequiredGate'
@@ -22,7 +23,8 @@ const VIEWS = [
 ]
 
 function Notice({ message, retry }) {
-  return <div className="poly-notice" role="alert">{message}
+  const brand = useMarketBranding()
+  return <div className="poly-notice" role="alert">{brand.message(message)}
     {retry && <button type="button" onClick={retry}>Retry</button>}
   </div>
 }
@@ -142,6 +144,7 @@ function byLeague(matches) {
 
 function Board({ sports, sport, onSport }) {
   const { mobileMenu, setMobileMenu } = useOutletContext()
+  const { label, source } = useMarketBranding()
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [pending, setPending] = useState(true)
@@ -220,7 +223,7 @@ function Board({ sports, sport, onSport }) {
 
   return (
     <div className="sports-workspace flex overflow-hidden">
-      <LeagueSidebar title={title(sport) + ' leagues'} ariaLabel="Polymarket leagues" icon={Radar}
+      <LeagueSidebar title={title(sport) + ' leagues'} ariaLabel={label + ' leagues'} icon={Radar}
         competitions={groups} selectedComp={active} allMatchesCount={activeMatches.length} hasSearch={Boolean(term)}
         liveCount={activeMatches.filter(isLive).length} isLiveMatch={isLive} onSelect={chooseLeague}
         leagueQuery={leagueQuery} onLeagueQueryChange={setLeagueQuery} loading={pending && !result}
@@ -229,7 +232,7 @@ function Board({ sports, sport, onSport }) {
         <div className="poly-inner">
           <header className="poly-header">
             <div>
-              <div className="poly-brand"><h1>Polymarket</h1>
+              <div className="poly-brand"><h1>{label}</h1>
                 <select aria-label="Sport" value={sport} onChange={event => onSport(event.target.value)}>
                   {sports.map(item => <option key={item} value={item}>{title(item)}</option>)}
                 </select>
@@ -243,7 +246,7 @@ function Board({ sports, sport, onSport }) {
           </header>
           <div className="poly-toolbar">
             {id && <button className="match-detail-back" type="button" onClick={() => navigateView(view)}><ArrowLeft size={14} /> Back</button>}
-            <div className="poly-switch" role="group" aria-label="Polymarket markets">
+            <div className="poly-switch" role="group" aria-label={label + ' by type'}>
               {tabs.map(({ key, label, icon: Icon }) => (
                 <button key={key} type="button" aria-pressed={key === view} onClick={() => selectView(key)}>
                   <Icon size={16} /><span>{label}</span>
@@ -257,10 +260,10 @@ function Board({ sports, sport, onSport }) {
           {pending && !result && <div className="poly-empty" role="status"><LoaderCircle className="animate-spin" /> Loading {title(sport)} markets…</div>}
           {result && (id ? selected
             ? <MatchData key={id} checkedAt={result.checkedAt} sport={sport} id={id} view={view} />
-            : <Notice message="This fixture is no longer in the Polymarket feed." />
+            : <Notice message={`This fixture is no longer in the ${source || 'market'} feed.`} />
             : <>
               {view === 'match' && <Study sport={sport} />}
-              <SportHubHeader title={'Polymarket ' + title(view)} description="Market odds and volume"
+              <SportHubHeader title={source ? source + ' ' + title(view) : title(view) + ' markets'} description="Market odds and volume"
                 league={active} total={filtered.length} live={filtered.filter(isLive).length}
                 upcoming={filtered.filter(m => m.state === 'upcoming').length} completed={filtered.filter(m => m.state === 'finished').length}
                 search={search} onSearch={setSearch} status={status} onStatus={setStatus}
@@ -269,7 +272,7 @@ function Board({ sports, sport, onSport }) {
                 {visible.map(match => <PolymarketFixture match={match} sport={sport} view={view} key={match.id} onOpen={() => navigateView(view, match.id)} />)}
               </div> : <div className="poly-empty">{activeMatches.length
                 ? <>No fixtures match these filters.<button onClick={() => chooseLeague('ALL')}>Clear filters</button></>
-                : 'Polymarket has no ' + (view === 'other' ? 'additional' : view) + ' markets for this sport right now.'}</div>}
+                : 'No ' + (view === 'other' ? 'additional' : view) + ' markets are available for this sport right now.'}</div>}
             </>)}
         </div>
       </div>
@@ -279,6 +282,7 @@ function Board({ sports, sport, onSport }) {
 
 export default function PolymarketPage() {
   const { authReady, isLoggedIn } = useOutletContext()
+  const { label, source } = useMarketBranding()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [catalog, setCatalog] = useState(null)
@@ -291,10 +295,10 @@ export default function PolymarketPage() {
       .catch(e => { if (current) setError(e) })
     return () => { current = false }
   }, [authReady, isLoggedIn, attempt])
-  if (authReady && (!isLoggedIn || error?.status === 401)) return <LoginRequiredGate description="Sign in to view Polymarket markets and match analysis." />
-  if (error?.code === 'SUBSCRIPTION_REQUIRED') return <SubscriptionRequiredGate featureLabel="Polymarket" onBack={() => navigate('/')} />
+  if (authReady && (!isLoggedIn || error?.status === 401)) return <LoginRequiredGate description="Sign in to view markets and match analysis." />
+  if (error?.code === 'SUBSCRIPTION_REQUIRED') return <SubscriptionRequiredGate featureLabel={source || 'market'} onBack={() => navigate('/')} />
   if (error) return <Notice message={error.detail} retry={() => { setError(null); setAttempt(a => a + 1) }} />
-  if (!authReady || !catalog) return <div className="poly-empty" role="status">Loading Polymarket…</div>
+  if (!authReady || !catalog) return <div className="poly-empty" role="status">Loading {label}…</div>
   const requested = params.get('sport')
   const sport = catalog.sports.includes(requested) ? requested : catalog.sports.includes('cricket') ? 'cricket' : catalog.sports[0]
   return <Board key={sport} {...catalog} sport={sport} onSport={sport => setParams({ sport })} />

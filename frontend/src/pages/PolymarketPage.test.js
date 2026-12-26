@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { fileURLToPath } from 'node:url'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,6 +10,7 @@ import { join } from 'node:path'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { coversView, summariseTrades } from '../utils/polymarketDisplay.js'
+import { marketBranding } from '../lib/marketBranding.js'
 import { groupFixtures } from '../../../server/lib/polymarketAnalysis.js'
 
 test('Polymarket shows the price leader, volume disagreement and all market options', async t => {
@@ -19,7 +21,7 @@ test('Polymarket shows the price leader, volume disagreement and all market opti
     optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   t.after(() => vite.close())
   const { default: PolymarketMarkets } = await vite.ssrLoadModule('/src/components/PolymarketMarkets.jsx')
-  const { PolymarketFixture } = await vite.ssrLoadModule('/src/pages/PolymarketPage.jsx')
+  const { default: PolymarketPage, PolymarketFixture } = await vite.ssrLoadModule('/src/pages/PolymarketPage.jsx')
   const { ActivityPanel } = await vite.ssrLoadModule('/src/components/PolymarketActivity.jsx')
   const { Prediction, Study } = await vite.ssrLoadModule('/src/components/PolymarketPrematch.jsx')
   const base = { id: '11', sportsMarketType: 'moneyline', outcomes: ['Alpha', 'Beta'], outcomePrices: ['0.63','0.37'], volume: '900' }
@@ -31,6 +33,38 @@ test('Polymarket shows the price leader, volume disagreement and all market opti
       { ...base, id: '14', sportsMarketType: 'cricket_most_sixes', question: 'Most sixes' },
     ] }
   const data = groupFixtures([event]).get('1')
+  await t.test('only authenticated admins see the market source and external links', () => {
+    const renderAs = context => renderToStaticMarkup(createElement(MemoryRouter, null,
+      createElement(Routes, null,
+        createElement(Route, { element: createElement(Outlet, { context }) },
+          createElement(Route, { index: true, element: createElement('main', null,
+            createElement(PolymarketPage),
+            createElement(PolymarketMarkets, { data, sport: 'cricket' }),
+            createElement(ActivityPanel, { contract: data.markets[0], data: { books: [], trades },
+              market: { ...data.summary, analysis: { winner: 'Alpha', reason: 'Settled outcome on Polymarket.' } } }),
+          ) }),
+        ),
+      ),
+    ))
+    const session = { authReady: true, isLoggedIn: true, user: { role: 'user' } }
+    for (const context of [
+      session,
+      { authReady: true, isLoggedIn: false },
+      { ...session, authReady: false, user: { role: 'admin' } },
+      { ...session, isLoggedIn: false, user: { role: 'superadmin' } },
+    ]) {
+      const html = renderAs(context)
+      assert.doesNotMatch(html, /polymarket/i)
+      assert.match(html, /Market snapshot.*Market settled/)
+      if (!context.isLoggedIn) assert.match(html, /Sign in to view markets/)
+    }
+    for (const role of ['admin', 'superadmin']) {
+      const html = renderAs({ ...session, user: { role } })
+      assert.match(html, /Loading Polymarket/)
+      assert.match(html, /href="https:\/\/polymarket\.com\/event\/alpha-beta"/)
+      assert.match(html, /Polymarket snapshot.*Settled outcome on Polymarket/)
+    }
+  })
   const render = view => renderToStaticMarkup(createElement(PolymarketMarkets, { data, view }))
   const html = render('match')
   assert.match(html, /Pre-match prediction.*?Reading trades.*?Market overview.*?900.*?Alpha.*?63¢/)
@@ -65,7 +99,7 @@ test('Polymarket shows the price leader, volume disagreement and all market opti
   assert.match(draw({ replay: { ...replay, pick: 'Beta' } }), /is-hit.*?Hit/)
   const missing = draw({ replay: { reason: 'Incomplete' } })
   assert.match(missing, /No clear pick.*?Incomplete.*?Actual winner/)
-  assert.doesNotMatch(missing, /is-hit|is-miss/)
+  assert.doesNotMatch(missing, /is-hit|is-miss|Polymarket/)
   const report = renderToStaticMarkup(createElement(Study, { sport: 'cricket' }))
   assert.match(report, /Cricket prediction backtest.*?How early.*?Strong predictions and market leans.*?misses.*?no picks.*?Close call.*?net BUY/)
   assert.doesNotMatch(report, /NaN|undefined|Infinity/)
@@ -89,6 +123,17 @@ test('Polymarket shows the price leader, volume disagreement and all market opti
   const tennis = renderToStaticMarkup(createElement(Study, { sport: 'tennis' }))
   assert.match(tennis, /Tennis pre-match backtest.*?favourites won/)
   assert.doesNotMatch(tennis, /Strong predictions and market leans/)
+})
+
+test('market notices hide the provider by default and keep useful error details', () => {
+  const warning = 'Some fixtures could not be loaded. Polymarket is rate limited. Try again in a minute.'
+  const user = marketBranding({ authReady: true, isLoggedIn: true, user: { role: 'user' } })
+  assert.equal(user.label, 'Markets')
+  assert.equal(user.message(warning), 'Some fixtures could not be loaded. The market feed is rate limited. Try again in a minute.')
+  assert.doesNotMatch(marketBranding().message('POLYMARKET is temporarily unavailable.'), /polymarket/i)
+  const admin = marketBranding({ authReady: true, isLoggedIn: true, user: { role: 'admin' } })
+  assert.equal(admin.label, 'Polymarket')
+  assert.equal(admin.message(warning), warning)
 })
 
 const start = '2026-12-25T12:00:00Z'

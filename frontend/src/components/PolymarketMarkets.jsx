@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { useMarketBranding } from '../lib/marketBranding'
 import { cents, money, price, percent, stamp, title, teamIndex } from '../utils/polymarketDisplay'
 import PolymarketActivity from './PolymarketActivity'
 import { usePrematch } from '../utils/usePolymarketPrematch'
@@ -57,6 +58,7 @@ function Contracts({ group, market, selected, onSelect }) {
 }
 
 export default function PolymarketMarkets({ data, sport, view = 'match' }) {
+  const { source } = useMarketBranding()
   const { markets, summary } = data
   const history = usePrematch(sport, data, view)
   const [contractId, setContractId] = useState('')
@@ -73,7 +75,7 @@ export default function PolymarketMarkets({ data, sport, view = 'match' }) {
       </div>
     </header>
     <div className="match-v2-shell">
-      {!selected ? <p className="poly-empty">Polymarket hasn’t supplied {view === 'other' ? 'additional markets' : 'a ' + view + ' market'} for this match.</p> : <>
+      {!selected ? <p className="poly-empty">{source || 'The feed'} hasn’t supplied {view === 'other' ? 'additional markets' : 'a ' + view + ' market'} for this match.</p> : <>
         {market && <>
           <Prediction market={market} history={history} toss={view === 'toss'} />
           {view === 'match' && <Study sport={sport} />}
@@ -84,9 +86,9 @@ export default function PolymarketMarkets({ data, sport, view = 'match' }) {
           <strong>{market?.binary ? selected.contract + ' · Yes / No' : selected.name}</strong>
           {selected.liquidity != null && <span>{money(selected.liquidity)} liquidity</span>}
           {selected.spread != null && selected.status === 'Open' && <span>{cents(selected.spread)} spread</span>}
-          <a href={'https://polymarket.com/event/' + encodeURIComponent(summary.slug)} target="_blank" rel="noopener noreferrer">
-            Polymarket <ArrowUpRight size={13} />
-          </a>
+          {source && <a href={'https://polymarket.com/event/' + encodeURIComponent(summary.slug)} target="_blank" rel="noopener noreferrer">
+            {source} <ArrowUpRight size={13} />
+          </a>}
         </div>
         <PolymarketActivity key={selected.id} sport={sport} summary={summary} market={market} contract={selected}
           before={history.before?.[selected.id]} />

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Activity, ArrowUpRight, Trophy } from 'lucide-react'
+import { useMarketBranding } from '../lib/marketBranding'
 import { CRICKET_CHECKPOINTS } from '../../../server/shared/polymarketPrematch.mjs'
 import study from '../utils/polymarketStudy.json'
 import { amount, percent, price, stamp, title, signalLabels, skipLabels } from '../utils/polymarketDisplay'
@@ -58,6 +59,7 @@ function CricketAudit({ sample }) {
 }
 
 function MissReview({ misses }) {
+  const { source } = useMarketBranding()
   const [query, setQuery] = useState('')
   const [band, setBand] = useState('')
   const [limit, setLimit] = useState(6)
@@ -85,14 +87,15 @@ function MissReview({ misses }) {
           +{CRICKET_CHECKPOINTS[i] / 60} min {pick ? pick === m.winner ? 'Hit' : 'Miss' : '—'}
         </b>)}</div>}
       </div>
-      <a href={'https://polymarket.com/event/' + encodeURIComponent(m.slug)} target="_blank" rel="noopener noreferrer"
-        aria-label={'Open ' + m.slug + ' on Polymarket'}><ArrowUpRight size={17} /></a>
+      {source && <a href={'https://polymarket.com/event/' + encodeURIComponent(m.slug)} target="_blank" rel="noopener noreferrer"
+        aria-label={'Open ' + m.slug + ' on ' + source}><ArrowUpRight size={17} /></a>}
     </article>)}
     {matches.length > limit && <button type="button" onClick={() => setLimit(n => n + 12)}>Show more misses</button>}
   </details>
 }
 
 export function Study({ sport }) {
+  const { source } = useMarketBranding()
   const sample = study[sport]
   if (!sample) return null
   const { favourite, strong } = sample.factors
@@ -110,7 +113,7 @@ export function Study({ sport }) {
       <div>
         <h3>{rate(strong)} of favourites priced at 60% or higher won</h3>
         <p>{sample.total} fixtures reviewed · {sample.resolved} settled · {favourite.n} clear picks.
-          {' '}Polymarket snapshot from {stamp(sample.checkedAt)}. Results are descriptive and include historical replays.</p>
+          {' '}{source || 'Market'} snapshot from {stamp(sample.checkedAt)}. Results are descriptive and include historical replays.</p>
         <div className="poly-study-rows">
           {Object.entries(metrics).map(([key, label]) => <div key={key}>
             <span>{label}</span><b>{data[key].hits}/{data[key].n}</b>
@@ -164,6 +167,7 @@ function OpeningRead({ pre, replay }) {
 }
 
 export function Prediction({ market, history, toss }) {
+  const { source, message } = useMarketBranding()
   const { replay: pre, opening, windows, retry, error } = history
   const [review, setReview] = useState(null)
   const latest = opening?.findLast(item => !item.provisional)
@@ -190,8 +194,8 @@ export function Prediction({ market, history, toss }) {
         {pick && <p>{percent(replay.probability)} implied · {amount(replay.gap)} pts ahead</p>}
         {inPlay && pick && <OpeningRead pre={pre} replay={replay} />}
         {!inPlay && replay?.signal && !replay.grouped && <SignalRead replay={replay} />}
-        {!inPlay && latest && !latest.pick && <p>+{latest.seconds / 60} min · {latest.reason}</p>}
-        {replay?.reason && <p>{replay.reason}</p>}
+        {!inPlay && latest && !latest.pick && <p>+{latest.seconds / 60} min · {message(latest.reason)}</p>}
+        {replay?.reason && <p>{message(replay.reason)}</p>}
         {error && <button type="button" onClick={retry}>Retry history</button>}
         {replay?.asOf && <p>{replay.provisional ? 'As of' : 'Cutoff'} {stamp(replay.asOf)} · {inPlay
           ? replay.seconds / 60 + ' min after scheduled start'
@@ -200,7 +204,7 @@ export function Prediction({ market, history, toss }) {
       {hasResult && <div className="poly-result">
         <small>{resultLabel}{verdict && <span className={'poly-verdict is-' + verdict.toLowerCase()}>{verdict}</span>}</small>
         <h2>{winner || 'Unconfirmed'}</h2>
-        <p>Polymarket settlement</p>
+        <p>{source || 'Market'} settlement</p>
       </div>}
       {opening && pre && <Checkpoints pre={pre} opening={opening} active={replay} winner={winner}
         onSelect={item => setReview(item === latest ? null : { at: latest?.seconds, seconds: item.seconds })} />}

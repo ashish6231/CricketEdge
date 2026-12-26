@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, BarChart3, ListFilter, RefreshCw } from 'lucide-react'
 import { getPolymarketActivity } from '../api'
+import { useMarketBranding } from '../lib/marketBranding'
 import { amount, cents, money, percent, price, stamp, summariseTrades, title } from '../utils/polymarketDisplay'
 
 function Switch({ label, items, value, onChange }) {
@@ -97,6 +98,7 @@ function Charts({ rows }) {
 }
 
 function Signals({ market, contract, rows }) {
+  const { message } = useMarketBranding()
   const { analysis, binary } = market || {}
   const fav = analysis?.pick
   const side = binary ? rows[0] : rows.find(r => r.name === fav)
@@ -108,7 +110,7 @@ function Signals({ market, contract, rows }) {
     <div className="poly-signal-body">
       <div>
         <h3>{heading}</h3>
-        <p>{fav ? <><b>{fav}</b> leads at {percent(analysis.probability)} implied. </> : analysis?.reason}
+        <p>{fav ? <><b>{fav}</b> leads at {percent(analysis.probability)} implied. </> : message(analysis?.reason)}
           {unique && <> <b>{leader.name}</b> accounts for {percent(leader.share)} of shares traded in the loaded period. </>}
           {side?.buyShare != null && <> {percent(side.buyShare)} of {binary ? contract.contract + ' Yes' : side.name} shares traded were buyer-initiated.</>}
         </p>
@@ -185,6 +187,7 @@ export function ActivityPanel({ data, market, contract, start, loading, more, re
 }
 
 export default function PolymarketActivity({ sport, summary, contract, market, before }) {
+  const { message } = useMarketBranding()
   const [data, setData] = useState(null)
   const [cursor, setCursor] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -209,7 +212,7 @@ export default function PolymarketActivity({ sport, summary, contract, market, b
     return () => { active = false }
   }, [sport, summary.id, contract.id, snapshot, cursor, attempt])
   return <>
-    {error && <div role="alert" className="poly-notice">{error}<button type="button" onClick={() => setAttempt(n => n + 1)}>Retry</button></div>}
+    {error && <div role="alert" className="poly-notice">{message(error)}<button type="button" onClick={() => setAttempt(n => n + 1)}>Retry</button></div>}
     {!data && !error && <p className="poly-empty" role="status">Loading {title(contract.kind)} trades…</p>}
     {data && <ActivityPanel data={data} contract={contract} market={market} before={before} start={summary.start} loading={loading}
       more={() => setCursor(data.cursor)} resume={() => setCursor('')} pinned={Boolean(cursor)} />}
