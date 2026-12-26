@@ -87,7 +87,7 @@ function createResearchStore(db, sport = 'cricket') {
       detail={...detail,tossText:detail.fixtureTossText,scorecard:{...detail.scorecard,tossText:detail.fixtureTossText}};
     }
     const keys=stageKeys(info,snapshot,detail,at,sport);
-    // Retain one lightweight closing baseline for the scheduled last five minutes.
+    // Keep the last observation in the final pre-start minute separate from T5.
     // T6 may arrive much later, so it must never stand in for the pre-match close.
     if (keys.includes('T5')) keys.push('P0');
     for (const stage of keys) {
@@ -98,8 +98,12 @@ function createResearchStore(db, sport = 'cricket') {
       if (!row.teams.some(t=>t.pnl!=null || t.volume!=null || t.bets!=null)) return;
       await init();
       if (closing) {
-        const teams=row.teams.map(t=>({name:t.name,volume:t.volume,load:t.load,pnl:t.pnl,ratio:t.ratio}));
-        const payload=JSON.stringify({at,stage,start,teams});
+        // Cricket team comparisons need the actual provider fields and ladder.
+        // Previously saved movement-only baselines remain useful for deltas.
+        const baseline = sport === 'cricket' ? row : {
+          teams:row.teams.map(t=>({name:t.name,volume:t.volume,load:t.load,pnl:t.pnl,ratio:t.ratio})),
+        };
+        const payload=JSON.stringify({...baseline,at,stage,start});
         await db.$executeRaw`INSERT INTO CricketResearch (matchId,startMs,stage,observedMs,payload)
           VALUES (${storageId(id)},${start},${stage},${at},${payload})
           ON DUPLICATE KEY UPDATE payload=IF(observedMs < VALUES(observedMs),VALUES(payload),payload),
@@ -124,7 +128,9 @@ function createResearchStore(db, sport = 'cricket') {
       ORDER BY observedMs,stage`;
     const all=records.map(r=>JSON.parse(r.payload));
     const rows=all.filter(r=>r.stage!=='P0');
-    return {rows,movements:movements(rows,all.find(r=>r.stage==='P0'),sport)};
+    const close=all.find(r=>r.stage==='P0');
+    return {rows,movements:movements(rows,close,sport),
+      ...(sport==='cricket' && close?.signals && close.at<close.start ? {preMatch:close} : {})};
   }
   return {observe,history};
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { marketReading } from '../../../server/shared/cricketResearch.mjs'
-import { marketEvidence } from './marketEvidence.js'
+import { marketEvidence, preMatchReadings, recordedPreMatch } from './marketEvidence.js'
 import { marketForecast, pickThreshold } from './marketForecast.js'
 
 const split = marketReading({
@@ -56,4 +56,39 @@ test('the nearest pick threshold only appears for a two-signal majority', () => 
   assert.equal(pickThreshold(marketForecast({ ...split, teams, signals: {} })).minimum, 52)
   assert.equal(pickThreshold(marketForecast({ ...split, signals: {} })), null)
   assert.equal(pickThreshold(marketForecast({ ...split, hasDraw: true })), null)
+})
+
+const start = Date.parse('2026-12-26T07:05:00Z')
+const live = { ...split, at: start + 60000 }
+const point = (stage, before) => ({ ...split, start, at: start - before, stage })
+
+test('pre-match comparison uses the newest eligible snapshot and retains earlier options', () => {
+  const rows = [point('T4', 300000), point('T5', 59000), point('T3', 1250000),
+    point('T6', 4000), point('T2', 0), point('T1', -1)]
+  const preMatch = point('P0', 2000)
+  const saved = preMatchReadings(live, { rows, preMatch }, start)
+  assert.deepEqual(saved.map(r => r.stage), ['P0', 'T5', 'T4', 'T3'])
+  assert.deepEqual(preMatchReadings(live, { rows }, start).map(r => r.stage), ['T5', 'T4', 'T3'])
+  assert.deepEqual(preMatchReadings(live, { rows }, start + 1000), [])
+  assert.deepEqual(preMatchReadings({ ...live, teams: [{ name: 'Other' }, live.teams[1]] }, { rows }, start), [])
+  assert.deepEqual(preMatchReadings(live, { rows: [{ ...rows[0], teams: split.teams.map(t =>
+    ({ ...t, trades: [{ updatedAt: start }] })) }] }, start), [])
+  assert.deepEqual(preMatchReadings(live, { rows: [point('T5', 2000)], preMatch }, start), [preMatch])
+})
+
+test('recorded comparison excludes kickoff and later trades and never copies the live provider load', () => {
+  const trade = (type, price, size, updatedAt = start - 1) => ({ type, price, size, updatedAt })
+  const row = { ...live, teams: [
+    { name: 'Walton', trades: [trade('back', 2, 100), trade('lay', 3, 10), trade('back', 2, 9000, start)] },
+    { name: 'Blue Star', trades: [trade('back', 3, 40), trade('lay', 4, 20), trade('lay', 2, 9000, start + 1)] },
+  ] }
+  const pre = recordedPreMatch(row, start)
+  assert.deepEqual(pre.teams.map(t => t.trades.length), [2, 2])
+  assert.deepEqual(marketEvidence(pre).metrics.map(m => m.values),
+    [[null, null], [180, 75], [100, -10], [50, 10], [80, 20]])
+  assert.equal(pre.signals, undefined)
+  assert.equal(recordedPreMatch({ ...row, hasDraw: true }, start), null)
+  assert.equal(recordedPreMatch(row, null), null)
+  assert.equal(recordedPreMatch({ ...row, teams: [row.teams[0], { name: 'Other', trades: [] }] }, start), null)
+  assert.equal(row.teams[0].trades.length, 3)
 })

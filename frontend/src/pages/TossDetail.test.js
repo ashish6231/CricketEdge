@@ -313,6 +313,25 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }, null, 'cricket', 'admin')
     assert.match(scoredCricket, /Predicted winner.*?<h2>Thailand<\/h2>.*?Market signals.*?Combined Score.*?Final.*?Differs from predicted winner.*?39\.77/)
     assert.doesNotMatch(scoredCricket.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0], /Combined Score/)
+    const { SignalPanel } = await vite.ssrLoadModule('/src/components/MarketResearch.jsx')
+    const { marketReading } = await vite.ssrLoadModule('/../server/shared/cricketResearch.mjs')
+    const teamNames = ['Sydney Sixers', 'Brisbane Heat']
+    const current = marketReading({ ...moves(teamNames), teamNames,
+      trueMarketLoad: { team1: { totalSupport: 888888 }, team2: { totalSupport: 999999 } },
+    }, start + 1000)
+    const before = { start, at: start - 59000, stage: 'T5', teams: current.teams.map(t => ({ ...t, trades: t.trades.slice(0, 2) })),
+      trueMarketLoad: { team1: { totalSupport: 1940751.83 }, team2: { totalSupport: 307551.27 } },
+      bookmakerExposure: { team1: { netExposure: 23591.41 }, team2: { netExposure: 23375.21 } } }
+    const readings = { rows: [before, { ...before, stage: 'T4', at: start - 300000 }] }
+    const panel = props => renderToStaticMarkup(createElement(SignalPanel, {
+      row: current, startTime: start, history: readings, canResearch: true, pre: true, ...props,
+    }))
+    assert.match(panel(), /Team comparison period.*?Pre-match reading.*?T5.*?T4.*?Team comparison.*?19,40,751.83.*?3,07,551.27.*?Net exposure.*?\+23,591.41.*?Trade levels/)
+    assert.doesNotMatch(panel(), /8,88,888|9,99,999/)
+    assert.match(panel({ pre: false }), /Latest.*?8,88,888.*?9,99,999/)
+    assert.match(panel({ history: { rows: [] } }), /Estimated from recorded pre-match.*?True market load.*?—.*?Synthetic support/)
+    assert.doesNotMatch(panel({ tennis: true }), /Team comparison period/)
+    assert.doesNotMatch(panel({ canResearch: false }), /Team comparison period|19,40,751.83/)
     for (const [id, competitionName, teamNames, preMatchPnl, winner] of [
       ['36460818', 'Vijay Hazare Trophy', ['Mumbai', 'Hyderabad Cc'], { team1: -1168.7962, team2: 4304.7125 }, 'Mumbai'],
       ['36465935', 'D3 Trophy T20', ['Walton', 'Fortune'], { team1: -22.6792, team2: 13.9662 }, 'Fortune'],

@@ -4,6 +4,22 @@
 }
 .cr-detail-panel [data-team="0"] { --team: var(--cr-first); }
 .cr-detail-panel [data-team="1"] { --team: var(--cr-second); }
+.cr-comparison-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--cr-rule);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.cr-comparison-period .cr-score-period { margin: 0; }
+.cr-comparison-period .cr-score-period button { border: 0; padding: 7px 13px; font-size: 12px; }
+.cr-comparison-period button[aria-pressed="false"] { background: transparent; color: var(--color-text-secondary); }
+.cr-panel .cr-comparison-period select { margin-top: 0; min-width: 0; font-size: 12px; }
+.cr-detail-panel .cr-period-note { padding-block: 12px; font-size: 13px; color: var(--color-text-secondary); }
 .cr-context {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

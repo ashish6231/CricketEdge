@@ -120,6 +120,26 @@ test('duplicate stage observations do not rewrite history, failed writes retry',
   assert.equal(JSON.parse(db.writes[0][4]).stage,'T4');
 });
 
+test('cricket keeps the pre-start close with provider values and ladders separate from T5 and live readings',async()=>{
+  const saved=new Map();
+  const store=createResearchStore({
+    async $executeRaw(_sql,...args) { if(args.length) saved.set(args[2],args[4]); },
+    async $queryRaw() { return [...saved.values()].map(payload=>({payload})); },
+  });
+  await store.observe('42',pre,sample,null,startTime-59000);
+  const last={...sample,trueMarketLoad:{team1:{totalSupport:175},team2:{totalSupport:25}}};
+  await store.observe('42',pre,last,null,startTime-1000);
+  await store.observe('42',live,sample,null,startTime+1000);
+  const history=await store.history('42',startTime);
+  assert.deepEqual(history.rows.map(r=>r.stage),['T5','T6']);
+  assert.equal(history.preMatch.at,startTime-1000);
+  assert.equal(history.preMatch.trueMarketLoad.team1.totalSupport,175);
+  assert.equal(history.preMatch.teams[0].trades[0].size,50);
+  assert.equal(history.rows[0].trueMarketLoad.team1.totalSupport,0);
+  saved.set('P0',JSON.stringify({stage:'P0',at:startTime-2000,start:startTime,teams:[]}));
+  assert.equal((await store.history('42',startTime)).preMatch,undefined);
+});
+
 test('a cached toss from a different fixture cannot trigger T3',async()=>{
   const db={calls:0,async $executeRaw(){this.calls++;}};
   const store=createResearchStore(db);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Activity, ChevronDown, CircleHelp, History, Layers, ListChecks, Table2, Timer, TrendingUp } from 'lucide-react'
 import { getMarketResearch } from '../api'
 import { marketForecast } from '../utils/marketForecast'
+import { preMatchReadings, recordedPreMatch } from '../utils/marketEvidence'
 import { timestamp } from '../utils/bookiePl'
 import MarketSignals, { ForecastMethod } from './MarketSignals'
 import SignalDetails from './SignalDetails'
@@ -47,6 +48,60 @@ const panels = [
 
 const currentPanels = panels.filter(([id]) => id === 'data' || id === 'method')
 
+export function SignalPanel({ row, history, startTime, tennis, ended, canResearch, error, pre, onPeriodChange }) {
+  const [stage, setStage] = useState('')
+  const start = timestamp(startTime ?? row.start)
+  const cricket = !tennis && canResearch
+  const started = cricket && (row.stage ? /^T[678]$/.test(row.stage)
+    : ended || (start && (timestamp(row.at) ?? Date.now()) >= start))
+  const showPre = started && pre
+  const saved = useMemo(() => showPre ? preMatchReadings(row, history, startTime) : [],
+    [showPre, row, history, startTime])
+  const loading = showPre && !history && !error
+  const savedRow = saved.find(r => r.stage === stage) || saved[0]
+  const reading = showPre ? savedRow || (loading ? null : recordedPreMatch(row, startTime)) : row
+  const estimated = showPre && !savedRow && !!reading
+  const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
+  const periodTeams = reading?.teams.map(({name},i)=>({
+    name, ...Object.fromEntries(Object.keys(periods).map(k=>[k,reading[k]?.['team'+(i+1)]])),
+  }))
+  return <div className="cr-panel cr-detail-panel">
+    {started && <div className="cr-comparison-period">
+      <div className="cr-score-period" role="group" aria-label="Team comparison period">
+        <button type="button" aria-pressed={!!showPre} onClick={() => onPeriodChange(true)}>Pre-match</button>
+        <button type="button" aria-pressed={!showPre} onClick={() => onPeriodChange(false)}>
+          {row.stage || (ended ? 'Final' : 'Latest')}
+        </button>
+      </div>
+      {showPre && saved.length > 1 ? <select aria-label="Pre-match reading" value={savedRow.stage}
+        onChange={e => setStage(e.target.value)}>
+        {saved.map(item => <option key={item.stage} value={item.stage}>
+          {item.stage === 'P0' ? 'Close' : item.stage + ' · ' + cricketStages[item.stage]} · {clock(item.at)} IST
+        </option>)}
+      </select> : reading?.at && <time>{clock(reading.at)} IST</time>}
+    </div>}
+    {estimated && <p className="cr-period-note">Estimated from recorded pre-match trade levels. True market load requires a saved provider reading.</p>}
+    {!reading ? <p className="cr-period-note" role="status">{loading ? 'Loading pre-match readings…'
+      : 'No pre-match reading or usable pre-start trades available for this match.'}</p>
+      : <div key={showPre ? savedRow?.stage || 'recorded' : 'current'}>
+        <SignalDetails row={reading} tennis={tennis} canResearch={canResearch && !estimated} preMatch={showPre}>
+          <Ladder teams={reading.teams} />
+        </SignalDetails>
+        {!estimated && <>
+          <details className="cr-more">
+            <summary><Table2 size={16} aria-hidden="true" />Market comparison<ChevronDown size={16} aria-hidden="true" /></summary>
+            <Comparison teams={reading.teams} />
+          </details>
+          <details className="cr-more">
+            <summary><Timer size={16} aria-hidden="true" />Pre-match vs in-play<ChevronDown size={16} aria-hidden="true" /></summary>
+            <Comparison teams={periodTeams} fields={periods} />
+            {canResearch && <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>}
+          </details>
+        </>}
+      </div>}
+  </div>
+}
+
 export default function MarketResearch({ sport, matchId, snapshot, crex, ended, canResearch, startTime, predictedWinner }) {
   const tennis = sport === 'tennis'
   const stages = tennis ? tennisStages : cricketStages
@@ -55,6 +110,7 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
   const [error,setError] = useState(false)
   const [retry,setRetry] = useState(0)
   const [selected,setSelected] = useState('')
+  const [preDetails,setPreDetails] = useState(false)
   const [panel,setPanel] = useState(null)
   useEffect(()=>{
     if (!canResearch) return
@@ -79,10 +135,6 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
   const rows=canResearch && history?.rows || []
   const row=rows.find(r=>r.stage===selected) || current
   const forecast = useMemo(()=>marketForecast(row, history?.rows, startTime),[row, history, startTime])
-  const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
-  const periodTeams = row.teams.map(({name},i)=>({
-    name, ...Object.fromEntries(Object.keys(periods).map(k=>[k,row[k]?.['team'+(i+1)]])),
-  }))
   return <section className="match-v2-card cricket-research" aria-label="Market research">
     <header className="cr-header">
       <div className="cr-heading">
@@ -93,7 +145,7 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
         {rows.length > 0 && <span>{rows.length} / {stageCount} saved</span>}
         <label>
           <History size={15} aria-hidden="true" />
-          <select aria-label="Market checkpoint" value={row.stage || ''} onChange={e=>setSelected(e.target.value)} disabled={!rows.length}>
+          <select aria-label="Market checkpoint" value={row.stage || ''} onChange={e=>{ setSelected(e.target.value); setPreDetails(false) }} disabled={!rows.length}>
             <option value="">{ended ? 'Final reading' : 'Latest reading'}</option>
             {rows.map(r => <option key={r.stage} value={r.stage}>{r.stage} · {stages[r.stage]}</option>)}
           </select>
@@ -113,18 +165,9 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
         <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={13} aria-hidden="true" />
       </button>)}
     </div>
-    {panel === 'data' && <div className="cr-panel cr-detail-panel" key={row.stage || 'current'}>
-      <SignalDetails row={row} tennis={tennis} canResearch={canResearch}><Ladder teams={row.teams} /></SignalDetails>
-      <details className="cr-more">
-        <summary><Table2 size={16} aria-hidden="true" />Market comparison<ChevronDown size={16} aria-hidden="true" /></summary>
-        <Comparison teams={row.teams} />
-      </details>
-      <details className="cr-more">
-        <summary><Timer size={16} aria-hidden="true" />Pre-match vs in-play<ChevronDown size={16} aria-hidden="true" /></summary>
-        <Comparison teams={periodTeams} fields={periods} />
-        {canResearch && <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>}
-      </details>
-    </div>}
+    {panel === 'data' && <SignalPanel key={row.stage || 'current'} row={row} history={history}
+      startTime={startTime} tennis={tennis} ended={ended} canResearch={canResearch} error={error}
+      pre={preDetails} onPeriodChange={setPreDetails} />}
     {panel==='method' && <div className="cr-panel"><ForecastMethod tennis={tennis} canResearch={canResearch} /></div>}
     {canResearch && (panel==='movement' || panel==='coverage') && <div className="cr-panel">
       {!history && !error && <p>Loading snapshots…</p>}
