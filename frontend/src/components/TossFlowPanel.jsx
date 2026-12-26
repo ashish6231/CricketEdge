@@ -1,6 +1,5 @@
 import { Activity, ArrowLeftRight, ChartNoAxesCombined, Scale, Trophy } from 'lucide-react'
 import { preTossFlowPick, tossFlowPhase, tossFlowSignals, tossFlowTime } from '../../../server/utils/tossFlow.mjs'
-import { readPreMatchFlow } from '../../../server/utils/preMatchFlow.mjs'
 import './TossFlowPanel.css'
 
 const time = new Intl.DateTimeFormat('en-IN', {
@@ -61,9 +60,7 @@ export default function TossFlowPanel({ snapshot, closed, now }) {
   return <FlowPanel {...{ snapshot, signals, phase, at, closed }} />
 }
 
-export function PreMatchFlowPanel({ snapshot, now }) {
-  const reading = readPreMatchFlow(snapshot, now)
-  if (['unsupported', 'void'].includes(reading.phase)) return null
+export function PreMatchFlowPanel({ reading }) {
   return <FlowPanel match {...reading} closed={reading.phase === 'closed'} />
 }
 

@@ -1,6 +1,7 @@
 import { snapshotTime, watchLiveUpdates } from '../utils/liveRefresh'
 import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
+import { readPreMatchFlow } from '../../../server/utils/preMatchFlow.mjs'
 import { bookmakerPreference, canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
@@ -598,7 +599,15 @@ export default function MatchDetail({ sport, matchCard }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  const bookmaker = canResearch && !snapshot._seeded ? bookmakerPreference(snapshot.marketSignals) : null
+  // Resolve once so the header and full panel use the same pre-match cutoff.
+  const flow = sport === 'cricket' && canResearch && !snapshot._seeded
+    ? readPreMatchFlow({ ...matchState, startTime: matchStartTime }) : null
+  const showMomentum = flow && !['unsupported', 'void'].includes(flow.phase)
+  const bookmaker = sport === 'tennis' && canResearch && !snapshot._seeded
+    ? bookmakerPreference(snapshot.marketSignals) : null
+  const secondaryWinner = showMomentum ? flow.signals?.pick?.winner : bookmaker
+  const momentumStatus = flow?.signals?.overall?.total ? 'No clear leader'
+    : flow?.phase === 'closed' ? 'No pre-match data' : 'Waiting for pre-match data'
   const marketSignals = (sport === 'tennis' || (sport === 'cricket' && canResearch && !snapshot._seeded)) && (
     <MarketResearch key={sport + ':' + matchId + ':' + canResearch} sport={sport} matchId={matchId}
       startTime={matchStartTime} predictedWinner={matchPrediction?.winnerName}
@@ -746,10 +755,10 @@ export default function MatchDetail({ sport, matchCard }) {
                 )}
                 {!cricketView && matchPrediction?.condition && <span className="match-v2-condition">{matchPrediction.condition}</span>}
               </div>
-              {bookmaker && (
-                <div className="match-v2-pick match-v2-bookmaker">
-                  <small>Bookmaker preference</small>
-                  <strong>{bookmaker}</strong>
+              {(showMomentum || bookmaker) && (
+                <div className="match-v2-pick match-v2-secondary">
+                  <small>{showMomentum ? 'Momentum · Predicted match winner' : 'Bookmaker preference'}</small>
+                  {secondaryWinner ? <strong>{secondaryWinner}</strong> : <p>{momentumStatus}</p>}
                 </div>
               )}
               {cricketView?.tieHint && (
@@ -767,7 +776,7 @@ export default function MatchDetail({ sport, matchCard }) {
               preMatchFields={preMatchFields}
               initialMetricsPeriod={laPazCompetition ? 'live' : 'pre'}
               research={<>
-                {sport === 'cricket' && canResearch && <PreMatchFlowPanel snapshot={{ ...matchState, startTime: matchStartTime }} />}
+                {showMomentum && <PreMatchFlowPanel reading={flow} />}
                 {marketSignals}
               </>}
               sessionLoading={sessionLoading}
