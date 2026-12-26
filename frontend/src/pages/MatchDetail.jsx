@@ -570,14 +570,16 @@ export default function MatchDetail({ sport, matchCard }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  // Resolve once so the header and full panel use the same pre-match cutoff.
+  // Invert only the header pick. The signals panel keeps the original reading.
   const flow = flowClosed && !research.history
     ? { phase: 'closed', message: research.error ? 'Pre-match history unavailable' : 'Loading pre-match history…' }
     : flowInput && readPreMatchFlow(flowInput, flowNow, research.history)
   const showMomentum = flow && !['unsupported', 'void'].includes(flow.phase)
   const bookmaker = sport === 'tennis' && canResearch && !snapshot._seeded
     ? bookmakerPreference(snapshot.marketSignals) : null
-  const secondaryWinner = showMomentum ? flow.signals?.pick?.winner : bookmaker
+  const momentumWinner = flow?.signals?.pick?.winner
+  const oppositeWinner = momentumWinner === t1 ? t2 : momentumWinner === t2 ? t1 : null
+  const secondaryWinner = showMomentum ? oppositeWinner : bookmaker
   const momentumStatus = flow?.signals?.overall?.total ? 'No clear leader'
     : flow?.phase === 'closed' ? flow.message || 'No pre-match data' : 'Waiting for pre-match data'
   const marketSignals = (sport === 'tennis' || (sport === 'cricket' && canResearch && !snapshot._seeded)) && (
@@ -721,7 +723,7 @@ export default function MatchDetail({ sport, matchCard }) {
               </div>
               {(showMomentum || bookmaker) && (
                 <div className="match-v2-pick match-v2-secondary">
-                  <small>{showMomentum ? 'Momentum · Predicted match winner' : 'Bookmaker preference'}</small>
+                  <small>{showMomentum ? 'Opposite of momentum pick' : 'Bookmaker preference'}</small>
                   {secondaryWinner ? <strong>{secondaryWinner}</strong> : <p>{momentumStatus}</p>}
                   {flow?.at && <span className="match-v2-condition"><PreMatchTime reading={flow} /></span>}
                 </div>

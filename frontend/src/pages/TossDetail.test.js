@@ -265,7 +265,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       preMatchPnl: { team1: -30, team2: 20 },
     }
     const pending = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
-    assert.match(pending, /Momentum · Predicted match winner<\/small><p>Loading pre-match history/)
+    assert.match(pending, /Opposite of momentum pick<\/small><p>Loading pre-match history/)
     assert.doesNotMatch(pending, /tf-pick/)
     const { PreMatchFlowPanel } = await vite.ssrLoadModule('/src/components/TossFlowPanel.jsx')
     const { readPreMatchFlow } = await import('../../../server/utils/preMatchFlow.mjs')
@@ -282,14 +282,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     for (const role of ['user', undefined]) {
       const html = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', role)
       assert.match(html, /Predicted winner/)
-      assert.doesNotMatch(html, /Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
+      assert.doesNotMatch(html, /Opposite of momentum pick|Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
     }
     const tied = renderMatchDetail('match-flow-tied', {
       startTime: Date.now()+600000, serverTime: Date.now(), status:'upcoming',
       advancedMetrics: { team1: { back: 20, lay: 5 }, team2: { back: 20, lay: 5 } },
       marketSignals: { bookieFavouriteOutcome: 'Dubai Capitals' },
     }, null, 'cricket', 'admin')
-    assert.match(tied, /Momentum · Predicted match winner<\/small><p>No clear leader<\/p>/)
+    assert.match(tied, /Opposite of momentum pick<\/small><p>No clear leader<\/p>/)
     assert.doesNotMatch(tied, /Bookmaker preference<\/small>/)
     for (const status of ['upcoming', 'live', 'completed']) {
       const laPazPick = renderMatchDetail(`la-paz-${status}`, {
@@ -425,7 +425,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
             assert.match(html, /aria-label="Market research".*?Market signals/)
             const card = html.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0]
             assert.doesNotMatch(card, /Bookmaker preference/)
-            assert.match(card, /Momentum · Predicted match winner/)
+            assert.match(card, /Opposite of momentum pick/)
           } else {
             assert.doesNotMatch(html, /Bookmaker preference|Market research|Market signals|Provider pre-match &amp; in-play readings/)
           }
@@ -437,8 +437,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       marketSignals: { bookieFavouriteOutcome: 'Gulf Giants' },
       sentimentScore: { teamA: { sentimentScore: 1 }, teamB: { sentimentScore: 2 } },
     }, null, 'cricket', 'admin')
-    assert.match(pendingAdmin, /Waiting for live play.*?Momentum · Predicted match winner<\/small><strong>Dubai Capitals<\/strong>/)
+    assert.match(pendingAdmin, /Waiting for live play.*?Opposite of momentum pick<\/small><strong>Gulf Giants<\/strong>/)
     assert.match(pendingAdmin, /Momentum · Predicted match winner<\/div><strong>Dubai Capitals<\/strong>/)
+    const otherSide = renderMatchDetail('opposite-second', {
+      status: 'upcoming', startTime: Date.now() + 3600000, serverTime: Date.now(),
+      advancedMetrics: { team1: { back: 5, lay: 20 }, team2: { back: 80, lay: 5 } },
+    }, null, 'cricket', 'superadmin')
+    assert.match(otherSide, /Opposite of momentum pick<\/small><strong>Dubai Capitals<\/strong>/)
+    assert.match(otherSide, /Momentum · Predicted match winner<\/div><strong>Gulf Giants<\/strong>/)
     assert.doesNotMatch(zeroPreMatchLaPaz, /Bookmaker preference/)
     const indiaT20 = {
       teamNames: ['India', 'Sri Lanka'], competitionName: 'International Twenty20 Matches',
