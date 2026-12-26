@@ -127,10 +127,65 @@ test('uses cursor pages and shared caches for boards, match detail, depth and tr
   assert.equal(calls.length, 7);
 });
 
+test('open toss listings enrich live matches even if the event omits the toss contract', async () => {
+  const sibling = fixture.slug + '-more-markets';
+  const { feed } = provider((path, q) => {
+    if (path === '/markets/keyset' && q.get('closed') === 'false' && q.get('sports_market_types') === 'cricket_toss_winner') {
+      return Response.json({ markets: [
+        { ...toss, events: [{ id: '89', slug: sibling }] },
+        { ...toss, id: '13', sportsMarketType: 'cricket_toss_match_double', events: [{ slug: sibling }] },
+      ] });
+    }
+    if (path === '/events') return Response.json([
+      { ...fixture, live: false, score: null },
+      { id: '89', slug: sibling, markets: [] },
+    ]);
+  });
+  const board = await feed.getBoard('cricket');
+  assert.equal(board.matches.length, 1);
+  assert.equal(board.matches[0].state, 'live');
+  assert.equal(board.matches[0].score, fixture.score);
+  assert.equal(board.matches[0].toss?.analysis.pick, 'Beta');
+  const detail = await feed.getBoard('cricket', fixture.id);
+  assert.deepEqual(detail.markets.map(m => m.id), ['11', '12']);
+  assert.equal((await feed.activity('cricket', fixture.id, toss.id)).books.length, 2);
+});
+
+test('a standalone upcoming toss survives a failed parent lookup without inventing a match price', async () => {
+  const { feed } = provider((path, q) => {
+    if (path === '/events/keyset') return Response.json({ events: [] });
+    if (path === '/markets/keyset' && q.get('closed') === 'false' && q.get('sports_market_types') === 'cricket_toss_winner') {
+      const parent = { id: fixture.id, slug: fixture.slug, startTime: fixture.startTime };
+      return Response.json({ markets: [{ ...toss, events: [parent] }] });
+    }
+    if (path === '/events') return new Response('', { status: 503 });
+  });
+  const { matches, warnings } = await feed.getBoard('cricket');
+  assert.match(warnings[0], /fixture details/);
+  assert.deepEqual(matches[0].teams, ['Alpha', 'Beta']);
+  assert.equal(matches[0].state, 'upcoming');
+  assert.equal(matches[0].toss.matched, 300);
+  assert.deepEqual(matches[0].outcomes, []);
+});
+
+test('a settled toss remains available for a live match without changing the match status', async () => {
+  const settled = { ...toss, closed: true, outcomePrices: [1, 0] };
+  const { feed } = provider((path, q) => {
+    if (path === '/markets/keyset' && q.get('closed') === 'true' && q.get('sports_market_types') === 'cricket_toss_winner') {
+      return Response.json({ markets: [{ ...settled, events: [{ slug: fixture.slug }] }] });
+    }
+    if (path === '/events') return Response.json([fixture]);
+  });
+  const { matches } = await feed.getBoard('cricket');
+  assert.equal(matches[0].state, 'live');
+  assert.equal(matches[0].toss?.analysis.winner, 'Alpha');
+  assert.equal(matches[0].toss.analysis.pick, undefined);
+});
+
 test('recent cricket tosses are discoverable even when the open board is empty', async () => {
   const { feed } = provider((path, q) => {
     if (path === '/events/keyset') return Response.json({ events: [] });
-    if (path === '/markets/keyset' && q.get('sports_market_types') === 'cricket_toss_winner') {
+    if (path === '/markets/keyset' && q.get('closed') === 'true' && q.get('sports_market_types') === 'cricket_toss_winner') {
       return Response.json({ markets: [{ ...toss, events: [{ slug: fixture.slug }] }] });
     }
     if (path === '/events') return Response.json([{ ...fixture, closed: true, markets: [market, toss] }]);
@@ -213,7 +268,7 @@ test('short active-feed outages keep the last known markets with a visible times
   assert.match(expired.warnings[0], /unavailable/);
 });
 
-const { preMatch, collectContracts, evaluate, cricketOpening, cricketCheckpoints } = require('../shared/polymarketPrematch.mjs');
+const { preMatch, collectContracts, evaluate, cricketOpening, cricketCheckpoints, nextCricketRefresh } = require('../shared/polymarketPrematch.mjs');
 const start = '2026-12-25T12:00:00Z';
 const cutoff = Date.parse(start) - 300000;
 const trades = Array.from({ length: 10 }, (_, i) => ({
@@ -318,14 +373,16 @@ test('cricket locks each update at its own cutoff and cannot read the outcome or
     ...trades[0], at: startAt + minute * 60000 + i * 1000, price,
   }));
   const updates = [...batch(0, .34), ...batch(5, .63), ...batch(10, .41)];
-  const input = { sport: 'cricket', kind: 'match', start, now: startAt + 18 * 60000,
+  const input = { sport: 'cricket', kind: 'match', start, now: startAt + 20 * 60000,
     contracts: [{ ...contract, trades: [...trades, ...updates] }] };
   const readings = cricketCheckpoints(input);
   assert.equal(preMatch(input).pick, 'Alpha');
-  assert.deepEqual(readings.map(t => [t.seconds, t.pick, t.openingTrades, t.probability]),
-    [[300, 'Beta', 5, 66], [600, 'Alpha', 10, 63], [1080, 'Beta', 15, 59]]);
+  assert.deepEqual(readings.slice(0, -1).map(t => [t.seconds, t.pick, t.openingTrades, t.probability]),
+    [[300, 'Beta', 5, 66], [600, 'Alpha', 10, 63], [1200, 'Beta', 15, 59]]);
+  assert.equal(readings.at(-1).seconds, 1800);
+  assert.equal(readings.at(-1).issue, 'pending');
   assert.deepEqual(cricketCheckpoints({ ...input, winner: 'Alpha', score: 'settled', contracts: [{
-    ...contract, trades: [...trades, ...updates, ...batch(18, .99), ...batch(25, .95)].reverse(),
+    ...contract, trades: [...trades, ...updates, ...batch(20, .99), ...batch(25, .95)].reverse(),
   }] }), readings);
   const early = cricketCheckpoints({ ...input, now: startAt + 300000 - 1 });
   assert.ok(early.every(t => t.issue === 'pending' && !t.pick && !t.rows));
@@ -334,6 +391,40 @@ test('cricket locks each update at its own cutoff and cannot read the outcome or
   assert.equal(cricketCheckpoints({ ...input, sport: 'tennis' }), null);
   assert.equal(cricketCheckpoints({ ...input, kind: 'toss' }), null);
   assert.throws(() => cricketOpening(input, -1), RangeError);
+});
+
+test('ten-minute cutoffs continue for the whole match and stop at the known end or available history', async () => {
+  const at = minute => Date.parse(start) + minute * 60000;
+  const fills = Array.from({ length: 125 }, (_, i) => ({
+    ...trades[0], at: at(i), price: i < 60 ? .75 : .35,
+  }));
+  const input = { sport: 'cricket', kind: 'match', start, state: 'live', now: at(124),
+    contracts: [{ ...contract, trades: [...trades, ...fills].reverse() }] };
+  const readings = cricketCheckpoints(input);
+  assert.deepEqual(readings.map(t => t.seconds / 60), [5,10,20,30,40,50,60,70,80,90,100,110,120,130]);
+  assert.equal(readings[6].pick, 'Alpha');
+  assert.equal(readings[7].pick, 'Beta');
+  for (const reading of readings) assert.deepEqual(reading, cricketOpening(input, reading.seconds));
+  const finished = { ...input, state: 'finished', now: at(10000) };
+  assert.equal(cricketCheckpoints(finished).at(-1).seconds, 120 * 60);
+  const finishedAt = new Date(at(83)).toISOString();
+  const summary = groupFixtures([{ ...fixture, ended: true, finishedTimestamp: finishedAt }]).get('88').summary;
+  assert.equal(summary.finishedAt, finishedAt);
+  const ended = cricketCheckpoints({ ...finished, finishedAt: summary.finishedAt });
+  assert.equal(ended.at(-1).seconds, 80 * 60);
+  assert.ok(ended.every(t => !t.provisional));
+  const contracts = await collectContracts(view(market).markets, async () => ({ trades: fills.slice(0, 30), historyThrough: at(30) }));
+  assert.equal(cricketCheckpoints({ ...finished, contracts, finishedAt }).at(-1).seconds, 1800);
+});
+
+test('cricket refreshes on the clock, including a second read after the activity cache expires', () => {
+  const at = minute => Date.parse(start) + minute * 60000;
+  for (const [now, next] of [[-6,-5],[-4,5],[4,5],[9,10],[18,20],[39,40],[229,230],[1649,1650]]) {
+    assert.equal(nextCricketRefresh(start, at(now)), at(next));
+    assert.equal(nextCricketRefresh(start, at(next)), at(next) + 12000);
+  }
+  assert.equal(nextCricketRefresh(start, at(40) + 12000), at(50));
+  assert.equal(nextCricketRefresh('bad start', at(0)), null);
 });
 
 test('a pre-match price cannot pass as a new reading without opening fills on each contract', () => {

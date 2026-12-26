@@ -20,6 +20,13 @@ export function coversView(match, view) {
   return Boolean(match.outcomes?.length)
 }
 
+export function tossCoverageMessage(matches, status) {
+  if (status === 'completed') return ''
+  const states = status === 'all' ? ['live', 'upcoming'] : [status]
+  if (matches.some(m => m.toss && states.includes(m.state))) return ''
+  return 'No toss markets listed for ' + states.join(' or ') + ' matches right now.'
+}
+
 export function teamIndex(row, teams) {
   const index = teams.findIndex(team => team.toLowerCase() === row.name.toLowerCase())
   return index < 0 ? 2 : index

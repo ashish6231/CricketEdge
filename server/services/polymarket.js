@@ -10,6 +10,7 @@ const SPORTS = {
   rugby: 102193, table_tennis: 103767, handball: 102897, esports: 64, ufc: 279, boxing: 683,
 };
 const LINES = ['first_innings_totals', 'second_innings_totals', 'first_innings_spreads', 'second_innings_spreads'];
+const TOSS = ['cricket_toss_winner'];
 
 class FeedError extends Error {
   constructor(status, message) {
@@ -85,13 +86,14 @@ function createPolymarket({ fetchImpl = fetch, now = Date.now } = {}) {
     return { events, warning };
   }
 
-  // A recently closed cricket board can have zero tosses or innings lines.
-  // Discover the most recent ones by type, then attach them to their actual
-  // parent fixtures so an archived session never becomes a new match.
+  // The cricket event list can omit individual tosses and innings lines.
+  // Look them up by type and join them to their parent fixtures.
   async function cricketExtras(types, closed) {
+    const openToss = types === TOSS && !closed;
     const result = await request(GAMMA + 'markets/keyset', {
-      sports_market_types: types, closed, limit: types.length === 1 ? 15 : 100,
-      order: 'endDate', ascending: false,
+      sports_market_types: types, closed, limit: types === LINES ? 100 : closed ? 15 : 50,
+      order: 'endDate', ascending: openToss,
+      end_date_min: openToss ? new Date(now() - 86400000).toISOString() : undefined,
     });
     if (!Array.isArray(result.markets)) throw new FeedError(502, 'Unexpected Polymarket markets response.');
     const extras = [];
@@ -101,7 +103,7 @@ function createPolymarket({ fetchImpl = fetch, now = Date.now } = {}) {
       if (!types.includes(market.sportsMarketType) || !event?.slug) continue;
       const slug = fixtureSlug(event.slug);
       slugs.add(slug);
-      if (event.slug !== slug && market.sportsMarketType === 'cricket_toss_winner') slugs.add(event.slug);
+      if (types === TOSS) slugs.add(event.slug);
       extras.push({ ...event, markets: [market] });
     }
     if (!slugs.size) return { events: [] };
@@ -113,10 +115,15 @@ function createPolymarket({ fetchImpl = fetch, now = Date.now } = {}) {
         }
       }
     }
-    const events = await request(GAMMA + 'events', { slug: [...slugs], limit: slugs.size });
-    if (!Array.isArray(events)) throw new FeedError(502, 'Unexpected Polymarket event response.');
-    const found = new Set(events.map(e => e.slug));
-    return { events: [...events, ...extras.filter(e => !found.has(e.slug))] };
+    try {
+      const events = await request(GAMMA + 'events', { slug: [...slugs], limit: slugs.size });
+      if (!Array.isArray(events)) throw new FeedError(502, 'Unexpected Polymarket event response.');
+      // An event with the right slug may still omit the requested contract.
+      // groupFixtures merges and deduplicates the individual market IDs.
+      return { events: [...events, ...extras] };
+    } catch (error) {
+      return { events: extras, warning: 'Some cricket fixture details could not be loaded. ' + error.message };
+    }
   }
 
   function board(sport) {
@@ -128,9 +135,10 @@ function createPolymarket({ fetchImpl = fetch, now = Date.now } = {}) {
       ];
       if (sport === 'cricket') {
         sources.push(
+          ['Open tosses', cricketExtras(TOSS, false)],
           ['Innings lines', cached('lines', 60000, () => cricketExtras(LINES, false))],
+          ['Past tosses', cached('past-toss', 60000, () => cricketExtras(TOSS, true))],
           ['Past sessions', cached('past-lines', 1800000, () => cricketExtras(LINES, true))],
-          ['Past tosses', cached('past-toss', 900000, () => cricketExtras(['cricket_toss_winner'], true))],
         );
       }
       const results = await Promise.allSettled(sources.map(([, promise]) => promise));

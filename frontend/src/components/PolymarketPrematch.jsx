@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Activity, ArrowUpRight, Trophy } from 'lucide-react'
 import { useMarketBranding } from '../lib/marketBranding'
 import { CRICKET_CHECKPOINTS } from '../../../server/shared/polymarketPrematch.mjs'
@@ -145,16 +145,32 @@ export function Study({ sport }) {
 }
 
 function Checkpoints({ pre, opening, active, onSelect, winner }) {
-  return <div className="poly-checkpoints" role="group" aria-label="Compare predictions">
-    {[pre, ...opening].map(item => {
-      const pending = item !== pre && item.provisional
-      return <button key={item.seconds ?? 'pre'} type="button" disabled={pending}
-        aria-pressed={active === item} onClick={() => onSelect(item)}>
-        <small>{item === pre ? 'Pre · −5 min' : '+' + item.seconds / 60 + ' min'}</small>
-        <b>{pending ? stamp(item.cutoff, true) : item.pick || 'No pick'}</b>
-        {item.pick && <span>{percent(item.probability)}{winner && (item.pick === winner ? ' · Hit' : ' · Miss')}</span>}
-      </button>
-    })}
+  const grid = useRef(null)
+  const latest = opening.findLast(item => !item.provisional)
+  useEffect(() => {
+    // Keep the latest update in view without moving the surrounding page.
+    grid.current.scrollTop = grid.current.scrollHeight
+  }, [latest?.seconds])
+  return <div className="poly-timeline">
+    <div className="poly-timeline-head">
+      <span>Prediction history · Every 10 min from match start</span>
+      {opening.length > 3 && <div>
+        <button type="button" onClick={() => { grid.current.scrollTop = 0; onSelect(pre) }}>Pre-match</button>
+        <button type="button" onClick={() => { grid.current.scrollTop = grid.current.scrollHeight; onSelect(latest) }}>Latest</button>
+      </div>}
+    </div>
+    <div className="poly-checkpoints" ref={grid} role="group" aria-label="Compare predictions">
+      {[pre, ...opening].map(item => {
+        const pending = item !== pre && item.provisional
+        return <button key={item.seconds ?? 'pre'} type="button" disabled={pending}
+          aria-pressed={active === item} onClick={() => onSelect(item)}>
+          <small>{item === pre ? 'Pre · −5 min' : '+' + item.seconds / 60 + ' min'}</small>
+          <b>{pending ? stamp(item.cutoff, true) : item.pick || 'No pick'}</b>
+          {pending && <span>Next update</span>}
+          {item.pick && <span>{percent(item.probability)}{winner && (item.pick === winner ? ' · Hit' : ' · Miss')}</span>}
+        </button>
+      })}
+    </div>
   </div>
 }
 
@@ -206,8 +222,8 @@ export function Prediction({ market, history, toss }) {
         <h2>{winner || 'Unconfirmed'}</h2>
         <p>{source || 'Market'} settlement</p>
       </div>}
-      {opening && pre && <Checkpoints pre={pre} opening={opening} active={replay} winner={winner}
-        onSelect={item => setReview(item === latest ? null : { at: latest?.seconds, seconds: item.seconds })} />}
+      {!!opening?.length && pre && <Checkpoints pre={pre} opening={opening} active={replay} winner={winner}
+        onSelect={item => setReview(item === latest && item.pick ? null : { at: latest?.seconds, seconds: item.seconds })} />}
     </section>
     {replay?.rows && <section className="match-v2-card poly-evidence">
       <header className="match-v2-section-head">
@@ -237,7 +253,7 @@ export function Prediction({ market, history, toss }) {
         <p>Historical replays use only trades before the listed cutoff. Each contract needs five trades and a reading within the preceding hour.
           The median of the last five prices gives each outcome’s implied chance after normalization. The leader needs a two-point gap.
           Price change compares separate first and last sets of five trades. Volume and BUY activity are comparisons only.
-          {opening && ' Opening predictions include pre-match trades and at least one new trade per contract from scheduled start up to each cutoff. Without a clear update, the pre-match pick remains the reference. Later trades and results never enter these readings.'}
+          {opening && ' In-play predictions use pre-match trades and require at least one trade per contract between the scheduled start and the cutoff. Without a clear update, the pre-match pick remains the reference. Later trades and results never enter these readings.'}
           {!inPlay && replay.signal && !replay.grouped && ' A strong cricket prediction needs at least 70% in both the full history and the last five trades, with separate opening and closing groups. The latest timestamp and the last 30 minutes must not favour the opponent. The 30-minute reading needs five trades. Other leads remain visible as leans.'}
           {replay.grouped && ' For three-way matches the share counts include both Yes and No for each contract.'}
           {toss && ' Toss time is not supplied. We use one hour before the scheduled match as a proxy. A fair toss is random.'}</p>

@@ -41,6 +41,12 @@
 }
 .poly-notice { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: 10px; padding: 15px; }
 .poly-notice button, .poly-empty button { color: var(--color-primary); font-weight: 700; }
+.poly-toss-coverage {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; font-size: 13px;
+  color: var(--color-text-secondary); background: var(--poly-panel);
+}
+.poly-toss-coverage a { display: inline-flex; align-items: center; gap: 3px; color: var(--poly-accent); font-weight: 700; }
 :root[data-theme] .poly-page .hub-header { position: static; margin: 0 0 16px; padding: 0; border: none; background: transparent; box-shadow: none; }
 .poly-page .poly-fixture .fc-rows { flex: 1; align-content: start; }
 .poly-fixture-pick { font-size: 11px; color: var(--color-text-secondary); padding: 7px var(--fixture-padding); background: var(--poly-panel); gap: 6px; }
@@ -200,8 +206,16 @@
 .poly-replay p { color: #d5e3fa; line-height: 1.6; font-size: 12px; }
 .poly-replay button { font-weight: 700; text-decoration: underline; }
 .poly-replay:has(.poly-checkpoints) { grid-auto-flow: row; }
-.poly-replay:has(.poly-checkpoints):has(.poly-result) { grid-template-columns: 3fr 2fr; }
-.poly-checkpoints { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.poly-replay:has(.poly-checkpoints):has(.poly-result) { grid-template-columns: minmax(0,3fr) minmax(0,2fr); }
+.poly-timeline { grid-column: 1 / -1; min-width: 0; }
+.poly-timeline-head, .poly-timeline-head > div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.poly-timeline-head { justify-content: space-between; margin-bottom: 10px; color: #d5e3fa; font-size: 12px; }
+.poly-timeline-head button { color: #9af2df; text-underline-offset: 3px; }
+.poly-checkpoints {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px;
+  max-height: 296px; overflow-y: auto; scrollbar-color: #7292bd transparent; scrollbar-width: thin;
+}
+.poly-checkpoints button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 .poly-checkpoints button {
   display: grid; align-content: start; justify-items: start; gap: 3px; text-align: left;
   padding: 10px 12px; border-radius: 9px; background: #ffffff0c; border: 1px solid #ffffff29;

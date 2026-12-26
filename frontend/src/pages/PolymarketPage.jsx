@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, BarChart3, ChevronRight, Coins, Layers3, LoaderCircle, Radar, RefreshCw, Trophy } from 'lucide-react'
 import { getPolymarketMatches, getPolymarketSports } from '../api'
 import { useMarketBranding } from '../lib/marketBranding'
@@ -10,7 +10,7 @@ import SubscriptionRequiredGate from '../components/SubscriptionRequiredGate'
 import PolymarketMarkets from '../components/PolymarketMarkets'
 import { boardReplay, usePrematch } from '../utils/usePolymarketPrematch'
 import { Study } from '../components/PolymarketPrematch'
-import { money, percent, price, stamp, title, coversView, teamIndex, signalLabels, skipLabels } from '../utils/polymarketDisplay'
+import { money, percent, price, stamp, title, coversView, tossCoverageMessage, teamIndex, signalLabels, skipLabels } from '../utils/polymarketDisplay'
 import './PolymarketPage.css'
 
 const isLive = match => match.state === 'live'
@@ -200,6 +200,8 @@ function Board({ sports, sport, onSport }) {
   const filtered = (term ? activeMatches : groups[active] || activeMatches).filter(m =>
     (matchLabel(m) + ' ' + m.league).toLowerCase().includes(term))
   const visible = filtered.filter(m => status === 'all' || m.state === (status === 'completed' ? 'finished' : status))
+  const tossMessage = sport === 'cricket' && view === 'toss' && !term && active === 'ALL'
+    && !error && !result?.warnings.length && tossCoverageMessage(matches, status)
   const navigateView = (next, match) => {
     if (!id && match) returnScroll.current = scroll.current?.scrollTop || 0
     setParams({ sport, view: next, ...(match ? { match } : {}) })
@@ -268,9 +270,13 @@ function Board({ sports, sport, onSport }) {
                 upcoming={filtered.filter(m => m.state === 'upcoming').length} completed={filtered.filter(m => m.state === 'finished').length}
                 search={search} onSearch={setSearch} status={status} onStatus={setStatus}
                 onOpenLeagues={() => { if (window.innerWidth < 768) setMobileMenu(true); else document.querySelector('.league-sidebar input')?.focus() }} />
+              {tossMessage && <div className="poly-toss-coverage" role="status">
+                <span>{tossMessage}</span>
+                <Link to="/toss">Check CricEdge Toss <ChevronRight size={14} /></Link>
+              </div>}
               {visible.length > 0 ? <div className="fixture-grid match-grid">
                 {visible.map(match => <PolymarketFixture match={match} sport={sport} view={view} key={match.id} onOpen={() => navigateView(view, match.id)} />)}
-              </div> : <div className="poly-empty">{activeMatches.length
+              </div> : !tossMessage && <div className="poly-empty">{activeMatches.length
                 ? <>No fixtures match these filters.<button onClick={() => chooseLeague('ALL')}>Clear filters</button></>
                 : 'No ' + (view === 'other' ? 'additional' : view) + ' markets are available for this sport right now.'}</div>}
             </>)}

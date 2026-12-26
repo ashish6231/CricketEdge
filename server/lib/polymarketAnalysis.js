@@ -83,20 +83,24 @@ function winnerView(markets, finished) {
 function matchView(event, sources) {
   const markets = sources.filter(m => /^\d+$/.test(m.id)).map(m => readMarket(m, event.title)).filter(m => m.runners.length);
   const main = markets.filter(m => m.kind === 'match');
+  const tossMarkets = markets.filter(m => m.kind === 'toss');
   const teams = array(event.teams).map(t => t?.name).filter(Boolean);
-  if (teams.length !== 2 && main.length === 1 && main[0].runners[0]?.name !== 'Yes') {
-    teams.splice(0, teams.length, ...main[0].runners.map(r => r.name));
+  // The parent embedded in a standalone toss listing can lack a teams array.
+  const teamMarket = main.length === 1 ? main[0] : tossMarkets.length === 1 ? tossMarkets[0] : null;
+  if (teams.length !== 2 && teamMarket && teamMarket.runners[0]?.name !== 'Yes') {
+    teams.splice(0, teams.length, ...teamMarket.runners.map(r => r.name));
   }
   if (teams.length !== 2 || !markets.length || !event.id) return null;
   const finished = Boolean(event.ended || event.closed || (main.length && main.every(m => m.status === 'Closed')));
   const winner = winnerView(main, finished);
-  const toss = winnerView(markets.filter(m => m.kind === 'toss'), finished);
+  const toss = winnerView(tossMarkets, finished);
   const start = event.startTime || sources[0]?.gameStartTime || event.eventDate;
   const league = event.eventMetadata?.league || (event.title?.includes(': ') && event.title.split(': ')[0])
     || event.series?.[0]?.title || event.sport?.name || 'Other leagues';
   const summary = {
     id: String(event.id), slug: event.slug, teams, league, start, score: event.score || null, period: event.period,
     state: finished ? 'finished' : event.live ? 'live' : 'upcoming',
+    ...(finished && event.finishedTimestamp ? { finishedAt: event.finishedTimestamp } : {}),
     ...(winner || { outcomes: [], matched: null, analysis: { reason: 'No match winner market.' } }),
     toss, sessions: markets.filter(m => m.kind === 'session').map(m => m.name),
     other: markets.filter(m => m.kind === 'other').map(m => m.name),
@@ -111,8 +115,12 @@ function groupFixtures(events) {
     const key = fixtureSlug(e.slug);
     if (!groups.has(key)) groups.set(key, { base: e, sources: new Map() });
     const group = groups.get(key);
-    if (e.slug === key) group.base = e;
-    for (const m of e.markets) if (m?.sportsMarketType && !group.sources.has(m.id)) group.sources.set(m.id, m);
+    // Active fixtures arrive first. A cached or partial parent returned by a
+    // prop lookup must not replace the live score, state or canonical event ID.
+    if (e.slug === key && group.base.slug !== key) group.base = e;
+    for (const m of e.markets) {
+      if (m?.sportsMarketType && !group.sources.has(String(m.id))) group.sources.set(String(m.id), m);
+    }
   }
   const matches = new Map();
   for (const { base, sources } of groups.values()) {

@@ -9,9 +9,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
-import { coversView, summariseTrades } from '../utils/polymarketDisplay.js'
+import { coversView, summariseTrades, tossCoverageMessage } from '../utils/polymarketDisplay.js'
 import { marketBranding } from '../lib/marketBranding.js'
 import { groupFixtures } from '../../../server/lib/polymarketAnalysis.js'
+
+test('toss coverage distinguishes completed results from tosses for current fixtures', () => {
+  const results = [{ state: 'finished', toss: {} }, { state: 'live', toss: null }]
+  assert.match(tossCoverageMessage(results, 'all'), /live or upcoming/)
+  assert.equal(tossCoverageMessage(results, 'completed'), '')
+  results.push({ state: 'upcoming', toss: {} })
+  assert.equal(tossCoverageMessage(results, 'all'), '')
+  assert.match(tossCoverageMessage(results, 'live'), /live matches/)
+  results.push({ state: 'live', toss: { analysis: { winner: 'Alpha' } } })
+  assert.equal(tossCoverageMessage(results, 'live'), '')
+})
 
 test('Polymarket shows the price leader, volume disagreement and all market options', async t => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -117,6 +128,10 @@ test('Polymarket shows the price leader, volume disagreement and all market opti
   assert.match(live, /Predicted winner · \+5 min.*?<h2>Beta.*?Pick changed from Alpha.*?8 trades since start.*?Hit/)
   assert.match(live, /Compare predictions.*?Pre · −5 min.*?Alpha.*?Miss.*?\+5 min.*?Beta.*?Hit.*?disabled.*?Factors through \+5 min/)
   assert.doesNotMatch(live, /NaN|undefined|Infinity|−-5/)
+  const full = draw({ replay, opening: [5,10,20,30,40,50,60,70].map(min => ({ ...five, seconds: min * 60 })) })
+  assert.match(full, /Predicted winner · \+70 min.*?Latest.*?Compare predictions.*?\+10 min.*?\+20 min.*?\+40 min.*?\+70 min.*?Factors through \+70 min/)
+  assert.doesNotMatch(full, /\+18 min|Next update/)
+  assert.match(live, /Next update/)
   const fallback = draw({ replay, opening: [{ seconds: 300, issue: 'quiet', reason: 'No opening trades.' }] })
   assert.match(fallback, /Pre-match prediction.*?Alpha.*?\+5 min · No opening trades/)
   assert.doesNotMatch(fallback, /Predicted winner · \+5 min/)
