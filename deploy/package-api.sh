@@ -14,7 +14,7 @@ files=(
   scripts/fix-agent-base.js scripts/migrate_subscription_payments.js
   prisma.config.ts prisma/schema.prisma
   data/league_rules.json data/ended_matches_cache.json data/ended_toss_cache.json
-  data/polymarket-cricket.json.gz data/verified_toss_results.json data/toss_dataset.json
+  data/verified_toss_results.json data/toss_dataset.json
 )
 for file in "${files[@]}"; do
   [[ -f "$file" && ! -L "$file" ]] || { echo "Missing or unsafe file: $file" >&2; exit 1; }

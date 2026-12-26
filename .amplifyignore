@@ -30,7 +30,6 @@
 !/server/data/league_rules.json
 !/server/data/ended_matches_cache.json
 !/server/data/ended_toss_cache.json
-!/server/data/polymarket-cricket.json.gz
 !/server/data/verified_toss_results.json
 !/server/data/toss_dataset.json
 

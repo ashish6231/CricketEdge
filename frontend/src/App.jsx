@@ -9,7 +9,6 @@ const CricketPage = lazy(routeLoaders['/cricket'])
 const SessionPage = lazy(routeLoaders['/session'])
 const TossPage = lazy(routeLoaders['/toss'])
 const TennisPage = lazy(routeLoaders['/tennis'])
-const PolymarketPage = lazy(routeLoaders['/markets'])
 const AdminPage = lazy(routeLoaders['/admin'])
 const ProfilePage = lazy(routeLoaders['/profile'])
 const SubscriptionPage = lazy(routeLoaders['/subscription'])
@@ -18,9 +17,9 @@ function AppShell() {
   return <MainLayout />
 }
 
-function RedirectWithQuery({ to = '/' }) {
+function RedirectToCricket() {
   const location = useLocation()
-  return <Navigate to={{ pathname: to, search: location.search, hash: location.hash }} replace />
+  return <Navigate to={`/${location.search}${location.hash}`} replace />
 }
 
 function LoginRedirect() {
@@ -59,20 +58,18 @@ function App() {
           <Route element={<AppShell />}>
             <Route path="/" element={<CricketPage />} />
             <Route path="/login" element={<LoginRedirect />} />
-            <Route path="/cricket" element={<RedirectWithQuery />} />
+            <Route path="/cricket" element={<RedirectToCricket />} />
             <Route path="/cricket/match/:matchId" element={<CricketPage />} />
             <Route path="/session" element={<SessionPage />} />
             <Route path="/session/match/:matchId" element={<SessionPage />} />
             <Route path="/tennis" element={<TennisPage />} />
             <Route path="/tennis/match/:matchId" element={<TennisPage />} />
-            <Route path="/markets" element={<PolymarketPage />} />
-            <Route path="/polymarket" element={<RedirectWithQuery to="/markets" />} />
             <Route path="/toss" element={<TossPage />} />
             <Route path="/toss/match/:matchId" element={<TossPage />} />
             <Route path="/admin" element={<RequireAuth><AdminRoute><AdminPage /></AdminRoute></RequireAuth>} />
             <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="/subscription" element={<SubscriptionPage />} />
-            <Route path="*" element={<RedirectWithQuery />} />
+            <Route path="*" element={<RedirectToCricket />} />
           </Route>
         </Routes>
       </BrowserRouter>

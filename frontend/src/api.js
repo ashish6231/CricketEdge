@@ -102,22 +102,6 @@ export async function getTennisSnapshot(matchId) {
   return readMarket(`/tennis/match/${matchId}`)
 }
 
-// ──── Polymarket ────
-export function getPolymarketSports() {
-  return fetchAPI('/polymarket/sports', { retries: 0 })
-}
-
-export function getPolymarketMatches(sport, id) {
-  const detail = id == null ? '' : '/' + encodeURIComponent(id)
-  return fetchAPI('/polymarket/' + encodeURIComponent(sport) + '/matches' + detail, { retries: 0, timeoutMs: 20000 })
-}
-
-export function getPolymarketActivity(sport, id, marketId, cursor) {
-  const query = cursor ? '?cursor=' + encodeURIComponent(cursor) : ''
-  const path = [sport, 'matches', id, 'markets', marketId, 'activity'].map(encodeURIComponent).join('/')
-  return fetchAPI('/polymarket/' + path + query, { retries: 0, timeoutMs: 20000 })
-}
-
 // ──── Session ────
 
 export async function getSessionMatches(params) {
