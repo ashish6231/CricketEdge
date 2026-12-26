@@ -445,14 +445,18 @@ function tossContext(req, res, next) {
     return res.status(401).json({ error: 'login_required', message: 'Live/upcoming toss data requires login.', matchId });
   }
   if (!isEnded && !assertFeatureAccess(req, res, 'toss')) return;
-  res.locals.toss = { matchId, savedTossStore, tossInfo, cricketInfo };
+  // The list also accepts marketId links, but provider snapshots use matchId.
+  const canonicalId = String(tossInfo?.matchId ?? cricketInfo?.matchId ?? matchId);
+  const coldStart = !asMatchList(tossMatches).length && /^\d{1,16}$/.test(canonicalId);
+  res.locals.toss = { matchId: canonicalId, savedTossStore, tossInfo, cricketInfo, coldStart };
   next();
 }
 
-async function tossSnapshot({ matchId, savedTossStore }) {
+async function tossSnapshot({ matchId, savedTossStore, tossInfo, cricketInfo, coldStart }, refresh = false) {
   let data = null;
   try {
-    data = await dataCache.getTossSnapshot(matchId);
+    const info = tossInfo || cricketInfo || (coldStart ? { matchId } : null);
+    data = await dataCache.getTossSnapshot(matchId, refresh ? info : null);
   } catch (e) {
     data = null;
   }
@@ -466,7 +470,7 @@ async function tossSnapshot({ matchId, savedTossStore }) {
 async function tossPrediction(req, res) {
   res.set('Cache-Control', 'private, no-store');
   const context = res.locals.toss;
-  const matchId = String(context.tossInfo?.matchId ?? context.cricketInfo?.matchId ?? context.matchId);
+  const { matchId } = context;
   if (!/^[\w.-]{1,128}$/.test(matchId)) return res.status(400).json({ message: 'Invalid toss ID' });
   try {
     const snapshot = await tossSnapshot(context);
@@ -492,8 +496,9 @@ router.get('/toss/match/:matchId/prediction', optionalAuth, assertTelegramMember
 router.patch('/toss/match/:matchId/prediction', requireAdmin, tossContext, tossPrediction);
 
 router.get('/toss/match/:matchId', optionalAuth, assertTelegramMembership, tossContext, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
   const { matchId, savedTossStore, tossInfo, cricketInfo } = res.locals.toss;
-  const data = await tossSnapshot(res.locals.toss);
+  const data = await tossSnapshot(res.locals.toss, true);
 
   if (!data || data.error) {
     const status = (data?.upstreamStatus === 404 || data?.notFound || !data) ? 404 : 502;

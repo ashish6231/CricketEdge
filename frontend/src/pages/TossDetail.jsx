@@ -29,7 +29,6 @@ export default function TossDetail({ isEmbedded = false }) {
     const socket = getSocket()
     let cancelled = false
     let resolved = false
-    let receivedBundle = false
     let sync
 
     setLoading(true)
@@ -101,15 +100,15 @@ export default function TossDetail({ isEmbedded = false }) {
       onError: handleRequestError,
     })
     const onTossFeed=payload=>{sync.refreshFromFeed(payload)}
-    const onBundle = bundle => {
-      if (handleBundle(bundle)) receivedBundle = true
-    }
+    const onBundle = bundle => handleBundle(bundle)
     const onGenericBundle = bundle => {
       if (String(bundle?.matchId) === String(matchId)) onBundle(bundle)
     }
     const cached = getMatchBundle(matchId)
     if (hasTossSnapshot(cached)) handleBundle(cached)
-    sync.refresh(location.state?.matchData?.tossLoad)
+    // Direct links and cold list cards have no tossLoad.updatedAt to compare.
+    if (latestSnap) sync.refresh(location.state?.matchData?.tossLoad)
+    else sync.refreshNow()
 
     const isTossResolvedClosed = () => Boolean(resolved && latestSnap && getTossMarketStatus(latestSnap, latestInfo).closed)
 
@@ -130,7 +129,7 @@ export default function TossDetail({ isEmbedded = false }) {
       if (!cancelled) setLoading(false)
     }
     const fallbackTimer = setTimeout(() => {
-      if (!cancelled && (!receivedBundle || !resolved) && !document.hidden) loadFromHttp()
+      if (!cancelled && !resolved && !document.hidden) loadFromHttp()
     }, 6000)
     // Keep checking this open detail only while toss is open/pending; stop once closed & resolved.
     const refreshOpenMarket = () => {

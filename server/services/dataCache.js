@@ -69,10 +69,27 @@ async function getCricketSnapshot(matchId, detailInfo = null) {
   return refreshCompleted(String(matchId), detailInfo, current);
 }
 
-async function getTossSnapshot(matchId) {
-  if(!normalizer.getMatchBundle(matchId)?.toss)await normalizer.syncCachedBundle(matchId);
-  const bundle = normalizer.getMatchBundle(matchId);
-  return bundle?.toss || null;
+const { createTossDetailRefresh } = require('./tossSnapshotRefresher');
+const cachedToss = id => normalizer.getMatchBundle(id)?.toss || null;
+const refreshTossDetail = createTossDetailRefresh({
+  readCached: cachedToss,
+  fetchSnapshot: id => require('./scraper-tennisliveload').adapter.getTossSnapshot(id),
+  ingestSnapshot: (matchId, data) => normalizer.processIngestJob({
+    data: { source: 'tll', type: 'toss:snapshot', matchId, data },
+  }),
+});
+
+async function getTossSnapshot(matchId, detailInfo = null) {
+  const id = String(matchId);
+  if (!cachedToss(id)) await normalizer.syncCachedBundle(id);
+  const cached = cachedToss(id);
+  // Listing every fixture and broadcasting updates must remain cache-only.
+  if (!detailInfo || process.env.INGESTION_ENABLED === 'false') return cached;
+  if (!cached || cached.error) {
+    const saved = require('./savedTossStore').getDefaultSavedTossStore().getSnapshot(id);
+    if (saved) return saved;
+  }
+  return refreshTossDetail(id, detailInfo, cached);
 }
 
 async function getSessionTrades(matchId) {

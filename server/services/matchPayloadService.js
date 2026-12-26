@@ -735,10 +735,11 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
     }
   }
 
-  // Only direct cricket detail reads can refresh a stale completed market.
+  // A toss detail subscription can arrive before the first background poll.
+  const tossDetail = !isBroadcaster && sport === 'toss' ? (tossInfo || matchInfo) : null;
   let [cricketRaw, tossLiveRaw, sessionRaw] = await Promise.all([
     sport === 'tennis' ? dataCache.getTennisSnapshot(mid) : dataCache.getCricketSnapshot(mid, !isBroadcaster && sport === 'cricket' ? matchInfo : null),
-    sport === 'tennis' ? Promise.resolve(null) : dataCache.getTossSnapshot(mid).catch(() => null),
+    dataCache.getTossSnapshot(tossInfo?.matchId ?? mid, tossDetail).catch(() => null),
     sport === 'tennis' ? Promise.resolve(null) : dataCache.getSessionTrades(mid).catch(() => null),
   ]);
   const tossRaw = (!tossLiveRaw || tossLiveRaw.error) ? savedTossStore.getSnapshot(mid) : tossLiveRaw;
@@ -764,6 +765,7 @@ async function getMatchBundlePayload(matchId, user, sport = 'cricket', options =
           fetchWork = tllWorker.triggerImmediateMatchFetch(mid, {
             notifySubscribers: true,
             skipOdds: isEndedInfo,
+            skipToss: Boolean(tossDetail),
             coldEnded: isEndedInfo,
           });
         } else if (needsSession && typeof tllWorker.triggerImmediateSessionFetch === 'function') {

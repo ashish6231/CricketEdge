@@ -1,4 +1,53 @@
 const { isEndedMatch: ended, isLiveStatus } = require('../shared/matchStatus');
+const { providerTimestamp } = require('../utils/providerTotals.mjs');
+
+// HTTP detail views don't necessarily have a socket watching the toss feed.
+// Refresh only the requested match, independently of the bulk list poller.
+function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, now = Date.now }) {
+  const pending = new Map();
+  const attempts = new Map();
+  const refreshMs = 10000;
+  const timestamp = snap => providerTimestamp(snap?.serverTime ?? snap?.updatedAt) ?? 0;
+  const unavailable = { error: 'Toss feed is temporarily unavailable. Please retry.' };
+  return async function refresh(id, info, cached) {
+    if (cached?.error) cached = null;
+    if (cached && (ended(info) || now() - timestamp(cached) < refreshMs)) return cached;
+    if (pending.has(id)) return pending.get(id);
+    const last = attempts.get(id);
+    if (last && now() < last.retryAt) return cached || last.failure || unavailable;
+    const previous = () => {
+      const current = readCached(id);
+      return current && !current.error ? current : cached;
+    };
+    const work = (async () => {
+      const fresh = await fetchSnapshot(id);
+      const current = previous();
+      if (!fresh || fresh.error || String(fresh.matchId) !== id || !Array.isArray(fresh.teamNames)
+          || fresh.teamNames.length < 2) {
+        if (fresh?.upstreamStatus === 404) return current || { error: 'No toss market found for this match.', notFound: true };
+        return current || unavailable;
+      }
+      if (current && timestamp(current) > timestamp(fresh)) return current;
+      // Await normalization here. Enqueuing alone can return before the worker runs.
+      try {
+        await ingestSnapshot(id, fresh);
+      } catch {
+        // A cache write failure should not discard a valid provider response.
+        return fresh;
+      }
+      return readCached(id) || fresh;
+    })().catch(() => previous() || unavailable).then(result => {
+      // Do not retain large trade histories outside the normalizer's cache.
+      attempts.set(id, { retryAt: now() + refreshMs, failure: result?.error ? result : null });
+      if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
+      return result;
+    }).finally(() => {
+      pending.delete(id);
+    });
+    pending.set(id, work);
+    return work;
+  };
+}
 
 /** Refresh list cards independently of cricket IDs and open match detail rooms. */
 function createTossSnapshotRefresher({fetchSnapshot,ingestSnapshot,now=Date.now,activeRefreshMs=10000,
@@ -35,4 +84,4 @@ function createTossSnapshotRefresher({fetchSnapshot,ingestSnapshot,now=Date.now,
   }
   return {refresh};
 }
-module.exports = {createTossSnapshotRefresher};
+module.exports = {createTossSnapshotRefresher, createTossDetailRefresh};
