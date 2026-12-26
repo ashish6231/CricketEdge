@@ -403,6 +403,11 @@ export default function AdminSettings({ isSuperAdmin, initialSection = 'access' 
                     ? `Retry after ${new Date(retryAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST`
                     : 'On expiry or HTTP 401, the feed checks for a newer cookie and signs in if needed.'}
                 </div>
+                {!scraperStatus?.isConnected && scraperStatus?.lastLoginError && !missingCredentials && (
+                  <p role="status" className="text-xs text-text-secondary mt-2">
+                    Last login attempt · {scraperStatus.lastLoginError}
+                  </p>
+                )}
               </div>
             </div>
           </div>

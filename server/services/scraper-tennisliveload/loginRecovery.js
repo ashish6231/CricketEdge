@@ -2,14 +2,14 @@ const KEY = 'TENNIS_LOGIN_RECOVERY';
 const ATTEMPT_DELAY_MS = 60 * 1000;
 const DAILY_LIMIT_FALLBACK_MS = 24 * 60 * 60 * 1000;
 
-function getRateLimitRetryAt(retryAfter, now = Date.now()) {
+function getRateLimitRetryAt(retryAfter, now = Date.now(), fallbackMs = DAILY_LIMIT_FALLBACK_MS) {
   const header = String(retryAfter ?? '').trim();
   const retryAt = /^\d+$/.test(header)
     ? now + Number(header) * 1000
     : Date.parse(header);
-  return Number.isFinite(retryAt) && retryAt > now
+  return Number.isFinite(new Date(retryAt).getTime()) && retryAt > now
     ? retryAt
-    : now + DAILY_LIMIT_FALLBACK_MS;
+    : now + fallbackMs;
 }
 
 function createLoginRecoveryStore(settings) {
@@ -48,14 +48,9 @@ function createLoginRecoveryStore(settings) {
       return { state: value, revision };
     },
 
-    async saveRateLimit(revision, state, retryAfter) {
-      const value = {
-        ...state,
-        retryAt: Math.max(state.retryAt, getRateLimitRetryAt(retryAfter)),
-        rateLimited: true,
-      };
+    async saveFailure(revision, value) {
+      // A delayed error must not replace the status of a later login attempt.
       await settings.updateMany({ where: { key: KEY, updatedAt: revision }, data: { value } });
-      return value;
     },
   };
 }

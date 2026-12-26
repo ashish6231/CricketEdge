@@ -696,6 +696,8 @@ router.patch('/coupons/:id', requireSuperAdmin, async (req, res) => {
 });
 
 // ==================== SETTINGS ====================
+const privateSessionKeys = ['TENNIS_SESSION_COOKIES', 'TENNIS_LOGIN_RECOVERY'];
+
 router.get('/trial-settings', requireRight('grants'), async (_req, res) => {
   try {
     const data = await prisma.siteSettings.findMany({
@@ -709,7 +711,13 @@ router.get('/trial-settings', requireRight('grants'), async (_req, res) => {
 
 router.get('/settings', requireSuperAdmin, async (req, res) => {
   try {
-    const settings = await prisma.siteSettings.findMany({ where: { category: { notIn: ['admin_access', tossPrediction.CATEGORY, cricketPrediction.CATEGORY] } }, orderBy: [{ category: 'asc' }, { key: 'asc' }] });
+    const settings = await prisma.siteSettings.findMany({
+      where: {
+        category: { notIn: ['admin_access', tossPrediction.CATEGORY, cricketPrediction.CATEGORY] },
+        key: { notIn: privateSessionKeys },
+      },
+      orderBy: [{ category: 'asc' }, { key: 'asc' }],
+    });
     res.json({ success: true, data: settings });
   } catch (err) {
     console.error('Admin settings query failed:', err.message);
@@ -720,6 +728,8 @@ router.get('/settings', requireSuperAdmin, async (req, res) => {
 router.patch('/settings/:key', requireSuperAdmin, async (req, res) => {
   try {
     let settingKey = req.params.key;
+    if (privateSessionKeys.includes(settingKey.trim().toUpperCase()))
+      return res.status(403).json({ success: false, message: 'Use the data feed session controls' });
     if (settingKey.trim().toLowerCase().startsWith(cricketPrediction.PREFIX))
       return res.status(403).json({ success: false, message: 'Live cricket predictions are read-only' });
     if (settingKey.trim().toLowerCase().startsWith(tossPrediction.PREFIX))

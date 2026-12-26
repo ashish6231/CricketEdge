@@ -18,7 +18,9 @@ const {snapshotPollingPolicy,shouldCapturePreMatch,needsOpeningPoll}=require('..
 const {capturePreMatchExposure}=require('../../utils/preMatchExposure.mjs');
 const {providerStartTime}=require('../../utils/providerTotals.mjs');
 const _completePreMatchCaptures=new Map();
-const preMatchCaptureFeed = require('../cachedMarketFeed').createCachedMarketFeed({getCookie:()=>session.getCookies()});
+const preMatchCaptureFeed = require('../cachedMarketFeed').createCachedMarketFeed({
+  getCookie: () => session.isConnected() ? session.getCookies() : '',
+});
 
 const adapter = new TennisLiveLoadAdapter();
 const { createTossSnapshotRefresher } = require('../tossSnapshotRefresher');

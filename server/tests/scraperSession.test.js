@@ -364,3 +364,106 @@ test('without credentials an expired session waits for a replacement in MariaDB'
   assert.equal(await session.prepareRequest(), true);
   assert.equal(post.mock.callCount(), 0);
 });
+
+test('a delayed login cannot replace a manual cookie saved by another worker', async t => {
+  const { session, rows } = recoveryFixture(t, makeCookie('expired', Date.now() - 1));
+  const manual = makeCookie('manual');
+  const login = t.mock.method(require('axios'), 'post', async () => {
+    rows.set(cookieKey, { value: { cookie: manual }, updatedAt: new Date(Date.now() + 1000) });
+    return loginResponse(makeCookie('late'));
+  });
+  await session.loadSavedSession();
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(rows.get(cookieKey).value.cookie, manual);
+  assert.equal(session.getCookies(), manual);
+  assert.equal(login.mock.callCount(), 1);
+});
+
+test('a replacement saved while claiming the retry window avoids the login request entirely', async t => {
+  const { session, rows } = recoveryFixture(t);
+  const manual = makeCookie('manual');
+  const login = t.mock.method(require('axios'), 'post', async () => { throw Error('unexpected login'); });
+  const settings = require('../db/prisma').siteSettings;
+  const create = settings.create;
+  t.mock.method(settings, 'create', async args => {
+    await create(args);
+    rows.set(cookieKey, { value: { cookie: manual }, updatedAt: new Date() });
+  });
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(session.getCookies(), manual);
+  assert.equal(login.mock.callCount(), 0);
+});
+
+test('an idle worker never falls back to a stale file or environment cookie during recovery', async t => {
+  const previous = process.env.TENNIS_SESSION_COOKIES;
+  process.env.TENNIS_SESSION_COOKIES = makeCookie('old-env');
+  t.after(() => {
+    if (previous === undefined) delete process.env.TENNIS_SESSION_COOKIES;
+    else process.env.TENNIS_SESSION_COOKIES = previous;
+  });
+  const { session, rows } = recoveryFixture(t, makeCookie('rejected'));
+  await session.loadSavedSession();
+  session.record401Failure();
+  const sent = [];
+  const feed = require('../services/cachedMarketFeed').createCachedMarketFeed({
+    getCookie: () => session.isConnected() ? session.getCookies() : '',
+    http: { async get(url, { headers }) { sent.push(headers.Cookie); return { data: [] }; } },
+  });
+  assert.ok((await feed.getCricketMatches()).error);
+  assert.deepEqual(sent, []);
+  const fresh = makeCookie('manual');
+  rows.set(cookieKey, { value: { cookie: fresh }, updatedAt: new Date() });
+  await session.syncFromDbIfStale(0);
+  await feed.getCricketMatches();
+  assert.deepEqual(sent, [fresh]);
+});
+
+test('a successful 204 login can set a fresh cookie after clearing an older one', async t => {
+  const { session, rows } = recoveryFixture(t);
+  const fresh = makeCookie('rotated');
+  t.mock.method(require('axios'), 'post', async () => ({
+    status: 204, headers: { 'set-cookie': [
+      'cricket_live_load_session=; Max-Age=0', 'other=value; Path=/', fresh + '; Path=/; HttpOnly',
+    ] },
+  }));
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(session.getCookies(), fresh);
+  assert.equal(rows.get(cookieKey).value.expiry, session.getCookieExpiryTimestamp(fresh));
+  assert.equal(rows.get(cookieKey).isPublic, false);
+});
+
+test('another worker can report a login timeout without revealing raw errors or retrying', async t => {
+  const { session, rows } = recoveryFixture(t);
+  const login = t.mock.method(require('axios'), 'post', async () => {
+    throw Object.assign(new Error('private-response'), { code: 'ECONNABORTED' });
+  });
+  assert.equal(await session.prepareRequest(), false);
+  const second = freshModule('../services/scraper-tennisliveload/session');
+  await second.syncLoginRecoveryStatus();
+  assert.match(second.getStatus().lastLoginError, /timed out/i);
+  assert.doesNotMatch(JSON.stringify(rows.get('TENNIS_LOGIN_RECOVERY')), /private-response/);
+  assert.equal(await second.prepareRequest(), false);
+  rows.set(cookieKey, { value: { cookie: makeCookie('manual') }, updatedAt: new Date() });
+  await second.syncFromDbIfStale(0);
+  assert.equal(await second.prepareRequest(), true);
+  assert.equal(second.getStatus().lastLoginError, null);
+  assert.equal(login.mock.callCount(), 1);
+});
+
+test('503 Retry-After also defers automatic login across workers', async t => {
+  const { session } = recoveryFixture(t);
+  const epoch = Date.now();
+  let now = epoch;
+  t.mock.method(Date, 'now', () => now);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(makeCookie('fresh')));
+  login.mock.mockImplementationOnce(async () => ({ status: 503, headers: { 'retry-after': '180' } }));
+  assert.equal(await session.prepareRequest(), false);
+  const second = freshModule('../services/scraper-tennisliveload/session');
+  now += 91000;
+  assert.equal(await second.prepareRequest(), false);
+  assert.equal(second.getStatus().loginRetryAt, epoch + 180000);
+  assert.equal(login.mock.callCount(), 1);
+  now = epoch + 180000;
+  assert.equal(await second.prepareRequest(), true);
+  assert.equal(login.mock.callCount(), 2);
+});

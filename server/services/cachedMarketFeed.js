@@ -8,8 +8,10 @@ function createCachedMarketFeed({ getCookie, http = axios } = {}) {
   const baseURL = (process.env.TENNIS_BASE_URL || 'https://tennisliveload.com').replace(/\/$/, '');
   let rejectedCookie = null;
   async function request(endpoint, params) {
-    let cookie = (getCookie ? getCookie() : '') || process.env.TENNIS_SESSION_COOKIES || '';
-    if (!cookie) {
+    // A managed worker can explicitly withhold a rejected session. Only
+    // standalone clients should fall back to an old environment or file copy.
+    let cookie = getCookie ? getCookie() : process.env.TENNIS_SESSION_COOKIES;
+    if (!getCookie && !cookie) {
       try { cookie = JSON.parse(fs.readFileSync(path.join(__dirname, '../tennis_cookies.json'), 'utf8')).cookies || ''; }
       catch { /* Missing cache is reported without logging in. */ }
     }
