@@ -75,17 +75,49 @@ test('live totals and price-level edits cannot become a pre-match pick', () => {
   assert.equal(readPreMatchFlow(snap(-1, 10, 10),start-60000).signals.pick,null);
 });
 
-test('replay uses only dedicated pre-match fields and skips ambiguous identical periods', () => {
-  const s = snap(90, 10, 900, {actualWinner:'Beta', preMatchVolume:{team1:{back:90,lay:10},team2:{back:10,lay:30}},
-    preMatchPnl:{team1:-40,team2:60}, spoofing:{team1:{totalFake:10},team2:{totalFake:20}}});
-  const {replay, signals} = readPreMatchFlow(s,s.serverTime);
-  assert.equal(replay,true);
-  assert.deepEqual(signals.overall.values,[120,20]);
-  assert.equal(signals.pick.winner,'Alpha');
-  assert.deepEqual(signals.pnl,[-40,60]);
-  for (const field of ['five','ten','reversal','fake']) assert.equal(signals[field],null);
-  assert.equal(readPreMatchFlow({...s,inPlayVolume:s.preMatchVolume},s.serverTime).signals,undefined);
-  assert.equal(readPreMatchFlow({...s,preMatchFlowClosed:true},s.serverTime).signals,undefined);
+test('Perth and Melbourne use the same shared close despite different local exposure and provider totals', () => {
+  const teamNames = ['Perth Scorchers', 'Melbourne Stars'];
+  const s = snap(90, 1, 999999, {teamNames, actualWinner:teamNames[1],
+    preMatchVolume:{team1:{back:143642.54,lay:130898.94},team2:{back:5371.51,lay:6793.75}},
+    preMatchPnl:{team1:-9015.42,team2:15847.07}});
+  const local = {...s, preMatchCapture:{state:'locked', mode:'pre-match', teamNames, startTime:start,
+    observedAt:start-242612142, lockedAt:start-242611983,
+    volume:{team1:{back:377.13,lay:957.66},team2:{back:18.63,lay:22.43}}}};
+  const preMatch = {stage:'P0', start, at:start-10539, teams:[
+    {name:teamNames[1],back:23950.88,lay:12044.09,pnl:130409.74},
+    {name:teamNames[0],back:537092.83,lay:384725.75,pnl:-64947.07},
+  ]};
+  for (const input of [s, local]) {
+    assert.equal(readPreMatchFlow(input,s.serverTime,{rows:[]}).signals,undefined);
+    const result=readPreMatchFlow(input,s.serverTime,{preMatch,rows:[]});
+    assert.equal(result.replay,true);
+    assert.equal(result.at,preMatch.at);
+    assert.equal(result.signals.pick.winner,teamNames[0]);
+    assert.deepEqual(result.signals.overall.shares.map(n=>n.toFixed(2)),['57.33','42.67']);
+    assert.deepEqual(result.signals.pnl,[-64947.07,130409.74]);
+    for (const field of ['five','ten','reversal','fake']) assert.equal(result.signals[field],null);
+  }
+});
+
+test('reject unsafe checkpoints and use only a complete earlier observation of this fixture', () => {
+  const s = snap(2, 500, 1);
+  const teams=[{name:'Alpha',back:10,lay:0},{name:'Beta',back:50,lay:1}];
+  const base={start,at:start-5000,teams,stage:'P0'};
+  const earlier={...base,stage:'T4',at:start-290000};
+  for (const changes of [{stage:'T6'}, {at:start}, {receivedAt:start}, {start:start+1}, {matchId:'different'},
+    {teams:[teams[0],{...teams[1],name:'Other'}]}, {score:[{overs:'0.1'}]}, {hasDraw:true},
+    {teams:[teams[0],{...teams[1],lay:null}]}, {teams:[teams[0],{...teams[1],trades:[{updatedAt:start}]}]}]) {
+    const result=readPreMatchFlow(s,s.serverTime,{rows:[earlier],preMatch:{...base,...changes}});
+    assert.equal(result.stage,'T4');
+    assert.equal(result.signals.pick.winner,'Beta');
+  }
+  assert.equal(readPreMatchFlow({...s,preMatchFlowClosed:true},s.serverTime,{preMatch:base}).signals,undefined);
+  const earlyLive = {...base, stage:'T6', at:start-60000};
+  const local = observeMatchFlow(snap(-2, 1000, 2), start-120000);
+  const early = readPreMatchFlow({...s, preMatchFlow:local}, s.serverTime, {rows:[earlyLive,earlier],preMatch:base});
+  assert.equal(early.stage,'T4');
+  assert.equal(early.signals.pick.winner,'Beta');
+  assert.equal(readPreMatchFlow({...s, preMatchFlow:local},s.serverTime,{rows:[]}).signals,undefined);
 });
 
 test('read-only requests, tennis and toss never collect match samples', async () => {

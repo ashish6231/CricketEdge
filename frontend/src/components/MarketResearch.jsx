@@ -102,31 +102,45 @@ export function SignalPanel({ row, history, startTime, tennis, ended, canResearc
   </div>
 }
 
-export default function MarketResearch({ sport, matchId, snapshot, crex, ended, canResearch, startTime, predictedWinner }) {
+// Both the prediction and research panel consume this one admin-only request.
+// Refresh at kickoff even when all the visible checkpoint slots are filled.
+export function useMarketHistory({ sport, matchId, startTime, ended, closed, enabled }) {
+  const stageCount = Object.keys(sport === 'tennis' ? tennisStages : cricketStages).length
+  const key = enabled ? JSON.stringify([sport, matchId, startTime, closed]) : null
+  const [result, setResult] = useState(null)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (!key) { setResult(null); return }
+    let stopped = false, timer
+    async function load() {
+      if (document.hidden) { timer = setTimeout(load, 30000); return }
+      try {
+        const history = await getMarketResearch(matchId, sport)
+        if (stopped) return
+        setResult({ key, history })
+        if (history.rows?.length === stageCount) return
+      } catch {
+        if (!stopped) setResult(prev => ({ key, history: prev?.key === key ? prev.history : null, error: true }))
+      }
+      if (!stopped && !ended) timer = setTimeout(load, 30000)
+    }
+    load()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [sport, matchId, ended, retry, stageCount, key])
+  return {
+    ...(key && result?.key === key ? result : { loading: Boolean(key) }),
+    retry: () => setRetry(n => n + 1),
+  }
+}
+
+export default function MarketResearch({ sport, snapshot, crex, ended, canResearch, startTime, predictedWinner, research }) {
   const tennis = sport === 'tennis'
   const stages = tennis ? tennisStages : cricketStages
   const stageCount = Object.keys(stages).length
-  const [history,setHistory] = useState(null)
-  const [error,setError] = useState(false)
-  const [retry,setRetry] = useState(0)
+  const { history, error, retry } = research
   const [selected,setSelected] = useState('')
   const [preDetails,setPreDetails] = useState(false)
   const [panel,setPanel] = useState(null)
-  useEffect(()=>{
-    if (!canResearch) return
-    let stopped=false, timer
-    async function load() {
-      if (document.hidden) { timer=setTimeout(load,30000); return }
-      try {
-        const result=await getMarketResearch(matchId, sport)
-        if (!stopped) { setHistory(result); setError(false) }
-        if (result.rows?.length===stageCount) return
-      } catch { if (!stopped) setError(true) }
-      if (!stopped && !ended) timer=setTimeout(load,30000)
-    }
-    load()
-    return ()=>{ stopped=true; clearTimeout(timer) }
-  },[sport,matchId,ended,retry,stageCount,canResearch])
   const current = useMemo(() => {
     // A cached match can outlive the role that received it.
     const source = canResearch ? snapshot : { ...snapshot, marketSignals: null, trueMarketLoad: null, syntheticSupport: null }
@@ -157,7 +171,7 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
       ? <p className="cr-unsupported" role="status">Waiting for the latest market reading…</p>
       : <MarketSignals key={row.stage || 'current'} forecast={forecast} ended={ended && !row.stage}
           predictedWinner={row.stage ? null : predictedWinner} tennis={tennis} canResearch={canResearch} />}
-    {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
+    {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={retry}>Retry</button></p>}
     <div className="cr-actions" role="group" aria-label="Market research tools">
       {(canResearch ? panels : currentPanels).map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}
         disabled={snapshot._seeded && !row.stage && id === 'data'}

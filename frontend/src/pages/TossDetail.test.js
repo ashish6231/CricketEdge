@@ -252,20 +252,29 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       preMatchVolume: { team1: { back: 10, lay: 20 }, team2: { back: 55, lay: 15 } },
       preMatchPnl: { team1: -30, team2: 20 },
     }
-    const replay = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
-    assert.match(replay, /Momentum · Predicted match winner<\/small><strong>Gulf Giants<\/strong>/)
+    const pending = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
+    assert.match(pending, /Momentum · Predicted match winner<\/small><p>Loading pre-match history/)
+    assert.doesNotMatch(pending, /tf-pick/)
+    const { PreMatchFlowPanel } = await vite.ssrLoadModule('/src/components/TossFlowPanel.jsx')
+    const { readPreMatchFlow } = await import('../../../server/utils/preMatchFlow.mjs')
+    const closed = { ...flowFields, teamNames: ['Dubai Capitals', 'Gulf Giants'] }
+    const flowPanel = history => renderToStaticMarkup(createElement(PreMatchFlowPanel, {
+      reading: readPreMatchFlow(closed, Date.now(), history),
+    }))
+    const replay = flowPanel({preMatch: {stage: 'P0', start: flowStart, at: flowStart - 11000,
+      teams: [{name:'Dubai Capitals', back:10, lay:20}, {name:'Gulf Giants', back:55, lay:15}]}})
     assert.match(replay, /Pre-match momentum signals.*Last 5 min.*Last 10 min.*Fake order %.*Momentum reversal.*P\/L vs momentum/)
     assert.match(replay, /Predicted match winner<\/div><strong>Gulf Giants<\/strong>.*Pre-match replay/)
+    assert.ok(replay.includes(new Date(flowStart - 11000).toISOString()))
+    assert.match(flowPanel({rows: []}), /No reliable pre-match data saved/)
     for (const role of ['user', undefined]) {
       const html = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', role)
       assert.match(html, /Predicted winner/)
       assert.doesNotMatch(html, /Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
     }
-    const noFlow = renderMatchDetail('match-flow-missing', { status: 'live', startTime: flowStart }, null, 'cricket', 'superadmin')
-    assert.match(noFlow, /No reliable pre-match data saved/)
-    assert.match(noFlow, /Momentum · Predicted match winner<\/small><p>No pre-match data<\/p>/)
     const tied = renderMatchDetail('match-flow-tied', {
-      ...flowFields, preMatchVolume: { team1: { back: 20, lay: 5 }, team2: { back: 20, lay: 5 } },
+      startTime: Date.now()+600000, serverTime: Date.now(), status:'upcoming',
+      advancedMetrics: { team1: { back: 20, lay: 5 }, team2: { back: 20, lay: 5 } },
       marketSignals: { bookieFavouriteOutcome: 'Dubai Capitals' },
     }, null, 'cricket', 'admin')
     assert.match(tied, /Momentum · Predicted match winner<\/small><p>No clear leader<\/p>/)

@@ -1,4 +1,5 @@
 const { marketReading, movements, quality } = require('../shared/cricketResearch.mjs');
+const { observeMatchFlow } = require('../utils/preMatchFlow.mjs');
 const { providerStartTime, providerTimestamp } = require('../utils/providerTotals.mjs');
 const { isScorecardFinal } = require('../shared/cricketResult.mjs');
 const { isLiveMatch } = require('../shared/matchStatus');
@@ -77,7 +78,7 @@ function createResearchStore(db, sport = 'cricket') {
     ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`.catch(error=>{ready=null; throw error;});
     return ready;
   }
-  async function observe(id, info, snapshot, detail, receivedAt=Date.now()) {
+  async function observe(id, info, snapshot, detail, receivedAt=Date.now(), market=snapshot) {
     if (!info || snapshot?.error || snapshot?._seeded || !Array.isArray(snapshot?.teamNames) ||
         snapshot.teamNames.length<2 || !snapshot.teams) return;
     const at=providerTimestamp(snapshot.serverTime) ?? receivedAt;
@@ -96,6 +97,19 @@ function createResearchStore(db, sport = 'cricket') {
       if (closing ? saved.get(key)>=at : saved.get(key)<=at) continue;
       const row=marketReading(snapshot,at,info,detail);
       if (!row.teams.some(t=>t.pnl!=null || t.volume!=null || t.bets!=null)) return;
+      if (sport === 'cricket' && at < start && (closing || /^T[1-5]$/.test(stage))) {
+        // Keep the windows from the same ingest tick in the shared checkpoint.
+        // Delayed messages must not overwrite a valid pre-start close.
+        const received = providerTimestamp(receivedAt);
+        if (!received || received >= start) continue;
+        row.matchId = String(id);
+        row.receivedAt = received;
+        // Unchanged polls can retain an older tracker timestamp. In that
+        // case capture only this tick's verified stakes, never V2 liabilities.
+        row.preMatchFlow = market.preMatchFlow?.at === at ? market.preMatchFlow :
+          observeMatchFlow({ ...market, matchId:id, startTime:start, crex:detail || info.crex,
+            observedAt:at }, received);
+      }
       await init();
       if (closing) {
         // Cricket team comparisons need the actual provider fields and ladder.

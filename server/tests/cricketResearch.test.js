@@ -140,6 +140,28 @@ test('cricket keeps the pre-start close with provider values and ladders separat
   assert.equal((await store.history('42',startTime)).preMatch,undefined);
 });
 
+test('shared close preserves the exact momentum windows and rejects a delayed pre-start message',async()=>{
+  const { readPreMatchFlow, observeMatchFlow } = require('../utils/preMatchFlow.mjs');
+  const saved = new Map();
+  const store = createResearchStore({
+    async $executeRaw(_sql,...args) { if (args.length) saved.set(args[2],args[4]); },
+    async $queryRaw() { return [...saved.values()].map(payload=>({payload})); },
+  });
+  const at = startTime - 11000;
+  const snapshot = {...sample,...pre,matchId:'42',serverTime:at};
+  const flow = {...observeMatchFlow(snapshot,at),five:[1,20],ten:[3,25]};
+  await store.observe('42',pre,snapshot,null,at,{...snapshot,preMatchFlow:flow});
+  await store.observe('42',pre,{...snapshot,serverTime:startTime-500},null,startTime+1);
+  const history = await store.history('42',startTime);
+  assert.equal(history.preMatch.receivedAt,at);
+  const reading = readPreMatchFlow({...snapshot,...live},startTime+1000,history);
+  assert.equal(reading.at,at);
+  assert.equal(reading.replay,false);
+  assert.equal(reading.signals.pick.winner,'B');
+  assert.deepEqual(reading.signals.five.values,[1,20]);
+  assert.deepEqual(reading.signals.ten.values,[3,25]);
+});
+
 test('a cached toss from a different fixture cannot trigger T3',async()=>{
   const db={calls:0,async $executeRaw(){this.calls++;}};
   const store=createResearchStore(db);

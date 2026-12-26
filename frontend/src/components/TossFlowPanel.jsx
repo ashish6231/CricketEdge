@@ -9,6 +9,12 @@ const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimum
 const pct = n => n.toFixed(2) + '%'
 const volume = n => '€' + money.format(n)
 
+export function PreMatchTime({ reading }) {
+  return <time dateTime={new Date(reading.at).toISOString()}>
+    {reading.replay ? 'Pre-match replay' : 'Pre-match'} · {time.format(reading.at)} IST
+  </time>
+}
+
 function SplitBar({ split }) {
   return <div className="tf-track" aria-hidden="true"><i style={{ width: pct(split.shares[0]) }} /></div>
 }
@@ -33,7 +39,7 @@ function FlowPick({ snapshot, signals, phase, match, replay }) {
   const saved = !match && locked && preTossFlowPick(snapshot)
   const pick = saved || signals.pick
   const label = match ? 'Predicted match winner' : saved?.replay ? 'Pre-toss replay' : saved ? 'Saved pre-toss pick' : phase === 'open' ? 'Predicted toss winner' : 'Market lean'
-  const note = match ? (replay ? 'Pre-match replay · reconstructed from saved totals' : locked ? 'Locked before play' : 'Pre-match only')
+  const note = match ? (replay ? 'Pre-match replay · calculated from a recorded checkpoint' : locked ? 'Locked before play' : 'Pre-match only')
     : saved ? (saved.replay ? 'Reconstructed from ' : 'Saved ') + time.format(saved.at) + ' IST'
     : locked ? 'No pre-toss pick saved · current snapshot only'
       : phase === 'unknown' ? 'Timing unconfirmed' : null
@@ -64,7 +70,7 @@ export function PreMatchFlowPanel({ reading }) {
   return <FlowPanel match {...reading} closed={reading.phase === 'closed'} />
 }
 
-function FlowPanel({ snapshot, signals, phase, at, closed, match, replay }) {
+function FlowPanel({ snapshot, signals, phase, at, closed, match, replay, message }) {
   const { names, overall, five, ten, previous, reversal, fake, estimated, pnl, pnlLeader } = signals || {}
   const collecting = closed ? 'No recorded window' : 'Collecting history'
   const compared = pnlLeader != null && overall?.leader != null
@@ -74,9 +80,10 @@ function FlowPanel({ snapshot, signals, phase, at, closed, match, replay }) {
     <section className="tf-panel" aria-label={match ? 'Pre-match momentum signals' : 'Toss momentum signals'}>
       <header className="tf-head">
         <h2><Activity size={18} aria-hidden="true" /> {match ? 'Pre-match signals' : 'Toss signals'}</h2>
-        {at && <span>{match ? 'Snapshot' : closed ? 'Closed' : 'As of'} · {time.format(at)} IST</span>}
+        {at && <span>{match ? <PreMatchTime reading={{ at, replay }} />
+          : <>{closed ? 'Closed' : 'As of'} · {time.format(at)} IST</>}</span>}
       </header>
-      {!overall?.total ? <p className="tf-empty">{empty}</p> : <>
+      {!overall?.total ? <p className="tf-empty">{message || empty}</p> : <>
         <div className="tf-grid">
           <div className="tf-momentum">
             <h3>True aggressive momentum <small>{match ? 'Pre-match' : 'All time'}</small></h3>
@@ -115,7 +122,7 @@ function FlowPanel({ snapshot, signals, phase, at, closed, match, replay }) {
           <p>Recent momentum takes priority. If 5m and 10m disagree or neither has a leader, overall momentum decides. A reversal compares the latest 5m with the preceding 5m.</p>
           <p>Fake order % is the share of cancelled Back plus opposing cancelled Lay. An estimate uses visible quote reductions at unchanged prices after allowing for fills. Cancellations alone do not prove spoofing.</p>
           <p>P/L conflicts and higher cancellations flag risk without flipping the pick. {match
-            ? 'The pick uses the last pre-match reading before scheduled start or live play, whichever comes first. A replay uses saved pre-match totals only.'
+            ? 'After play starts, the latest valid shared pre-match checkpoint takes priority. A replay uses only that checkpoint’s Back and Lay volumes. Live trades and the result are excluded.'
             : 'Tracking stops updating the prediction 35 minutes before the scheduled start, or earlier if the toss closes.'}</p>
         </details>
         <FlowPick snapshot={snapshot} signals={signals} phase={phase} match={match} replay={replay} />

@@ -391,12 +391,12 @@ async function processIngestJob(job) {
     const mid = String(matchId);
     const matchInfo = _cricketMatches.find(match => String(match.matchId || match.id) === mid);
     const researchInfo = job.data.fixture ? { ...matchInfo, ...job.data.fixture } : matchInfo;
-    void research.observe(mid, researchInfo, data, _crexDetails.get(mid), job.data.observedAt)
-      .catch(err => console.warn('[CricketResearch] Capture failed', mid, err.code || err.name));
     const market = await getDefaultProviderTotalStore().attach(data, {
       matchId:mid, market:'cricket', matchInfo,
       flowObservation: { fixture:researchInfo, crex:_crexDetails.get(mid) },
     });
+    void research.observe(mid, researchInfo, data, _crexDetails.get(mid), job.data.observedAt, market)
+      .catch(err => console.warn('[CricketResearch] Capture failed', mid, err.code || err.name));
     const snapshot = await cricketPredictions.attach(market, {
       matchId: mid, matchInfo, crex: _crexDetails.get(mid), raw: data,
     });
