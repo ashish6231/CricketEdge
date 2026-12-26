@@ -1,0 +1,6479 @@
+{
+  "cricket": {
+    "total": 827,
+    "resolved": 797,
+    "eligible": 564,
+    "factors": {
+      "favourite": {
+        "hits": 372,
+        "n": 556,
+        "paired": 556,
+        "pairedHits": 372,
+        "favouriteHits": 372
+      },
+      "strong": {
+        "hits": 272,
+        "n": 350,
+        "paired": 350,
+        "pairedHits": 272,
+        "favouriteHits": 272
+      },
+      "rising": {
+        "hits": 288,
+        "n": 489,
+        "paired": 483,
+        "pairedHits": 283,
+        "favouriteHits": 327
+      },
+      "shares": {
+        "hits": 276,
+        "n": 564,
+        "paired": 556,
+        "pairedHits": 269,
+        "favouriteHits": 372
+      },
+      "buys": {
+        "hits": 269,
+        "n": 550,
+        "paired": 543,
+        "pairedHits": 263,
+        "favouriteHits": 368
+      },
+      "net": {
+        "hits": 268,
+        "n": 550,
+        "paired": 543,
+        "pairedHits": 262,
+        "favouriteHits": 368
+      }
+    },
+    "all": {
+      "hits": 372,
+      "n": 556
+    },
+    "bands": {
+      "strong": {
+        "hits": 178,
+        "n": 204
+      },
+      "moderate": {
+        "hits": 91,
+        "n": 142
+      },
+      "close": {
+        "hits": 99,
+        "n": 197
+      },
+      "threeWay": {
+        "hits": 4,
+        "n": 13
+      }
+    },
+    "predictions": {
+      "n": 204,
+      "hits": 178
+    },
+    "switchTest": {
+      "fixed": 6,
+      "lost": 3
+    },
+    "noPick": {
+      "empty": 122,
+      "thin": 80,
+      "stale": 31,
+      "gap": 8
+    },
+    "misses": [
+      {
+        "slug": "cricipl-pun-mum-2026-05-14",
+        "start": 1778767200000,
+        "league": "Indian Premier League",
+        "band": "close",
+        "pick": "Punjab Kings",
+        "winner": "Mumbai Indians",
+        "probability": 44,
+        "change": -4,
+        "shares": true,
+        "net": false,
+        "opening": [
+          "Punjab Kings",
+          "Punjab Kings",
+          "Punjab Kings"
+        ]
+      },
+      {
+        "slug": "cricipl-kol-guj-2026-05-16",
+        "start": 1778940000000,
+        "league": "Indian Premier League",
+        "band": "close",
+        "pick": "Gujarat Titans",
+        "winner": "Kolkata Knight Riders",
+        "probability": 42,
+        "change": -8,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Gujarat Titans",
+          "Gujarat Titans",
+          "Kolkata Knight Riders"
+        ]
+      },
+      {
+        "slug": "cricipl-pun-roy-2026-05-17",
+        "start": 1779012000000,
+        "league": "Indian Premier League",
+        "band": "close",
+        "pick": "Punjab Kings",
+        "winner": "Royal Challengers Bengaluru",
+        "probability": 46,
+        "change": -11,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Punjab Kings",
+          "Punjab Kings",
+          "Punjab Kings"
+        ]
+      },
+      {
+        "slug": "cricetpl-rot-edi-2026-09-05",
+        "start": 1788600600000,
+        "league": "European T20 Premier League",
+        "band": "close",
+        "pick": "Rotterdam Dockers",
+        "winner": "Edinburgh Castle Rockers",
+        "probability": 44,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Rotterdam Dockers",
+          "Rotterdam Dockers",
+          "Rotterdam Dockers"
+        ]
+      },
+      {
+        "slug": "cricsherepunjab-bat-jal-2026-09-06",
+        "start": 1788679800000,
+        "league": "Sher-E-Punjab T20",
+        "band": "moderate",
+        "pick": "Jalandhar Warriors",
+        "winner": "Bathinda Royals",
+        "probability": 39,
+        "change": 1.71,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Jalandhar Warriors",
+          "Jalandhar Warriors",
+          "Jalandhar Warriors"
+        ]
+      },
+      {
+        "slug": "crint-mys-bhr-2026-09-06",
+        "start": 1788744600000,
+        "league": "ACC Men's Premier Cup 50-Over",
+        "band": "close",
+        "pick": "Bahrain",
+        "winner": "Malaysia",
+        "probability": 48.93,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricsherepunjab-amr-moh-2026-09-08",
+        "start": 1788852600000,
+        "league": "Sher-E-Punjab T20",
+        "band": "close",
+        "pick": "Mohali Kings",
+        "winner": "Amritsar Soormas",
+        "probability": 45,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Amritsar Soormas",
+          "Amritsar Soormas",
+          "Amritsar Soormas"
+        ]
+      },
+      {
+        "slug": "criccpl-guy-ant-2026-09-08",
+        "start": 1788908400000,
+        "league": "Caribbean Premier League",
+        "band": "moderate",
+        "pick": "Guyana Amazon Warriors",
+        "winner": "Antigua And Barbuda Falcons",
+        "probability": 33,
+        "change": -4,
+        "shares": true,
+        "net": false,
+        "opening": [
+          "Guyana Amazon Warriors",
+          "Guyana Amazon Warriors",
+          "Guyana Amazon Warriors"
+        ]
+      },
+      {
+        "slug": "cricetpl-dub-bel-2026-09-09",
+        "start": 1788959700000,
+        "league": "European T20 Premier League",
+        "band": "moderate",
+        "pick": "Belfast Wolves",
+        "winner": "Dublin Guardians",
+        "probability": 37.62,
+        "change": -1.38,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Belfast Wolves",
+          "Belfast Wolves",
+          "Belfast Wolves"
+        ]
+      },
+      {
+        "slug": "cricsherepunjab-amr-jal-2026-09-10",
+        "start": 1789025400000,
+        "league": "Sher-E-Punjab T20",
+        "band": "close",
+        "pick": "Jalandhar Warriors",
+        "winner": "Amritsar Soormas",
+        "probability": 48,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Jalandhar Warriors",
+          "Jalandhar Warriors",
+          "Jalandhar Warriors"
+        ]
+      },
+      {
+        "slug": "cricsherepunjab-amr-lud-2026-09-11",
+        "start": 1789133400000,
+        "league": "Sher-E-Punjab T20",
+        "band": "close",
+        "pick": "Amritsar Soormas",
+        "winner": "Ludhiana Lions",
+        "probability": 41,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Amritsar Soormas",
+          "Amritsar Soormas",
+          "Amritsar Soormas"
+        ]
+      },
+      {
+        "slug": "crint-uga-ken-2026-09-12",
+        "start": 1789198200000,
+        "league": "ILT20 Continent Cup",
+        "band": "moderate",
+        "pick": "Uganda",
+        "winner": "Kenya",
+        "probability": 36,
+        "change": -13,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Uganda",
+          "Uganda",
+          "Uganda"
+        ]
+      },
+      {
+        "slug": "cricodcw-dur-war-2026-09-12",
+        "start": 1789205400000,
+        "league": "Metro Bank One Day Cup Women",
+        "band": "close",
+        "pick": "Warwickshire Women",
+        "winner": "Durham Women",
+        "probability": 45,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricetpl-edi-ams-2026-09-13",
+        "start": 1789291800000,
+        "league": "European T20 Premier League",
+        "band": "close",
+        "pick": "Edinburgh Castle Rockers",
+        "winner": "Amsterdam Flames",
+        "probability": 44,
+        "change": 0.34,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Edinburgh Castle Rockers",
+          "Edinburgh Castle Rockers"
+        ]
+      },
+      {
+        "slug": "criccpl-bar-guy-2026-09-13",
+        "start": 1789340400000,
+        "league": "Caribbean Premier League",
+        "band": "close",
+        "pick": "Guyana Amazon Warriors",
+        "winner": "Barbados Tridents",
+        "probability": 44,
+        "change": -6,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Guyana Amazon Warriors",
+          "Barbados Tridents",
+          "Barbados Tridents"
+        ]
+      },
+      {
+        "slug": "crint-gbru19-paku19-2026-09-14",
+        "start": 1789378200000,
+        "league": "Pakistan U19 Tour of England Youth ODIs",
+        "band": "moderate",
+        "pick": "Pakistan Under-19s",
+        "winner": "England Under-19s",
+        "probability": 40,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Pakistan Under-19s",
+          "Pakistan Under-19s",
+          "Pakistan Under-19s"
+        ]
+      },
+      {
+        "slug": "crint-gbru19-paku19-2026-09-16",
+        "start": 1789551000000,
+        "league": "Pakistan U19 Tour of England Youth ODIs",
+        "band": "close",
+        "pick": "England Under-19s",
+        "winner": "Pakistan Under-19s",
+        "probability": 45,
+        "change": -8,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Pakistan Under-19s",
+          "Pakistan Under-19s",
+          "Pakistan Under-19s"
+        ]
+      },
+      {
+        "slug": "cricodcw-ham-sur-2026-09-16",
+        "start": 1789558200000,
+        "league": "Metro Bank One Day Cup Women",
+        "band": "close",
+        "pick": "Surrey Women",
+        "winner": "Hampshire Women",
+        "probability": 49,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Hampshire Women"
+        ]
+      },
+      {
+        "slug": "cricetpl-edi-bel-2026-09-17",
+        "start": 1789637400000,
+        "league": "European T20 Premier League",
+        "band": "close",
+        "pick": "Edinburgh Castle Rockers",
+        "winner": "Belfast Wolves",
+        "probability": 41,
+        "change": -6,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Edinburgh Castle Rockers",
+          "Edinburgh Castle Rockers",
+          "Edinburgh Castle Rockers"
+        ]
+      },
+      {
+        "slug": "cricetpl-rot-dub-2026-09-17",
+        "start": 1789650900000,
+        "league": "European T20 Premier League",
+        "band": "moderate",
+        "pick": "Rotterdam Dockers",
+        "winner": "Dublin Guardians",
+        "probability": 32,
+        "change": -5,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Rotterdam Dockers",
+          "Rotterdam Dockers",
+          "Rotterdam Dockers"
+        ]
+      },
+      {
+        "slug": "crint-uga-ken-2026-09-19",
+        "start": 1789817400000,
+        "league": "ILT20 Continent Cup",
+        "band": "moderate",
+        "pick": "Uganda",
+        "winner": "Kenya",
+        "probability": 38,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Uganda",
+          "Uganda",
+          "Uganda"
+        ]
+      },
+      {
+        "slug": "cricetpl-ams-bel-2026-09-19",
+        "start": 1789823700000,
+        "league": "European T20 Premier League",
+        "band": "close",
+        "pick": "Amsterdam Flames",
+        "winner": "Belfast Wolves",
+        "probability": 46,
+        "change": -2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Amsterdam Flames",
+          "Amsterdam Flames",
+          "Amsterdam Flames"
+        ]
+      },
+      {
+        "slug": "cricodc-lei-mid-2026-09-20",
+        "start": 1789898400000,
+        "league": "Metro Bank One Day Cup",
+        "band": "close",
+        "pick": "Leicestershire",
+        "winner": "Middlesex",
+        "probability": 41,
+        "change": -5,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-sle-gha-2026-09-22",
+        "start": 1790067600000,
+        "league": "Nigeria Quadrangular T20 Series",
+        "band": "strong",
+        "pick": "Ghana",
+        "winner": "Sierra Leone",
+        "probability": 21,
+        "change": -2,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Ghana"
+        ]
+      },
+      {
+        "slug": "crint-ngaa-nga-2026-09-22",
+        "start": 1790082000000,
+        "league": "Nigeria Quadrangular T20 Series",
+        "band": "moderate",
+        "pick": "Nigeria",
+        "winner": "Nigeria A",
+        "probability": 24,
+        "change": -46,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Nigeria",
+          "Nigeria",
+          "Nigeria"
+        ]
+      },
+      {
+        "slug": "crint-cym-ber-2026-09-23",
+        "start": 1790175600000,
+        "league": "North American Cup T20I",
+        "band": "strong",
+        "pick": "Bermuda",
+        "winner": "Cayman Islands",
+        "probability": 18,
+        "change": -13,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Bermuda",
+          "Bermuda",
+          "Bermuda"
+        ]
+      },
+      {
+        "slug": "crint-hkg-mys-2026-09-24",
+        "start": 1790226000000,
+        "league": "Asian Games Men",
+        "band": "moderate",
+        "pick": "Hong Kong",
+        "winner": "Malaysia",
+        "probability": 33,
+        "change": 10,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Malaysia",
+          "Hong Kong",
+          "Hong Kong"
+        ]
+      },
+      {
+        "slug": "crint-zaf-aus-2026-09-24",
+        "start": 1790236800000,
+        "league": "Australia Tour of South Africa ODIs",
+        "band": "moderate",
+        "pick": "Australia",
+        "winner": "South Africa",
+        "probability": 40,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Australia",
+          "Australia",
+          "Australia"
+        ]
+      },
+      {
+        "slug": "crint-gbr-lka-2026-09-24",
+        "start": 1790249400000,
+        "league": "Sri Lanka Tour of England ODIs",
+        "band": "strong",
+        "pick": "England",
+        "winner": "Sri Lanka",
+        "probability": 15,
+        "change": -2.7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "England",
+          "England",
+          "England"
+        ]
+      },
+      {
+        "slug": "crint-afg-npl-2026-09-25",
+        "start": 1790312400000,
+        "league": "Asian Games Men",
+        "band": "close",
+        "pick": "Afghanistan",
+        "winner": "Nepal",
+        "probability": 41.23,
+        "change": 11.03,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Afghanistan",
+          "Nepal",
+          "Nepal"
+        ]
+      },
+      {
+        "slug": "crint-indaw-ausaw-2026-09-25",
+        "start": 1790325000000,
+        "league": "Australia A Women Tour of India Unofficial ODIs",
+        "band": "close",
+        "pick": "Australia A Women",
+        "winner": "India A Women",
+        "probability": 41,
+        "change": 4,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Australia A Women",
+          "Australia A Women",
+          "Australia A Women"
+        ]
+      },
+      {
+        "slug": "crint-gha-sle-2026-09-25",
+        "start": 1790326800000,
+        "league": "Nigeria Quadrangular T20 Series",
+        "band": "close",
+        "pick": "Ghana",
+        "winner": "Sierra Leone",
+        "probability": 42.7,
+        "change": 1.7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-zwew-wstw-2026-09-27",
+        "start": 1790494200000,
+        "league": "West Indies Women Tour of Zimbabwe ODIs",
+        "band": "strong",
+        "pick": "West Indies Women",
+        "winner": "Zimbabwe Women",
+        "probability": 9,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "West Indies Women",
+          "West Indies Women",
+          "West Indies Women"
+        ]
+      },
+      {
+        "slug": "crint-zaf-aus-2026-09-27",
+        "start": 1790496000000,
+        "league": "Australia Tour of South Africa ODIs",
+        "band": "close",
+        "pick": "Australia",
+        "winner": "South Africa",
+        "probability": 47,
+        "change": -0.89,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Australia",
+          "Australia",
+          "Australia"
+        ]
+      },
+      {
+        "slug": "cricwncl-vic-sou-2026-09-29",
+        "start": 1790654400000,
+        "league": "National Cricket League, Women",
+        "band": "close",
+        "pick": "South Australian Scorpions",
+        "winner": "Victoria",
+        "probability": 47,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "South Australian Scorpions",
+          "South Australian Scorpions"
+        ]
+      },
+      {
+        "slug": "cricwncl-wes-tas-2026-10-01",
+        "start": 1790834400000,
+        "league": "National Cricket League, Women",
+        "band": "close",
+        "pick": "Western Australia",
+        "winner": "Tasmania",
+        "probability": 42,
+        "change": -23,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Western Australia",
+          "Western Australia",
+          "Western Australia"
+        ]
+      },
+      {
+        "slug": "crint-bgd-lka-2026-10-02",
+        "start": 1790985600000,
+        "league": "Asian Games Men",
+        "band": "moderate",
+        "pick": "Bangladesh",
+        "winner": "Sri Lanka",
+        "probability": 31,
+        "change": -11,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Bangladesh",
+          "Bangladesh",
+          "Bangladesh"
+        ]
+      },
+      {
+        "slug": "crint-ind-wst-2026-10-03",
+        "start": 1791016200000,
+        "league": "West Indies Tour of India ODIs",
+        "band": "strong",
+        "pick": "India",
+        "winner": "West Indies",
+        "probability": 17,
+        "change": 1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          "India"
+        ]
+      },
+      {
+        "slug": "cricwcl-ind-aus-2026-10-03",
+        "start": 1791027000000,
+        "league": "World Championship of Legends",
+        "band": "close",
+        "pick": "Australia Champions",
+        "winner": "India Champions",
+        "probability": 44,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Australia Champions",
+          "Australia Champions",
+          "Australia Champions"
+        ]
+      },
+      {
+        "slug": "crint-kor-idn-2026-10-03",
+        "start": 1791075600000,
+        "league": "Indonesia Tour of South Korea T20s",
+        "band": "close",
+        "pick": "Indonesia",
+        "winner": "Korea Republic",
+        "probability": 48,
+        "change": -16,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Indonesia"
+        ]
+      },
+      {
+        "slug": "cricwcl-ind-eng-2026-10-04",
+        "start": 1791127800000,
+        "league": "World Championship of Legends",
+        "band": "close",
+        "pick": "India Champions",
+        "winner": "England Champions",
+        "probability": 41.75,
+        "change": 2.75,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-kwt-qat-2026-10-05",
+        "start": 1791180000000,
+        "league": "T20 World Cup Asia Sub-Regional Qualifier A",
+        "band": "close",
+        "pick": "Qatar",
+        "winner": "Kuwait",
+        "probability": 48,
+        "change": 3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Qatar",
+          "Kuwait",
+          "Kuwait"
+        ]
+      },
+      {
+        "slug": "crint-inda-ausa-2026-10-06",
+        "start": 1791275400000,
+        "league": "Australia A Tour of India Unofficial ODIs",
+        "band": "moderate",
+        "pick": "India A",
+        "winner": "Australia A",
+        "probability": 32,
+        "change": 4,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "India A",
+          "India A",
+          "India A"
+        ]
+      },
+      {
+        "slug": "cricwcl-eng-aus-2026-10-14",
+        "start": 1791977400000,
+        "league": "World Championship of Legends",
+        "band": "close",
+        "pick": "England Champions",
+        "winner": "Australia Champions",
+        "probability": 48,
+        "change": 0,
+        "shares": true,
+        "net": false,
+        "opening": [
+          "England Champions",
+          "England Champions",
+          "Australia Champions"
+        ]
+      },
+      {
+        "slug": "crint-ind-wst-2026-10-14",
+        "start": 1791984600000,
+        "league": "West Indies Tour of India T20s",
+        "band": "strong",
+        "pick": "India",
+        "winner": "West Indies",
+        "probability": 23,
+        "change": -6,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          "India"
+        ]
+      },
+      {
+        "slug": "crint-omn-can-2026-10-15",
+        "start": 1792044000000,
+        "league": "Cricket World Cup League 2",
+        "band": "close",
+        "pick": "Oman",
+        "winner": "Canada",
+        "probability": 45,
+        "change": 39,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Oman",
+          "Oman",
+          "Oman"
+        ]
+      },
+      {
+        "slug": "crint-rouw-bgrw-2026-10-16",
+        "start": 1792134000000,
+        "league": "ECA Women's European Cup T20",
+        "band": "strong",
+        "pick": "Romania Women",
+        "winner": "Bulgaria Women",
+        "probability": 13,
+        "change": -10,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Romania Women"
+        ]
+      },
+      {
+        "slug": "crint-bgd-zwe-2026-10-17",
+        "start": 1792215000000,
+        "league": "UAE Tri-Nations ODIs",
+        "band": "moderate",
+        "pick": "Bangladesh",
+        "winner": "Zimbabwe",
+        "probability": 35,
+        "change": 1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-can-npl-2026-10-17",
+        "start": 1792216800000,
+        "league": "Cricket World Cup League 2",
+        "band": "moderate",
+        "pick": "Nepal",
+        "winner": "Canada",
+        "probability": 39,
+        "change": 7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Nepal",
+          "Nepal",
+          "Nepal"
+        ]
+      },
+      {
+        "slug": "crint-zaf-aus-2026-10-18",
+        "start": 1792310400000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "Australia",
+        "winner": "South Africa",
+        "probability": 36.5385,
+        "change": -2.5318,
+        "shares": true,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricwcl-eng-wes-2026-10-18",
+        "start": 1792337400000,
+        "league": "World Championship of Legends",
+        "band": "close",
+        "pick": "England Champions",
+        "winner": "West Indies Champions",
+        "probability": 41,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "England Champions",
+          "England Champions",
+          "West Indies Champions"
+        ]
+      },
+      {
+        "slug": "crint-pak-gbr-2026-10-20",
+        "start": 1792483200000,
+        "league": "England and Sri Lanka Tour of Pakistan ODIs",
+        "band": "moderate",
+        "pick": "England",
+        "winner": "Pakistan",
+        "probability": 39.91,
+        "change": -5.09,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "England",
+          "England",
+          "England"
+        ]
+      },
+      {
+        "slug": "crint-lso-moz-2026-10-20",
+        "start": 1792501200000,
+        "league": "ICC Men's T20 World Cup Africa Sub Regional Qualifier C",
+        "band": "moderate",
+        "pick": "Mozambique",
+        "winner": "Lesotho",
+        "probability": 20,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Mozambique",
+          "Mozambique"
+        ]
+      },
+      {
+        "slug": "crint-afgu19-bgdu19-2026-10-21",
+        "start": 1792560600000,
+        "league": "Afghanistan U19 vs Bangladesh U19 Youth ODIs in Oman",
+        "band": "close",
+        "pick": "Bangladesh Under-19s",
+        "winner": "Afghanistan Under-19s",
+        "probability": 48,
+        "change": -6,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          "Bangladesh Under-19s"
+        ]
+      },
+      {
+        "slug": "crint-qat-kwt-2026-10-22",
+        "start": 1792650600000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "moderate",
+        "pick": "Kuwait",
+        "winner": "Qatar",
+        "probability": 37,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Kuwait",
+          "Kuwait",
+          "Kuwait"
+        ]
+      },
+      {
+        "slug": "crint-lka-gbr-2026-10-22",
+        "start": 1792656000000,
+        "league": "England and Sri Lanka Tour of Pakistan ODIs",
+        "band": "strong",
+        "pick": "England",
+        "winner": "Sri Lanka",
+        "probability": 25,
+        "change": 0,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "England",
+          "England",
+          "England"
+        ]
+      },
+      {
+        "slug": "crint-dnk-kwt-2026-10-24",
+        "start": 1792824300000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "moderate",
+        "pick": "Kuwait",
+        "winner": "Denmark",
+        "probability": 37,
+        "change": -4,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Kuwait",
+          "Kuwait"
+        ]
+      },
+      {
+        "slug": "crint-nam-irl-2026-10-24",
+        "start": 1792827000000,
+        "league": "Ireland Tour of Namibia ODIs",
+        "band": "moderate",
+        "pick": "Ireland",
+        "winner": "Namibia",
+        "probability": 36,
+        "change": 4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Ireland",
+          "Ireland",
+          "Ireland"
+        ]
+      },
+      {
+        "slug": "crint-dnk-png-2026-10-25",
+        "start": 1792909800000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "close",
+        "pick": "Denmark",
+        "winner": "Papua New Guinea",
+        "probability": 47.56,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Denmark"
+        ]
+      },
+      {
+        "slug": "crint-pak-gbr-2026-10-25",
+        "start": 1792915200000,
+        "league": "England and Sri Lanka Tour of Pakistan ODIs",
+        "band": "close",
+        "pick": "England",
+        "winner": "Pakistan",
+        "probability": 41.42,
+        "change": 11.13,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "England",
+          "England",
+          "Pakistan"
+        ]
+      },
+      {
+        "slug": "crint-moz-zmb-2026-10-25",
+        "start": 1792917000000,
+        "league": "ICC Men's T20 World Cup Africa Sub Regional Qualifier C",
+        "band": "strong",
+        "pick": "Zambia",
+        "winner": "Mozambique",
+        "probability": 12,
+        "change": -20,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Zambia",
+          "Zambia",
+          "Zambia"
+        ]
+      },
+      {
+        "slug": "crint-nga-uga-2026-10-25",
+        "start": 1792932600000,
+        "league": "ICC Men's T20 World Cup Africa Sub Regional Qualifier C",
+        "band": "strong",
+        "pick": "Uganda",
+        "winner": "Nigeria",
+        "probability": 15,
+        "change": -13,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Uganda",
+          "Uganda",
+          "Uganda"
+        ]
+      },
+      {
+        "slug": "crint-qat-png-2026-10-27",
+        "start": 1793083500000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "close",
+        "pick": "Papua New Guinea",
+        "winner": "Qatar",
+        "probability": 48,
+        "change": 1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Qatar",
+          "Qatar",
+          "Qatar"
+        ]
+      },
+      {
+        "slug": "crint-nam-irl-2026-10-27",
+        "start": 1793086200000,
+        "league": "Ireland Tour of Namibia ODIs",
+        "band": "close",
+        "pick": "Ireland",
+        "winner": "Namibia",
+        "probability": 41,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Ireland",
+          "Ireland",
+          "Namibia"
+        ]
+      },
+      {
+        "slug": "crint-pak-lka-2026-10-27",
+        "start": 1793088000000,
+        "league": "England and Sri Lanka Tour of Pakistan ODIs",
+        "band": "moderate",
+        "pick": "Pakistan",
+        "winner": "Sri Lanka",
+        "probability": 37,
+        "change": -3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Pakistan",
+          "Pakistan",
+          "Pakistan"
+        ]
+      },
+      {
+        "slug": "crint-bgd-wst-2026-10-28",
+        "start": 1793160000000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "Bangladesh",
+        "winner": "West Indies",
+        "probability": 25.5102,
+        "change": -11.187,
+        "shares": true,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-qat-dnk-2026-10-28",
+        "start": 1793169900000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "close",
+        "pick": "Qatar",
+        "winner": "Denmark",
+        "probability": 43,
+        "change": -6,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Qatar",
+          null,
+          "Qatar"
+        ]
+      },
+      {
+        "slug": "cricnpl-jan-kat-2026-10-29",
+        "start": 1793256300000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Kathmandu Gurkhas",
+        "winner": "Janakpur Bolts",
+        "probability": 49,
+        "change": -2.8,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Janakpur Bolts",
+          "Janakpur Bolts",
+          "Janakpur Bolts"
+        ]
+      },
+      {
+        "slug": "cricwbbl-mes-hoh-2026-10-29",
+        "start": 1793261400000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Hobart Hurricanes",
+        "winner": "Melbourne Stars",
+        "probability": 45,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Melbourne Stars",
+          "Melbourne Stars"
+        ]
+      },
+      {
+        "slug": "cricnpl-kar-bir-2026-10-29",
+        "start": 1793272500000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Biratnagar Kings",
+        "winner": "Karnali Yaks",
+        "probability": 44,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Biratnagar Kings",
+          "Biratnagar Kings",
+          "Biratnagar Kings"
+        ]
+      },
+      {
+        "slug": "crichksixes-pak-uae-2026-10-29",
+        "start": 1793327700000,
+        "league": "Hong Kong Sixes",
+        "band": "strong",
+        "pick": "Pakistan",
+        "winner": "United Arab Emirates",
+        "probability": 16,
+        "change": -9,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Pakistan",
+          "Pakistan",
+          "Pakistan"
+        ]
+      },
+      {
+        "slug": "crichksixes-ban-sri-2026-10-30",
+        "start": 1793337600000,
+        "league": "Hong Kong Sixes",
+        "band": "close",
+        "pick": "Bangladesh",
+        "winner": "Sri Lanka",
+        "probability": 49,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Sri Lanka",
+          "Sri Lanka"
+        ]
+      },
+      {
+        "slug": "crichksixes-ind-pak-2026-10-30",
+        "start": 1793340900000,
+        "league": "Hong Kong Sixes",
+        "band": "close",
+        "pick": "India",
+        "winner": "Pakistan",
+        "probability": 43,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          null
+        ]
+      },
+      {
+        "slug": "crint-nzl-ind-2026-10-30",
+        "start": 1793343600000,
+        "league": "India Tour of New Zealand T20s",
+        "band": "close",
+        "pick": "India",
+        "winner": "New Zealand",
+        "probability": 43,
+        "change": -5.98,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          "India"
+        ]
+      },
+      {
+        "slug": "crint-nam-irl-2026-10-30",
+        "start": 1793345400000,
+        "league": "Ireland Tour of Namibia ODIs",
+        "band": "close",
+        "pick": "Namibia",
+        "winner": "Ireland",
+        "probability": 47,
+        "change": -7,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Namibia",
+          "Namibia"
+        ]
+      },
+      {
+        "slug": "crint-nzla-inda-2026-10-30",
+        "start": 1793397600000,
+        "league": "A Team Test",
+        "band": "threeWay",
+        "pick": "India A",
+        "winner": "Draw",
+        "probability": 26.0417,
+        "change": -17.818,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crichksixes-uae-ind-2026-10-30",
+        "start": 1793414100000,
+        "league": "Hong Kong Sixes",
+        "band": "close",
+        "pick": "India",
+        "winner": "United Arab Emirates",
+        "probability": 42.32,
+        "change": 4.32,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "India",
+          "United Arab Emirates"
+        ]
+      },
+      {
+        "slug": "cricwbbl-ads-mes-2026-10-31",
+        "start": 1793421600000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Melbourne Stars",
+        "winner": "Adelaide Strikers",
+        "probability": 44,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Melbourne Stars",
+          "Adelaide Strikers",
+          "Adelaide Strikers"
+        ]
+      },
+      {
+        "slug": "crint-are-nld-2026-10-31",
+        "start": 1793424600000,
+        "league": "Cricket World Cup League 2",
+        "band": "moderate",
+        "pick": "Netherlands",
+        "winner": "UAE",
+        "probability": 31,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Netherlands",
+          "Netherlands",
+          "Netherlands"
+        ]
+      },
+      {
+        "slug": "crint-ken-png-2026-10-31",
+        "start": 1793429100000,
+        "league": "ICC Cricket World Cup Challenge League A",
+        "band": "close",
+        "pick": "Papua New Guinea",
+        "winner": "Kenya",
+        "probability": 49,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "crint-nzl-ind-2026-11-01",
+        "start": 1793516400000,
+        "league": "India Tour of New Zealand T20s",
+        "band": "close",
+        "pick": "India",
+        "winner": "New Zealand",
+        "probability": 46,
+        "change": 4,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "India",
+          "New Zealand",
+          "New Zealand"
+        ]
+      },
+      {
+        "slug": "cricwbbl-sys-syt-2026-11-07",
+        "start": 1794105600000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Sydney Thunder",
+        "winner": "Sydney Sixers",
+        "probability": 46,
+        "change": -9,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Sydney Thunder",
+          "Sydney Thunder",
+          "Sydney Thunder"
+        ]
+      },
+      {
+        "slug": "crint-indu19-paku19-2026-11-08",
+        "start": 1794114000000,
+        "league": "ACC Men's U19 Asia Cup",
+        "band": "moderate",
+        "pick": "India Under-19s",
+        "winner": "Pakistan Under-19s",
+        "probability": 38.15,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "India Under-19s",
+          "India Under-19s"
+        ]
+      },
+      {
+        "slug": "cricadt10-yas-emi-2026-11-08",
+        "start": 1794137400000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Emirates Eagles",
+        "winner": "Yas Lions",
+        "probability": 46,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Emirates Eagles",
+          "Emirates Eagles",
+          "Emirates Eagles"
+        ]
+      },
+      {
+        "slug": "cricadt10-uni-uae-2026-11-08",
+        "start": 1794145500000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "UAE Bulls",
+        "winner": "United Tigers",
+        "probability": 42,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "UAE Bulls",
+          "UAE Bulls",
+          "UAE Bulls"
+        ]
+      },
+      {
+        "slug": "cricadt10-ara-roy-2026-11-08",
+        "start": 1794153600000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Royal Desert Champions",
+        "winner": "Arabian Aces",
+        "probability": 42,
+        "change": 2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Arabian Aces",
+          "Arabian Aces",
+          "Arabian Aces"
+        ]
+      },
+      {
+        "slug": "crint-pak-lka-2026-11-09",
+        "start": 1794198600000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "Pakistan",
+        "winner": "Draw",
+        "probability": 31.3725,
+        "change": 5.6583,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricnpl-pok-kar-2026-11-09",
+        "start": 1794206700000,
+        "league": "Nepal Premier League",
+        "band": "moderate",
+        "pick": "Karnali Yaks",
+        "winner": "Pokhara Avengers",
+        "probability": 33,
+        "change": -11,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Karnali Yaks",
+          "Karnali Yaks",
+          "Karnali Yaks"
+        ]
+      },
+      {
+        "slug": "cricnpl-chi-kat-2026-11-09",
+        "start": 1794222900000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Chitwan Rhinos",
+        "winner": "Kathmandu Gurkhas",
+        "probability": 47,
+        "change": -7,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Chitwan Rhinos",
+          "Chitwan Rhinos"
+        ]
+      },
+      {
+        "slug": "crint-rwaw-usaw-2026-11-10",
+        "start": 1794292200000,
+        "league": "Victoria Women T20I",
+        "band": "close",
+        "pick": "USA Women",
+        "winner": "Rwanda Women",
+        "probability": 42.56,
+        "change": -3.44,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "USA Women",
+          "USA Women"
+        ]
+      },
+      {
+        "slug": "crint-namw-ugaw-2026-11-10",
+        "start": 1794308400000,
+        "league": "Victoria Women T20I",
+        "band": "close",
+        "pick": "Uganda Women",
+        "winner": "Namibia Women",
+        "probability": 41,
+        "change": 7.9,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Uganda Women",
+          "Uganda Women"
+        ]
+      },
+      {
+        "slug": "cricadt10-yas-uni-2026-11-10",
+        "start": 1794318300000,
+        "league": "Abu Dhabi T10 League",
+        "band": "moderate",
+        "pick": "United Tigers",
+        "winner": "Yas Lions",
+        "probability": 38,
+        "change": -7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "United Tigers",
+          "United Tigers",
+          "United Tigers"
+        ]
+      },
+      {
+        "slug": "cricadt10-uae-emi-2026-11-10",
+        "start": 1794326400000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "UAE Bulls",
+        "winner": "Emirates Eagles",
+        "probability": 41,
+        "change": -9.93,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "UAE Bulls",
+          "UAE Bulls",
+          "UAE Bulls"
+        ]
+      },
+      {
+        "slug": "crint-ugaw-rwaw-2026-11-11",
+        "start": 1794378600000,
+        "league": "Victoria Women T20I",
+        "band": "moderate",
+        "pick": "Uganda Women",
+        "winner": "Rwanda Women",
+        "probability": 35.29,
+        "change": 12.29,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Uganda Women",
+          "Uganda Women",
+          "Uganda Women"
+        ]
+      },
+      {
+        "slug": "cricwbbl-pes-syt-2026-11-11",
+        "start": 1794384600000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Sydney Thunder",
+        "winner": "Perth Scorchers",
+        "probability": 41.28,
+        "change": -10.72,
+        "shares": true,
+        "net": false,
+        "opening": [
+          "Sydney Thunder",
+          "Perth Scorchers",
+          "Perth Scorchers"
+        ]
+      },
+      {
+        "slug": "crint-namw-usaw-2026-11-11",
+        "start": 1794394800000,
+        "league": "Victoria Women T20I",
+        "band": "moderate",
+        "pick": "Namibia Women",
+        "winner": "USA Women",
+        "probability": 39,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricadt10-ara-yas-2026-11-11",
+        "start": 1794412800000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Arabian Aces",
+        "winner": "Yas Lions",
+        "probability": 44,
+        "change": 0,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Arabian Aces",
+          "Arabian Aces",
+          "Arabian Aces"
+        ]
+      },
+      {
+        "slug": "cricwbbl-mes-brh-2026-11-11",
+        "start": 1794458400000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Melbourne Stars",
+        "winner": "Brisbane Heat",
+        "probability": 46,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Melbourne Stars",
+          "Melbourne Stars",
+          "Melbourne Stars"
+        ]
+      },
+      {
+        "slug": "crint-nzl-ind-2026-11-12",
+        "start": 1794535200000,
+        "league": "India Tour of New Zealand ODIs",
+        "band": "moderate",
+        "pick": "India",
+        "winner": "New Zealand",
+        "probability": 40,
+        "change": -3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          "India"
+        ]
+      },
+      {
+        "slug": "crint-afg-zwe-2026-11-13",
+        "start": 1794549600000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "Afghanistan",
+        "winner": "Zimbabwe",
+        "probability": 31.7757,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricnpl-kat-sud-2026-11-13",
+        "start": 1794552300000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Kathmandu Gurkhas",
+        "winner": "Sudurpaschim Royals",
+        "probability": 48,
+        "change": -1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Sudurpaschim Royals",
+          "Kathmandu Gurkhas",
+          "Kathmandu Gurkhas"
+        ]
+      },
+      {
+        "slug": "cricadt10-uni-emi-2026-11-13",
+        "start": 1794569400000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Emirates Eagles",
+        "winner": "United Tigers",
+        "probability": 46,
+        "change": -7,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Emirates Eagles",
+          "Emirates Eagles",
+          "Emirates Eagles"
+        ]
+      },
+      {
+        "slug": "cricadt10-roy-yas-2026-11-13",
+        "start": 1794577500000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Yas Lions",
+        "winner": "Royal Desert Champions",
+        "probability": 48,
+        "change": 7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Yas Lions",
+          "Royal Desert Champions",
+          "Royal Desert Champions"
+        ]
+      },
+      {
+        "slug": "crint-namw-usaw-2026-11-14",
+        "start": 1794637800000,
+        "league": "Victoria Women T20I",
+        "band": "moderate",
+        "pick": "Namibia Women",
+        "winner": "USA Women",
+        "probability": 40,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Namibia Women",
+          "Namibia Women",
+          "Namibia Women"
+        ]
+      },
+      {
+        "slug": "cricwbbl-pes-ads-2026-11-14",
+        "start": 1794643800000,
+        "league": "Big Bash League, Women",
+        "band": "moderate",
+        "pick": "Perth Scorchers",
+        "winner": "Adelaide Strikers",
+        "probability": 36,
+        "change": -9,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Perth Scorchers",
+          "Perth Scorchers",
+          "Perth Scorchers"
+        ]
+      },
+      {
+        "slug": "cricadt10-roy-uni-2026-11-14",
+        "start": 1794655800000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Royal Desert Champions",
+        "winner": "United Tigers",
+        "probability": 46,
+        "change": -8,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "United Tigers",
+          "United Tigers",
+          "United Tigers"
+        ]
+      },
+      {
+        "slug": "cricadt10-ara-emi-2026-11-14",
+        "start": 1794663900000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Emirates Eagles",
+        "winner": "Arabian Aces",
+        "probability": 49,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Arabian Aces",
+          "Arabian Aces",
+          "Emirates Eagles"
+        ]
+      },
+      {
+        "slug": "cricadt10-yas-uae-2026-11-14",
+        "start": 1794672000000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Yas Lions",
+        "winner": "UAE Bulls",
+        "probability": 48.13,
+        "change": -1.09,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Yas Lions",
+          "Yas Lions",
+          "UAE Bulls"
+        ]
+      },
+      {
+        "slug": "cricwbbl-sys-mer-2026-11-14",
+        "start": 1794700800000,
+        "league": "Big Bash League, Women",
+        "band": "moderate",
+        "pick": "Sydney Sixers",
+        "winner": "Melbourne Renegades",
+        "probability": 36,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Sydney Sixers",
+          "Sydney Sixers",
+          null
+        ]
+      },
+      {
+        "slug": "crint-aus-gbr-2026-11-14",
+        "start": 1794713400000,
+        "league": "England Tour of Australia ODIs",
+        "band": "close",
+        "pick": "Australia",
+        "winner": "England",
+        "probability": 41,
+        "change": 4.82,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Australia",
+          "Australia",
+          "Australia"
+        ]
+      },
+      {
+        "slug": "crint-pakw-nldw-2026-11-15",
+        "start": 1794718800000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "strong",
+        "pick": "Pakistan Women",
+        "winner": "Netherlands Women",
+        "probability": 20,
+        "change": -0.99,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Pakistan Women",
+          "Pakistan Women"
+        ]
+      },
+      {
+        "slug": "crint-thaw-zwew-2026-11-15",
+        "start": 1794718800000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "close",
+        "pick": "Thailand Women",
+        "winner": "Zimbabwe Women",
+        "probability": 41,
+        "change": 3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Thailand Women",
+          "Thailand Women",
+          "Thailand Women"
+        ]
+      },
+      {
+        "slug": "cricnpl-chi-kar-2026-11-15",
+        "start": 1794725100000,
+        "league": "Nepal Premier League",
+        "band": "moderate",
+        "pick": "Chitwan Rhinos",
+        "winner": "Karnali Yaks",
+        "probability": 40,
+        "change": null,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Chitwan Rhinos",
+          "Chitwan Rhinos",
+          "Chitwan Rhinos"
+        ]
+      },
+      {
+        "slug": "cricnpl-pok-kat-2026-11-15",
+        "start": 1794741300000,
+        "league": "Nepal Premier League",
+        "band": "moderate",
+        "pick": "Kathmandu Gurkhas",
+        "winner": "Pokhara Avengers",
+        "probability": 40,
+        "change": 1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Kathmandu Gurkhas",
+          "Kathmandu Gurkhas"
+        ]
+      },
+      {
+        "slug": "cricadt10-roy-ara-2026-11-15",
+        "start": 1794742200000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Royal Desert Champions",
+        "winner": "Arabian Aces",
+        "probability": 46,
+        "change": -8.73,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Royal Desert Champions",
+          "Arabian Aces",
+          "Royal Desert Champions"
+        ]
+      },
+      {
+        "slug": "cricadt10-emi-uae-2026-11-15",
+        "start": 1794750300000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "UAE Bulls",
+        "winner": "Emirates Eagles",
+        "probability": 47.23,
+        "change": -2.77,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "UAE Bulls",
+          "UAE Bulls",
+          "UAE Bulls"
+        ]
+      },
+      {
+        "slug": "cricadt10-uni-yas-2026-11-15",
+        "start": 1794758400000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "United Tigers",
+        "winner": "Yas Lions",
+        "probability": 46,
+        "change": 6,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Yas Lions",
+          "United Tigers",
+          "United Tigers"
+        ]
+      },
+      {
+        "slug": "crint-bgdw-nldw-2026-11-16",
+        "start": 1794805200000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "close",
+        "pick": "Bangladesh Women",
+        "winner": "Netherlands Women",
+        "probability": 47.52,
+        "change": 1.52,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Bangladesh Women",
+          null,
+          "Netherlands Women"
+        ]
+      },
+      {
+        "slug": "cricwbbl-syt-mes-2026-11-16",
+        "start": 1794816600000,
+        "league": "Big Bash League, Women",
+        "band": "moderate",
+        "pick": "Sydney Thunder",
+        "winner": "Melbourne Stars",
+        "probability": 26,
+        "change": -41,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Sydney Thunder",
+          "Sydney Thunder",
+          "Sydney Thunder"
+        ]
+      },
+      {
+        "slug": "cricadt10-ara-uni-2026-11-16",
+        "start": 1794836700000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "United Tigers",
+        "winner": "Arabian Aces",
+        "probability": 49,
+        "change": 1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Arabian Aces",
+          "Arabian Aces",
+          "Arabian Aces"
+        ]
+      },
+      {
+        "slug": "crint-aus-gbr-2026-11-17",
+        "start": 1794972600000,
+        "league": "England Tour of Australia ODIs",
+        "band": "close",
+        "pick": "Australia",
+        "winner": "England",
+        "probability": 46,
+        "change": -37.55,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Australia",
+          "Australia",
+          "England"
+        ]
+      },
+      {
+        "slug": "crint-nldw-zwew-2026-11-18",
+        "start": 1794993300000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "strong",
+        "pick": "Netherlands Women",
+        "winner": "Zimbabwe Women",
+        "probability": 19,
+        "change": 0,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Netherlands Women",
+          "Netherlands Women",
+          "Netherlands Women"
+        ]
+      },
+      {
+        "slug": "cricnpl-kat-chi-2026-11-18",
+        "start": 1795000500000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Kathmandu Gurkhas",
+        "winner": "Chitwan Rhinos",
+        "probability": 45,
+        "change": -10,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Kathmandu Gurkhas",
+          "Kathmandu Gurkhas",
+          null
+        ]
+      },
+      {
+        "slug": "cricadt10-uae-uni-2026-11-18",
+        "start": 1795009500000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "United Tigers",
+        "winner": "UAE Bulls",
+        "probability": 47,
+        "change": 0,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "United Tigers",
+          "United Tigers",
+          "United Tigers"
+        ]
+      },
+      {
+        "slug": "crint-nzl-ind-2026-11-18",
+        "start": 1795039200000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "New Zealand",
+        "winner": "Draw",
+        "probability": 10,
+        "change": -0.8911,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "India"
+        ]
+      },
+      {
+        "slug": "cricadt10-yas-roy-2026-11-19",
+        "start": 1795095900000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "Yas Lions",
+        "winner": "Royal Desert Champions",
+        "probability": 49,
+        "change": 5,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Yas Lions",
+          "Royal Desert Champions",
+          "Royal Desert Champions"
+        ]
+      },
+      {
+        "slug": "cricadt10-emi-uni-2026-11-19",
+        "start": 1795104000000,
+        "league": "Abu Dhabi T10 League",
+        "band": "close",
+        "pick": "United Tigers",
+        "winner": "Emirates Eagles",
+        "probability": 41,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "United Tigers",
+          "United Tigers",
+          "Emirates Eagles"
+        ]
+      },
+      {
+        "slug": "crint-scow-nldw-2026-11-20",
+        "start": 1795150800000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "moderate",
+        "pick": "Scotland Women",
+        "winner": "Netherlands Women",
+        "probability": 30,
+        "change": -2,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Scotland Women",
+          "Scotland Women",
+          "Scotland Women"
+        ]
+      },
+      {
+        "slug": "crint-zwea-irla-2026-11-20",
+        "start": 1795159800000,
+        "league": "Ireland A Tour of Zimbabwe Unofficial ODIs",
+        "band": "moderate",
+        "pick": "Ireland A",
+        "winner": "Zimbabwe A",
+        "probability": 33,
+        "change": 0,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Ireland A",
+          "Ireland A",
+          "Ireland A"
+        ]
+      },
+      {
+        "slug": "crint-pakw-irlw-2026-11-20",
+        "start": 1795166100000,
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "band": "strong",
+        "pick": "Pakistan Women",
+        "winner": "Ireland Women",
+        "probability": 28,
+        "change": -2,
+        "shares": true,
+        "net": false,
+        "opening": [
+          "Pakistan Women",
+          "Pakistan Women",
+          "Pakistan Women"
+        ]
+      },
+      {
+        "slug": "cricwbbl-hoh-syt-2026-11-20",
+        "start": 1795222800000,
+        "league": "Big Bash League, Women",
+        "band": "moderate",
+        "pick": "Sydney Thunder",
+        "winner": "Hobart Hurricanes",
+        "probability": 31.51,
+        "change": -3.49,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Sydney Thunder",
+          "Sydney Thunder",
+          "Sydney Thunder"
+        ]
+      },
+      {
+        "slug": "cricnpl-lum-sud-2026-11-21",
+        "start": 1795259700000,
+        "league": "Nepal Premier League",
+        "band": "close",
+        "pick": "Lumbini Lions",
+        "winner": "Sudurpaschim Royals",
+        "probability": 48,
+        "change": 3.13,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Lumbini Lions",
+          "Sudurpaschim Royals"
+        ]
+      },
+      {
+        "slug": "cricwbbl-brh-ads-2026-11-21",
+        "start": 1795322400000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "Brisbane Heat",
+        "winner": "Adelaide Strikers",
+        "probability": 46,
+        "change": -6,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Brisbane Heat",
+          "Brisbane Heat",
+          "Brisbane Heat"
+        ]
+      },
+      {
+        "slug": "cricilt20-gul-emi-2026-11-24",
+        "start": 1795530600000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Mi Emirates",
+        "winner": "Gulf Giants",
+        "probability": 47,
+        "change": 2,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Gulf Giants",
+          "Gulf Giants",
+          "Gulf Giants"
+        ]
+      },
+      {
+        "slug": "cricilt20-dub-des-2026-11-25",
+        "start": 1795617000000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Desert Vipers",
+        "winner": "Dubai Capitals",
+        "probability": 41,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Desert Vipers",
+          "Desert Vipers",
+          "Desert Vipers"
+        ]
+      },
+      {
+        "slug": "crint-lkaa-inda-2026-11-26",
+        "start": 1795687200000,
+        "league": "Men's Asia Cup Rising Stars 50-Over",
+        "band": "strong",
+        "pick": "India A",
+        "winner": "Sri Lanka A",
+        "probability": 18,
+        "change": 6,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "India A",
+          "India A",
+          "India A"
+        ]
+      },
+      {
+        "slug": "cricilt20-abu-emi-2026-11-26",
+        "start": 1795703400000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Abu Dhabi Knight Riders",
+        "winner": "Mi Emirates",
+        "probability": 48,
+        "change": -2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Abu Dhabi Knight Riders",
+          "Abu Dhabi Knight Riders",
+          "Mi Emirates"
+        ]
+      },
+      {
+        "slug": "crint-zwea-irla-2026-11-27",
+        "start": 1795764600000,
+        "league": "Ireland A Tour of Zimbabwe Unofficial ODIs",
+        "band": "strong",
+        "pick": "Ireland A",
+        "winner": "Zimbabwe A",
+        "probability": 25,
+        "change": 0.11,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Ireland A",
+          "Ireland A"
+        ]
+      },
+      {
+        "slug": "cricilt20-dub-gul-2026-11-28",
+        "start": 1795876200000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Gulf Giants",
+        "winner": "Dubai Capitals",
+        "probability": 46,
+        "change": 7,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Gulf Giants",
+          null,
+          "Dubai Capitals"
+        ]
+      },
+      {
+        "slug": "cricwbbl-ads-hoh-2026-11-28",
+        "start": 1795926600000,
+        "league": "Big Bash League, Women",
+        "band": "moderate",
+        "pick": "Adelaide Strikers",
+        "winner": "Hobart Hurricanes",
+        "probability": 33,
+        "change": -2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Adelaide Strikers",
+          "Adelaide Strikers",
+          "Adelaide Strikers"
+        ]
+      },
+      {
+        "slug": "crint-lkaa-paka-2026-11-29",
+        "start": 1795946400000,
+        "league": "Men's Asia Cup Rising Stars 50-Over",
+        "band": "close",
+        "pick": "Pakistan A",
+        "winner": "Sri Lanka A",
+        "probability": 49,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Pakistan A",
+          "Pakistan A",
+          "Sri Lanka A"
+        ]
+      },
+      {
+        "slug": "crint-zafa-gbra-2026-12-01",
+        "start": 1796112000000,
+        "league": "England Lions Tour of South Africa Unofficial ODIs",
+        "band": "close",
+        "pick": "South Africa A",
+        "winner": "England Lions",
+        "probability": 46,
+        "change": 10,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "South Africa A",
+          "South Africa A"
+        ]
+      },
+      {
+        "slug": "cricwbbl-3rd-4th-2026-12-01",
+        "start": 1796112600000,
+        "league": "Big Bash League, Women",
+        "band": "close",
+        "pick": "3rd Place",
+        "winner": "4th Place",
+        "probability": 48,
+        "change": -1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "3rd Place",
+          "3rd Place",
+          "3rd Place"
+        ]
+      },
+      {
+        "slug": "cricilt20-abu-gul-2026-12-03",
+        "start": 1796308200000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Gulf Giants",
+        "winner": "Abu Dhabi Knight Riders",
+        "probability": 48,
+        "change": 3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Abu Dhabi Knight Riders",
+          "Abu Dhabi Knight Riders",
+          "Abu Dhabi Knight Riders"
+        ]
+      },
+      {
+        "slug": "crint-npl-ita-2026-12-03",
+        "start": 1796354100000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "strong",
+        "pick": "Nepal",
+        "winner": "Italy",
+        "probability": 28.69,
+        "change": 1.69,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Nepal",
+          "Nepal",
+          "Nepal"
+        ]
+      },
+      {
+        "slug": "cricilt20-sha-des-2026-12-04",
+        "start": 1796394600000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Sharjah Warriors",
+        "winner": "Desert Vipers",
+        "probability": 47,
+        "change": 0,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Desert Vipers",
+          "Desert Vipers",
+          "Desert Vipers"
+        ]
+      },
+      {
+        "slug": "crint-zafa-gbra-2026-12-06",
+        "start": 1796544000000,
+        "league": "England Lions Tour of South Africa Unofficial ODIs",
+        "band": "close",
+        "pick": "South Africa A",
+        "winner": "England Lions",
+        "probability": 41,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "South Africa A",
+          "South Africa A",
+          "South Africa A"
+        ]
+      },
+      {
+        "slug": "cricilt20-dub-des-2026-12-06",
+        "start": 1796567400000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Desert Vipers",
+        "winner": "Dubai Capitals",
+        "probability": 46,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Desert Vipers",
+          "Desert Vipers",
+          "Dubai Capitals"
+        ]
+      },
+      {
+        "slug": "crint-kwt-jer-2026-12-06",
+        "start": 1796613300000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "close",
+        "pick": "Kuwait",
+        "winner": "Jersey",
+        "probability": 42,
+        "change": 2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Kuwait",
+          "Kuwait",
+          "Kuwait"
+        ]
+      },
+      {
+        "slug": "crint-can-are-2026-12-06",
+        "start": 1796613300000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "close",
+        "pick": "UAE",
+        "winner": "Canada",
+        "probability": 41,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "UAE",
+          "UAE",
+          "UAE"
+        ]
+      },
+      {
+        "slug": "crint-npla-bhr-2026-12-07",
+        "start": 1796700600000,
+        "league": "Gelephu Men's T20I Series",
+        "band": "moderate",
+        "pick": "Nepal A",
+        "winner": "Bahrain",
+        "probability": 35.06,
+        "change": 14.06,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          "Nepal A"
+        ]
+      },
+      {
+        "slug": "crint-indaw-gbraw-2026-12-07",
+        "start": 1796700600000,
+        "league": "England A Women Tour of India Unofficial ODIs",
+        "band": "strong",
+        "pick": "India A Women",
+        "winner": "England A Women",
+        "probability": 27,
+        "change": 12,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India A Women",
+          "India A Women",
+          "India A Women"
+        ]
+      },
+      {
+        "slug": "crint-aus-nzl-2026-12-08",
+        "start": 1796782800000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "Australia",
+        "winner": "Draw",
+        "probability": 14.5631,
+        "change": 4.1464,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "Australia"
+        ]
+      },
+      {
+        "slug": "crint-jer-uga-2026-12-08",
+        "start": 1796786100000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "moderate",
+        "pick": "Jersey",
+        "winner": "Uganda",
+        "probability": 36.67,
+        "change": -5.33,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          null,
+          "Jersey"
+        ]
+      },
+      {
+        "slug": "crint-can-ita-2026-12-08",
+        "start": 1796786100000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "moderate",
+        "pick": "Canada",
+        "winner": "Italy",
+        "probability": 38,
+        "change": 2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Canada",
+          "Canada"
+        ]
+      },
+      {
+        "slug": "cricilt20-sha-abu-2026-12-09",
+        "start": 1796826600000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Abu Dhabi Knight Riders",
+        "winner": "Sharjah Warriors",
+        "probability": 45,
+        "change": 0,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Abu Dhabi Knight Riders",
+          "Abu Dhabi Knight Riders",
+          "Abu Dhabi Knight Riders"
+        ]
+      },
+      {
+        "slug": "crint-wstw-pakw-2026-12-10",
+        "start": 1796941800000,
+        "league": "Pakistan Women Tour of West Indies T20s",
+        "band": "strong",
+        "pick": "West Indies Women",
+        "winner": "Pakistan Women",
+        "probability": 29,
+        "change": 0,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "West Indies Women",
+          "West Indies Women",
+          "West Indies Women"
+        ]
+      },
+      {
+        "slug": "crint-tha-btn-2026-12-11",
+        "start": 1796974200000,
+        "league": "Gelephu Men's T20I Series",
+        "band": "strong",
+        "pick": "Thailand",
+        "winner": "Bhutan",
+        "probability": 28,
+        "change": 5,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Thailand",
+          "Thailand"
+        ]
+      },
+      {
+        "slug": "cricilt20-sha-emi-2026-12-11",
+        "start": 1796999400000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Mi Emirates",
+        "winner": "Sharjah Warriors",
+        "probability": 48,
+        "change": 3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Mi Emirates",
+          "Mi Emirates",
+          "Mi Emirates"
+        ]
+      },
+      {
+        "slug": "crint-nam-can-2026-12-11",
+        "start": 1797045300000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "strong",
+        "pick": "Namibia",
+        "winner": "Canada",
+        "probability": 29,
+        "change": 2,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Namibia",
+          "Namibia",
+          "Namibia"
+        ]
+      },
+      {
+        "slug": "crint-mdv-tha-2026-12-12",
+        "start": 1797132600000,
+        "league": "Gelephu Men's T20I Series",
+        "band": "strong",
+        "pick": "Thailand",
+        "winner": "Maldives",
+        "probability": 15,
+        "change": -3.5,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Thailand",
+          "Thailand",
+          "Thailand"
+        ]
+      },
+      {
+        "slug": "crint-ind-lka-2026-12-13",
+        "start": 1797150600000,
+        "league": "Sri Lanka Tour of India ODIs",
+        "band": "strong",
+        "pick": "India",
+        "winner": "Sri Lanka",
+        "probability": 22.3,
+        "change": 4.3,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "India",
+          "India",
+          "India"
+        ]
+      },
+      {
+        "slug": "cricilt20-dub-emi-2026-12-13",
+        "start": 1797156000000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Mi Emirates",
+        "winner": "Dubai Capitals",
+        "probability": 46,
+        "change": 2,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Dubai Capitals",
+          "Mi Emirates",
+          "Dubai Capitals"
+        ]
+      },
+      {
+        "slug": "cricilt20-des-gul-2026-12-13",
+        "start": 1797172200000,
+        "league": "International League T20",
+        "band": "moderate",
+        "pick": "Gulf Giants",
+        "winner": "Desert Vipers",
+        "probability": 39,
+        "change": 2,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Gulf Giants",
+          "Gulf Giants",
+          "Gulf Giants"
+        ]
+      },
+      {
+        "slug": "crint-are-kwt-2026-12-14",
+        "start": 1797304500000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "strong",
+        "pick": "UAE",
+        "winner": "Kuwait",
+        "probability": 28,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "UAE",
+          "UAE",
+          "UAE"
+        ]
+      },
+      {
+        "slug": "crint-btn-mdv-2026-12-14",
+        "start": 1797305400000,
+        "league": "Gelephu Men's T20I Tri-Series",
+        "band": "strong",
+        "pick": "Bhutan",
+        "winner": "Maldives",
+        "probability": 27.7,
+        "change": -0.3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Bhutan",
+          "Bhutan",
+          "Bhutan"
+        ]
+      },
+      {
+        "slug": "crint-wstw-pakw-2026-12-15",
+        "start": 1797357600000,
+        "league": "Pakistan Women Tour of West Indies ODIs",
+        "band": "moderate",
+        "pick": "West Indies Women",
+        "winner": "Pakistan Women",
+        "probability": 37.71,
+        "change": 1.71,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "West Indies Women",
+          "West Indies Women",
+          "West Indies Women"
+        ]
+      },
+      {
+        "slug": "cricbbl-sth-ads-2026-12-16",
+        "start": 1797408900000,
+        "league": "Big Bash League",
+        "band": "close",
+        "pick": "Sydney Thunder",
+        "winner": "Adelaide Strikers",
+        "probability": 41.93,
+        "change": 1.93,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Sydney Thunder",
+          "Sydney Thunder",
+          "Adelaide Strikers"
+        ]
+      },
+      {
+        "slug": "crint-jer-can-2026-12-16",
+        "start": 1797477300000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "strong",
+        "pick": "Canada",
+        "winner": "Jersey",
+        "probability": 25,
+        "change": -1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Canada",
+          "Canada",
+          "Canada"
+        ]
+      },
+      {
+        "slug": "crint-ita-kwt-2026-12-16",
+        "start": 1797477300000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "moderate",
+        "pick": "Italy",
+        "winner": "Kuwait",
+        "probability": 37,
+        "change": -1,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Italy",
+          "Italy",
+          "Italy"
+        ]
+      },
+      {
+        "slug": "crint-zaf-gbr-2026-12-17",
+        "start": 1797494400000,
+        "league": "Test Match",
+        "band": "threeWay",
+        "pick": "South Africa",
+        "winner": "England",
+        "probability": 33.3333,
+        "change": 4.4862,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          "South Africa"
+        ]
+      },
+      {
+        "slug": "cricbbl-hhu-brh-2026-12-17",
+        "start": 1797495300000,
+        "league": "Big Bash League",
+        "band": "moderate",
+        "pick": "Hobart Hurricanes",
+        "winner": "Brisbane Heat",
+        "probability": 37,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Hobart Hurricanes",
+          "Hobart Hurricanes",
+          "Hobart Hurricanes"
+        ]
+      },
+      {
+        "slug": "cricilt20-emi-dub-2026-12-17",
+        "start": 1797517800000,
+        "league": "International League T20",
+        "band": "moderate",
+        "pick": "Mi Emirates",
+        "winner": "Dubai Capitals",
+        "probability": 39,
+        "change": -4,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Mi Emirates",
+          "Mi Emirates",
+          "Mi Emirates"
+        ]
+      },
+      {
+        "slug": "crint-npl-nam-2026-12-17",
+        "start": 1797563700000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "close",
+        "pick": "Namibia",
+        "winner": "Nepal",
+        "probability": 44,
+        "change": -27,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Namibia",
+          "Namibia",
+          "Namibia"
+        ]
+      },
+      {
+        "slug": "crint-zafa-gbra-2026-12-18",
+        "start": 1797580800000,
+        "league": "A Team Test",
+        "band": "threeWay",
+        "pick": "South Africa A",
+        "winner": "Draw",
+        "probability": 33.0189,
+        "change": null,
+        "shares": true,
+        "net": false,
+        "opening": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "slug": "cricilt20-gul-dub-2026-12-18",
+        "start": 1797604200000,
+        "league": "International League T20",
+        "band": "close",
+        "pick": "Dubai Capitals",
+        "winner": "Gulf Giants",
+        "probability": 49,
+        "change": -5,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Gulf Giants",
+          "Gulf Giants",
+          "Gulf Giants"
+        ]
+      },
+      {
+        "slug": "cricwncl-tas-vic-2026-12-18",
+        "start": 1797636600000,
+        "league": "National Cricket League, Women",
+        "band": "moderate",
+        "pick": "Tasmania",
+        "winner": "Victoria",
+        "probability": 35,
+        "change": -4,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Tasmania",
+          "Tasmania",
+          "Tasmania"
+        ]
+      },
+      {
+        "slug": "crint-tha-sgp-2026-12-19",
+        "start": 1797661800000,
+        "league": "Thailand T20I Invitational",
+        "band": "moderate",
+        "pick": "Singapore",
+        "winner": "Thailand",
+        "probability": 32,
+        "change": null,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "Singapore",
+          "Singapore",
+          "Singapore"
+        ]
+      },
+      {
+        "slug": "cricbbl-sth-sys-2026-12-19",
+        "start": 1797668100000,
+        "league": "Big Bash League",
+        "band": "close",
+        "pick": "Sydney Sixers",
+        "winner": "Sydney Thunder",
+        "probability": 43,
+        "change": 7,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Sydney Sixers",
+          "Sydney Sixers",
+          "Sydney Sixers"
+        ]
+      },
+      {
+        "slug": "crint-nam-are-2026-12-19",
+        "start": 1797736500000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "moderate",
+        "pick": "Namibia",
+        "winner": "UAE",
+        "probability": 40,
+        "change": 3.11,
+        "shares": false,
+        "net": false,
+        "opening": [
+          null,
+          "Namibia",
+          "Namibia"
+        ]
+      },
+      {
+        "slug": "crint-ita-jer-2026-12-19",
+        "start": 1797736500000,
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "band": "moderate",
+        "pick": "Italy",
+        "winner": "Jersey",
+        "probability": 34,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          null,
+          "Italy",
+          "Italy"
+        ]
+      },
+      {
+        "slug": "crint-wstw-pakw-2026-12-20",
+        "start": 1797789600000,
+        "league": "Pakistan Women Tour of West Indies ODIs",
+        "band": "moderate",
+        "pick": "West Indies Women",
+        "winner": "Pakistan Women",
+        "probability": 35,
+        "change": -1,
+        "shares": true,
+        "net": true,
+        "opening": [
+          "West Indies Women",
+          "West Indies Women",
+          "West Indies Women"
+        ]
+      },
+      {
+        "slug": "cricbbl-mst-brh-2026-12-21",
+        "start": 1797840900000,
+        "league": "Big Bash League",
+        "band": "close",
+        "pick": "Melbourne Stars",
+        "winner": "Brisbane Heat",
+        "probability": 44,
+        "change": 2,
+        "shares": false,
+        "net": true,
+        "opening": [
+          "Melbourne Stars",
+          "Melbourne Stars",
+          "Brisbane Heat"
+        ]
+      },
+      {
+        "slug": "cricbbl-sys-mre-2026-12-22",
+        "start": 1797927300000,
+        "league": "Big Bash League",
+        "band": "moderate",
+        "pick": "Sydney Sixers",
+        "winner": "Melbourne Renegades",
+        "probability": 35,
+        "change": -3,
+        "shares": false,
+        "net": false,
+        "opening": [
+          "Sydney Sixers",
+          "Sydney Sixers",
+          "Melbourne Renegades"
+        ]
+      }
+    ],
+    "validation": {
+      "total": 323,
+      "all": {
+        "hits": 140,
+        "n": 180
+      },
+      "bands": {
+        "strong": {
+          "hits": 79,
+          "n": 84
+        },
+        "moderate": {
+          "hits": 31,
+          "n": 43
+        },
+        "close": {
+          "hits": 29,
+          "n": 52
+        },
+        "threeWay": {
+          "hits": 1,
+          "n": 1
+        }
+      },
+      "predictions": {
+        "n": 84,
+        "hits": 79
+      },
+      "switchTest": {
+        "fixed": 1,
+        "lost": 3
+      }
+    },
+    "timing": {
+      "selection": {
+        "best": 1080,
+        "earliest": 1080
+      },
+      "excluded": 3,
+      "common": {
+        "n": 386,
+        "before": 254,
+        "after": 275,
+        "hits": [
+          261,
+          268,
+          275
+        ]
+      },
+      "bands": {
+        "strong": {
+          "n": 204,
+          "before": 178,
+          "after": 177
+        },
+        "moderate": {
+          "n": 142,
+          "before": 91,
+          "after": 89
+        },
+        "close": {
+          "n": 196,
+          "before": 98,
+          "after": 120
+        },
+        "threeWay": {
+          "n": 13,
+          "before": 4,
+          "after": 4
+        }
+      },
+      "all": {
+        "n": 555,
+        "before": 371,
+        "settled": 794,
+        "slots": [
+          {
+            "seconds": 300,
+            "hits": 378,
+            "gained": 16,
+            "lost": 9,
+            "changed": 25,
+            "fresh": 416,
+            "freshHits": 280,
+            "paired": 399,
+            "pairedBefore": 261,
+            "pairedAfter": 268
+          },
+          {
+            "seconds": 600,
+            "hits": 383,
+            "gained": 23,
+            "lost": 11,
+            "changed": 34,
+            "fresh": 492,
+            "freshHits": 338,
+            "paired": 460,
+            "pairedBefore": 304,
+            "pairedAfter": 316
+          },
+          {
+            "seconds": 1080,
+            "hits": 390,
+            "gained": 41,
+            "lost": 22,
+            "changed": 64,
+            "fresh": 554,
+            "freshHits": 391,
+            "paired": 506,
+            "pairedBefore": 339,
+            "pairedAfter": 358
+          }
+        ]
+      },
+      "discovery": {
+        "n": 375,
+        "before": 231,
+        "settled": 494,
+        "slots": [
+          {
+            "seconds": 300,
+            "hits": 238,
+            "gained": 13,
+            "lost": 6,
+            "changed": 19,
+            "fresh": 285,
+            "freshHits": 180,
+            "paired": 275,
+            "pairedBefore": 167,
+            "pairedAfter": 174
+          },
+          {
+            "seconds": 600,
+            "hits": 241,
+            "gained": 18,
+            "lost": 8,
+            "changed": 26,
+            "fresh": 341,
+            "freshHits": 220,
+            "paired": 322,
+            "pairedBefore": 198,
+            "pairedAfter": 208
+          },
+          {
+            "seconds": 1080,
+            "hits": 249,
+            "gained": 35,
+            "lost": 17,
+            "changed": 53,
+            "fresh": 376,
+            "freshHits": 253,
+            "paired": 347,
+            "pairedBefore": 215,
+            "pairedAfter": 233
+          }
+        ]
+      },
+      "validation": {
+        "n": 180,
+        "before": 140,
+        "settled": 300,
+        "slots": [
+          {
+            "seconds": 300,
+            "hits": 140,
+            "gained": 3,
+            "lost": 3,
+            "changed": 6,
+            "fresh": 131,
+            "freshHits": 100,
+            "paired": 124,
+            "pairedBefore": 94,
+            "pairedAfter": 94
+          },
+          {
+            "seconds": 600,
+            "hits": 142,
+            "gained": 5,
+            "lost": 3,
+            "changed": 8,
+            "fresh": 151,
+            "freshHits": 118,
+            "paired": 138,
+            "pairedBefore": 106,
+            "pairedAfter": 108
+          },
+          {
+            "seconds": 1080,
+            "hits": 141,
+            "gained": 6,
+            "lost": 5,
+            "changed": 11,
+            "fresh": 178,
+            "freshHits": 138,
+            "paired": 159,
+            "pairedBefore": 124,
+            "pairedAfter": 125
+          }
+        ]
+      }
+    },
+    "checkedAt": "2026-12-25T21:45:27.845Z",
+    "from": "2026-05-14T14:00:00Z",
+    "until": "2026-12-24T13:30:00Z",
+    "trades": 39198,
+    "sameMatches": {
+      "n": 399,
+      "hits": {
+        "5": 282,
+        "15": 282,
+        "30": 275,
+        "60": 275
+      }
+    },
+    "flips": {
+      "n": 25,
+      "earlier": 9,
+      "later": 16
+    },
+    "weaker": {
+      "n": 206,
+      "hits": 100
+    },
+    "softened": {
+      "hits": 62,
+      "n": 83
+    },
+    "strengthened": {
+      "hits": 178,
+      "n": 222
+    },
+    "noLeader": 53,
+    "leagues": [
+      {
+        "league": "Big Bash League, Women",
+        "hits": 22,
+        "n": 34
+      },
+      {
+        "league": "International League T20",
+        "hits": 19,
+        "n": 32
+      },
+      {
+        "league": "ICC Women's Emerging Nations Trophy T20s",
+        "hits": 24,
+        "n": 30
+      },
+      {
+        "league": "Abu Dhabi T10 League",
+        "hits": 10,
+        "n": 28
+      },
+      {
+        "league": "ICC Cricket World Cup Qualifiers Playoff",
+        "hits": 14,
+        "n": 26
+      },
+      {
+        "league": "ILT20 Continent Cup",
+        "hits": 19,
+        "n": 21
+      },
+      {
+        "league": "European T20 Premier League",
+        "hits": 12,
+        "n": 18
+      },
+      {
+        "league": "Nepal Premier League",
+        "hits": 8,
+        "n": 17
+      },
+      {
+        "league": "ICC Men's T20 World Cup Africa Sub Regional Qualifier C",
+        "hits": 11,
+        "n": 14
+      },
+      {
+        "league": "Caribbean Premier League",
+        "hits": 11,
+        "n": 13
+      },
+      {
+        "league": "Gelephu Men's T20I Series",
+        "hits": 10,
+        "n": 13
+      },
+      {
+        "league": "Big Bash League",
+        "hits": 6,
+        "n": 11
+      },
+      {
+        "league": "Sher-E-Punjab T20",
+        "hits": 6,
+        "n": 10
+      },
+      {
+        "league": "Nigeria Quadrangular T20 Series",
+        "hits": 7,
+        "n": 10
+      },
+      {
+        "league": "Test Match",
+        "hits": 3,
+        "n": 10
+      },
+      {
+        "league": "T20 World Cup Asia Sub-Regional Qualifier A",
+        "hits": 8,
+        "n": 9
+      },
+      {
+        "league": "ICC Cricket World Cup Challenge League A",
+        "hits": 3,
+        "n": 9
+      },
+      {
+        "league": "Victoria Women T20I",
+        "hits": 4,
+        "n": 9
+      },
+      {
+        "league": "Asian Games Men",
+        "hits": 5,
+        "n": 8
+      },
+      {
+        "league": "World Championship of Legends",
+        "hits": 4,
+        "n": 8
+      },
+      {
+        "league": "Cricket World Cup League 2",
+        "hits": 5,
+        "n": 8
+      },
+      {
+        "league": "T20 Asia Cup, Women",
+        "hits": 7,
+        "n": 7
+      },
+      {
+        "league": "ECA Women's European Cup T20",
+        "hits": 6,
+        "n": 7
+      },
+      {
+        "league": "England and Sri Lanka Tour of Pakistan ODIs",
+        "hits": 3,
+        "n": 7
+      },
+      {
+        "league": "National Cricket League, Women",
+        "hits": 3,
+        "n": 6
+      },
+      {
+        "league": "Men's Asia Cup Rising Stars 50-Over",
+        "hits": 4,
+        "n": 6
+      },
+      {
+        "league": "India Tour of New Zealand T20s",
+        "hits": 3,
+        "n": 5
+      },
+      {
+        "league": "Hong Kong Sixes",
+        "hits": 1,
+        "n": 5
+      },
+      {
+        "league": "ACC Men's U19 Asia Cup",
+        "hits": 4,
+        "n": 5
+      },
+      {
+        "league": "England Tour of Australia T20s",
+        "hits": 5,
+        "n": 5
+      },
+      {
+        "league": "Gelephu Men's T20I Tri-Series",
+        "hits": 4,
+        "n": 5
+      },
+      {
+        "league": "Indian Premier League",
+        "hits": 1,
+        "n": 4
+      },
+      {
+        "league": "Metro Bank One Day Cup Women",
+        "hits": 2,
+        "n": 4
+      },
+      {
+        "league": "South Africa Women Tour of Zimbabwe T20s",
+        "hits": 4,
+        "n": 4
+      },
+      {
+        "league": "Asian Games Women",
+        "hits": 4,
+        "n": 4
+      },
+      {
+        "league": "UAE Tri-Nations ODIs",
+        "hits": 3,
+        "n": 4
+      },
+      {
+        "league": "Ireland Tour of Namibia ODIs",
+        "hits": 1,
+        "n": 4
+      },
+      {
+        "league": "England Lions Tour of West Indies Unofficial ODIs",
+        "hits": 4,
+        "n": 4
+      },
+      {
+        "league": "Ireland A Tour of Zimbabwe Unofficial ODIs",
+        "hits": 2,
+        "n": 4
+      },
+      {
+        "league": "ACC Men's Premier Cup 50-Over",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "South Africa Tour of Namibia ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Afghanistan Tour of India T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "UAE Tour of Malaysia T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Australia Tour of Zimbabwe ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Sri Lanka Tour of England T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Australia U19 Tour of India Youth ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Sri Lanka Tour of England ODIs",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "West Indies Women Tour of Zimbabwe ODIs",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "Australia Tour of South Africa ODIs",
+        "hits": 1,
+        "n": 3
+      },
+      {
+        "league": "West Indies Tour of India ODIs",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "Indonesia Tour of South Korea T20s",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "T20 World Cup Asia Sub-Regional Qualifier B",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Zimbabwe Women Tour of India T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Zimbabwe Women Tour of India ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Afghanistan and Zimbabwe in the UAE T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "England Tour of Australia ODIs",
+        "hits": 1,
+        "n": 3
+      },
+      {
+        "league": "Bangladesh Tour of South Africa ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "England Lions Tour of South Africa Unofficial ODIs",
+        "hits": 1,
+        "n": 3
+      },
+      {
+        "league": "England A Women Tour of India Unofficial ODIs",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "Pakistan Women Tour of West Indies T20s",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "Bangladesh Women Tour of New Zealand T20s",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Sri Lanka Tour of India ODIs",
+        "hits": 2,
+        "n": 3
+      },
+      {
+        "league": "Pakistan Women Tour of West Indies ODIs",
+        "hits": 1,
+        "n": 3
+      },
+      {
+        "league": "India Women Tour of South Africa ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "Bangladesh Women Tour of New Zealand ODIs",
+        "hits": 3,
+        "n": 3
+      },
+      {
+        "league": "T20 Series Zimbabwe vs South Africa, Women",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "T20 Series England Lions vs Sri Lanka",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "T20 Series India A vs Australia A, Women",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "Pakistan U19 Tour of England Youth ODIs",
+        "hits": 0,
+        "n": 2
+      },
+      {
+        "league": "T20 Asian Games, Women",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "Australia A Women Tour of India Unofficial ODIs",
+        "hits": 1,
+        "n": 2
+      },
+      {
+        "league": "North American Cup T20I",
+        "hits": 1,
+        "n": 2
+      },
+      {
+        "league": "West Indies Women Tour of Zimbabwe T20s",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "West Indies Tour of India T20s",
+        "hits": 1,
+        "n": 2
+      },
+      {
+        "league": "New Zealand Women Tour of Australia T20s",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "A Team Test",
+        "hits": 0,
+        "n": 2
+      },
+      {
+        "league": "India Tour of New Zealand ODIs",
+        "hits": 1,
+        "n": 2
+      },
+      {
+        "league": "England A Women Tour of India T20s",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "Australia Women Tour of Sri Lanka ODIs",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "Sri Lanka Tour of India T20s",
+        "hits": 2,
+        "n": 2
+      },
+      {
+        "league": "ODI Series England vs Ireland, Women",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "T20 Namibia Tri-Series",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Uttar Pradesh T20",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "T20 Africa Continent Cup",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Test Series England vs Pakistan",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "England Lions and Sri Lanka T20s",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "T20 Afghanistan vs India",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "T20 Series Japan vs Hong Kong",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Metro Bank One Day Cup Women League 2",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Metro Bank One Day Cup",
+        "hits": 0,
+        "n": 1
+      },
+      {
+        "league": "India Tour of Japan T20s",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "KCC T20 Summer League",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Australia A Tour of India Unofficial ODIs",
+        "hits": 0,
+        "n": 1
+      },
+      {
+        "league": "Bangladesh Women Tour of Australia ODIs",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Afghanistan U19 vs Bangladesh U19 Youth ODIs in Oman",
+        "hits": 0,
+        "n": 1
+      },
+      {
+        "league": "England Lions Tour of West Indies T20s",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "China Women and Indonesia Women Tour of Malaysia",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "England U19 Tour of Pakistan Youth ODIs",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Bangladesh Tour of South Africa T20s",
+        "hits": 1,
+        "n": 1
+      },
+      {
+        "league": "Thailand T20I Invitational",
+        "hits": 0,
+        "n": 1
+      }
+    ],
+    "winnerChange": {
+      "n": 520,
+      "up": 288,
+      "down": 201
+    },
+    "early": {
+      "hits": 259,
+      "n": 389
+    },
+    "recent": {
+      "hits": 113,
+      "n": 167
+    },
+    "toss": {
+      "n": 531,
+      "hits": 257
+    },
+    "previews": {
+      "470875": [
+        1778853600000,
+        "2223381-2223381",
+        "Lucknow Super Giants",
+        51,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Chennai Super Kings",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 171
+          },
+          {
+            "seconds": 600,
+            "pick": "Chennai Super Kings",
+            "probability": 56,
+            "issue": null,
+            "openingTrades": 279
+          },
+          {
+            "seconds": 1080,
+            "pick": "Chennai Super Kings",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 443
+          }
+        ]
+      ],
+      "476110": [
+        1778767200000,
+        "2237494-2237494",
+        "Punjab Kings",
+        56,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Punjab Kings",
+            "probability": 56,
+            "issue": null,
+            "openingTrades": 114
+          },
+          {
+            "seconds": 600,
+            "pick": "Punjab Kings",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 213
+          },
+          {
+            "seconds": 1080,
+            "pick": "Punjab Kings",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 348
+          }
+        ]
+      ],
+      "483469": [
+        1778940000000,
+        "2257475-2257475",
+        "Gujarat Titans",
+        58,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Gujarat Titans",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 60
+          },
+          {
+            "seconds": 600,
+            "pick": "Gujarat Titans",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 203
+          },
+          {
+            "seconds": 1080,
+            "pick": "Kolkata Knight Riders",
+            "probability": 51,
+            "issue": null,
+            "openingTrades": 387
+          }
+        ]
+      ],
+      "485058": [
+        1779012000000,
+        "2260991-2260991",
+        "Punjab Kings",
+        54,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Punjab Kings",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 78
+          },
+          {
+            "seconds": 600,
+            "pick": "Punjab Kings",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 180
+          },
+          {
+            "seconds": 1080,
+            "pick": "Punjab Kings",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 368
+          }
+        ]
+      ],
+      "1324227": [
+        1794549600000,
+        "6744350-6744351-6744352",
+        "Afghanistan",
+        39.2523,
+        "threeWay",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "issue": "quiet",
+            "openingTrades": 6
+          },
+          {
+            "seconds": 1080,
+            "issue": "quiet",
+            "openingTrades": 10
+          }
+        ]
+      ],
+      "1325467": [
+        1794561300000,
+        "6750025-6750025",
+        "Bangladesh Women",
+        83,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Bangladesh Women",
+            "probability": 82,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "Bangladesh Women",
+            "probability": 83,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 1080,
+            "pick": "Bangladesh Women",
+            "probability": 81.72,
+            "issue": null,
+            "openingTrades": 8
+          }
+        ]
+      ],
+      "1325471": [
+        1794561300000,
+        "6750037-6750037",
+        "Pakistan Women",
+        88,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Pakistan Women",
+            "probability": 86,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 600,
+            "pick": "Pakistan Women",
+            "probability": 86,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Pakistan Women",
+            "probability": 85,
+            "issue": null,
+            "openingTrades": 12
+          }
+        ]
+      ],
+      "1326209": [
+        1794569400000,
+        "6755867-6755867",
+        "Emirates Eagles",
+        54,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Emirates Eagles",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 5
+          },
+          {
+            "seconds": 600,
+            "pick": "Emirates Eagles",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 11
+          },
+          {
+            "seconds": 1080,
+            "pick": "Emirates Eagles",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 15
+          }
+        ]
+      ],
+      "1326213": [
+        1794585600000,
+        "6755879-6755879",
+        "Arabian Aces",
+        51,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "UAE Bulls",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 10
+          },
+          {
+            "seconds": 600,
+            "pick": "UAE Bulls",
+            "probability": 61,
+            "issue": null,
+            "openingTrades": 25
+          },
+          {
+            "seconds": 1080,
+            "pick": "UAE Bulls",
+            "probability": 78,
+            "issue": null,
+            "openingTrades": 74
+          }
+        ]
+      ],
+      "1326217": [
+        1794577500000,
+        "6755891-6755891",
+        "Yas Lions",
+        52,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Yas Lions",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 600,
+            "pick": "Royal Desert Champions",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 13
+          },
+          {
+            "seconds": 1080,
+            "pick": "Royal Desert Champions",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 24
+          }
+        ]
+      ],
+      "1333922": [
+        1794655800000,
+        "6807836-6807836",
+        "Royal Desert Champions",
+        54,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "United Tigers",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 600,
+            "pick": "United Tigers",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 1080,
+            "pick": "United Tigers",
+            "probability": 70,
+            "issue": null,
+            "openingTrades": 21
+          }
+        ]
+      ],
+      "1333930": [
+        1794663900000,
+        "6807860-6807860",
+        "Emirates Eagles",
+        51,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Arabian Aces",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "Arabian Aces",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 12
+          },
+          {
+            "seconds": 1080,
+            "pick": "Emirates Eagles",
+            "probability": 61,
+            "issue": null,
+            "openingTrades": 26
+          }
+        ]
+      ],
+      "1333934": [
+        1794672000000,
+        "6807872-6807872",
+        "Yas Lions",
+        51.87,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Yas Lions",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 18
+          },
+          {
+            "seconds": 600,
+            "pick": "Yas Lions",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 23
+          },
+          {
+            "seconds": 1080,
+            "pick": "UAE Bulls",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 44
+          }
+        ]
+      ],
+      "1337291": [
+        1794708000000,
+        "6831780-6831780",
+        "India",
+        52,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 600,
+            "pick": "India",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 5
+          },
+          {
+            "seconds": 1080,
+            "pick": "India",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 11
+          }
+        ]
+      ],
+      "1339387": [
+        1794713400000,
+        "6843919-6843919",
+        "Australia",
+        59,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Australia",
+            "probability": 59,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "Australia",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 1080,
+            "pick": "Australia",
+            "probability": 54.5,
+            "issue": null,
+            "openingTrades": 14
+          }
+        ]
+      ],
+      "1339390": [
+        1794729600000,
+        "6843925-6843926-6843927",
+        "South Africa",
+        82.9712,
+        "threeWay",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "South Africa",
+            "probability": 83.4612,
+            "issue": null,
+            "openingTrades": 5
+          },
+          {
+            "seconds": 600,
+            "pick": "South Africa",
+            "probability": 85.0467,
+            "issue": null,
+            "openingTrades": 11
+          },
+          {
+            "seconds": 1080,
+            "pick": "South Africa",
+            "probability": 85.9301,
+            "issue": null,
+            "openingTrades": 27
+          }
+        ]
+      ],
+      "1342745": [
+        1794758400000,
+        "6876887-6876887",
+        "United Tigers",
+        54,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Yas Lions",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 14
+          },
+          {
+            "seconds": 600,
+            "pick": "United Tigers",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 29
+          },
+          {
+            "seconds": 1080,
+            "pick": "United Tigers",
+            "probability": 69,
+            "issue": null,
+            "openingTrades": 35
+          }
+        ]
+      ],
+      "1342749": [
+        1794750300000,
+        "6876899-6876899",
+        "UAE Bulls",
+        52.77,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "UAE Bulls",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 600,
+            "pick": "UAE Bulls",
+            "probability": 64,
+            "issue": null,
+            "openingTrades": 38
+          },
+          {
+            "seconds": 1080,
+            "pick": "UAE Bulls",
+            "probability": 64,
+            "issue": null,
+            "openingTrades": 44
+          }
+        ]
+      ],
+      "1342753": [
+        1794742200000,
+        "6876911-6876911",
+        "Royal Desert Champions",
+        54,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Royal Desert Champions",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 600,
+            "pick": "Arabian Aces",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 1080,
+            "pick": "Royal Desert Champions",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 25
+          }
+        ]
+      ],
+      "1533158": [
+        1797408900000,
+        "7699416-7699416",
+        "Sydney Thunder",
+        58.07,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Sydney Thunder",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 29
+          },
+          {
+            "seconds": 600,
+            "pick": "Sydney Thunder",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 43
+          },
+          {
+            "seconds": 1080,
+            "pick": "Adelaide Strikers",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 78
+          }
+        ]
+      ],
+      "1549203": [
+        1797652800000,
+        "7765887-7765888-7765889",
+        null,
+        null,
+        null,
+        "empty",
+        [
+          {
+            "seconds": 300,
+            "issue": "empty"
+          },
+          {
+            "seconds": 600,
+            "issue": "empty"
+          },
+          {
+            "seconds": 1080,
+            "issue": "empty"
+          }
+        ]
+      ],
+      "1550577": [
+        1797357600000,
+        "7776902-7776902",
+        "West Indies Women",
+        62.29,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "West Indies Women",
+            "probability": 62,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "West Indies Women",
+            "probability": 61,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 1080,
+            "pick": "West Indies Women",
+            "probability": 67,
+            "issue": null,
+            "openingTrades": 19
+          }
+        ]
+      ],
+      "1552912": [
+        1797391800000,
+        "7787131-7787131",
+        "Bahrain",
+        89,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Bahrain",
+            "probability": 89,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Bahrain",
+            "probability": 87.54,
+            "issue": null,
+            "openingTrades": 5
+          },
+          {
+            "seconds": 1080,
+            "pick": "Bahrain",
+            "probability": 88,
+            "issue": null,
+            "openingTrades": 15
+          }
+        ]
+      ],
+      "1553714": [
+        1797408000000,
+        "7790252-7790252",
+        "India Women",
+        59.31,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India Women",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 10
+          },
+          {
+            "seconds": 600,
+            "pick": "India Women",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 13
+          },
+          {
+            "seconds": 1080,
+            "pick": "India Women",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 26
+          }
+        ]
+      ],
+      "1553888": [
+        1797409800000,
+        "7790491-7790491",
+        "India",
+        73,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India",
+            "probability": 74,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 600,
+            "pick": "India",
+            "probability": 75,
+            "issue": null,
+            "openingTrades": 15
+          },
+          {
+            "seconds": 1080,
+            "pick": "India",
+            "probability": 74,
+            "issue": null,
+            "openingTrades": 23
+          }
+        ]
+      ],
+      "1557769": [
+        1797467400000,
+        "7805921-7805922-7805923",
+        null,
+        null,
+        null,
+        "stale",
+        [
+          {
+            "seconds": 300,
+            "issue": "stale"
+          },
+          {
+            "seconds": 600,
+            "issue": "stale"
+          },
+          {
+            "seconds": 1080,
+            "issue": "stale"
+          }
+        ]
+      ],
+      "1558261": [
+        1797431400000,
+        "7807044-7807044",
+        null,
+        null,
+        null,
+        "gap",
+        [
+          {
+            "seconds": 300,
+            "pick": "1st Place",
+            "probability": 56.01,
+            "issue": null,
+            "openingTrades": 6
+          },
+          {
+            "seconds": 600,
+            "pick": "1st Place",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 15
+          },
+          {
+            "seconds": 1080,
+            "pick": "1st Place",
+            "probability": 53.16,
+            "issue": null,
+            "openingTrades": 25
+          }
+        ]
+      ],
+      "1558319": [
+        1797477300000,
+        "7807116-7807116",
+        "Italy",
+        63,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Italy",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Italy",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Italy",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 8
+          }
+        ]
+      ],
+      "1558320": [
+        1797477300000,
+        "7807117-7807117",
+        "Canada",
+        75,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Canada",
+            "probability": 69,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "Canada",
+            "probability": 68,
+            "issue": null,
+            "openingTrades": 10
+          },
+          {
+            "seconds": 1080,
+            "pick": "Canada",
+            "probability": 64,
+            "issue": null,
+            "openingTrades": 16
+          }
+        ]
+      ],
+      "1558827": [
+        1797379200000,
+        "7809930-7809930",
+        null,
+        null,
+        null,
+        "thin",
+        [
+          {
+            "seconds": 300,
+            "issue": "thin",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "issue": "thin",
+            "openingTrades": 3
+          },
+          {
+            "seconds": 1080,
+            "pick": "South Australian Scorpions",
+            "probability": 51,
+            "issue": null,
+            "openingTrades": 23
+          }
+        ]
+      ],
+      "1558828": [
+        1797478200000,
+        "7809936-7809936",
+        "New South Wales Breakers",
+        79,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "New South Wales Breakers",
+            "probability": 81,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "New South Wales Breakers",
+            "probability": 82,
+            "issue": null,
+            "openingTrades": 18
+          },
+          {
+            "seconds": 1080,
+            "pick": "New South Wales Breakers",
+            "probability": 87,
+            "issue": null,
+            "openingTrades": 32
+          }
+        ]
+      ],
+      "1558997": [
+        1797580800000,
+        "7810721-7810722-7810723",
+        "South Africa A",
+        37.7358,
+        "threeWay",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "issue": "quiet",
+            "openingTrades": 20
+          },
+          {
+            "seconds": 1080,
+            "issue": "quiet",
+            "openingTrades": 25
+          }
+        ]
+      ],
+      "1559175": [
+        1797494400000,
+        "7811437-7811438-7811439",
+        "South Africa",
+        48.0392,
+        "threeWay",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "issue": "quiet",
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "South Africa",
+            "probability": 47.5248,
+            "issue": null,
+            "openingTrades": 5
+          }
+        ]
+      ],
+      "1561409": [
+        1797530400000,
+        "7820167-7820167",
+        "West Indies Women",
+        62,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "West Indies Women",
+            "probability": 61,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "West Indies Women",
+            "probability": 61,
+            "issue": null,
+            "openingTrades": 4
+          }
+        ]
+      ],
+      "1561884": [
+        1797517800000,
+        "7822136-7822136",
+        "Mi Emirates",
+        61,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Mi Emirates",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 22
+          },
+          {
+            "seconds": 600,
+            "pick": "Mi Emirates",
+            "probability": 59.64,
+            "issue": null,
+            "openingTrades": 37
+          },
+          {
+            "seconds": 1080,
+            "pick": "Mi Emirates",
+            "probability": 55,
+            "issue": null,
+            "openingTrades": 61
+          }
+        ]
+      ],
+      "1562687": [
+        1797544800000,
+        "7826371-7826371",
+        "New Zealand Women",
+        91,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "New Zealand Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "New Zealand Women",
+            "probability": 92.03,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 1080,
+            "pick": "New Zealand Women",
+            "probability": 92.03,
+            "issue": null,
+            "openingTrades": 2
+          }
+        ]
+      ],
+      "1563778": [
+        1797495300000,
+        "7829413-7829413",
+        "Hobart Hurricanes",
+        63,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Hobart Hurricanes",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Hobart Hurricanes",
+            "probability": 62,
+            "issue": null,
+            "openingTrades": 10
+          },
+          {
+            "seconds": 1080,
+            "pick": "Hobart Hurricanes",
+            "probability": 70,
+            "issue": null,
+            "openingTrades": 31
+          }
+        ]
+      ],
+      "1563830": [
+        1797564600000,
+        "7829474-7829474",
+        "Bhutan",
+        63,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Bhutan",
+            "probability": 65.45,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 600,
+            "pick": "Bhutan",
+            "probability": 66.79,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 1080,
+            "pick": "Bhutan",
+            "probability": 72,
+            "issue": null,
+            "openingTrades": 17
+          }
+        ]
+      ],
+      "1563831": [
+        1797563700000,
+        "7829475-7829475",
+        "UAE",
+        64,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "UAE",
+            "probability": 68,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "UAE",
+            "probability": 68.08,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "UAE",
+            "probability": 79,
+            "issue": null,
+            "openingTrades": 14
+          }
+        ]
+      ],
+      "1563832": [
+        1797563700000,
+        "7829476-7829476",
+        "Namibia",
+        56,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Namibia",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Namibia",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 8
+          },
+          {
+            "seconds": 1080,
+            "pick": "Namibia",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 9
+          }
+        ]
+      ],
+      "1564044": [
+        1797568200000,
+        "7830001-7830001",
+        "Australia Women",
+        87,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Australia Women",
+            "probability": 89,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Australia Women",
+            "probability": 89,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Australia Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 11
+          }
+        ]
+      ],
+      "1564740": [
+        1797579000000,
+        "7832044-7832044",
+        "Bahrain",
+        87,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "Bahrain",
+            "probability": 86,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Bahrain",
+            "probability": 92,
+            "issue": null,
+            "openingTrades": 22
+          }
+        ]
+      ],
+      "1567097": [
+        1797636600000,
+        "7843359-7843359",
+        "Tasmania",
+        65,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Tasmania",
+            "probability": 67,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "Tasmania",
+            "probability": 67,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 1080,
+            "pick": "Tasmania",
+            "probability": 67.69,
+            "issue": null,
+            "openingTrades": 3
+          }
+        ]
+      ],
+      "1568667": [
+        1797581700000,
+        "7850917-7850917",
+        "Melbourne Stars",
+        57,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Melbourne Stars",
+            "probability": 59,
+            "issue": null,
+            "openingTrades": 15
+          },
+          {
+            "seconds": 600,
+            "pick": "Melbourne Stars",
+            "probability": 56.99,
+            "issue": null,
+            "openingTrades": 28
+          },
+          {
+            "seconds": 1080,
+            "pick": "Melbourne Stars",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 40
+          }
+        ]
+      ],
+      "1568669": [
+        1797668100000,
+        "7850919-7850919",
+        "Sydney Sixers",
+        57,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Sydney Sixers",
+            "probability": 59,
+            "issue": null,
+            "openingTrades": 11
+          },
+          {
+            "seconds": 600,
+            "pick": "Sydney Sixers",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 22
+          },
+          {
+            "seconds": 1080,
+            "pick": "Sydney Sixers",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 32
+          }
+        ]
+      ],
+      "1568670": [
+        1797754500000,
+        "7850920-7850920",
+        "Perth Scorchers",
+        68,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Perth Scorchers",
+            "probability": 69,
+            "issue": null,
+            "openingTrades": 6
+          },
+          {
+            "seconds": 600,
+            "pick": "Perth Scorchers",
+            "probability": 72.05,
+            "issue": null,
+            "openingTrades": 19
+          },
+          {
+            "seconds": 1080,
+            "pick": "Perth Scorchers",
+            "probability": 74,
+            "issue": null,
+            "openingTrades": 40
+          }
+        ]
+      ],
+      "1570263": [
+        1797661800000,
+        "7857517-7857517",
+        "Singapore",
+        68,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Singapore",
+            "probability": 68,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "Singapore",
+            "probability": 69,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 1080,
+            "pick": "Singapore",
+            "probability": 77,
+            "issue": null,
+            "openingTrades": 8
+          }
+        ]
+      ],
+      "1570600": [
+        1797669000000,
+        "7858533-7858533",
+        "India",
+        77,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India",
+            "probability": 78,
+            "issue": null,
+            "openingTrades": 9
+          },
+          {
+            "seconds": 600,
+            "pick": "India",
+            "probability": 72,
+            "issue": null,
+            "openingTrades": 20
+          },
+          {
+            "seconds": 1080,
+            "pick": "India",
+            "probability": 70,
+            "issue": null,
+            "openingTrades": 36
+          }
+        ]
+      ],
+      "1571143": [
+        1797681600000,
+        "7860102-7860102",
+        "India Women",
+        58.3,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India Women",
+            "probability": 56,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 600,
+            "pick": "India Women",
+            "probability": 56,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "India Women",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 17
+          }
+        ]
+      ],
+      "1575126": [
+        1797736500000,
+        "7875114-7875114",
+        "Italy",
+        66,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "Italy",
+            "probability": 67,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 1080,
+            "pick": "Italy",
+            "probability": 67,
+            "issue": null,
+            "openingTrades": 5
+          }
+        ]
+      ],
+      "1575127": [
+        1797736500000,
+        "7875115-7875115",
+        "Namibia",
+        60,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "Namibia",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 1080,
+            "pick": "Namibia",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 3
+          }
+        ]
+      ],
+      "1575314": [
+        1797741000000,
+        "7875570-7875570",
+        "Australia Women",
+        84,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Australia Women",
+            "probability": 92,
+            "issue": null,
+            "openingTrades": 11
+          },
+          {
+            "seconds": 600,
+            "pick": "Australia Women",
+            "probability": 93,
+            "issue": null,
+            "openingTrades": 18
+          },
+          {
+            "seconds": 1080,
+            "pick": "Australia Women",
+            "probability": 94,
+            "issue": null,
+            "openingTrades": 31
+          }
+        ]
+      ],
+      "1577641": [
+        1797561000000,
+        "7881770-7881770",
+        null,
+        null,
+        null,
+        "thin",
+        [
+          {
+            "seconds": 300,
+            "issue": "thin",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "issue": "thin",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 1080,
+            "issue": "thin",
+            "openingTrades": 3
+          }
+        ]
+      ],
+      "1578172": [
+        1797789600000,
+        "7883113-7883113",
+        "West Indies Women",
+        65,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "West Indies Women",
+            "probability": 64,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "West Indies Women",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 1080,
+            "pick": "West Indies Women",
+            "probability": 64,
+            "issue": null,
+            "openingTrades": 13
+          }
+        ]
+      ],
+      "1578904": [
+        1797604200000,
+        "7888140-7888140",
+        "Dubai Capitals",
+        51,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Gulf Giants",
+            "probability": 51.15,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Gulf Giants",
+            "probability": 56,
+            "issue": null,
+            "openingTrades": 9
+          },
+          {
+            "seconds": 1080,
+            "pick": "Gulf Giants",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 37
+          }
+        ]
+      ],
+      "1579494": [
+        1797804000000,
+        "7890507-7890507",
+        "New Zealand Women",
+        91,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "New Zealand Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 600,
+            "pick": "New Zealand Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 1080,
+            "pick": "New Zealand Women",
+            "probability": 91.99,
+            "issue": null,
+            "openingTrades": 3
+          }
+        ]
+      ],
+      "1580514": [
+        1797822900000,
+        "7894825-7894825",
+        "Nepal",
+        77,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Nepal",
+            "probability": 77,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "Nepal",
+            "probability": 77,
+            "issue": null,
+            "openingTrades": 2
+          },
+          {
+            "seconds": 1080,
+            "pick": "Nepal",
+            "probability": 73,
+            "issue": null,
+            "openingTrades": 6
+          }
+        ]
+      ],
+      "1580515": [
+        1797822900000,
+        "7894826-7894826",
+        "Canada",
+        69,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "issue": "quiet",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "Canada",
+            "probability": 71.56,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Canada",
+            "probability": 73,
+            "issue": null,
+            "openingTrades": 7
+          }
+        ]
+      ],
+      "1580923": [
+        1797809400000,
+        "7897207-7897207",
+        null,
+        null,
+        null,
+        "thin",
+        [
+          {
+            "seconds": 300,
+            "issue": "thin",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "pick": "Tasmania",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 5
+          },
+          {
+            "seconds": 1080,
+            "pick": "Tasmania",
+            "probability": 66,
+            "issue": null,
+            "openingTrades": 12
+          }
+        ]
+      ],
+      "1581700": [
+        1797840900000,
+        "7898650-7898650",
+        "Melbourne Stars",
+        56,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Melbourne Stars",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 18
+          },
+          {
+            "seconds": 600,
+            "pick": "Melbourne Stars",
+            "probability": 59,
+            "issue": null,
+            "openingTrades": 26
+          },
+          {
+            "seconds": 1080,
+            "pick": "Brisbane Heat",
+            "probability": 57,
+            "issue": null,
+            "openingTrades": 55
+          }
+        ]
+      ],
+      "1583309": [
+        1797777000000,
+        "7908047-7908047",
+        "Abu Dhabi Knight Riders",
+        52.94,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Abu Dhabi Knight Riders",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "Abu Dhabi Knight Riders",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 4
+          },
+          {
+            "seconds": 1080,
+            "pick": "Abu Dhabi Knight Riders",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 11
+          }
+        ]
+      ],
+      "1585799": [
+        1797665400000,
+        "7919080-7919080",
+        null,
+        null,
+        null,
+        "empty",
+        [
+          {
+            "seconds": 300,
+            "issue": "empty",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 600,
+            "issue": "empty",
+            "openingTrades": 0
+          },
+          {
+            "seconds": 1080,
+            "issue": "empty",
+            "openingTrades": 0
+          }
+        ]
+      ],
+      "1586555": [
+        1797940800000,
+        "7920650-7920650",
+        "India Women",
+        57,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India Women",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 3
+          },
+          {
+            "seconds": 600,
+            "pick": "India Women",
+            "probability": 63,
+            "issue": null,
+            "openingTrades": 7
+          },
+          {
+            "seconds": 1080,
+            "pick": "India Women",
+            "probability": 60,
+            "issue": null,
+            "openingTrades": 21
+          }
+        ]
+      ],
+      "1586669": [
+        1797927300000,
+        "7921049-7921049",
+        "Sydney Sixers",
+        65,
+        "moderate",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Sydney Sixers",
+            "probability": 68,
+            "issue": null,
+            "openingTrades": 22
+          },
+          {
+            "seconds": 600,
+            "pick": "Sydney Sixers",
+            "probability": 58,
+            "issue": null,
+            "openingTrades": 42
+          },
+          {
+            "seconds": 1080,
+            "pick": "Melbourne Renegades",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 88
+          }
+        ]
+      ],
+      "1586670": [
+        1798013700000,
+        "7921050-7921050",
+        "Adelaide Strikers",
+        56,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Adelaide Strikers",
+            "probability": 71,
+            "issue": null,
+            "openingTrades": 19
+          },
+          {
+            "seconds": 600,
+            "pick": "Adelaide Strikers",
+            "probability": 80,
+            "issue": null,
+            "openingTrades": 54
+          },
+          {
+            "seconds": 1080,
+            "pick": "Adelaide Strikers",
+            "probability": 79,
+            "issue": null,
+            "openingTrades": 100
+          }
+        ]
+      ],
+      "1586878": [
+        1797946200000,
+        "7922670-7922670",
+        "India",
+        79,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India",
+            "probability": 78,
+            "issue": null,
+            "openingTrades": 13
+          },
+          {
+            "seconds": 600,
+            "pick": "India",
+            "probability": 85,
+            "issue": null,
+            "openingTrades": 40
+          },
+          {
+            "seconds": 1080,
+            "pick": "India",
+            "probability": 87,
+            "issue": null,
+            "openingTrades": 100
+          }
+        ]
+      ],
+      "1588768": [
+        1797976800000,
+        "7930770-7930770",
+        "New Zealand Women",
+        92,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "New Zealand Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 600,
+            "pick": "New Zealand Women",
+            "probability": 91,
+            "issue": null,
+            "openingTrades": 1
+          },
+          {
+            "seconds": 1080,
+            "pick": "New Zealand Women",
+            "probability": 92,
+            "issue": null,
+            "openingTrades": 3
+          }
+        ]
+      ],
+      "1596911": [
+        1798119000000,
+        "7964534-7964534",
+        "India",
+        79,
+        "strong",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "India",
+            "probability": 80,
+            "issue": null,
+            "openingTrades": 19
+          },
+          {
+            "seconds": 600,
+            "pick": "India",
+            "probability": 83,
+            "issue": null,
+            "openingTrades": 49
+          },
+          {
+            "seconds": 1080,
+            "pick": "India",
+            "probability": 81,
+            "issue": null,
+            "openingTrades": 79
+          }
+        ]
+      ],
+      "1600069": [
+        1798100100000,
+        "7977441-7977441",
+        "Melbourne Renegades",
+        55,
+        "close",
+        null,
+        [
+          {
+            "seconds": 300,
+            "pick": "Hobart Hurricanes",
+            "probability": 52,
+            "issue": null,
+            "openingTrades": 10
+          },
+          {
+            "seconds": 600,
+            "pick": "Melbourne Renegades",
+            "probability": 54,
+            "issue": null,
+            "openingTrades": 13
+          },
+          {
+            "seconds": 1080,
+            "pick": "Hobart Hurricanes",
+            "probability": 53,
+            "issue": null,
+            "openingTrades": 36
+          }
+        ]
+      ]
+    }
+  },
+  "tennis": {
+    "total": 50,
+    "resolved": 45,
+    "eligible": 32,
+    "factors": {
+      "favourite": {
+        "hits": 24,
+        "n": 32,
+        "paired": 32,
+        "pairedHits": 24,
+        "favouriteHits": 24
+      },
+      "strong": {
+        "hits": 22,
+        "n": 28,
+        "paired": 28,
+        "pairedHits": 22,
+        "favouriteHits": 22
+      },
+      "rising": {
+        "hits": 8,
+        "n": 26,
+        "paired": 26,
+        "pairedHits": 8,
+        "favouriteHits": 21
+      },
+      "shares": {
+        "hits": 18,
+        "n": 32,
+        "paired": 32,
+        "pairedHits": 18,
+        "favouriteHits": 24
+      },
+      "buys": {
+        "hits": 18,
+        "n": 32,
+        "paired": 32,
+        "pairedHits": 18,
+        "favouriteHits": 24
+      },
+      "net": {
+        "hits": 18,
+        "n": 32,
+        "paired": 32,
+        "pairedHits": 18,
+        "favouriteHits": 24
+      }
+    },
+    "checkedAt": 1798233133470,
+    "from": "2026-12-24T02:55:00Z",
+    "until": "2026-12-25T12:55:00Z",
+    "trades": 1227,
+    "sameMatches": {
+      "n": 24,
+      "hits": {
+        "5": 19,
+        "15": 19,
+        "30": 19,
+        "60": 19
+      }
+    },
+    "flips": {
+      "n": 0,
+      "earlier": 0,
+      "later": 0
+    },
+    "weaker": {
+      "hits": 2,
+      "n": 4
+    },
+    "softened": {
+      "hits": 12,
+      "n": 12
+    },
+    "strengthened": {
+      "hits": 8,
+      "n": 12
+    },
+    "noLeader": 4,
+    "leagues": [
+      {
+        "league": "M15 Monastir",
+        "hits": 5,
+        "n": 9
+      },
+      {
+        "league": "W15 Monastir",
+        "hits": 5,
+        "n": 6
+      },
+      {
+        "league": "M15 Bali",
+        "hits": 3,
+        "n": 4
+      },
+      {
+        "league": "W35 Pune",
+        "hits": 3,
+        "n": 4
+      },
+      {
+        "league": "W15 Antalya",
+        "hits": 4,
+        "n": 4
+      },
+      {
+        "league": "M15 Antalya",
+        "hits": 4,
+        "n": 4
+      },
+      {
+        "league": "UTR",
+        "hits": 0,
+        "n": 1
+      }
+    ],
+    "winnerChange": {
+      "n": 30,
+      "up": 8,
+      "down": 18
+    },
+    "early": {
+      "hits": 16,
+      "n": 22
+    },
+    "recent": {
+      "hits": 8,
+      "n": 10
+    },
+    "previews": {
+      "1609991": [
+        1798162200000,
+        "8019016-8019016",
+        null,
+        null
+      ],
+      "1609992": [
+        1798162200000,
+        "8019017-8019017",
+        null,
+        null
+      ],
+      "1610031": [
+        1798089900000,
+        "8019090-8019090",
+        null,
+        null
+      ],
+      "1610032": [
+        1798080900000,
+        "8019091-8019091",
+        null,
+        null
+      ],
+      "1610180": [
+        1798090200000,
+        "8019369-8019369",
+        null,
+        null
+      ],
+      "1610181": [
+        1798092300000,
+        "8019370-8019370",
+        null,
+        null
+      ],
+      "1610223": [
+        1798095000000,
+        "8019515-8019515",
+        null,
+        null
+      ],
+      "1610817": [
+        1798190400000,
+        "8021114-8021114",
+        null,
+        null
+      ],
+      "1610818": [
+        1798185600000,
+        "8021115-8021115",
+        null,
+        null
+      ],
+      "1610819": [
+        1798197000000,
+        "8021116-8021116",
+        null,
+        null
+      ],
+      "1610820": [
+        1798185600000,
+        "8021117-8021117",
+        null,
+        null
+      ],
+      "1610821": [
+        1798192800000,
+        "8021118-8021118",
+        "Kosuke Shibano",
+        67
+      ],
+      "1610822": [
+        1798189200000,
+        "8021119-8021119",
+        null,
+        null
+      ],
+      "1610823": [
+        1798187400000,
+        "8021120-8021120",
+        null,
+        null
+      ],
+      "1610943": [
+        1798202100000,
+        "8021437-8021437",
+        "Alice Pesci",
+        58.52
+      ],
+      "1611009": [
+        1798203300000,
+        "8021513-8021513",
+        null,
+        null
+      ],
+      "1611020": [
+        1798164984703,
+        "8021526-8021526",
+        "Thijs Boogaard",
+        71
+      ],
+      "1611021": [
+        1798165008230,
+        "8021524-8021524",
+        "M Rifqi Fitriadi",
+        56
+      ],
+      "1611022": [
+        1798165041710,
+        "8021525-8021525",
+        "Robert Strombachs",
+        81
+      ],
+      "1611023": [
+        1798171302320,
+        "8021527-8021527",
+        "Arthur Weber",
+        61
+      ],
+      "1611091": [
+        1798195800000,
+        "8021630-8021630",
+        null,
+        null
+      ],
+      "1611672": [
+        1798179251020,
+        "8022550-8022550",
+        "Arina Arifullina",
+        51
+      ],
+      "1611673": [
+        1798173593180,
+        "8022548-8022548",
+        "Sahaja Yamalapalli",
+        64
+      ],
+      "1611674": [
+        1798173340067,
+        "8022552-8022552",
+        "Ella Seidel",
+        79
+      ],
+      "1611675": [
+        1798182377450,
+        "8022551-8022551",
+        "Victoria Milovanova",
+        82
+      ],
+      "1611780": [
+        1798124508140,
+        "8022906-8022906",
+        "Arvid Nordquist",
+        91
+      ],
+      "1611781": [
+        1798123805077,
+        "8022907-8022907",
+        "Nazim Makhlouf",
+        80
+      ],
+      "1611782": [
+        1798123646853,
+        "8022908-8022908",
+        null,
+        null
+      ],
+      "1611988": [
+        1798127152513,
+        "8023312-8023312",
+        "Tomasz Berkieta",
+        76
+      ],
+      "1611989": [
+        1798133568640,
+        "8023313-8023313",
+        "Gabriele Bosio",
+        82
+      ],
+      "1612032": [
+        1798133252803,
+        "8023392-8023392",
+        "Yasmin Ezzat",
+        77
+      ],
+      "1612132": [
+        1798135346617,
+        "8023504-8023504",
+        "Pyotr Nesterov",
+        90
+      ],
+      "1612184": [
+        1798133200007,
+        "8023652-8023652",
+        "Sophia Biolay",
+        74
+      ],
+      "1612328": [
+        1798132395150,
+        "8023853-8023853",
+        null,
+        null
+      ],
+      "1612515": [
+        1798182600753,
+        "8024546-8024546",
+        "Ilay Yoruk",
+        81
+      ],
+      "1612516": [
+        1798191424430,
+        "8024544-8024544",
+        "Adelina Lacinova",
+        60
+      ],
+      "1612517": [
+        1798182684540,
+        "8024543-8024543",
+        "Andreea Prisacariu",
+        58
+      ],
+      "1612518": [
+        1798189173387,
+        "8024545-8024545",
+        "Sara Victoria Balan",
+        78
+      ],
+      "1612623": [
+        1798182821310,
+        "8024787-8024787",
+        "Filip Cristian Jianu",
+        62
+      ],
+      "1612624": [
+        1798182646090,
+        "8024788-8024788",
+        "Heorhii Shylov",
+        77
+      ],
+      "1612625": [
+        1798183154800,
+        "8024789-8024789",
+        "Nikita Mashtakov",
+        71
+      ],
+      "1612626": [
+        1798189979540,
+        "8024790-8024790",
+        "Dmitry Popko",
+        80
+      ],
+      "1612796": [
+        1798193289567,
+        "8025140-8025140",
+        "Roan Jones",
+        57
+      ],
+      "1612797": [
+        1798193682043,
+        "8025141-8025141",
+        "Kris van Wyk",
+        66
+      ],
+      "1612798": [
+        1798193402600,
+        "8025139-8025139",
+        "Arvid Nordquist",
+        77.23
+      ],
+      "1612845": [
+        1798193209240,
+        "8025295-8025295",
+        "Gala Ivanovic",
+        88
+      ],
+      "1612846": [
+        1798193302423,
+        "8025296-8025296",
+        "Ada Kumru",
+        66
+      ],
+      "1612847": [
+        1798193403113,
+        "8025297-8025297",
+        "Amarni Banks",
+        83
+      ],
+      "1613065": [
+        1798193451790,
+        "8026965-8026965",
+        "Sophia Biolay",
+        78
+      ],
+      "1613397": [
+        1798193277777,
+        "8028435-8028435",
+        "Pyotr Nesterov",
+        94
+      ]
+    }
+  }
+}

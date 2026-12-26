@@ -1,4 +1,5 @@
-import { ArrowUpRight, Eye, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowUpRight, Eye, TrendingDown, TriangleAlert } from 'lucide-react'
 import { ODDS_MIN, SUPPORT_MIN, TRADE_MINUTES, pickThreshold } from '../utils/marketForecast'
 
 const percent = value => value.toFixed(1) + '%'
@@ -52,6 +53,49 @@ function ShareBar({ metric, names }) {
   </div>
 }
 
+function strength(score) {
+  if (score >= 70) return 'Very strong'
+  if (score >= 35) return 'Strong'
+  if (score >= 15) return 'Moderate'
+  return score >= 5 ? 'Weak' : 'Very weak'
+}
+
+function CombinedScore({ forecast, predictedWinner, ended }) {
+  const { names, combined, mismatch } = forecast
+  const [period, setPeriod] = useState(null)
+  // Start on a usable reading, then respect an explicit choice across refreshes.
+  const showPre = combined.started && (period ? period === 'pre' : Boolean(combined.pre))
+  const result = showPre ? combined.pre : combined.latest
+  const leader = names[result?.leader]
+  const compare = leader && names.includes(predictedWinner)
+  return <div className="cr-combined" role="group" aria-label="Combined Score">
+    <div className="cr-score-summary">
+      <div className="cr-score-title">
+        <TrendingDown size={16} aria-hidden="true" />Combined Score
+        {combined.started && <div className="cr-score-period" role="group" aria-label="Combined Score period">
+          <button type="button" aria-pressed={showPre} onClick={()=>setPeriod('pre')}>Pre-match</button>
+          <button type="button" aria-pressed={!showPre} onClick={()=>setPeriod('latest')}>{ended ? 'Final' : 'Latest'}</button>
+        </div>}
+      </div>
+      {!result ? <p>{mismatch ? 'Unavailable due to a volume mismatch.'
+        : 'Needs two clear price readings at different times for each side.'}</p>
+        : leader ? <p><b>{leader}</b> leads{compare && (leader === predictedWinner
+          ? ' · Matches predicted winner' : ' · Differs from predicted winner')}</p>
+        : <p>{result.sides[0].score > 0 ? 'Both sides have the same score.' : 'Neither side’s odds shortened.'}</p>}
+    </div>
+    {result && <div className="cr-score-pair">
+      {result.sides.map(({ opening, current, share, score }, i) =>
+        <div key={names[i]} className={i === result.leader ? 'is-leading' : ''}>
+          <b>{names[i]}</b>
+          <div><strong>{score > 0 && score < 0.01 ? '<0.01' : score.toFixed(2)}</strong>
+            {i === result.leader && <span>{strength(score)}</span>}
+          </div>
+          <small><span>{opening} → {current}</span> · <span>{percent(share)} matched</span></small>
+        </div>)}
+    </div>}
+  </div>
+}
+
 export function ForecastMethod({ tennis, canResearch }) {
   return <div className="cr-method">
     <p>{canResearch ? 'Two of three signals must favour the same side for a market pick.' : 'A market pick requires agreement between odds and support.'} {tennis
@@ -62,11 +106,17 @@ export function ForecastMethod({ tennis, canResearch }) {
       <li><b>Support</b> · A side needs at least {SUPPORT_MIN}% of measured support. We use the first usable pair from {canResearch && 'true support, '}net support or back volume plus the opponent’s lay volume. Only one support measure counts.</li>
       {canResearch && <li><b>Provider</b> · The provider’s pick counts only when it names one of the two sides.</li>}
     </ol>
+    <p><b>Combined Score</b> estimates price movement from the first and last recorded trades for each side.
+      Shorter odds score (1 / latest − 1 / first) × matched share (%) × log₁₀(1 + total volume), with a minimum volume of 1.
+      Unchanged or longer odds score zero. Pre-match excludes trades from the scheduled start onwards.
+      The latest or final score includes all trades through the selected reading.</p>
+    <p>Scores below 5 are very weak, 5 to under 15 weak, 15 to under 35 moderate, 35 to under 70 strong and 70+ very strong.
+      These bands describe market movement. The score has no vote in either prediction.</p>
     <p>Bet share shows how bets are split between the two sides. {canResearch && 'Each saved reading uses the data available at that time.'}</p>
   </div>
 }
 
-export default function MarketSignals({ forecast, ended, tennis, canResearch }) {
+export default function MarketSignals({ forecast, ended, tennis, canResearch, predictedWinner }) {
   if (forecast.unsupported) return <p className="cr-unsupported">A market pick needs two distinct sides and no draw selection. You can still explore the recorded data below.</p>
   const { names, side, pick, agree, signals, support, odds, load, change, trap, mismatch } = forecast
   const metrics = [odds, support, load].filter(Boolean)
@@ -90,6 +140,7 @@ export default function MarketSignals({ forecast, ended, tennis, canResearch }) 
         {metrics.map(metric => <ShareBar key={metric.label} metric={metric} names={names} />)}
       </div>}
     </div>
+    <CombinedScore forecast={forecast} predictedWinner={predictedWinner} ended={ended} />
     {(change || trap || mismatch) && <div className="cr-notes">
       {change && <p><ArrowUpRight size={16} aria-hidden="true" /><span><b>{change.team}</b> gained <b>{change.points.toFixed(1)} percentage points</b> of support since {change.stage}.</span></p>}
       {trap && <p className="cr-caution"><TriangleAlert size={15} aria-hidden="true" />The provider flags {trap} trap risk.</p>}

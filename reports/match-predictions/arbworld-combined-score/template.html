@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="hi-Latn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CricEdge | Combined Score backtest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#162c40;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,94%);margin:28px auto 52px}header,section,details{border-radius:16px;margin:16px 0;background:white;border:1px solid #dbe2ea}
+header{padding:26px 30px;background:#102a3c;color:white;border:0}header p{max-width:760px;color:#d4e0e9;font-size:16px}
+.brand{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;letter-spacing:1.2px;color:#8ce1d3;font-weight:700}
+h1{margin:21px 0 4px;font-size:clamp(26px,4vw,42px);letter-spacing:-.04em;line-height:1.2}
+h2{font-size:19px;letter-spacing:-.02em;margin:0 0 9px}p{margin:7px 0}
+section,details{padding:20px 22px}details p{max-width:930px;margin-top:12px}summary{cursor:pointer;font-weight:650}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}
+table{width:100%;text-align:left;font-size:14px;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid #e8edf2;vertical-align:top}
+th{color:#506479;font-size:12px;font-weight:600;background:#f6f8fa}tr:last-child td{border:0}td:first-child,th:first-child{padding-left:6px}
+a,.win{color:#056b60}a{text-underline-offset:3px}.loss{color:#ad4331}.muted,small{color:#556b80;font-size:13px}
+strong{font-weight:690}td strong,td small{display:block}.stat{display:inline-block;margin:14px 34px 0 0}.stat b{display:block;font-size:26px;line-height:1.25;color:#8ce1d3}.stat span{color:#d4e0e9;font-size:13px}
+.note{margin-top:10px;font-size:14px;padding:11px 13px;border-radius:8px;background:#edf7f5;color:#175950}
+.track{display:block;height:5px;border-radius:8px;background:#e5eeef;margin-top:6px;overflow:hidden}.track i{display:block;background:#108377;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0 10px}select,input,button{font:inherit;font-size:14px;color:inherit;border:1px solid #c5d2dc;border-radius:8px;padding:10px;background:white;max-width:100%;min-width:0}
+input{flex:1 1 150px}button{cursor:pointer;background:#106a65;color:white;border:0}button:hover{background:#10544f}
+.scroll{max-height:66vh;overflow:auto;margin-top:12px}#audit{min-width:920px}#audit th{position:sticky;top:0;background:#eaf0f3}#audit tr:hover{background:#f8fafc}#audit td:first-child{width:19%}
+#totals{font-weight:650;font-size:14px}.nums{white-space:nowrap}.band{white-space:nowrap;font-weight:600}.right{text-align:right}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{margin-top:10px}header,section,details{padding:16px}.stat{margin-right:14px}.stat b{font-size:21px}.stat span{font-size:12px}td,th{padding:9px 4px}select{flex:1 1 42%}input{flex:1 1 100%}}
+</style>
+<main>
+<header>
+<div class="brand"><span>CRICEDGE &nbsp; / &nbsp; CRICKET RESEARCH</span><span>14 AUG – 16 OCT 2026 &nbsp; · &nbsp; IST</span></div>
+<h1>Combined Score vs odds favourite</h1>
+<p id="headline"></p>
+<div id="stats"></div>
+</header>
+<div class="grid">
+<section>
+<h2>Same matches par comparison</h2>
+<table><thead><tr><th>Sample</th><th>Score sahi</th><th>Favourite sahi</th></tr></thead><tbody id="comparison"></tbody></table>
+<p class="muted">Favourite woh team hai jiski aakhri available pre-match odds kam thi. Ek match mein dono ki odds barabar thi.</p>
+</section>
+<section>
+<h2>Kya bade score par zyada wins mile?</h2>
+<table><thead><tr><th>Top score</th><th>Sahi / picks</th><th>Hit rate</th><th>Same favourite</th></tr></thead><tbody id="bands"></tbody></table>
+<p class="note" id="strong"></p>
+</section>
+</div>
+<details><summary>Data, calculation aur limitations</summary>
+<p id="coverage"></p>
+<p id="groups"></p>
+<p><strong>Price aur volume.</strong> Har team ke liye kam se kam do alag timestamps chahiye. Saved start aur result source ke start mein jo pehle tha usse pehle ke updates liye. Pehli aur aakhri retained price ko opening aur current ka estimate maana. Usi team ki time-filtered Back + Lay sizes se volume aur dono volumes se percentage nikala. Ek hi timestamp par multiple endpoint prices hon toh match skip kiya.</p>
+<p><strong>Rule.</strong> Odds giri toh (1/current − 1/opening) × volume share in % × log10(max(total volume, 1) + 1). Baaki scores zero. Jiska positive score zyada tha use pick kiya. <a href="https://arbworld.net/info/methodology">Arbworld ka formula</a> market movement rank karta hai. Winner pick karna is test ka rule hai.</p>
+<p><strong>Limit.</strong> Saved snapshot mein har price aur side ka sirf ek update hai. Baad ke trades pehle ke updates ko replace kar sakte hain. Opening aur last trade alag teams ke liye alag waqt ke ho sakte hain. Sirf do saved teams compare hui hain. Volume ki currency confirm nahi hui, isliye £100 ka default filter apply nahi kiya. Har score ko feed units mein padhein. Ye historical estimate hai, live Arbworld ka record ya future probability nahi.</p>
+<p id="sensitivity"></p>
+<p>Winner ke link par source milega. Date IST mein hai. Kuch source pages par match ki local date alag ho sakti hai. Emirates D10 mein Ajman Heroes ko Ajman aur WCL mein Legends ko Champions se match kiya. Extra results report tak hi rakhe gaye hain.</p>
+</details>
+<section>
+<h2>Match-wise audit</h2>
+<div class="filters">
+<input id="query" placeholder="Team ya match ID" aria-label="Search">
+<select id="league" aria-label="League"><option value="">Sab leagues</option></select>
+<select id="mode" aria-label="Sample">
+<option value="tested">Scored picks</option><option value="split">Score ≠ favourite</option>
+<option value="won">Sahi picks</option><option value="lost">Galat picks</option>
+<option value="high">Score 15+</option><option value="fresh">Last 5 min</option>
+<option value="archive">Archive verified</option><option value="extra">Extra scorecards</option>
+<option value="skip">Skipped</option><option value="all">Sab matches</option>
+</select>
+<button id="reset">Reset</button>
+</div>
+<div id="totals" aria-live="polite"></div>
+<div class="scroll"><table id="audit"><thead><tr><th>Match · IST</th><th>Team 1 · Odds / Score</th><th>Team 2 · Odds / Score</th><th>Score pick</th><th>Favourite</th><th>Winner / source</th><th>Result</th></tr></thead><tbody id="list"></tbody></table></div>
+<p class="muted">Odds pehli → aakhri hain. Neeche score aur team ka volume share hai. Age dono teams ke aakhri update mein se purane wale ki hai.</p>
+</section>
+</main>
+<script>
+const [s, rows] = __PAYLOAD__
+const el = id => document.getElementById(id)
+const safe = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const fmt = (w,n) => n ? (100*w/n).toFixed(1)+'%' : '—'
+const ratio = pair => pair.join('/')
+const g = s.groups, all = g['All scored'].pick, diff = g.Disagree, paired = g.Paired, high = g['Score 15+']
+const tested = rows.filter(r=>r.result)
+el('headline').textContent = 'Jab dono ne alag teams chuni, Combined Score ne '+diff.pick[0]+' aur favourite ne '+diff.favourite[0]+' winners sahi pakde. Sirf ek match ka farq hai. Winner rule badalne ka evidence kam hai.'
+el('stats').innerHTML = [[fmt(...all),ratio(all)+' sahi picks'],[ratio(paired.pick),'Score · common matches'],[ratio(paired.favourite),'Favourite · common matches'],[ratio(diff.pick),'Alag picks par score sahi']].map(([v,t])=>'<div class="stat"><b>'+v+'</b><span>'+t+'</span></div>').join('')
+el('comparison').innerHTML = [['Paired','Dono ki pick'],['Agree','Same team'],['Disagree','Alag teams'],['Both within 30 min','Last 30 min'],['Both within 5 min','Last 5 min']].map(([key,t])=>'<tr><td>'+t+'</td><td><b>'+ratio(g[key].pick)+'</b></td><td>'+ratio(g[key].favourite)+'</td></tr>').join('')
+el('bands').innerHTML = [0,5,15,35,70].map((lo,i,levels)=>{
+  const hi = levels[i+1] || Infinity
+  const group = tested.filter(r=>r.top_score>=lo && r.top_score<hi)
+  const n=group.length, w=group.filter(r=>r.result==='Win').length, pct=fmt(w,n)
+  return '<tr><td class="band">'+(hi===Infinity?'70+':lo+' – &lt;'+hi)+'</td><td>'+w+'/'+n+'</td><td>'+pct+'<span class="track"><i style="width:'+pct+'"></i></span></td><td>'+group.filter(r=>r.pick===r.favourite).length+'/'+n+'</td></tr>'
+}).join('')
+const highSame=tested.filter(r=>r.top_score>=15 && r.pick===r.favourite).length
+el('strong').textContent='15+ score par '+highSame+'/'+high.pick[1]+' picks favourite hi thi. Dono ne '+high.pick[0]+' winners sahi pakde.'
+const c=s.coverage
+el('coverage').textContent=s.records+' records mein '+c['No pre-start row for a team']+' mein ek ya dono teams ki pre-match prices missing thi, '+c['Only one timestamp for a team']+' mein do timestamps nahi mile aur '+c['Multiple prices at an endpoint']+' mein ek timestamp par kai prices thi. '+c['No unique positive score']+' mein clear signal nahi bana. '+c.Pick+' picks mein '+s.unscored['No result']+' ka result nahi tha.'
+el('groups').textContent='Archive verified mein '+ratio(g['Original verified'].pick)+' sahi the. Pending records ke extra scorecards mein '+ratio(g['Extra scorecards'].pick)+' sahi the. Overall hit rate ka 95% Wilson interval '+s.interval95.join('–')+'% hai. Is range mein missing data ya price estimation ka bias include nahi hai.'
+const alt=g['Alternate volume available'],vol=g['Volume 100+']
+el('sensitivity').textContent='Same matches par saved preMatchVolume ke Back + Lay lene se '+ratio(alt.provider_pick)+' sahi hue, time-filtered sizes se '+ratio(alt.pick)+'. Kam se kam 100 feed units par score '+ratio(vol.pick)+' aur favourite '+ratio(vol.favourite)+' sahi the.'
+const modes = {tested:r=>r.result,split:r=>r.result&&r.favourite&&r.pick!==r.favourite,won:r=>r.result==='Win',lost:r=>r.result==='Loss',high:r=>r.result&&r.top_score>=15,fresh:r=>r.result&&r.older_minutes<=5,archive:r=>r.result&&r.cohort==='Archive',extra:r=>r.result&&r.cohort==='Scorecard',skip:r=>!r.result,all:()=>true}
+for(const league of [...new Set(rows.map(r=>r.league))].sort()) el('league').add(new Option(league,league))
+function team(r,i){
+  const name=safe(r['team'+i]), v=r['volume'+i]
+  const odds=(r['first'+i]??'—')+' → '+(r['last'+i]??'—')
+  const score=r['score'+i]
+  return '<td><strong>'+name+'</strong><span class="nums">'+odds+'</span><small>'+(score==null?'—':score.toFixed(2)+' · '+fmt(v,r.volume1+r.volume2))+'</small></td>'
+}
+function item(r){
+  const outcome=r.result||(!r.pick?r.signal_status:'No result')
+  const title=safe(r.winner||r.cohort)
+  const source=r.source&&/^https?:/.test(r.source)?'<a href="'+safe(r.source)+'" target="_blank" rel="noreferrer">'+title+'</a>':title
+  const age=r.older_minutes==null?'':'<small>Age '+r.older_minutes.toFixed(1)+' min</small>'
+  return '<tr><td><strong>'+r.scheduled_ist.slice(0,16).replace('T',' ')+'</strong><small>'+safe(r.league)+' · '+r.id+'</small></td>'+team(r,1)+team(r,2)+'<td>'+safe(r.pick||'—')+age+'</td><td>'+safe(r.favourite||'—')+'</td><td>'+source+'<small>'+safe(r.cohort)+'</small></td><td class="'+(r.result==='Win'?'win':r.result?'loss':'muted')+'">'+safe(outcome)+'</td></tr>'
+}
+function update(){
+  const q=el('query').value.trim().toLowerCase(), league=el('league').value
+  const set=rows.filter(r=>modes[el('mode').value](r)&&(!league||r.league===league)&&[r.id,r.team1,r.team2].join(' ').toLowerCase().includes(q))
+  const n=set.filter(r=>r.result).length, w=set.filter(r=>r.result==='Win').length
+  el('totals').textContent=set.length+' matches'+(n?'  ·  '+w+'/'+n+' sahi  ·  '+fmt(w,n):'')
+  el('list').innerHTML=set.map(item).join('')||'<tr><td colspan="7">Koi match nahi mila.</td></tr>'
+}
+for(const id of ['query','league','mode']) el(id).oninput=update
+el('reset').onclick=()=>{el('query').value=el('league').value='';el('mode').value='tested';update()}
+update()
+</script>
+</html>

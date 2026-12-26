@@ -9,6 +9,7 @@ const CricketPage = lazy(routeLoaders['/cricket'])
 const SessionPage = lazy(routeLoaders['/session'])
 const TossPage = lazy(routeLoaders['/toss'])
 const TennisPage = lazy(routeLoaders['/tennis'])
+const PolymarketPage = lazy(routeLoaders['/polymarket'])
 const AdminPage = lazy(routeLoaders['/admin'])
 const ProfilePage = lazy(routeLoaders['/profile'])
 const SubscriptionPage = lazy(routeLoaders['/subscription'])
@@ -64,6 +65,7 @@ function App() {
             <Route path="/session/match/:matchId" element={<SessionPage />} />
             <Route path="/tennis" element={<TennisPage />} />
             <Route path="/tennis/match/:matchId" element={<TennisPage />} />
+            <Route path="/polymarket" element={<PolymarketPage />} />
             <Route path="/toss" element={<TossPage />} />
             <Route path="/toss/match/:matchId" element={<TossPage />} />
             <Route path="/admin" element={<RequireAuth><AdminRoute><AdminPage /></AdminRoute></RequireAuth>} />

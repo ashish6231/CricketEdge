@@ -47,7 +47,7 @@ const panels = [
 
 const currentPanels = panels.filter(([id]) => id === 'data' || id === 'method')
 
-export default function MarketResearch({ sport, matchId, snapshot, crex, ended, canResearch }) {
+export default function MarketResearch({ sport, matchId, snapshot, crex, ended, canResearch, startTime, predictedWinner }) {
   const tennis = sport === 'tennis'
   const stages = tennis ? tennisStages : cricketStages
   const stageCount = Object.keys(stages).length
@@ -78,7 +78,7 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
   }, [snapshot, crex, tennis, canResearch])
   const rows=canResearch && history?.rows || []
   const row=rows.find(r=>r.stage===selected) || current
-  const forecast = useMemo(()=>marketForecast(row, history?.rows),[row, history])
+  const forecast = useMemo(()=>marketForecast(row, history?.rows, startTime),[row, history, startTime])
   const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
   const periodTeams = row.teams.map(({name},i)=>({
     name, ...Object.fromEntries(Object.keys(periods).map(k=>[k,row[k]?.['team'+(i+1)]])),
@@ -103,7 +103,8 @@ export default function MarketResearch({ sport, matchId, snapshot, crex, ended, 
     </header>
     {snapshot._seeded && !row.stage
       ? <p className="cr-unsupported" role="status">Waiting for the latest market reading…</p>
-      : <MarketSignals forecast={forecast} ended={ended && !row.stage} tennis={tennis} canResearch={canResearch} />}
+      : <MarketSignals key={row.stage || 'current'} forecast={forecast} ended={ended && !row.stage}
+          predictedWinner={row.stage ? null : predictedWinner} tennis={tennis} canResearch={canResearch} />}
     {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
     <div className="cr-actions" role="group" aria-label="Market research tools">
       {(canResearch ? panels : currentPanels).map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}

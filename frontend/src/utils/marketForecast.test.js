@@ -96,3 +96,56 @@ test('abstains for draw markets even when the draw is only in the runner list', 
     assert.equal(marketForecast(row).unsupported, true)
   }
 })
+
+const trade = (price, size, ms, type = 'back') => ({ price, size, updatedAt: at + ms, type })
+const priceMoves = {
+  Alpha: { trades: [trade(1.65, 50000, -50, 'lay'), trade(2, 25000, -100)] },
+  Beta: { trades: [trade(1.90, 10000, -120), trade(2.5, 15000, -50, 'lay')] },
+}
+const scoreReading = (teams = priceMoves) => reading({ teams, advancedMetrics: null })
+
+test('Combined Score uses each side’s own matched share and never votes on the market pick', () => {
+  const row = reading({ teams: priceMoves, advancedMetrics: {
+    team1: { back: 25000, lay: 50000 }, team2: { back: 10000, lay: 15000 },
+  } })
+  const result = marketForecast(row)
+  const { sides, leader } = result.combined.latest
+  assert.equal(leader, 0)
+  assert.deepEqual(sides.map(s => s.share), [75, 25])
+  assert.equal(sides[0].score.toFixed(2), '39.77')
+  assert.equal(sides[1].score, 0)
+  assert.equal(result.pick, 'Beta')
+  assert.equal(result.agree, 2)
+  assert.equal(result.signals.length, 3)
+})
+
+test('pre-match excludes the start instant and latest stops at the selected checkpoint', () => {
+  const teams = {
+    Alpha: { trades: [...priceMoves.Alpha.trades, trade(2.5, 5000, -10)] },
+    Beta: { trades: [trade(1.6, 20000, -10), ...priceMoves.Beta.trades, trade(9, 999999, 1)] },
+  }
+  const row = scoreReading(teams)
+  const { pre, latest } = marketForecast(row, [], at - 10).combined
+  assert.deepEqual(pre, marketForecast(scoreReading()).combined.latest)
+  assert.equal(latest.leader, 1)
+  assert.equal(latest.sides[1].current, 1.6)
+  assert.equal(latest.sides[1].share, 36)
+  const checkpoint = { ...row, start: at - 10, stage: 'T6' }
+  assert.deepEqual(marketForecast(checkpoint, [reading({}, at + 5000)], at + 500).combined.pre, pre)
+})
+
+test('Combined Score distinguishes missing or conflicting data from genuine zeroes and ties', () => {
+  const alpha = trades => marketForecast(scoreReading({ ...priceMoves, Alpha: { trades } })).combined.latest
+  const trades = priceMoves.Alpha.trades
+  assert.equal(alpha([trades[0]]), null)
+  assert.equal(alpha([...trades, trade(2.1, 1, -100)]), null)
+  assert.equal(alpha([...trades, trade(1.7, 1, -50)]), null)
+  assert.equal(alpha([...trades, trade(1.65, 1, -50)]).leader, 0)
+  assert.equal(marketForecast(reading({ teams: priceMoves })).combined.latest, null)
+  const flat = alpha([trade(2, 3, -100), trade(2, 2, -20)])
+  assert.equal(flat.leader, null)
+  assert.deepEqual(flat.sides.map(s => s.score), [0, 0])
+  const tie = marketForecast(scoreReading({ Alpha: priceMoves.Alpha, Beta: priceMoves.Alpha })).combined.latest
+  assert.equal(tie.leader, null)
+  assert.ok(tie.sides[0].score > 0)
+})

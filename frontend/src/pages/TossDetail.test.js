@@ -277,6 +277,25 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       ...tennisMarket, status:'live', trueMarketLoad: null, netSupport: null, runners: [],
     }, null, 'tennis', 'admin')
     assert.match(sparseTennis, /Market signals.*?No clear pick/)
+    assert.match(sparseTennis, /Combined Score.*?Needs two/)
+    const start = Date.parse('2026-12-24T13:00:00Z')
+    const moves = (teamNames) => ({
+      startTime: start, serverTime: start + 1000,
+      teams: Object.fromEntries(teamNames.map((name, i) => [name, { trades: [
+        { price: i ? 1.9 : 2, size: i ? 10000 : 25000, updatedAt: start - 3000, type: 'back' },
+        { price: i ? 2.5 : 1.65, size: i ? 15000 : 50000, updatedAt: start - 1000, type: 'lay' },
+        { price: i ? 1.2 : 6, size: 200, updatedAt: start, type: 'back' },
+      ] }])),
+    })
+    const scoredTennis = renderMatchDetail('combined-tennis', {
+      ...tennisMarket, ...moves(tennisMarket.teamNames), status: 'live',
+    }, null, 'tennis', 'user')
+    assert.match(scoredTennis, /Market signals.*?Combined Score.*?Pre-match.*?Latest.*?Matches predicted winner.*?39\.77.*?Strong/)
+    assert.doesNotMatch(scoredTennis, /Bookmaker preference|Market checkpoint|True support/)
+    const liveOnly = renderMatchDetail('combined-late', {
+      ...tennisMarket, ...moves(tennisMarket.teamNames), startTime: start - 2000, status: 'live',
+    }, null, 'tennis', 'user')
+    assert.match(liveOnly, /Combined Score.*?aria-pressed="true">Latest.*?Differs from predicted winner/)
     const pnl = { preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 } }
     const cantPredict = /Predicted winner<\/small><p>[^<]+<\/p>/
     const gradeB = {
@@ -289,6 +308,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assertNoOutcome(gradeBFinal)
     assert.match(gradeBFinal, /Predicted winner.*?<h2>Thailand<\/h2>/)
     assert.doesNotMatch(gradeBFinal, /Market research/)
+    const scoredCricket = renderMatchDetail('combined-cricket', {
+      ...gradeB, ...moves(gradeB.teamNames.slice().reverse()),
+    }, null, 'cricket', 'admin')
+    assert.match(scoredCricket, /Predicted winner.*?<h2>Thailand<\/h2>.*?Market signals.*?Combined Score.*?Final.*?Differs from predicted winner.*?39\.77/)
+    assert.doesNotMatch(scoredCricket.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0], /Combined Score/)
     for (const [id, competitionName, teamNames, preMatchPnl, winner] of [
       ['36460818', 'Vijay Hazare Trophy', ['Mumbai', 'Hyderabad Cc'], { team1: -1168.7962, team2: 4304.7125 }, 'Mumbai'],
       ['36465935', 'D3 Trophy T20', ['Walton', 'Fortune'], { team1: -22.6792, team2: 13.9662 }, 'Fortune'],

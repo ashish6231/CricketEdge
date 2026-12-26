@@ -1,0 +1,18 @@
+{
+  "name": "cricedge",
+  "deploy": {
+    "install": "npm --prefix frontend ci",
+    "build": "npm --prefix frontend run build",
+    "output_directory": "frontend/dist"
+  },
+  "routes": {
+    "/toss": { "to": "/toss.html" },
+    "/session": { "to": "/session.html" },
+    "/tennis": { "to": "/tennis.html" },
+    "/login": { "to": "/account.html" },
+    "/admin": { "to": "/account.html" },
+    "/profile": { "to": "/account.html" },
+    "/subscription": { "to": "/account.html" }
+  },
+  "spa_fallback": "/app.html"
+}

@@ -2,6 +2,7 @@ const routeLoaders = {
   '/cricket': () => import('../pages/CricketPage'),
   '/toss': () => import('../pages/TossPage'),
   '/tennis': () => import('../pages/TennisPage'),
+  '/polymarket': () => import('../pages/PolymarketPage'),
   '/session': () => import('../pages/SessionPage'),
   '/admin': () => import('../pages/AdminPage'),
   '/profile': () => import('../pages/ProfilePage'),

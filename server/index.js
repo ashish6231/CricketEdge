@@ -168,6 +168,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/subscription', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/polymarket', require('./routes/polymarket'));
 app.use('/api', cricketRoutes);
 
 app.get('/api/health', async (req, res) => {

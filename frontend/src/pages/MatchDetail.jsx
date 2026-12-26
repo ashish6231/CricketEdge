@@ -650,6 +650,7 @@ export default function MatchDetail({ sport }) {
   const bookmaker = canResearch && !snapshot._seeded ? bookmakerPreference(snapshot.marketSignals) : null
   const marketSignals = (sport === 'tennis' || (sport === 'cricket' && canResearch && !snapshot._seeded)) && (
     <MarketResearch key={sport + ':' + matchId + ':' + canResearch} sport={sport} matchId={matchId}
+      startTime={matchStartTime} predictedWinner={matchPrediction?.winnerName}
       snapshot={snapshot} crex={matchState.crex} ended={matchEnded} canResearch={canResearch} />
   )
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())

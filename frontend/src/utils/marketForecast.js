@@ -53,6 +53,44 @@ function oddsFor(row) {
   return split(quoted ? 'Implied by odds' : 'Matched odds', implied, ODDS_MIN)
 }
 
+// Match the backtest's proxy for opening and current odds. A retained ladder
+// can be unsorted, and multiple prices at the same endpoint have no ordering.
+function priceWindow(team, at, before) {
+  let first = Infinity, last = -Infinity, opening, current, volume = 0
+  for (const trade of team.trades || []) {
+    const time = tradeTimestamp(trade)
+    if (!(time > 0 && time <= at && time < before)) continue
+    const price = finiteNumber(trade.price)
+    const size = finiteNumber(trade.size)
+    if (!(price > 1 && size > 0) || !tradeSide(trade)) continue
+    volume += size
+    if (time < first) { first = time; opening = price }
+    else if (time === first && opening !== price) opening = null
+    if (time > last) { last = time; current = price }
+    else if (time === last && current !== price) current = null
+  }
+  return first < last && opening && current ? { opening, current, volume } : null
+}
+
+// Arbworld Combined Score uses the matched share on the selection itself,
+// in percentage points. It is independent of both the support vote and P&L.
+function combinedScore(row, at, before = Infinity) {
+  if (!at || row.volumeChecks?.includes(false)) return null
+  const pair = row.teams.map(team => priceWindow(team, at, before))
+  if (pair.some(t => !t)) return null
+  const total = pair[0].volume + pair[1].volume
+  if (!Number.isFinite(total)) return null
+  const weight = Math.log10(Math.max(total, 1) + 1)
+  const sides = pair.map(({ opening, current, volume }) => {
+    const share = 100 * (volume / total)
+    const score = Math.max(0, 1 / current - 1 / opening) * share * weight
+    return { opening, current, share, score }
+  })
+  const [a, b] = sides.map(s => s.score)
+  const leader = Math.abs(a - b) < 1e-12 ? null : a > b ? 0 : 1
+  return { sides, leader }
+}
+
 function supportChange(row, history, support) {
   const at = timestamp(row.at)
   if (!support || !at) return null
@@ -85,7 +123,7 @@ export function pickThreshold({ pick, agree, side, support, odds }) {
 
 // Score only the selected observation. History is context, never a vote.
 // In particular, neither a later match result nor the league pick is an input.
-export function marketForecast(row, history = []) {
+export function marketForecast(row, history = [], startTime) {
   const names = row.teams.map(t => t.name)
   if (row.hasDraw || names.length !== 2 || !names.every(Boolean) || names[0] === names[1] || names.some(isDrawOutcomeName)) {
     return { unsupported: true, pick: null }
@@ -103,10 +141,19 @@ export function marketForecast(row, history = []) {
   const pick = names[side] ?? null
   const agree = signals.filter(s => s.side === side).length
   const trap = String(row.signals?.trap?.level ?? row.signals?.trap ?? '').toLowerCase()
+  const at = timestamp(row.at)
+  const start = timestamp(row.start ?? startTime)
+  const started = start > 0 && at >= start
+  const latest = combinedScore(row, at)
   return {
     names, pick, side, signals, agree, odds, support, provider: names[providerSide] ?? null,
     load: split('Bet share', row.teams.map(t => t.bets)),
     change: supportChange(row, history, support),
+    combined: {
+      latest,
+      pre: started ? combinedScore(row, at, start) : null,
+      started,
+    },
     trap: ['high', 'medium'].includes(trap) ? trap : null,
     mismatch: row.volumeChecks?.includes(false) ?? false,
   }

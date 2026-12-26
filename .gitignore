@@ -8,6 +8,12 @@ scraper_cookies.json
 scraper_auth.json
 frontend/dist/
 
+# AWS Amplify local state and build output
+.amplify/
+.secrets/
+amplify.local.json
+outputs/cricedge-api.tar.gz
+
 # OS metadata and generated caches
 .DS_Store
 __pycache__/
