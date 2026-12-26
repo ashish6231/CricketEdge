@@ -92,3 +92,17 @@ test('failed upstream requests retain cache, throttle bursts and allow a later r
   await check();
   assert.equal(count, 2);
 });
+
+test('a new active-market read is due on the next three-second tick', async () => {
+  let now = Date.now(), calls = 0;
+  const refresh = createLiveRefresh({ now: () => now, fetch: async () => { calls++; } });
+  const check = data => refresh('cricket', matchId, info, data);
+  await check({ serverTime: now - 60000 });
+  const sample = { serverTime: now + 300 };
+  now += 1000;
+  await check(sample);
+  assert.equal(calls, 1);
+  now += 2000;
+  await check(sample);
+  assert.equal(calls, 2);
+});

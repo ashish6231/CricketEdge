@@ -1,3 +1,4 @@
+import { LIVE_REFRESH_MS } from '../utils/liveRefresh'
 import { memo, useEffect, useState } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
 import { ArrowLeft, LoaderCircle } from 'lucide-react'
@@ -136,7 +137,7 @@ export default function TossDetail({ isEmbedded = false }) {
       if (cancelled || document.hidden || isTossResolvedClosed()) return
       sync.refreshNow()
     }
-    const refreshTimer = setInterval(refreshOpenMarket, 15000)
+    const refreshTimer = setInterval(refreshOpenMarket, LIVE_REFRESH_MS)
     stopTimersIfClosed = () => {
       if (!isTossResolvedClosed()) return
       clearInterval(refreshTimer)

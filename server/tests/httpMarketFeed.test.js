@@ -59,6 +59,7 @@ function list() {
 }
 
 test('HTTP list wakes a sleeping worker with zero sockets and shows a late-innings market', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
   t.after(worker.stop);
   await worker.start();
   await new Promise(resolve => setImmediate(resolve));
@@ -72,4 +73,12 @@ test('HTTP list wakes a sleeping worker with zero sockets and shows a late-innin
   assert.equal(requests, 1);
   await list();
   assert.equal(requests, 1);
+  t.mock.timers.tick(2999);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests, 1);
+  t.mock.timers.tick(1);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests, 2);
+  const next = await list();
+  assert.equal(next.body.matches[0].snapshotAt - card.snapshotAt, 3000);
 });

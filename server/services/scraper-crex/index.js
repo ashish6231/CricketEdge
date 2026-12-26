@@ -9,6 +9,7 @@
 
 const CrexAdapter = require('./adapter');
 const { httpDemand } = require('../httpMarketDemand');
+const { LIVE_REFRESH_MS } = require('../liveSnapshot');
 const { getIngestQueue } = require('../normalizer/queue');
 const dataCache = require('../dataCache');
 const crexService = require('../crexService');
@@ -126,8 +127,9 @@ function getEffectiveOverviewInterval() {
   try {
     const socketService = require('../socketService');
     const clientsCount = socketService.getConnectedClientsCount?.() || 0;
+    if (httpDemand.watching('cricket') || socketService.hasActiveFeedSubscribers?.('cricket')) return LIVE_REFRESH_MS;
     if (dataCache.getCricketMatches()?.some(m=>researchCadence(m))) return OVERVIEW_POLL_MS;
-    if (clientsCount === 0 && !httpDemand.watching('cricket')) {
+    if (clientsCount === 0) {
       // Idle sleep mode: Nobody is looking at the site! (save 90% bandwidth)
       return 90000;
     }
@@ -154,7 +156,7 @@ async function runPollCycle() {
 
     if (!_latestOverview.length || now - _lastOverviewAt >= overviewInterval) {
       const rawOverview = await adapter.getRawOverview();
-      _lastOverviewAt = Date.now();
+      _lastOverviewAt = now;
       if (Array.isArray(rawOverview) && rawOverview.length) {
         _latestOverview = rawOverview;
         const fingerprint = overviewFingerprint(rawOverview);

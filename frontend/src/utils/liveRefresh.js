@@ -1,12 +1,13 @@
 import { isMatchEnded } from './matchTiming.js'
 import { providerTimestamp } from '../../../server/utils/providerTotals.mjs'
 
+export const LIVE_REFRESH_MS = 3000
 export const snapshotTime = snapshot => providerTimestamp(snapshot?.serverTime) ?? providerTimestamp(snapshot?.observedAt)
 
 // A socket can stay connected while a particular room stops sending data.
 // Only a fresh message for this view postpones its next HTTP check.
 export function watchLiveUpdates({
-  load, apply, onError, timeOf = snapshotTime, initial = null, initialMs = 250, intervalMs = 10000,
+  load, apply, onError, timeOf = snapshotTime, initial = null, initialMs = 250, intervalMs = LIVE_REFRESH_MS,
   page = document, events = window,
 }) {
   let timer
@@ -31,7 +32,11 @@ export function watchLiveUpdates({
     apply(value)
   }
   async function check() {
-    if (stopped || page.hidden || pending) return
+    if (stopped || page.hidden) return
+    // Start-to-start cadence, independent of network and rendering latency.
+    // Skip a busy tick instead of queueing another large match response.
+    schedule(intervalMs)
+    if (pending) return
     pending = true
     const atStart = revision
     try {
@@ -42,7 +47,6 @@ export function watchLiveUpdates({
       if (!stopped && revision === atStart) onError?.(error)
     } finally {
       pending = false
-      schedule(intervalMs)
     }
   }
   function resume() {

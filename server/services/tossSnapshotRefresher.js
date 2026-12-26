@@ -1,3 +1,4 @@
+const { REFRESH_DUE_MS } = require('./liveSnapshot');
 const { isEndedMatch: ended, isLiveStatus } = require('../shared/matchStatus');
 const { providerTimestamp } = require('../utils/providerTotals.mjs');
 
@@ -6,7 +7,7 @@ const { providerTimestamp } = require('../utils/providerTotals.mjs');
 function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, now = Date.now }) {
   const pending = new Map();
   const attempts = new Map();
-  const refreshMs = 10000;
+  const refreshMs = REFRESH_DUE_MS;
   const timestamp = snap => providerTimestamp(snap?.serverTime ?? snap?.observedAt ?? snap?.updatedAt) ?? 0;
   const unavailable = { error: 'Toss feed is temporarily unavailable. Please retry.' };
   return async function refresh(id, info, cached) {
@@ -19,6 +20,7 @@ function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, no
       const current = readCached(id);
       return current && !current.error ? current : cached;
     };
+    const startedAt = now();
     const work = (async () => {
       const fresh = await fetchSnapshot(id);
       const current = previous();
@@ -38,7 +40,7 @@ function createTossDetailRefresh({ fetchSnapshot, ingestSnapshot, readCached, no
       return readCached(id) || fresh;
     })().catch(() => previous() || unavailable).then(result => {
       // Do not retain large trade histories outside the normalizer's cache.
-      attempts.set(id, { retryAt: now() + refreshMs, failure: result?.error ? result : null });
+      attempts.set(id, { retryAt: result?.error ? now() + 10000 : startedAt + refreshMs, failure: result?.error ? result : null });
       if (attempts.size > 1000) attempts.delete(attempts.keys().next().value);
       return result;
     }).finally(() => {

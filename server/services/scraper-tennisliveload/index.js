@@ -2,7 +2,7 @@
  * services/scraper-tennisliveload/index.js
  * TennisLiveLoad Singleton Ingestion Worker
  *
- * Runs on a dedicated interval (10s by default, configurable with TLL_POLL_INTERVAL_MS).
+ * Poll visible live markets every 3s. Background research keeps its own cadence.
  * Strictly guards execution with Redis singleton lock to prevent multi-device bans.
  * Emits raw ingestion payloads into the Normalizer Queue.
  */
@@ -13,6 +13,7 @@ const { getIngestQueue } = require('../normalizer/queue');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const feedHealth = require('../feedHealth');
 const { httpDemand } = require('../httpMarketDemand');
+const { LIVE_REFRESH_MS, REFRESH_DUE_MS } = require('../liveSnapshot');
 const {snapshotPollingPolicy,shouldCapturePreMatch,needsOpeningPoll}=require('../../utils/snapshotPolling');
 const {capturePreMatchExposure}=require('../../utils/preMatchExposure.mjs');
 const {providerStartTime}=require('../../utils/providerTotals.mjs');
@@ -22,6 +23,7 @@ const preMatchCaptureFeed = require('../cachedMarketFeed').createCachedMarketFee
 const adapter = new TennisLiveLoadAdapter();
 const { createTossSnapshotRefresher } = require('../tossSnapshotRefresher');
 const tossSnapshotRefresher = createTossSnapshotRefresher({
+  activeRefreshMs: REFRESH_DUE_MS,
   fetchSnapshot: async id => {
     const snapshot = await adapter.getTossSnapshot(id);
     if (snapshot && !snapshot.error) feedHealth.recordResult('toss', snapshot);
@@ -29,7 +31,7 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
   },
   ingestSnapshot: (matchId,data) => getIngestQueue().add('ingest',{source:'tll',type:'toss:snapshot',observedAt:Date.now(),matchId,data}),
 });
-let _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
+const _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
 let lastCycleAt = 0;
@@ -43,8 +45,6 @@ const _upcomingSnapshotLastAttempt = new Map();
 const _tennisSnapshotLastAttempt = new Map();
 const UPCOMING_SNAPSHOT_REFRESH_MS = parseInt(process.env.TLL_UPCOMING_SNAPSHOT_REFRESH_MS, 10) || 3 * 60 * 1000;
 const LIVE_IDLE_SNAPSHOT_REFRESH_MS = Math.max(10000,parseInt(process.env.TLL_LIVE_IDLE_SNAPSHOT_REFRESH_MS,10)||60000);
-const LIVE_FEED_SNAPSHOT_REFRESH_MS = Math.max(10000,parseInt(process.env.TLL_LIVE_FEED_SNAPSHOT_REFRESH_MS,10)||15000);
-const SESSION_SUBSCRIBED_REFRESH_MS = parseInt(process.env.TLL_SESSION_SUBSCRIBED_REFRESH_MS, 10) || 10 * 1000;
 const SESSION_LIVE_IDLE_REFRESH_MS = parseInt(process.env.TLL_SESSION_LIVE_IDLE_REFRESH_MS, 10) || 5 * 60 * 1000;
 const SESSION_UPCOMING_REFRESH_MS = parseInt(process.env.TLL_SESSION_UPCOMING_REFRESH_MS, 10) || 30 * 60 * 1000;
 const SESSION_ENDED_REFRESH_MS = parseInt(process.env.TLL_SESSION_ENDED_REFRESH_MS, 10) || 24 * 60 * 60 * 1000;
@@ -95,7 +95,7 @@ async function refreshSessionDetails(sessionMatches, subscribedMatchIds, queue) 
 
   for (const match of list) {
     const matchId = String(match?.matchId || match?.id || '');
-    if (!matchId) continue;
+    if (!matchId || _pendingDirectSessionFetches.has(matchId)) continue;
 
     const lastAttempt = _sessionDetailLastAttempt.get(matchId) || 0;
     const subscribed = subscribedMatchIds.has(matchId);
@@ -103,7 +103,7 @@ async function refreshSessionDetails(sessionMatches, subscribedMatchIds, queue) 
     const refreshMs = isEndedMatch(match)
       ? SESSION_ENDED_REFRESH_MS
       : subscribed
-        ? Math.max(SESSION_SUBSCRIBED_REFRESH_MS, _pollInterval)
+        ? REFRESH_DUE_MS
         : live
           ? SESSION_LIVE_IDLE_REFRESH_MS
           : SESSION_UPCOMING_REFRESH_MS;
@@ -275,7 +275,7 @@ async function runPollCycle() {
         const policy = snapshotPollingPolicy(ended ? { ...m, status: m.status || cachedCricket?.status } : m, {
           subscribed: subscribedCricketIds.has(String(mid)),
           hasSnapshot: Boolean(cachedCricket),
-          liveIdleMs: watchingCricketFeed ? LIVE_FEED_SNAPSHOT_REFRESH_MS : LIVE_IDLE_SNAPSHOT_REFRESH_MS,
+          liveIdleMs: watchingCricketFeed ? REFRESH_DUE_MS : LIVE_IDLE_SNAPSHOT_REFRESH_MS,
           upcomingMs: UPCOMING_SNAPSHOT_REFRESH_MS,
           capturePending,
         });
@@ -283,7 +283,8 @@ async function runPollCycle() {
         const now = Date.now();
         const lastSnapshotFetch = _upcomingSnapshotLastAttempt.get(String(mid)) || 0;
         const cadence = researchCadence(m, now);
-        const refreshMs = cadence ? Math.min(policy.refreshMs, cadence) : policy.refreshMs;
+        const refreshMs = watchingCricketFeed && isLiveMatch(m)
+          ? REFRESH_DUE_MS : cadence ? Math.min(policy.refreshMs, cadence) : policy.refreshMs;
         if (!(openingIds.has(String(mid)) && isLiveMatch(m)) && now - lastSnapshotFetch < refreshMs) {
           return;
         }
@@ -376,18 +377,18 @@ async function runPollCycle() {
 }
 
 function getEffectivePollInterval() {
-  if (openingPoll || httpDemand.active()) return _pollInterval;
+  if (httpDemand.active()) return LIVE_REFRESH_MS;
   try {
     const socketService = require('../socketService');
     const clientsCount = socketService.getConnectedClientsCount?.() || 0;
     if (clientsCount === 0) {
       // Idle sleep mode: Nobody is looking at the site! (save 90% bandwidth)
-      return 120000;
+      return openingPoll ? _pollInterval : 120000;
     }
     const subscribedMatchIds = socketService.getActiveSubscribedMatchIds?.() || [];
-    if (subscribedMatchIds.length > 0) {
-      return _pollInterval;
-    }
+    if (subscribedMatchIds.length > 0 || ['cricket', 'tennis', 'toss', 'session']
+      .some(feed => socketService.hasActiveFeedSubscribers?.(feed))) return LIVE_REFRESH_MS;
+    if (openingPoll) return _pollInterval;
     const dataCache = require('../dataCache');
     const cricket = dataCache.getCricketMatches();
     const tennis = dataCache.getTennisMatches();
@@ -407,11 +408,15 @@ let _stopped = true;
 
 async function pollTick() {
   if (_stopped) return;
+  const startedAt = Date.now();
   activeCycle = runPollCycle().catch(() => {});
   await activeCycle;
   activeCycle = null;
   if (_stopped) return;
-  const nextInterval = Math.min(getEffectivePollInterval(), Math.max(_pollInterval, nextTennisCheck - Date.now()));
+  const cadence = getEffectivePollInterval();
+  const nextInterval = cadence === LIVE_REFRESH_MS
+    ? Math.max(250, LIVE_REFRESH_MS - (Date.now() - startedAt))
+    : Math.min(cadence, Math.max(_pollInterval, nextTennisCheck - Date.now()));
   _timer = setTimeout(pollTick, nextInterval);
   _timer.unref?.();
 }
@@ -420,7 +425,7 @@ async function noteHttpView(sport, matchId) {
   if (_stopped) return;
   const first = httpDemand.record(sport, matchId);
   // Requests can resume an instance before its idle timer has fired.
-  const overdue = Date.now() - lastCycleAt >= _pollInterval;
+  const overdue = Date.now() - lastCycleAt >= LIVE_REFRESH_MS;
   if (first || overdue) wakeUp();
   // Let a suspended worker advance during the request. Detail reads already
   // wait on their own market, and a slow poll must not block cached cards.
@@ -529,7 +534,7 @@ function triggerImmediateTennisFetch(matchId, options = {}) {
     .finally(() => {
       setTimeout(() => {
         if (_pendingTennisFetches.get(mid) === work) _pendingTennisFetches.delete(mid);
-      }, 3000).unref?.();
+      }, 500).unref?.();
     });
   _pendingTennisFetches.set(mid, work);
   return work;
@@ -541,10 +546,11 @@ function triggerImmediateSessionFetch(matchId, options = {}) {
   if (_pendingDirectSessionFetches.has(mid)) return _pendingDirectSessionFetches.get(mid);
   if (!canAttemptColdEndedFetch(`session:${mid}`, options.coldEnded)) return Promise.resolve(null);
 
+  const startedAt = Date.now();
   const work = adapter.getSessionTrades(mid)
     .then(async trades => {
       if (trades && !trades.error) {
-        _sessionDetailLastAttempt.set(mid, Date.now());
+        _sessionDetailLastAttempt.set(mid, startedAt);
         const data = compactSessionPayload(trades);
         await saveDirectSnapshot({
           source: 'tll',
@@ -561,7 +567,7 @@ function triggerImmediateSessionFetch(matchId, options = {}) {
     .finally(() => {
       setTimeout(() => {
         if (_pendingDirectSessionFetches.get(mid) === work) _pendingDirectSessionFetches.delete(mid);
-      }, 10 * 1000).unref?.();
+      }, 500).unref?.();
     });
   _pendingDirectSessionFetches.set(mid, work);
   return work;
@@ -611,7 +617,7 @@ function triggerImmediateMatchFetch(matchId, options = {}) {
     feedHealth.persist().catch(() => {});
     setTimeout(() => {
       if (_pendingDirectFetches.get(mid) === work) _pendingDirectFetches.delete(mid);
-    }, 3000).unref?.();
+    }, 500).unref?.();
   });
   _pendingDirectFetches.set(mid, work);
   return work;
