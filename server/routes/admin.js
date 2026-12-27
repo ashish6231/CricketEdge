@@ -888,6 +888,7 @@ router.post('/scraper/emergency-login', requireSuperAdmin, async (req, res) => {
     const ok = await tllSession.autoLogin({ reason: 'admin_manual_trigger' });
     const status = tllSession.getStatus();
     if (ok) {
+      require('../services/scraper-tennisliveload').wakeUp();
       res.json({ success: true, message: 'Fresh session created and saved to MariaDB Database!', data: status });
     } else {
       res.status(status.loginRetryAt ? 429 : 502).json({
@@ -910,6 +911,7 @@ router.post('/scraper/cookie', requireSuperAdmin, async (req, res) => {
   const tllSession = require('../services/scraper-tennisliveload/session');
   const saved = await tllSession.saveSession(cookie.trim());
   if (!saved) return res.status(422).json({ success: false, error: 'Unable to save the session cookie to MariaDB.' });
+  require('../services/scraper-tennisliveload').wakeUp();
   const status = tllSession.getStatus();
   res.json({ success: true, message: 'Session cookie updated and persisted to MariaDB Database', data: status });
 });

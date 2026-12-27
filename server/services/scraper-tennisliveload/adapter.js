@@ -73,6 +73,24 @@ class TennisLiveLoadAdapter extends SourceAdapter {
     };
   }
 
+  // All four list requests can reject the same cookie together. Share the
+  // DB refresh as well as the coordinated login, including during cooldown.
+  async _recoverRejectedCookie(cookie, endpoint) {
+    if (this.recovery?.cookie === cookie) return this.recovery.pending;
+    const pending = (async () => {
+      if (await this.session.syncSessionFromDb({ excludeCookie: cookie })) return true;
+      const count = this.session.record401Failure(cookie);
+      if (count === 1) console.warn(`⚠️  [TLL-Adapter] upstream rejected the session at ${endpoint} (HTTP 401)`);
+      return this.session.autoLogin({ reason: `401 on ${endpoint}`, failedCookie: cookie });
+    })();
+    this.recovery = { cookie, pending };
+    try {
+      return await pending;
+    } finally {
+      if (this.recovery?.pending === pending) this.recovery = null;
+    }
+  }
+
   async _request(endpoint, params = null, method = 'GET', _isRetry = false) {
     const ready = _isRetry ? this.session.isConnected() : await this.session.prepareRequest();
     if (!ready) return { error: 'HTTP 401', upstreamStatus: 401 };
@@ -103,15 +121,7 @@ class TennisLiveLoadAdapter extends SourceAdapter {
             if (usedCookie && latestInMemory && latestInMemory !== usedCookie) {
               return await this._request(endpoint, params, method, true);
             }
-            const syncedFromDb = await this.session.syncSessionFromDb?.({ excludeCookie: usedCookie });
-            if (syncedFromDb) {
-              console.log(`🔄 [TLL-Adapter] Loaded fresher session cookie from DB; retrying ${endpoint}...`);
-              return await this._request(endpoint, params, method, true);
-            }
-
-            const count = this.session.record401Failure(usedCookie);
-            if (count === 1) console.warn(`⚠️  [TLL-Adapter] upstream rejected the session at ${endpoint} (HTTP 401)`);
-            const recovered = await this.session.autoLogin({ reason: `401 on ${endpoint}`, failedCookie: usedCookie });
+            const recovered = await this._recoverRejectedCookie(usedCookie, endpoint);
             if (recovered) return this._request(endpoint, params, method, true);
           } else {
             this.session.record401Failure(usedCookie);

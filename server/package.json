@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "postinstall": "node scripts/fix-agent-base.js",
-    "prestart": "node scripts/fix-agent-base.js",
-    "start": "node scripts/fix-agent-base.js && prisma generate && node index.js --migrate-payments",
+    "prestart": "node lib/ensurePrismaClient.js",
+    "start": "node index.js --migrate-payments",
     "dev": "nodemon index.js",
     "dev:test": "NODE_ENV=test nodemon index.js",
     "start:test": "NODE_ENV=test node index.js",

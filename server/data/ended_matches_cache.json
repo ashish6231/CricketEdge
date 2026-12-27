@@ -17249,6 +17249,48 @@
     "runners": [],
     "totalMatched": 17741
   },
+  "36464236": {
+    "matchLoad": {
+      "team1": {
+        "name": "Central Hinds W",
+        "money": 850662,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "Wellington Blaze W",
+        "money": 850662,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 1701324
+    },
+    "runners": [],
+    "totalMatched": 1701324
+  },
+  "36464268": {
+    "matchLoad": {
+      "team1": {
+        "name": "Auckland Hearts W",
+        "money": 14202,
+        "percent": 4,
+        "odds": 5,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Northern Brave W",
+        "money": 542453,
+        "percent": 96,
+        "odds": 1.25,
+        "trend": "down"
+      },
+      "totalMatched": 556655
+    },
+    "runners": [],
+    "totalMatched": 556655
+  },
   "36464272": {
     "matchLoad": {
       "team1": {
@@ -17269,6 +17311,48 @@
     },
     "runners": [],
     "totalMatched": 14200
+  },
+  "36464273": {
+    "matchLoad": {
+      "team1": {
+        "name": "South Africa W",
+        "money": 17234623,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "team2": {
+        "name": "India W",
+        "money": 17234623,
+        "percent": 50,
+        "odds": null,
+        "trend": "up"
+      },
+      "totalMatched": 34469246
+    },
+    "runners": [],
+    "totalMatched": 34469246
+  },
+  "36464315": {
+    "matchLoad": {
+      "team1": {
+        "name": "Otago Sparks W",
+        "money": 101453,
+        "percent": 92,
+        "odds": 1.66,
+        "trend": "down"
+      },
+      "team2": {
+        "name": "Canterbury Magicians W",
+        "money": 9030,
+        "percent": 8,
+        "odds": 2.5,
+        "trend": "down"
+      },
+      "totalMatched": 110484
+    },
+    "runners": [],
+    "totalMatched": 110484
   },
   "36464429": {
     "matchLoad": {

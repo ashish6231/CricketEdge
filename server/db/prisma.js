@@ -23,10 +23,10 @@ if (connectionUrl.startsWith('mysql://')) {
     // Allow the full handshake even when starting with an empty pool.
     acquireTimeout: 16000,
     // The default 250 ms ping can discard healthy remote connections.
-    pingTimeout: 2000,
+    pingTimeout: 4000,
     // Recycle idle connections before host wait_timeout drops the socket.
     idleTimeout: 45,
-    minDelayValidation: 2000,
+    minDelayValidation: 10000,
   });
 } else {
   pool = mariadb.createPool({
@@ -50,6 +50,7 @@ pool.on('error', error => {
   console.warn('[MariaDB] Pool connection failed:', code);
 });
 pool.on('connection', () => { lastPoolError = undefined; });
+pool.once('connection', () => console.log(`✅ MariaDB connected (${Math.round(process.uptime() * 1000)} ms since start)`));
 
 // MariaDB 11.8+ binary prepared statements (`execute`) fail on Prisma's
 // `LIKE CONCAT('%', ?, '%')` with errno 1267 (utf8mb4_unicode_ci vs utf8mb4_bin).

@@ -164,6 +164,15 @@ app.use('/api/auth/resend-otp', otpLimiter);
 app.use('/api/auth/reset-password', otpLimiter);
 app.use('/api/telegram/initiate', telegramInitLimiter);
 app.use('/api/admin', adminLimiter);
+// Only routes which may use SubscriptionPaymentRequest need the startup DDL.
+let paymentMigration;
+app.use(['/api/admin/dashboard', '/api/admin/payment-requests', '/api/subscription/payment-requests'], async (_req, res, next) => {
+  if (paymentMigration) {
+    try { await paymentMigration; }
+    catch { return res.status(503).json({ success: false, message: 'Payment storage unavailable' }); }
+  }
+  next();
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/subscription', subscriptionRoutes);
 app.use('/api/admin', adminRoutes);
@@ -304,66 +313,63 @@ function shutdown(signal) {
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
-(async () => {
-  // Reuse the migration's open pool for the API instead of reconnecting in a second process.
+const feed = require('./services/normalizer/normalizer');
+const elapsed = () => Math.round(process.uptime() * 1000);
+
+async function startFeeds() {
+  await feed.syncCachedState();
+  if (!ingestionEnabled || shuttingDown) return;
+  normalizer.start();
+  const startup = tllWorker.start();
+  crexWorker.start();
+  telegramService.startBotPoller();
+  await startup;
+}
+
+async function initializeDatabase() {
+  // Give the scraper session and foreground requests priority over maintenance.
   if (process.argv.includes('--migrate-payments')) {
+    paymentMigration = require('./scripts/migrate_subscription_payments').migrateSubscriptionPayments(prisma);
     try {
-      await require('./scripts/migrate_subscription_payments').migrateSubscriptionPayments(prisma);
-      console.log('Subscription payment requests ready');
+      await paymentMigration;
+      console.log(`✅ Payment storage ready (${elapsed()} ms)`);
     } catch (error) {
       console.error('Subscription payment migration failed:', error.code || error.name);
       process.exit(1);
     }
+    paymentMigration = null;
   }
-
-  await require('./services/normalizer/normalizer').syncCachedState();
+  if (shuttingDown) return;
   try {
-    await prisma.$connect();
-    // Warm up MariaDB connection pool — prevents first-query cold start delay
-    await prisma.$queryRaw`SELECT 1`;
-    console.log('✅ MariaDB connected');
-
-    const { seedDatabase } = require('./seedAdmin');
-    await seedDatabase();
-
-    // Pre-warm site settings (siteMode, siteName, signupMode)
-    const { getSiteMode, getSiteName, getSignupMode } = require('./lib/siteSettings');
-    await Promise.all([
-      getSiteMode(prisma).catch(() => {}),
-      getSiteName(prisma).catch(() => {}),
-      getSignupMode(prisma).catch(() => {}),
-    ]);
-  } catch (e) {
-    console.log('⚠️  DB seed skipped:', e.message);
+    // This read warms the connection and all three settings in one round trip.
+    await require('./lib/siteSettings').getPublicSettings(prisma);
+    console.log(`✅ MariaDB settings ready (${elapsed()} ms)`);
+  } catch (error) {
+    console.warn('⚠️  Settings warmup failed:', error.code || error.name);
   }
+  if (shuttingDown) return;
+  const registry = require('./services/leagueRegistry').startLeagueRegistry(prisma, feed, ingestionEnabled);
+  const seed = require('./seedAdmin').seedDatabase();
+  stopLeagueRegistry = await registry;
+  if (shuttingDown) stopLeagueRegistry?.();
+  await seed;
+}
 
-
-  stopLeagueRegistry = await require('./services/leagueRegistry').startLeagueRegistry(
-    prisma, require('./services/normalizer/normalizer'), ingestionEnabled
-  );
-
-  server.listen(PORT, '0.0.0.0', () => {
-    const { getApiPublicUrl, getFrontendUrl } = require('./lib/publicUrl');
-    console.log(`🏏 CricEdge server running on port ${PORT}`);
-    console.log(`   API: ${getApiPublicUrl()}`);
-    console.log(`   Frontend: ${getFrontendUrl()}`);
-    console.log(`   CORS: ${allowedOrigins.join(', ')}`);
-  });
-
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      console.error(`❌ Port ${PORT} already in use.`);
-      process.exit(1);
-    } else throw err;
-  });
-
-  // Start Platform Architecture Pipeline (Ingestion -> Normalizer -> Broadcast)
-  if(ingestionEnabled) {
-    normalizer.start();
-    tllWorker.start().catch((err) => console.warn('⚠️  [TLL-Worker] start error:', err.message));
-    crexWorker.start();
-
-    // Start Telegram bot updates poller
-    telegramService.startBotPoller();
+server.on('error', err => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`❌ Port ${PORT} already in use.`);
+    process.exit(1);
   }
-})();
+  throw err;
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  const { getApiPublicUrl, getFrontendUrl } = require('./lib/publicUrl');
+  console.log(`🏏 CricEdge HTTP ready on port ${PORT} (${elapsed()} ms)`);
+  console.log(`   API: ${getApiPublicUrl()}`);
+  console.log(`   Frontend: ${getFrontendUrl()}`);
+  console.log(`   CORS: ${allowedOrigins.join(', ')}`);
+
+  startFeeds().catch(error => console.warn('⚠️  Feed startup failed:', error.code || error.name));
+  initializeDatabase().catch(error => console.warn('⚠️  DB initialization failed:', error.code || error.name));
+});

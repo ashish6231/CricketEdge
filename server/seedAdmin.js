@@ -1,5 +1,6 @@
 const { normalizeGmailEmail, GMAIL_REQUIRED_MESSAGE } = require('./shared/accountEmail.mjs');
 const bcrypt = require('bcryptjs');
+const { isDeepStrictEqual } = require('node:util');
 const prisma = require('./db/prisma');
 
 const DEFAULT_PLANS = [
@@ -58,30 +59,47 @@ function settingsUpsertArgs(setting) {
   };
 }
 
-async function seedSubscriptionPlans() {
-  const versionKey = 'membershipTiersVersion';
-  const configured = await prisma.siteSettings.findUnique({ where: { key: versionKey } });
+const versionKey = 'membershipTiersVersion';
+function needsUpdate(row, fields) {
+  return !row || Object.entries(fields).some(([key, value]) => !isDeepStrictEqual(row[key], value));
+}
+
+async function seedSubscriptionPlans(configured) {
+  if (configured === undefined) configured = await prisma.siteSettings.findUnique({ where: { key: versionKey } });
+  const retired = ['cricket', 'cricket_tennis', 'cricket_toss'];
+  const current = await prisma.subscriptionPlan.findMany({
+    where: { slug: { in: [...DEFAULT_PLANS.map(plan => plan.slug), ...retired] } },
+  });
   for (const plan of DEFAULT_PLANS) {
     const { price, yearlyPrice, ...metadata } = plan;
+    const update = configured ? metadata : plan;
+    if (!needsUpdate(current.find(row => row.slug === plan.slug), update)) continue;
     await prisma.subscriptionPlan.upsert({
       where: { slug: plan.slug },
-      update: { ...metadata, ...(!configured ? { price, yearlyPrice } : {}) },
+      update,
       create: plan,
     });
   }
-  await prisma.subscriptionPlan.updateMany({ where: { slug: { in: ['cricket', 'cricket_tennis', 'cricket_toss'] } }, data: { isActive: false } });
-  await prisma.siteSettings.upsert({ where: { key: versionKey }, create: { key: versionKey, value: 1, category: 'general', description: 'Lite and Pro plans initialized', isPublic: false }, update: {} });
+  if (current.some(row => retired.includes(row.slug) && row.isActive)) {
+    await prisma.subscriptionPlan.updateMany({ where: { slug: { in: retired } }, data: { isActive: false } });
+  }
+  if (!configured) await prisma.siteSettings.upsert({ where: { key: versionKey }, create: { key: versionKey, value: 1, category: 'general', description: 'Lite and Pro plans initialized', isPublic: false }, update: {} });
 }
 
 async function seedDatabase() {
   try {
-    await seedSubscriptionPlans();
-    console.log('✅ Plans seeded');
+    const rows = await prisma.siteSettings.findMany({
+      where: { key: { in: [versionKey, ...DEFAULT_SETTINGS.map(setting => setting.key)] } },
+      select: { key: true, category: true, description: true, isPublic: true },
+    });
+    const settings = new Map(rows.map(row => [row.key, row]));
+    await seedSubscriptionPlans(settings.has(versionKey));
 
     for (const setting of DEFAULT_SETTINGS) {
-      await prisma.siteSettings.upsert(settingsUpsertArgs(setting));
+      const args = settingsUpsertArgs(setting);
+      if (needsUpdate(settings.get(setting.key), args.update)) await prisma.siteSettings.upsert(args);
     }
-    console.log('✅ Settings seeded');
+    console.log('✅ Plans and settings ready');
 
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -89,7 +107,7 @@ async function seedDatabase() {
       console.warn('⚠️  ADMIN_EMAIL and ADMIN_PASSWORD env vars not set — skipping superadmin seed');
       return;
     }
-    const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail } });
+    const existingAdmin = await prisma.user.findUnique({ where: { email: adminEmail }, select: { id: true } });
 
     if (!existingAdmin) {
       if (!normalizeGmailEmail(adminEmail)) {

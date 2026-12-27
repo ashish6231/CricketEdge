@@ -261,6 +261,7 @@ test('provider 401s share one login and retry each rejected request once', async
   const fresh = makeCookie('fresh');
   const { session, adapter } = recoveryFixture(t, old);
   const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  const refresh = t.mock.method(session, 'syncSessionFromDb');
   await session.loadSavedSession();
   const sent = [];
   adapter.axiosInstance = { async get(url, { headers, params }) {
@@ -269,6 +270,7 @@ test('provider 401s share one login and retry each rejected request once', async
     return { data: { id: params.matchId } };
   } };
   assert.deepEqual(await Promise.all([adapter.getSnapshot('a'), adapter.getSnapshot('b')]), [{ id: 'a' }, { id: 'b' }]);
+  assert.equal(refresh.mock.callCount(), 1);
   assert.equal(login.mock.callCount(), 1);
   assert.deepEqual(sent, [['a', old], ['b', old], ['a', fresh], ['b', fresh]]);
   assert.equal(session.getStatus().consecutive401s, 0);

@@ -57,14 +57,49 @@ let _cachedSiteNameTs = 0;
 let _cachedSiteMode = null;
 let _cachedSiteModeTs = 0;
 const SETTINGS_CACHE_TTL = 30000; // 30s cache
+let pendingPublicSettings;
 
 function invalidateSiteSettingsCache() {
+  pendingPublicSettings = null;
   _cachedSignupMode = null;
   _cachedSignupModeTs = 0;
   _cachedSiteName = null;
   _cachedSiteNameTs = 0;
   _cachedSiteMode = null;
   _cachedSiteModeTs = 0;
+}
+
+// Startup and the first browser request often race. Use one indexed read
+// for both, and never repopulate the cache after an admin invalidation.
+async function getPublicSettings(prisma) {
+  const now = Date.now();
+  if (now - Math.min(_cachedSiteNameTs, _cachedSiteModeTs, _cachedSignupModeTs) < SETTINGS_CACHE_TTL
+      && _cachedSiteName && _cachedSiteMode && _cachedSignupMode) {
+    return { siteName: _cachedSiteName, siteMode: _cachedSiteMode, signupMode: _cachedSignupMode };
+  }
+  if (pendingPublicSettings) return pendingPublicSettings;
+  const request = prisma.siteSettings.findMany({
+    where: { key: { in: [SITE_NAME_KEY, SITE_MODE_KEY, SIGNUP_MODE_KEY, LEGACY_SIGNUP_KEY] } },
+    select: { key: true, value: true },
+  }).then(rows => {
+    const byKey = new Map(rows.map(row => [row.key, row]));
+    const siteName = resolveSiteName(byKey.get(SITE_NAME_KEY));
+    const siteMode = resolveSiteMode(byKey.get(SITE_MODE_KEY));
+    const signupMode = resolveSignupMode({
+      signupModeRow: byKey.get(SIGNUP_MODE_KEY), allowSignupsRow: byKey.get(LEGACY_SIGNUP_KEY),
+    });
+    if (pendingPublicSettings === request) {
+      _cachedSiteName = siteName;
+      _cachedSiteMode = siteMode;
+      _cachedSignupMode = signupMode;
+      _cachedSiteNameTs = _cachedSiteModeTs = _cachedSignupModeTs = Date.now();
+    }
+    return { siteName, siteMode, signupMode };
+  }).finally(() => {
+    if (pendingPublicSettings === request) pendingPublicSettings = null;
+  });
+  pendingPublicSettings = request;
+  return request;
 }
 
 function getSiteModeSync() {
@@ -148,6 +183,7 @@ module.exports = {
   validateSiteModeValue,
   getSiteMode,
   getSiteModeSync,
+  getPublicSettings,
   resolveSignupMode,
   isPublicSignupAllowed,
   validateSignupModeValue,

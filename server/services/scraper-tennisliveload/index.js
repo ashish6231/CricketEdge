@@ -37,7 +37,9 @@ const _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
 let _isRunning = false;
 let lastCycleAt = 0;
-let activeCycle = null;
+let loadingSession = false;
+const listReads = new Map();
+const firstLists = new Set();
 const { researchCadence, tennisObservation } = require('../cricketResearch');
 let openingPoll = false;
 let nextTennisCheck = Infinity;
@@ -152,6 +154,27 @@ async function refreshSessionDetails(sessionMatches, subscribedMatchIds, queue) 
   }
 }
 
+function pollList(sport, fetchList, queue) {
+  const read = (async () => {
+    const result = await fetchList().catch(err => ({ error: err.message }));
+    feedHealth.recordResult(sport, result);
+    const items = sport === 'session' ? result?.matches ?? result : result;
+    if (Array.isArray(items) && (items.length || sport === 'session' || sport === 'tennis')) {
+      await queue.add('ingest', { source: 'tll', type: sport + ':matches', data: result });
+      if (!firstLists.has(sport)) {
+        firstLists.add(sport);
+        console.log(`[TLL] First ${sport} list queued (${items.length} matches, ${Math.round(process.uptime() * 1000)} ms since start)`);
+      }
+    }
+    return result;
+  })().catch(error => {
+    console.warn('[TLL] List ingest failed', sport, error.code || error.name);
+    return { error: 'List ingest failed' };
+  }).finally(() => listReads.delete(sport));
+  listReads.set(sport, read);
+  return read;
+}
+
 async function runPollCycle() {
   if (_isRunning) return;
   // If not lock holder, don't execute upstream calls
@@ -162,35 +185,15 @@ async function runPollCycle() {
   try {
     const queue = getIngestQueue();
 
-    // 1. Fetch raw matches lists in parallel
+    // Publish each list immediately. Only snapshot scheduling needs all four.
     const [cricket, toss, sessionMatches, tennisMatches] = await Promise.all([
-      adapter.getMatches().catch(err => ({ error: err.message })),
-      adapter.getTossMatches().catch(err => ({ error: err.message })),
-      adapter.getSessionMatches().catch(err => ({ error: err.message })),
-      adapter.getTennisMatches().catch(err => ({ error: err.message })),
+      pollList('cricket', () => adapter.getMatches(), queue),
+      pollList('toss', () => adapter.getTossMatches(), queue),
+      pollList('session', () => adapter.getSessionMatches(), queue),
+      pollList('tennis', () => adapter.getTennisMatches(), queue),
     ]);
-
-    // Record per-feed freshness before anything else can throw.
-    feedHealth.recordResult('cricket', cricket);
-    feedHealth.recordResult('toss', toss);
-    feedHealth.recordResult('session', sessionMatches);
-    feedHealth.recordResult('tennis', tennisMatches);
     feedHealth.persist().catch(() => {});
 
-    // Push raw list ingest jobs to Normalizer
-    if (Array.isArray(cricket) && cricket.length) {
-      await queue.add('ingest', { source: 'tll', type: 'cricket:matches', data: cricket });
-    }
-    if (Array.isArray(toss) && toss.length) {
-      await queue.add('ingest', { source: 'tll', type: 'toss:matches', data: toss });
-    }
-    if (sessionMatches && !sessionMatches.error) {
-      await queue.add('ingest', { source: 'tll', type: 'session:matches', data: sessionMatches });
-    }
-    if (Array.isArray(tennisMatches)) {
-      // Publish empty lists too so leagues that have finished disappear from the UI.
-      await queue.add('ingest', { source: 'tll', type: 'tennis:matches', data: tennisMatches });
-    }
     // 2. Fetch snapshots for active matches (both live and upcoming) + subscribed matches
     let clientsCount = 0;
     let subscribedCricketIds = new Set();
@@ -411,9 +414,7 @@ let _stopped = true;
 async function pollTick() {
   if (_stopped) return;
   const startedAt = Date.now();
-  activeCycle = runPollCycle().catch(() => {});
-  await activeCycle;
-  activeCycle = null;
+  await runPollCycle();
   if (_stopped) return;
   const cadence = getEffectivePollInterval();
   const nextInterval = cadence === LIVE_REFRESH_MS
@@ -429,19 +430,28 @@ async function noteHttpView(sport, matchId) {
   // Requests can resume an instance before its idle timer has fired.
   const overdue = Date.now() - lastCycleAt >= LIVE_REFRESH_MS;
   if (first || overdue) wakeUp();
-  // Let a suspended worker advance during the request. Detail reads already
-  // wait on their own market, and a slow poll must not block cached cards.
-  if (matchId != null || !activeCycle || !(first || overdue)) return;
+  const pending = listReads.get(sport);
+  // Login recovery runs in the worker. HTTP clients should not queue behind it.
+  if (matchId != null || !pending || session.isConnected?.() === false) return;
+  const cache = require('../normalizer/normalizer');
+  const cached = {
+    cricket: cache.getCricketMatches, tennis: cache.getTennisMatches,
+    session: cache.getSessionMatches, toss: cache.getTossMatches,
+  }[sport]?.();
+  if (cached?.length) return;
+
+  // Bound cold reads to this feed. The in-memory queue normalizes on setImmediate.
   let timer;
   try {
-    await Promise.race([activeCycle, new Promise(resolve => { timer = setTimeout(resolve, 1500); })]);
+    await Promise.race([pending, new Promise(resolve => { timer = setTimeout(resolve, 1500); })]);
+    await new Promise(resolve => setImmediate(resolve));
   } finally {
     clearTimeout(timer);
   }
 }
 
 function wakeUp() {
-  if (_stopped || _isRunning) return;
+  if (_stopped || _isRunning || loadingSession) return;
   if (_timer) clearTimeout(_timer);
   pollTick().catch(() => {});
 }
@@ -449,12 +459,19 @@ function wakeUp() {
 async function start() {
   console.log('🚀 [TLL-Worker] starting TennisLiveLoad ingestion service...');
   _stopped = false;
-  // Try to acquire singleton lock (wait up to 30s during deploy handoff)
-  const isLeader = await session.acquireSingletonLock(30000);
-  if (!isLeader) {
-    console.warn('⏸️  [TLL-Worker] running in standby mode (waiting for lock)...');
-  } else {
-    await session.loadSavedSession();
+  loadingSession = true;
+  try {
+    // A first HTTP request may arrive before the singleton has read its session.
+    const isLeader = await session.acquireSingletonLock(30000);
+    if (_stopped) return;
+    if (!isLeader) {
+      console.warn('⏸️  [TLL-Worker] running in standby mode (waiting for lock)...');
+    } else {
+      await session.loadSavedSession();
+      console.log(`[TLL] Session lookup finished (${Math.round(process.uptime() * 1000)} ms since start)`);
+    }
+  } finally {
+    loadingSession = false;
   }
 
   // Start adaptive polling loop
