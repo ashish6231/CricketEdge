@@ -305,13 +305,23 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
 (async () => {
+  // Reuse the migration's open pool for the API instead of reconnecting in a second process.
+  if (process.argv.includes('--migrate-payments')) {
+    try {
+      await require('./scripts/migrate_subscription_payments').migrateSubscriptionPayments(prisma);
+      console.log('Subscription payment requests ready');
+    } catch (error) {
+      console.error('Subscription payment migration failed:', error.code || error.name);
+      process.exit(1);
+    }
+  }
+
   await require('./services/normalizer/normalizer').syncCachedState();
   try {
     await prisma.$connect();
     // Warm up MariaDB connection pool — prevents first-query cold start delay
     await prisma.$queryRaw`SELECT 1`;
-    const dbHost = process.env.DATABASE_URL?.split('@')[1]?.split('?')[0];
-    console.log(`✅ MariaDB connected: ${dbHost}`);
+    console.log('✅ MariaDB connected');
 
     const { seedDatabase } = require('./seedAdmin');
     await seedDatabase();

@@ -19,7 +19,11 @@ if (connectionUrl.startsWith('mysql://')) {
     connectionLimit: Math.max(1, Math.min(50, parseInt(process.env.DB_POOL_SIZE, 10) || (process.env.NODE_ENV === 'production' ? 10 : 3))),
     minimumIdle: 0,
     connectTimeout: 15000,
-    acquireTimeout: process.env.NODE_ENV === 'production' ? 15000 : 2500,
+    // The driver caps connection setup at acquireTimeout minus 100 ms.
+    // Allow the full handshake even when starting with an empty pool.
+    acquireTimeout: 16000,
+    // The default 250 ms ping can discard healthy remote connections.
+    pingTimeout: 2000,
     // Recycle idle connections before host wait_timeout drops the socket.
     idleTimeout: 45,
     minDelayValidation: 2000,
@@ -34,6 +38,18 @@ if (connectionUrl.startsWith('mysql://')) {
     connectionLimit: 1,
   });
 }
+
+// Prisma reports 45028 for an empty pool. Preserve the driver's cause without
+// logging connection details or repeating the same warning on every retry.
+let lastPoolError;
+pool.on('error', error => {
+  const cause = error.cause || error;
+  const code = cause.code || cause.errno || error.code || 'UNKNOWN';
+  if (code === lastPoolError) return;
+  lastPoolError = code;
+  console.warn('[MariaDB] Pool connection failed:', code);
+});
+pool.on('connection', () => { lastPoolError = undefined; });
 
 // MariaDB 11.8+ binary prepared statements (`execute`) fail on Prisma's
 // `LIKE CONCAT('%', ?, '%')` with errno 1267 (utf8mb4_unicode_ci vs utf8mb4_bin).
