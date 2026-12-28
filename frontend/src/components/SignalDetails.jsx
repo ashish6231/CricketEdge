@@ -70,10 +70,10 @@ function MetricRow({ metric, teams, children }) {
   </Reading>
 }
 
-export default function SignalDetails({ row, tennis, preMatch, children }) {
+export default function SignalDetails({ row, tennis, preMatch, showAll, children }) {
   const { metrics, teams } = marketEvidence(row)
   const levels = teams.map(t => t.trades?.length ?? null)
-  const available = preMatch ? metrics : metrics.filter(m => m.value)
+  const available = preMatch || showAll ? metrics : metrics.filter(m => m.value)
   return <>
     {!tennis && <MatchContext row={row} />}
     <div className="cr-comparison">
@@ -83,7 +83,7 @@ export default function SignalDetails({ row, tennis, preMatch, children }) {
       </div>
       {available.map(metric => <MetricRow key={metric.key} teams={teams} metric={metric} />)}
       {!available.length && <p>Support and exposure readings are unavailable for this checkpoint.</p>}
-      {(preMatch || row.teams.some(t => t.trades)) && <MetricRow teams={teams} metric={{ label: 'Trade levels', values: levels }}>
+      {(showAll || preMatch || row.teams.some(t => t.trades)) && <MetricRow teams={teams} metric={{ label: 'Trade levels', values: levels }}>
         {row.teams.some(t => t.trades?.length) && children}
       </MetricRow>}
     </div>

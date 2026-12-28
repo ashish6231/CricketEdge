@@ -1,8 +1,7 @@
-import { finiteNumber, isDrawOutcomeName, tradeTimestamp } from './bookiePl.mjs'
+import { finiteNumber, getTradeStats, isDrawOutcomeName, tradeTimestamp } from './bookiePl.mjs'
 import { isScorecardFinal } from '../shared/cricketResult.mjs'
 import { getCricketOverviewPnl, getSelectionBackersPnl } from './backersPnl.mjs'
 import { providerStartTime, providerTimestamp } from './providerTotals.mjs'
-import { momentumSignals, reportedCancellations, tossFlowTime, tossStakes } from './tossFlow.mjs'
 
 const sides = ['team1', 'team2']
 const validStakes = pair => Array.isArray(pair) && pair.length === 2 &&
@@ -10,6 +9,102 @@ const validStakes = pair => Array.isArray(pair) && pair.length === 2 &&
 const volumes = source => sides.map(key => ({
   back: finiteNumber(source?.[key]?.back), lay: finiteNumber(source?.[key]?.lay),
 }))
+
+const amount = value => {
+  const n = finiteNumber(value)
+  return n != null && n >= 0 ? n : null
+}
+
+function observationTime(snapshot) {
+  const at = providerTimestamp(snapshot?.serverTime) ?? providerTimestamp(snapshot?.observedAt)
+    ?? providerTimestamp(snapshot?.updatedAt)
+  return at && at <= 8.64e15 ? at : null
+}
+
+// Use cumulative matched stakes. V2 contains liabilities. A price row's
+// updatedAt is the last edit to the level, not the time of every fill.
+function matchedStakes(snapshot) {
+  const names = snapshot?.teamNames
+  const stakes = names.map((name, i) => {
+    const volume = snapshot.advancedMetrics?.[`team${i + 1}`]
+    const back = amount(volume?.back), lay = amount(volume?.lay)
+    if (back != null && lay != null) return { back, lay }
+    const rows = snapshot.teams?.[name]?.trades
+    if (!Array.isArray(rows) || (!rows.length && !snapshot.tradesComplete)) return null
+    const stats = getTradeStats(rows)
+    return stats.invalid ? null : { back: stats.tBack, lay: stats.tLay }
+  })
+  return stakes.every(Boolean) ? stakes : null
+}
+
+export function flowAmounts(stakes) {
+  if (!stakes) return null
+  return [stakes[0].back + stakes[1].lay, stakes[1].back + stakes[0].lay]
+}
+
+function leader(values) {
+  if (!values?.every(Number.isFinite) || Math.abs(values[0] - values[1]) < 1e-7) return null
+  return values[0] > values[1] ? 0 : 1
+}
+
+function flowSplit(values) {
+  if (!Array.isArray(values) || values.length !== 2 || !values.every(n => Number.isFinite(n) && n >= 0)) return null
+  const total = values[0] + values[1]
+  if (!Number.isFinite(total)) return null
+  const first = total ? 100 * values[0] / total : null
+  return { values, total, shares: total ? [first, 100 - first] : null, leader: leader(values) }
+}
+
+// Only explicit cancellation fields qualify. Never infer a fake order from
+// the difference between matched Back and Lay or from V2 exposure.
+function reportedCancellations(snapshot) {
+  const source = snapshot.spoofingDetector ?? snapshot.spoofing ?? snapshot.fakeOrders
+  const rows = snapshot.teamNames.map((name, i) => source?.[name] ?? source?.[`team${i + 1}`] ?? snapshot.teams?.[name])
+  const totals = rows.map((row, i) => {
+    const total = amount(row?.totalFake)
+    if (total != null) return total
+    const other = rows[1 - i]
+    const back = amount(row?.fakeBack ?? row?.cancelledBack)
+    const lay = amount(row?.oppFakeLay ?? row?.oppoFakeLay ?? other?.fakeLay ?? other?.cancelledLay)
+    return back != null && lay != null ? back + lay : null
+  })
+  return flowSplit(totals)
+}
+
+/** A directional heuristic, not a calibrated win probability. 5m and 10m
+ * overlap, and positive settlement often opposes momentum at even odds.
+ * Don't turn correlated observations into independent votes. */
+function momentumSignals({ names, stakes, pnl, five: recent, ten: longer, removed, cancelled }) {
+  const overall = flowSplit(flowAmounts(stakes))
+  if (!overall) return null
+  const five = flowSplit(recent)
+  const ten = flowSplit(longer)
+  const previous = five && ten ? flowSplit(ten.values.map((v, i) => v - five.values[i])) : null
+  const reversal = previous?.leader != null && five?.leader != null ? previous.leader !== five.leader : null
+  const reported = flowSplit(cancelled)
+  const fake = reported ?? flowSplit(removed)
+  const estimated = Boolean(fake && !reported)
+  const pnlLeader = Math.max(...pnl) > 0 ? leader(pnl) : null
+
+  // Use recent direction when available. During a reversal, wait for the
+  // new leader to take the 10m window before overriding the full market.
+  let side = overall.leader, basis = 'Overall momentum'
+  const split = five?.leader != null && ten?.leader != null && five.leader !== ten.leader
+  if (!split && five?.leader != null) {
+    side = five.leader
+    basis = ten?.leader != null ? '5m and 10m agree' : 'Last 5 minutes'
+  } else if (!split && ten?.leader != null) {
+    side = ten.leader
+    basis = 'Last 10 minutes'
+  } else if (split) basis = 'Recent windows split · overall momentum'
+
+  const warnings = []
+  if (reversal) warnings.push('Momentum reversed')
+  if (side != null && pnlLeader != null && side !== pnlLeader) warnings.push('P/L points the other way')
+  if (side != null && fake?.leader === side) warnings.push(estimated ? 'Higher estimated cancellations' : 'Higher cancellations')
+  const pick = side == null || !overall.total ? null : { winner: names[side], basis, warnings }
+  return { names, stakes, overall, five, ten, previous, reversal, fake, estimated, pnl, pnlLeader, pick }
+}
 
 export function matchFlowPhase(s, now = Date.now()) {
   const names = s?.teamNames
@@ -35,9 +130,9 @@ export function matchFlowPhase(s, now = Date.now()) {
 // Called only for a fresh, pre-kickoff observation. Store the inputs so the
 // analysis and the pick always refer to the same two teams and instant.
 export function observeMatchFlow(s, now) {
-  const at = tossFlowTime(s) ?? providerTimestamp(s.capturedAt)
+  const at = observationTime(s) ?? providerTimestamp(s.capturedAt)
   if (matchFlowPhase(s, now) !== 'open' || !at || at >= providerStartTime(s) || Math.abs(now - at) > 120000) return null
-  const stakes = tossStakes(s) ?? volumes(s.preMatchVolume)
+  const stakes = matchedStakes(s) ?? volumes(s.preMatchVolume)
   if (!validStakes(stakes) || !stakes.some(v => v.back + v.lay > 0)) return null
   const rows = getCricketOverviewPnl(s)
   const pnl = s.teamNames.map((name, i) => getSelectionBackersPnl(rows, name) ?? finiteNumber(s.preMatchPnl?.[sides[i]]))

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stageKeys, researchCadence, createResearchStore, tennisObservation } = require('../services/cricketResearch');
+const { stageKeys, researchCadence, createResearchStore, tennisObservation, tossObservation } = require('../services/cricketResearch');
 const { marketReading, quality, movements } = require('../shared/cricketResearch.mjs');
 
 const startTime=Date.parse('2026-12-26T10:15:00Z');
@@ -42,6 +42,69 @@ test('tennis captures timed checkpoints and the first live sample without cricke
   assert.deepEqual(stageKeys(live,sample,detail,startTime,'tennis'),['T6']);
   assert.deepEqual(stageKeys(pre,{...sample, inPlay:true},null,startTime-5000,'tennis'),['T6']);
   assert.deepEqual(stageKeys({...live,status:'completed'},sample,null,startTime,'tennis'),[]);
+});
+
+test('six toss windows use scheduled match time and stop at an early toss result', () => {
+  const minutes = [120, 90, 60, 50, 40, 35];
+  for (const [i, before] of minutes.entries()) {
+    const at = startTime - before * 60000;
+    const stage = 'T' + (i + 1);
+    assert.deepEqual(tossObservation(pre, at - 1), { nextAt: at });
+    assert.deepEqual(stageKeys(pre, sample, null, at, 'toss'), [stage]);
+    assert.deepEqual(stageKeys(pre, sample, null, at + 59999, 'toss'), [stage]);
+    assert.deepEqual(stageKeys(pre, sample, null, at + 60000, 'toss'), []);
+    for (const closed of [{ actualWinner: 'A' }, { status: 'ended' }, { inPlay: true },
+      { tossText: 'B won the toss' }, { status: 'void' }, { marketStatus: 'CLOSED' }, { runners: [{ status: 'WINNER' }] }]) {
+      assert.deepEqual(stageKeys(pre, { ...sample, ...closed }, null, at, 'toss'), []);
+      assert.deepEqual(tossObservation({ ...pre, ...closed }, at), {});
+    }
+  }
+  assert.deepEqual(stageKeys(pre, sample, null, startTime - 300000, 'toss'), []);
+  assert.deepEqual(stageKeys(live, sample, null, startTime, 'toss'), []);
+});
+
+test('toss history keeps the earliest reading, separate from match IDs and cricket milestones', async () => {
+  const writes = [];
+  const db = {
+    async $executeRaw(_sql, ...args) { if (args.length) writes.push(args); },
+    async $queryRaw(_sql, id, start) {
+      return writes.filter(r => r[0] === id && r[1] === start).map(r => ({ payload: r[4] }));
+    },
+  };
+  const store = createResearchStore(db, 'toss');
+  const snapshot = { ...sample, matchId: 'same', threeMinPnl: { team1: 0, team2: null },
+    supportMetrics: { team1: {support: 48.6} }, preMatchVolume: {team1:{total: 0}},
+    threeMinVolume: { team1: { back: 700 } }, syntheticSupport: { teamA: { supportProduct: 23 } },
+    netSupport: { teamA: {netSupportValue: 130} }, sentimentScore: { teamA: {sentimentScore: -23} },
+    bookmakerExposure: {team1:{netExposure: 70}} };
+  const at = startTime - 60 * 60000;
+  await store.observe('same', pre, {...snapshot,serverTime:at}, null, at + 65000);
+  await store.observe('same', pre, {...snapshot,startTime:startTime+60000}, null, at);
+  await store.observe('other', pre, snapshot, null, at);
+  assert.equal(writes.length, 0);
+  await createResearchStore(db).observe('same', pre, sample, null, at);
+  for (const m of [120,90,60,50,40,35]) {
+    const time = startTime - m * 60000;
+    await store.observe('same', pre, snapshot, null, time);
+    await store.observe('same', pre, { ...snapshot, threeMinPnl: null }, null, time + 2000);
+  }
+  assert.equal(writes.filter(r=>r[0]==='toss:same').length, 6);
+  const history = await createResearchStore(db, 'toss').history('same', startTime);
+  assert.deepEqual(history.rows.map(r=>r.stage), ['T1','T2','T3','T4','T5','T6']);
+  assert.equal(history.preMatch, undefined);
+  assert.equal(history.movements.length, 5);
+  assert.ok(history.movements.every(m => !m.label));
+  assert.deepEqual(history.movements.map(m=>m.minutes), [30,30,10,10,5]);
+  const saved = history.rows[2];
+  assert.equal(saved.at, at);
+  assert.deepEqual(saved.threeMinPnl, snapshot.threeMinPnl);
+  assert.deepEqual(saved.threeMinVolume, snapshot.threeMinVolume);
+  assert.deepEqual(saved.signals, snapshot.marketSignals);
+  for (const key of ['syntheticSupport','netSupport','trueMarketLoad','bookmakerExposure','sentimentScore','supportMetrics','preMatchVolume']) {
+    assert.deepEqual(saved[key], snapshot[key]);
+  }
+  assert.equal(saved.teams[0].trades[0].size, 50);
+  assert.deepEqual((await store.history('same', startTime + 60000)).rows, []);
 });
 
 test('tennis and cricket with the same ID keep separate readings and movement labels',async()=>{

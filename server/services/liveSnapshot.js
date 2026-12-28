@@ -14,6 +14,13 @@ function isOlder(next, current) {
   return stamp != null && (snapshotTime(next) ?? 0) < stamp;
 }
 
+// Older Redis bundles and ended-market archives can contain a retired forecast.
+function cleanTossSnapshot(snapshot) {
+  if (!snapshot || !Object.hasOwn(snapshot, 'tossFlow')) return snapshot;
+  const { tossFlow, ...market } = snapshot;
+  return market;
+}
+
 // One request per market even if several viewers hit a stale instance at once.
 // A slow or failed upstream must leave the last known reading available.
 function createLiveRefresh({ fetch, now = Date.now, maxWaitMs = 3500 }) {
@@ -40,4 +47,4 @@ function createLiveRefresh({ fetch, now = Date.now, maxWaitMs = 3500 }) {
   };
 }
 
-module.exports = { LIVE_REFRESH_MS, REFRESH_DUE_MS, snapshotTime, isOlder, createLiveRefresh };
+module.exports = { LIVE_REFRESH_MS, REFRESH_DUE_MS, snapshotTime, isOlder, createLiveRefresh, cleanTossSnapshot };

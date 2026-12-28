@@ -13,7 +13,7 @@ import { hasTossSnapshot } from '../utils/matchBundle'
 import { createTossSnapshotSync } from '../utils/tossSnapshotSync'
 import { getTossMarketStatus, formatTossTime } from '../utils/tossMarketStatus'
 import TossPrediction from '../components/TossPrediction'
-import TossFlowPanel from '../components/TossFlowPanel'
+import MarketResearch, { useMarketHistory } from '../components/MarketResearch'
 import { canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
 import MarketWorkbench from '../components/MarketWorkbench'
 
@@ -166,13 +166,7 @@ export default function TossDetail({ isEmbedded = false }) {
 
 // Shared by the dedicated toss page and Match Detail's toss section.
 export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, matchInfo, matchId, role, isEmbedded = false, onBack }) {
-  const [statusNow, setStatusNow] = useState(Date.now)
-  const marketStatus = getTossMarketStatus(snap, matchInfo, statusNow)
-  useEffect(() => {
-    if (marketStatus.closed) return
-    const timer = setInterval(() => setStatusNow(Date.now()), 30000)
-    return () => clearInterval(timer)
-  }, [marketStatus.closed])
+  const marketStatus = getTossMarketStatus(snap, matchInfo)
   const t1 = snap.teamNames?.[0] || 'Team 1'
   const t2 = snap.teamNames?.[1] || 'Team 2'
   const competition = [
@@ -188,6 +182,12 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
     status: snap.status ?? matchInfo?.status,
   }
   const snapshotTime = formatTossTime(marketStatus.sourceTime)
+  const canResearch = canViewMarketSignals(role)
+  const researchId = snap.matchId ?? matchId
+  const research = useMarketHistory({
+    sport: 'toss', matchId: researchId, startTime: marketSnapshot.startTime, ended: marketStatus.closed,
+    enabled: canResearch && Boolean(researchId && !snap._seeded),
+  })
 
   const workbench = (
     <>
@@ -196,7 +196,10 @@ export const TossSnapshotDetails = memo(function TossSnapshotDetails({ snap, mat
         snapshot={marketSnapshot}
         loadLabel="Toss Load"
         isToss={true}
-        tossSignals={canViewMarketSignals(role) && <TossFlowPanel snapshot={marketSnapshot} closed={marketStatus.closed} now={statusNow} />}
+        research={canResearch &&
+          <MarketResearch key={researchId + ':' + marketSnapshot.startTime} sport="toss"
+            research={research} snapshot={marketSnapshot} startTime={marketSnapshot.startTime}
+            ended={marketStatus.closed} canResearch />}
         startTime={snap.startTime ?? matchInfo?.startTime ?? null}
       />
     </>

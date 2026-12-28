@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const dataCache = require('./dataCache');
-const { snapshotTime } = require('./liveSnapshot');
+const { snapshotTime, cleanTossSnapshot } = require('./liveSnapshot');
 const { providerStartTime } = require('../utils/providerTotals.mjs');
 const { getDefaultProviderTotalStore } = require('./providerTotalStore');
 const { getDefaultSavedTossStore } = require('./savedTossStore');
@@ -197,13 +197,14 @@ function stripMarketSignals(snapshot) {
 // forecast. Never remove fields from the shared admin/worker snapshot.
 function filterFlowForViewer(snapshot, role) {
   if (!snapshot || canViewMarketSignals(role)) return snapshot;
-  const { tossFlow, preMatchFlow, preMatchFlowClosed, ...visible } = snapshot;
+  const { preMatchFlow, preMatchFlowClosed, ...visible } = snapshot;
+  stripMarketSignals(visible);
   return visible;
 }
 
 function attachMatchMeta(snapshot, matchInfo, isToss = false, crex = snapshot?.crex || matchInfo?.crex, role) {
   if (!snapshot || typeof snapshot !== 'object') return snapshot;
-  const result = { ...snapshot };
+  const result = { ...(isToss ? cleanTossSnapshot(snapshot) : snapshot) };
   if (matchInfo) {
     if ((!isToss || !result.competitionName) && matchInfo.competitionName) result.competitionName = matchInfo.competitionName;
     if ((!isToss || !result.startTime) && matchInfo.startTime) result.startTime = matchInfo.startTime;

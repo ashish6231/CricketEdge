@@ -134,7 +134,6 @@ function MarketWorkbench({
   matchRuleDirection,
   loadLabel = 'Match Load',
   isToss = false,
-  tossSignals = null,
   liveOdds = null,
   startTime = null,
   preMatchCapture = null,
@@ -426,7 +425,7 @@ function MarketWorkbench({
             ))}
           </div>
         </section>
-        {tossSignals}
+        {research}
         <details className="match-v2-card match-depth-panel" open>
           <summary className="match-depth-summary">
             <span><BarChart3 size={16} /><strong>Betfair Market Graphs</strong><small>€{fmt(marketVol)} matched</small></span>

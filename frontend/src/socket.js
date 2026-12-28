@@ -21,7 +21,8 @@ const SS_BUNDLE_PREFIX = '_cx_b_';
 function hasPrivateSignals(bundle) {
   const snapshot = bundle?.cricket;
   return snapshot?.marketSignals || snapshot?.trueMarketLoad || snapshot?.syntheticSupport ||
-    snapshot?.preMatchFlow || snapshot?.preMatchFlowClosed != null || bundle?.toss?.tossFlow;
+    snapshot?.preMatchFlow || snapshot?.preMatchFlowClosed != null ||
+    bundle?.toss?.marketSignals || bundle?.toss?.trueMarketLoad || bundle?.toss?.syntheticSupport;
 }
 
 // Parse only the requested detail. A page visit used to synchronously

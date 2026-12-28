@@ -19,6 +19,9 @@ export const tennisStages = {
   T1: stages.T1, T2: stages.T2, T3: '15 min before',
   T4: stages.T4, T5: stages.T5, T6: stages.T6,
 }
+export const tossMinutes = { T1: 120, T2: 90, T3: 60, T4: 50, T5: 40, T6: 35 }
+export const tossStages = Object.fromEntries(Object.entries(tossMinutes).map(([stage, minutes]) =>
+  [stage, minutes + ' min before match']))
 const num = v => (typeof v === 'number' || typeof v === 'string' && v.trim()) && Number.isFinite(+v) ? +v : null
 const ratio = (a,b,scale=1) => a != null && b > 0 ? scale*a/b : null
 const diff = (a,b) => a == null || b == null ? null : a-b
@@ -63,6 +66,19 @@ export function marketReading(s, at, info = {}, crex = {}) {
     preMatchPnl:s.preMatchPnl, inPlayPnl:s.inPlayPnl, preMatchTotalBets:s.preMatchTotalBets, inPlayTotalBets:s.inPlayTotalBets,
     signals, bookmakerExposure:s.bookmakerExposure, syntheticSupport:s.syntheticSupport,
     netSupport:s.netSupport, sentimentScore:s.sentimentScore, trueMarketLoad:s.trueMarketLoad,
+  }
+}
+
+// The provider's period summaries can be empty before settlement. Keep
+// them as reported, separate from the time we actually observed the market.
+export function tossReading(snapshot, at, info = {}) {
+  const row = marketReading(snapshot, at, info)
+  return {
+    ...row,
+    supportMetrics: snapshot.supportMetrics,
+    preMatchVolume: snapshot.preMatchVolume, inPlayVolume: snapshot.inPlayVolume,
+    threeMinPnl: snapshot.threeMinPnl, threeMinTotalBets: snapshot.threeMinTotalBets,
+    threeMinVolume: snapshot.threeMinVolume,
   }
 }
 
@@ -120,9 +136,9 @@ export function movements(rows, closing, sport = 'cricket') {
     result.push({from:from.stage,to:to.stage,label,minutes,teams})
   }
   const byStage=Object.fromEntries(sorted.map(r=>[r.stage,r]))
-  const impact = sport === 'tennis' ? { T6:'Opening impact' }
+  const impact = sport === 'toss' ? {} : sport === 'tennis' ? { T6:'Opening impact' }
     : {T3:'Toss impact',T6:'Opening impact',T7:'First over impact',T8:'Third over impact'}
-  const required={T6:'T5',T7:'T6',T8:'T7'}
+  const required=sport === 'toss' ? {} : {T6:'T5',T7:'T6',T8:'T7'}
   sorted.forEach((r,i)=>{
     const prev=sorted.slice(0,i).reverse().find(item=>item.at<r.at)
     if (!prev) return

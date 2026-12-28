@@ -1,0 +1,28 @@
+.cr-period-toggle[data-sport="toss"] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: min(100%, 510px);
+}
+
+.cr-comparison-period .cr-period-toggle[data-sport="toss"] button {
+  grid-column: auto;
+  min-width: 0;
+  padding: 7px 2px;
+  line-height: 1.35;
+}
+.cr-period-toggle[data-sport="toss"] small { display: block; font-size: 10px; font-weight: 500; }
+.cr-toss-provider { padding: 16px 0; border-top: 1px solid var(--color-border); }
+.cr-toss-provider h4 { margin-bottom: 12px; font-size: 14px; font-weight: 700; }
+.cr-toss-provider dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; }
+.cr-toss-provider dl dt { font-weight: 500; }
+.cr-toss-provider dd { font-size: 14px; font-weight: 650; margin-top: 3px; }
+.cr-toss-provider .cr-toss-note { color: var(--color-text-secondary); font-size: 12px; font-weight: 450; }
+.cr-toss-provider p { line-height: 1.5; margin: 12px 0 0; }
+@container research (max-width: 680px) {
+  .cr-period-toggle[data-sport="toss"] { width: 100%; }
+  .cr-toss-provider dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container research (max-width: 400px) {
+  .cr-period-toggle[data-sport="toss"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cr-comparison-period .cr-period-toggle[data-sport="toss"] [data-period="latest"] { grid-column: span 2; }
+}

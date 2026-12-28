@@ -35,7 +35,7 @@ stub('../services/providerTotalStore', { getDefaultProviderTotalStore: () => pro
 stub('../services/savedTossStore', { getDefaultSavedTossStore: () => ({ getSummary: () => null, getSnapshot: () => null, getTossResult: () => ({}) }) });
 let reads = 0;
 stub('../services/cricketResearch', { createResearchStore: (_db, sport) => ({
-  async history() { reads++; return { rows: [{ stage: 'T1', sport }] }; },
+  async history(id, start) { reads++; return { rows: [{ stage: 'T1', sport, id, start }] }; },
 }) });
 stub('../db/prisma', {
   user: { findUnique: async ({ where }) => ({ role: where.id, status: 'active', activeToken: where.id }) },
@@ -71,6 +71,7 @@ test('an archived match avoids live refresh and excludes a next-day toss with th
 const viewer = role => role && ({ role, userId: role, subPlanSlug: 'pro', subStatus: 'active', subExpiresAt: '2099-01-01' });
 function request(id, path, role, sport = 'cricket') {
   const req = { method: 'GET', url: '/' + sport + '/match/' + id + path, user: viewer(role),
+    query: Object.fromEntries(new URL(path || '/', 'http://localhost').searchParams),
     headers: { authorization: 'Bearer ' + role } };
   return new Promise((resolve, reject) => {
     const res = {
@@ -82,7 +83,7 @@ function request(id, path, role, sport = 'cricket') {
   });
 }
 
-for (const sport of ['tennis', 'cricket']) test(sport + ' research history requires a verified admin or superadmin even for completed matches', async () => {
+for (const sport of ['tennis', 'cricket', 'toss']) test(sport + ' research history requires a verified admin or superadmin even for completed matches', async () => {
   for (const id of ['one', 'two']) {
     const before = reads;
     assert.equal((await request(id, '/research', null, sport)).status, 401);
@@ -96,6 +97,16 @@ for (const sport of ['tennis', 'cricket']) test(sport + ' research history requi
       assert.match(response.cache, /no-store/);
     }
   }
+});
+
+test('toss history uses the selected fixture time even when its ID is reused', async t => {
+  const cache = require('../services/dataCache');
+  t.mock.method(cache, 'getTossMatches', () => [{matchId:'one', marketId:'alias', startTime:1800000000000}]);
+  const archived = await request('alias', '/research?startMs=1799999900000', 'admin', 'toss');
+  assert.equal(archived.body.rows[0].id, 'one');
+  assert.equal(archived.body.rows[0].start, 1799999900000);
+  const current = await request('alias', '/research', 'admin', 'toss');
+  assert.equal(current.body.rows[0].start, 1800000000000);
 });
 
 test('tennis signals stay private on lists, HTTP details and socket updates', async () => {
@@ -117,9 +128,10 @@ test('tennis signals stay private on lists, HTTP details and socket updates', as
   }
 });
 
-test('only admins receive saved flow after enrichment in HTTP detail and socket bundles', async t => {
+test('HTTP and socket bundles discard retired toss forecasts and keep research admin-only', async t => {
   const cache = require('../services/dataCache');
-  const toss = { teamNames:['A','B'], tossFlow: { forecast: { winner:'B' } } };
+  const toss = { teamNames:['A','B'], tossFlow: { forecast: { winner:'B' } },
+    marketSignals: { riskTeam:'B' }, trueMarketLoad: {}, syntheticSupport: {} };
   t.mock.method(cache, 'getTossMatches', () => matches);
   t.mock.method(cache, 'getTossSnapshot', async () => toss);
   t.mock.method(providerStore, 'attach', async (value, { market }) => market === 'cricket'
@@ -138,7 +150,8 @@ test('only admins receive saved flow after enrichment in HTTP detail and socket 
     }
     for (const row of [standalone.body, bundle.body.toss, socket.toss]) {
       assert.deepEqual(row.teamNames, ['A', 'B']);
-      assert.equal(Object.hasOwn(row, 'tossFlow'), allowed);
+      assert.equal(Object.hasOwn(row, 'tossFlow'), false);
+      for (const key of ['marketSignals','trueMarketLoad','syntheticSupport']) assert.equal(Object.hasOwn(row, key), allowed);
     }
   }
   assert.equal(toss.tossFlow.forecast.winner, 'B');

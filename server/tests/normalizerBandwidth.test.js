@@ -70,22 +70,21 @@ test('toss snapshot changes invalidate the list feed without requiring a match d
   await ingest('toss:snapshot',snapshot,'list-only');assert.equal(count(),before+2);
 });
 
-test('the toss bundle includes compact rolling flow without borrowing cricket liquidity', async () => {
-  const id = 'toss-flow';
+test('repeated toss readings keep the provider data without a rolling prediction in Redis or memory', async () => {
+  const id = 'toss-market';
   const at = Date.now();
-  const update = async (age, a, b) => ingest('toss:snapshot', {
+  const reading = (age, a, b) => ({
     matchId: id, serverTime: at - age * 60000, startTime: at + 7200000,
     teamNames: ['Alpha', 'Beta'], advancedMetrics: { team1: { back: a, lay: 0 }, team2: { back: b, lay: 0 } },
-  }, id);
-  await update(10, 200, 100);
-  await update(5, 225, 110);
-  await update(0, 230, 175);
-  const { tossFlow } = rows.get('match:' + id + ':bundle').toss;
-  assert.deepEqual(tossFlow.five, [5, 65]);
-  assert.deepEqual(tossFlow.ten, [30, 75]);
-  assert.equal(tossFlow.forecast.winner, 'Beta');
-  assert.equal(tossFlow.removed, null);
-  assert.equal(tossFlow.samples, undefined);
+    marketSignals: { riskTeam: 'Alpha' },
+  });
+  await ingest('toss:snapshot', reading(10, 200, 100), id);
+  await ingest('toss:snapshot', reading(5, 225, 110), id);
+  const latest = reading(0, 230, 175);
+  await ingest('toss:snapshot', { ...latest, tossFlow: { forecast: { winner: 'Beta' } } }, id);
+  assert.deepEqual(getMatchBundle(id).toss, latest);
+  assert.deepEqual(rows.get('match:' + id + ':toss'), latest);
+  assert.deepEqual(rows.get('match:' + id + ':bundle').toss, latest);
 });
 
 test('unchanged cricket and tennis snapshots skip duplicate Redis writes and bundle broadcasts', async () => {

@@ -3,7 +3,7 @@
   --tf-b: #7847bd;
   --tf-muted: var(--color-text-secondary);
   --tf-line: var(--color-border);
-  container: toss-flow / inline-size;
+  container: pre-match-flow / inline-size;
   background: var(--color-bg-card);
   border: 1px solid var(--tf-line);
   border-radius: 13px;
@@ -92,7 +92,7 @@
 .tf-pick p { font-size: 12px; color: #d2e5f7; margin-top: 4px; }
 .tf-pick > span { font-size: 10px; border: 1px solid #63839d; color: #d6e6f3; padding: 3px 7px; border-radius: 6px; }
 
-@container toss-flow (max-width: 655px) {
+@container pre-match-flow (max-width: 655px) {
   .tf-head, .tf-momentum, .tf-method, .tf-pick { padding-inline: 12px; }
   .tf-head > span { font-size: 10px; }
   .tf-grid { grid-template-columns: minmax(0, 1fr); }

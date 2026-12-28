@@ -257,14 +257,19 @@ router.get('/cricket/matches', optionalAuth, assertTelegramMembership, async (re
 });
 
 const { createResearchStore } = require('../services/cricketResearch');
-for (const sport of ['cricket', 'tennis']) {
+for (const sport of ['cricket', 'tennis', 'toss']) {
   const research = createResearchStore(prisma, sport);
   router.get(`/${sport}/match/:matchId/research`, requireAdmin, async (req,res) => {
     const { matchId } = req.params;
     try {
-      const matches = sport === 'tennis' ? await dataCache.getTennisMatches() : await dataCache.getCricketMatches();
-      const info = findMatchInfo(matches, matchId);
-      const history = await research.history(matchId, info?.startTime);
+      const matches = sport === 'toss' ? dataCache.getTossMatches()
+        : sport === 'tennis' ? await dataCache.getTennisMatches() : await dataCache.getCricketMatches();
+      const info = findMatchInfo(matches, matchId) || (sport === 'toss' && getDefaultSavedTossStore().getSummary(matchId));
+      const id = sport === 'toss' ? String(info?.matchId ?? matchId) : matchId;
+      // Archived toss details can share an ID with a newly scheduled market.
+      const start = sport === 'toss' && /^\d{13}$/.test(req.query?.startMs)
+        ? Number(req.query.startMs) : info?.startTime;
+      const history = await research.history(id, start);
       res.set('Cache-Control','private, no-store');
       res.json(history);
     } catch (err) {

@@ -52,6 +52,23 @@ test('pre-match windows survive kickoff, reversed teams, later trades, result an
   assert.equal(readPreMatchFlow({...ended, matchId:'other'},ended.serverTime).signals, undefined);
 });
 
+test('cricket keeps its own cancellation estimates and prefers reported Back and opposing Lay', async () => {
+  const track = tracker();
+  const runner = (name, backSize, laySize) => ({ name, back: 1.99, lay: 2, backSize, laySize });
+  const matchId = 'quotes';
+  await track(snap(-12, 100, 90, {matchId, runners: [runner('Alpha', 50, 100), runner('Beta', 100, 100)]}));
+  const next = await track(snap(-11, 110, 90, {matchId, runners: [runner('Beta', 80, 60), runner('Alpha', 50, 70)]}));
+  const estimate = readPreMatchFlow(next, next.serverTime).signals;
+  assert.deepEqual(estimate.fake.values, [40, 40]);
+  assert.equal(estimate.estimated, true);
+  const update = await track(snap(-10, 110, 90, {matchId,
+    spoofing: { team1: { fakeBack: 20, fakeLay: 7 }, team2: { fakeBack: 60, fakeLay: 13 } },
+  }));
+  const reported = readPreMatchFlow(update, update.serverTime).signals;
+  assert.deepEqual(reported.fake.values, [33, 67]);
+  assert.equal(reported.estimated, false);
+});
+
 test('toss does not lock match flow, but early play closes it even if metadata regresses', async () => {
   const track = tracker();
   const update = (m, a, b, crex) => track(snap(m, a, b, {matchId:'early'}), {flowObservation:{crex}});

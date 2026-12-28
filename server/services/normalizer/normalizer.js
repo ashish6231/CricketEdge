@@ -14,13 +14,13 @@ const { createFirstCricketPredictionStore } = require('../firstCricketPrediction
 const { createResearchStore } = require('../cricketResearch');
 const research = createResearchStore(prisma);
 const tennisResearch = createResearchStore(prisma, 'tennis');
+const tossResearch = createResearchStore(prisma, 'toss');
 const cricketPredictions = createFirstCricketPredictionStore(prisma.siteSettings);
 const crypto = require('crypto');
 const { compactSessionPayload } = require('../../utils/sessionPayload');
 const { getDefaultProviderTotalStore } = require('../providerTotalStore');
 const { isEndedMatch } = require('../../shared/matchStatus');
-const { snapshotTime, isOlder } = require('../liveSnapshot');
-const { trackTossFlow } = require('../tossFlowTracker');
+const { snapshotTime, isOlder, cleanTossSnapshot } = require('../liveSnapshot');
 const ENDED_REDIS_TTL_SECONDS = 6 * 60 * 60;
 const bundleTtlSeconds = (matchInfo, snapshot) => (isEndedMatch(matchInfo) || isEndedMatch(snapshot) ? ENDED_REDIS_TTL_SECONDS : 120);
 
@@ -48,7 +48,6 @@ class TouchedMap extends Map {
 const _cricketSnapshots = new TouchedMap();
 const _crexDetails = new TouchedMap();
 const _tossSnapshots = new TouchedMap();
-const _tossFlow = new Map();
 const _sessionTrades = new TouchedMap();
 const _sessionTradeFingerprints = new TouchedMap();
 const _bundleReads = new Map();
@@ -82,7 +81,6 @@ function pruneCaches({ now = Date.now(), retentionMs = CACHE_RETENTION_MS } = {}
     if (active.has(key) || _bundleReads.has(key)) continue;
     if (now - (_touchedAt.get(key) || 0) <= retentionMs) continue;
     for (const map of maps) map.delete(key);
-    _tossFlow.delete(key);
     _bundleReadTimes.delete(key);
     _touchedAt.delete(key);
     removed++;
@@ -96,7 +94,7 @@ function applyCachedBundle(mid, bundle) {
   // market independently, since they are fetched at different times.
   for (const [field, cache] of [['cricket', _cricketSnapshots], ['toss', _tossSnapshots],
     ['session', _sessionTrades], ['crex', _crexDetails]]) {
-    const value = bundle?.[field];
+    const value = field === 'toss' ? cleanTossSnapshot(bundle?.toss) : bundle?.[field];
     if (value && !value.error && !isOlder(value, cache.get(mid))) cache.set(mid, value);
   }
 }
@@ -313,11 +311,14 @@ async function processIngestJob(job) {
   else if (type === 'toss:snapshot' && matchId && data) {
     const mid = String(matchId);
     const tossInfo = _tossMatches.find(match => String(match.matchId || match.id) === mid);
-    const matchInfo = tossInfo || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
-    const normalized = await getDefaultProviderTotalStore().attach(data, {matchId:mid,market:'toss',matchInfo});
+    const matchInfo = job.data.fixture ? { ...tossInfo, ...job.data.fixture }
+      : tossInfo || _cricketMatches.find(match => String(match.matchId || match.id) === mid);
+    // Capture the provider reading before totals enrichment or cache deduplication.
+    void tossResearch.observe(mid, matchInfo || data, data, null, job.data.observedAt)
+      .catch(err => console.warn('[TossResearch] Capture failed', mid, err.code || err.name));
+    const snapshot = await getDefaultProviderTotalStore().attach(cleanTossSnapshot(data), {matchId:mid,market:'toss',matchInfo});
     const prevToss = _tossSnapshots.get(mid) || null;
-    if (isOlder(normalized, prevToss)) return;
-    const snapshot = trackTossFlow(_tossFlow, mid, normalized, tossInfo);
+    if (isOlder(snapshot, prevToss)) return;
     const changed = !prevToss || marketFingerprint(prevToss) !== marketFingerprint(snapshot);
     const ttl = bundleTtlSeconds(matchInfo, snapshot);
     _tossSnapshots.set(mid, snapshot);

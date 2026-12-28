@@ -29,33 +29,43 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     }
 
     const detailHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: comparison, role: 'admin', isEmbedded: true }))
-    assert.match(detailHtml, /Market overview/)
-    assert.match(detailHtml, /Market overview.*?Toss signals.*?True aggressive momentum.*?Last 5 min.*?Last 10 min.*?Fake order %.*?Momentum reversal.*?P\/L vs momentum.*?tf-pick.*?Toss Market Graphs/)
-    assert.match(detailHtml, /No cancellation data/)
-    const now = Date.now()
-    const withFlow = {
-      ...comparison, startTime: now + 3600000, serverTime: now,
-      tossFlow: { five: [9, 1], ten: [10, 8], removed: [33, 67] },
+    assert.match(detailHtml, /Market overview.*?Toss market signals.*?Toss Market Graphs/)
+    const tossData = {
+      ...comparison, matchId: 'toss-research', startTime: Date.now() + 90 * 60000,
+      marketSignals: { bookieFavouriteOutcome: 'Beta', mostBettedTeam: 'Alpha', riskTeam: 'Alpha',
+        supportConfidence: 60.42, trap: { level: 'high', reason: 'Sample trap reason' },
+        prediction: { prediction: 'Beta', pattern: 'The Market Trap', reason: 'Test provider reasoning' } },
+      trueMarketLoad: { team1: { totalSupport: 0, supportPercentage: 50 }, team2: { totalSupport: 0, supportPercentage: 50 } },
+      supportMetrics: {team1: {support: 54.72, supportMoney: 123.45}},
+      preMatchVolume: {team1: {total: 132.12}}, inPlayVolume: {team1: {total: 0}},
+      syntheticSupport: { teamA: { averageOdds: 1.99, averageSize: 69.295, supportProduct: 137.89705 } },
+      netSupport: { teamA: { netSupportValue: 242.93 } }, sentimentScore: { teamA: { sentimentScore: -15.98 } },
+      bookmakerExposure: { team1: { netExposure: 188.34, backExposure: 222.59, layExposure: 34.25 } },
+      threeMinPnl: {team1: 12.56, team2:null}, threeMinTotalBets:{team1:35, team2:65},
+      threeMinVolume: {team1:{back:13,lay:7,total:20}},
     }
-    for (const role of ['user', undefined]) {
-      for (const isEmbedded of [false, true]) {
-        const html = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: withFlow, role, isEmbedded }))
+    for (const isEmbedded of [true,false]) {
+      for (const role of ['admin','superadmin','user',undefined]) {
+        const html = renderToStaticMarkup(createElement(TossSnapshotDetails, {snap:tossData, role, isEmbedded}))
         assert.match(html, /Predicted toss winner.*?Market overview/)
-        assert.doesNotMatch(html, /Toss signals|True aggressive momentum|Fake order %|Momentum reversal|tf-pick/)
+        assert.doesNotMatch(html, /Toss signals|True aggressive momentum|Fake order %|Momentum reversal|How the pick works|Momentum ·/)
+        if (role !== 'admin' && role !== 'superadmin') {
+          assert.doesNotMatch(html, /Toss market signals|Provider signals|Test provider reasoning|Signal reading/)
+          continue
+        }
+        assert.match(html, /Toss market signals.*?Movement.*?Coverage.*?T1<small>120 min.*?T2<small>90 min.*?T3<small>60 min.*?T4<small>50 min.*?T5<small>40 min.*?T6<small>35 min.*?>Latest</)
+        assert.match(html, /Team comparison.*?True market load.*?>0<.*?Synthetic support.*?137.9.*?Net support.*?242.93.*?Sentiment.*?-15.98.*?Net exposure.*?\+188.34.*?Trade levels/)
+        assert.match(html, /Bookie favourite.*?Beta.*?Most betted team.*?Alpha.*?Risk team.*?Market trap.*?Sample trap reason.*?Support confidence.*?60.42%.*?Provider prediction.*?Beta.*?The Market Trap.*?Test provider reasoning/)
+        assert.match(html, /Support money.*?123.45.*?Support %.*?54.72%.*?True market load %.*?50%.*?Average odds.*?1.99.*?Average size.*?69.3.*?Back exposure.*?222.59.*?Lay exposure.*?34.25.*?3-minute data.*?12.56.*?—/)
+        assert.match(html, /Pre-match vs in-play.*?Pre-match volume.*?132.12.*?In-play volume.*?>0</)
+        assert.doesNotMatch(html, />Match start<|>1st over<|>3rd over</)
       }
     }
-    const flowHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, { snap: withFlow, role: 'superadmin', isEmbedded: true }))
-    assert.match(flowHtml, /Predicted toss winner.*?<h2>Beta<\/h2>.*?Momentum · Predicted toss winner.*?<strong>Alpha<\/strong>/)
-    assert.match(flowHtml, /Fake order %<small>Estimated<\/small>.*?33\.00%.*?67\.00%/)
-    assert.match(flowHtml, /Lead changed.*?Opposite sides.*?5m and 10m agree/)
-    const frozenHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
-      role: 'admin',
-      snap: { ...withFlow, status: 'ended', actualWinner: 'Alpha', tossFlow: {
-        ...withFlow.tossFlow, forecast: { winner: 'Beta', basis: 'Overall momentum', warnings: [], at: now - 20000 },
-      } },
+    const endedHtml = renderToStaticMarkup(createElement(TossSnapshotDetails, {
+      role: 'admin', snap: { ...tossData, status: 'ended', actualWinner: 'Alpha' },
     }))
-    assert.match(frozenHtml, /Momentum · Saved pre-toss pick.*?<strong>Beta<\/strong>/)
-    assert.doesNotMatch(frozenHtml, /Momentum · Predicted toss winner/)
+    assert.match(endedHtml, /Toss market signals.*?>Final</)
+    assert.doesNotMatch(endedHtml, /Toss momentum signals|Saved pre-toss pick|Pre-toss replay/)
     const tossPlCells = html => Array.from(html.matchAll(/<small>Backers P\/L<\/small><strong class="([^"]*)">([^<]+)/g), match => [match[2], match[1]])
     assert.match(detailHtml, /Predicted toss winner/)
     assert.match(detailHtml, /Predicted toss winner.*?<h2>Beta<\/h2><small class="toss-pick-rule">Positive Backers P\/L<\/small>/)
@@ -267,7 +277,7 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const pending = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
     assert.match(pending, /Pre-match momentum signals.*?Loading pre-match history/)
     assert.doesNotMatch(pending, /Opposite of momentum pick|Match start winner|tf-pick/)
-    const { PreMatchFlowPanel } = await vite.ssrLoadModule('/src/components/TossFlowPanel.jsx')
+    const { PreMatchFlowPanel } = await vite.ssrLoadModule('/src/components/PreMatchFlowPanel.jsx')
     const { readPreMatchFlow } = await import('../../../server/utils/preMatchFlow.mjs')
     const closed = { ...flowFields, teamNames: ['Dubai Capitals', 'Gulf Giants'] }
     const flowPanel = history => renderToStaticMarkup(createElement(PreMatchFlowPanel, {
@@ -368,7 +378,16 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assert.match(gradeBFinal, /Predicted winner.*?<h2>Thailand<\/h2>/)
     assert.doesNotMatch(gradeBFinal, /Market research/)
     const { SignalPanel } = await vite.ssrLoadModule('/src/components/MarketResearch.jsx')
-    const { marketReading } = await vite.ssrLoadModule('/../server/shared/cricketResearch.mjs')
+    const { marketReading, tossReading } = await vite.ssrLoadModule('/../server/shared/cricketResearch.mjs')
+    const at = tossData.startTime - 35 * 60000
+    const t6 = { ...tossReading(tossData, at), stage: 'T6', start: tossData.startTime }
+    const tossPanel = renderToStaticMarkup(createElement(SignalPanel, {
+      row: marketReading(comparison, at + 50000), canResearch: true, toss: true, period: 'T6',
+      history: {rows:[t6]}, ended: true, startTime: tossData.startTime,
+    }))
+    assert.match(tossPanel, /aria-selected="true"[^>]*>T6<small>35 min.*?>Final<.*?35 min before match.*?Test provider reasoning/)
+    assert.match(tossPanel, /Support %.*?54.72%.*?3-minute data.*?12.56.*?Pre-match volume.*?132.12/)
+    assert.doesNotMatch(tossPanel, /Match start|First live sample/)
     const teamNames = ['Sydney Sixers', 'Brisbane Heat']
     const current = marketReading({ ...moves(teamNames), teamNames,
       trueMarketLoad: { team1: { totalSupport: 888888 }, team2: { totalSupport: 999999 } },

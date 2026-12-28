@@ -1,6 +1,7 @@
 const { REFRESH_DUE_MS } = require('./liveSnapshot');
 const { isEndedMatch: ended, isLiveStatus } = require('../shared/matchStatus');
 const { providerTimestamp } = require('../utils/providerTotals.mjs');
+const { tossObservation } = require('./cricketResearch');
 
 // HTTP detail views don't necessarily have a socket watching the toss feed.
 // Refresh only the requested match, independently of the bulk list poller.
@@ -68,32 +69,47 @@ function createTossSnapshotRefresher({fetchSnapshot,ingestSnapshot,now=Date.now,
   const attempts = new Map(), pending = new Map();
   async function refresh(matches, {subscribedIds=[],watchingFeed=false} = {}) {
     const subscribed = new Set([...subscribedIds].map(String));
-    const targets = new Map((Array.isArray(matches) ? matches : [])
-      .filter(match => watchingFeed || subscribed.has(String(match.matchId || match.id)))
-      .map(match => [String(match.matchId || match.id || ''),match]));
+    const targets = new Map(), scheduled = new Set();
+    let nextCheck = Infinity;
+    const at = now();
+    for (const match of Array.isArray(matches) ? matches : []) {
+      const id = String(match.matchId || match.id || '');
+      const { stage, nextAt } = tossObservation(match, at);
+      if (nextAt) nextCheck = Math.min(nextCheck, nextAt);
+      if (stage) {
+        scheduled.add(id);
+        // Retry within the minute if the feed is late or storage is unavailable.
+        nextCheck = Math.min(nextCheck, at + 15000);
+      }
+      if (stage || watchingFeed || subscribed.has(id)) targets.set(id, match);
+    }
     for (const id of subscribed) if (!targets.has(id)) targets.set(id,{matchId:id});
     let backgroundCount = 0;
     const due = [...targets].filter(([id,match]) => {
       if (!id || pending.has(id)) return false;
       const interval = ended(match)
         ? endedRefreshMs
-        : (subscribed.has(id) || match.inPlay || isLiveStatus(match.status) ? activeRefreshMs : upcomingRefreshMs);
+        : (subscribed.has(id) || match.inPlay || isLiveStatus(match.status) ? activeRefreshMs
+          : scheduled.has(id) ? 15000 : upcomingRefreshMs);
       if (attempts.has(id) && now()-attempts.get(id) < interval) return false;
       if (ended(match) && !subscribed.has(id) && ++backgroundCount>2) return false;
       return true;
     });
     for (let offset=0; offset<due.length; offset+=3) {
-      await Promise.all(due.slice(offset,offset+3).map(async ([id]) => {
+      await Promise.all(due.slice(offset,offset+3).map(async ([id,match]) => {
         // Another refresh may have claimed this target while the previous batch awaited.
         if (pending.has(id) || (attempts.has(id) && now()-attempts.get(id)<activeRefreshMs)) return;
         attempts.set(id,now());
         const work = Promise.resolve().then(() => fetchSnapshot(id)).then(snapshot => {
-          if (snapshot && !snapshot.error) return ingestSnapshot(id,snapshot);
+          if (snapshot && !snapshot.error && (snapshot.matchId == null || String(snapshot.matchId) === id)) {
+            return ingestSnapshot(id,snapshot,match);
+          }
         }).catch(() => {});
         pending.set(id,work);
         try { await work; } finally { if (pending.get(id)===work) pending.delete(id); }
       }));
     }
+    return nextCheck;
   }
   return {refresh};
 }

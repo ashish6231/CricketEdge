@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { getTossMarketSummary } = require('../utils/tossMarketSummary.mjs');
 const { isEndedMatch } = require('../shared/matchStatus');
+const { cleanTossSnapshot } = require('./liveSnapshot');
 
 const DEFAULT_DATASET_FILE = path.join(__dirname, '../data/toss_dataset.json');
 const DEFAULT_VERIFIED_FILE = path.join(__dirname, '../data/verified_toss_results.json');
@@ -65,7 +66,7 @@ function createSavedTossStore({
 
   function buildEntry(record, source) {
     const id = String(record?.matchId || record?.id || '').trim();
-    const snap = record?.snapshot;
+    const snap = cleanTossSnapshot(record?.snapshot);
     if (!id || !validSnapshot(snap)) return null;
 
     const teamNames = Array.isArray(snap.teamNames) && snap.teamNames.length >= 2

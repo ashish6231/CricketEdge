@@ -31,7 +31,14 @@ const tossSnapshotRefresher = createTossSnapshotRefresher({
     if (snapshot && !snapshot.error) feedHealth.recordResult('toss', snapshot);
     return snapshot;
   },
-  ingestSnapshot: (matchId,data) => getIngestQueue().add('ingest',{source:'tll',type:'toss:snapshot',observedAt:Date.now(),matchId,data}),
+  ingestSnapshot: (matchId, data, match) => getIngestQueue().add('ingest', {
+    source: 'tll', type: 'toss:snapshot', observedAt: Date.now(), matchId, data,
+    fixture: providerStartTime(match) ? {
+      startTime: providerStartTime(match), status: match.status, inPlay: match.inPlay,
+      marketStatus: match.marketStatus, runners: match.runners,
+      competitionName: match.competitionName, actualWinner: match.actualWinner, tossText: match.tossText,
+    } : undefined,
+  }),
 });
 const _pollInterval = parseInt(process.env.TLL_POLL_INTERVAL_MS, 10) || 10000;
 let _timer = null;
@@ -43,6 +50,7 @@ const firstLists = new Set();
 const { researchCadence, tennisObservation } = require('../cricketResearch');
 let openingPoll = false;
 let nextTennisCheck = Infinity;
+let nextTossCheck = Infinity;
 const tennisCheckpoints = new Map();
 const _sessionDetailLastAttempt = new Map();
 const _upcomingSnapshotLastAttempt = new Map();
@@ -236,6 +244,17 @@ async function runPollCycle() {
     // match page. Use the existing session only for these background captures.
     const idle = clientsCount === 0 && !hasAnySubscribed && !httpDemand.active();
 
+    // Capture short toss windows before the larger batches of cricket and tennis detail reads.
+    const tossCheck = await tossSnapshotRefresher.refresh(toss, {
+      subscribedIds: new Set([...subscribedCricketIds, ...subscribedTossIds]),
+      watchingFeed: watchingTossFeed,
+    });
+    // A transient list failure must not erase a scheduled wake-up. Retain it
+    // for at most one capture window, without fetching from an outdated list.
+    if ((Array.isArray(toss) && toss.length) || Date.now() >= nextTossCheck + 60000) {
+      nextTossCheck = tossCheck;
+    }
+
     const openingIds = new Set();
     const activeCricket = (Array.isArray(cricket) ? cricket : [])
       .filter(m => {
@@ -363,10 +382,6 @@ async function runPollCycle() {
       }));
     }
 
-    await tossSnapshotRefresher.refresh(toss, {
-      subscribedIds: new Set([...subscribedCricketIds, ...subscribedTossIds]),
-      watchingFeed: watchingTossFeed,
-    });
     await refreshSessionDetails(sessions, subscribedSessionIds, queue);
     // Include detail snapshot polls in feed freshness, not just match-list calls.
     feedHealth.persist().catch(() => {});
@@ -422,8 +437,9 @@ async function pollTick() {
     : Math.min(cadence, Math.max(_pollInterval, nextTennisCheck - Date.now()));
   // Idle polls can be two minutes apart. Wake for expiry, Retry-After, or a
   // pending DB write even when there are no HTTP or socket viewers.
-  const checkAt = session.getNextSessionCheckAt?.();
-  const delay = checkAt ? Math.min(nextInterval, Math.max(250, checkAt - Date.now())) : nextInterval;
+  const tossCheck = nextTossCheck <= startedAt ? startedAt + 15000 : nextTossCheck;
+  const checkAt = Math.min(tossCheck, session.getNextSessionCheckAt?.() ?? Infinity);
+  const delay = Math.min(nextInterval, Math.max(250, checkAt - Date.now()));
   _timer = setTimeout(pollTick, delay);
   _timer.unref?.();
 }

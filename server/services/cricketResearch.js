@@ -1,12 +1,33 @@
-const { marketReading, movements, quality } = require('../shared/cricketResearch.mjs');
+const { marketReading, tossReading, tossMinutes, movements, quality } = require('../shared/cricketResearch.mjs');
 const { observeMatchFlow } = require('../utils/preMatchFlow.mjs');
 const { providerStartTime, providerTimestamp } = require('../utils/providerTotals.mjs');
 const { isScorecardFinal } = require('../shared/cricketResult.mjs');
-const { isLiveMatch } = require('../shared/matchStatus');
+const { isLiveMatch, isEndedMatch } = require('../shared/matchStatus');
 
 const minute = 60000;
 const windows = [['T1',60],['T2',30],['T4',5],['T5',1]];
 const tennisWindows = [...windows, ['T3',15]];
+const tossWindows = Object.entries(tossMinutes);
+
+function tossDecided(value) {
+  return isEndedMatch(value) || isLiveMatch(value) || value?.actualWinner
+    || [value?.status, value?.marketStatus].some(status => /^(closed|settled|void|suspended)$/i.test(status))
+    || /won (?:the )?toss|toss winner:\s*\S|(?:opted|chose|elected) to (?:bat|bowl|field)/i.test(
+      value?.tossText || value?.crex?.tossText || value?.crex?.scorecard?.tossText || '')
+    || value?.runners?.some?.(runner => runner?.status === 'WINNER');
+}
+
+// Same one-minute windows for the poll scheduler and the DB writer.
+function tossObservation(match, now = Date.now()) {
+  const start = providerStartTime(match);
+  if (!start || tossDecided(match)) return {};
+  for (const [stage, minutes] of tossWindows) {
+    const at = start - minutes * minute;
+    if (now < at) return { nextAt: at };
+    if (now < at + minute) return { stage, nextAt: at + minute };
+  }
+  return {};
+}
 
 // Wake the idle worker for short pre-match windows without polling every match all hour.
 function tennisObservation(match, now = Date.now()) {
@@ -36,6 +57,10 @@ function researchCadence(match, now = Date.now()) {
 function stageKeys(info, snapshot, detail, at, sport = 'cricket') {
   const start = providerStartTime(info);
   if (!start || [info,info.crex,snapshot,detail].some(isScorecardFinal)) return [];
+  if (sport === 'toss') {
+    const { stage } = tossObservation(info, at);
+    return stage && !tossDecided(snapshot) && !tossDecided(detail) ? [stage] : [];
+  }
   const left = start-at;
   if (sport === 'tennis') {
     const stage = isLiveMatch(snapshot) ? 'T6' : tennisObservation(info, at).stage;
@@ -66,8 +91,8 @@ function stageKeys(info, snapshot, detail, at, sport = 'cricket') {
 
 // Separate table so large trade ladders are never included in settings or socket broadcasts.
 function createResearchStore(db, sport = 'cricket') {
-  // Keep existing cricket keys intact. A tennis fixture can reuse the same provider ID.
-  const storageId = id => sport === 'tennis' ? 'tennis:' + id : String(id);
+  // Cricket, toss and tennis may share the same provider ID.
+  const storageId = id => sport === 'cricket' ? String(id) : sport + ':' + id;
   let ready;
   const saved = new Map();
   function init() {
@@ -81,22 +106,30 @@ function createResearchStore(db, sport = 'cricket') {
   async function observe(id, info, snapshot, detail, receivedAt=Date.now(), market=snapshot) {
     if (!info || snapshot?.error || snapshot?._seeded || !Array.isArray(snapshot?.teamNames) ||
         snapshot.teamNames.length<2 || !snapshot.teams) return;
-    const at=providerTimestamp(snapshot.serverTime) ?? receivedAt;
+    const at=providerTimestamp(snapshot.serverTime) ?? (sport === 'toss' ? providerTimestamp(snapshot.observedAt) : null) ?? receivedAt;
     const start=providerStartTime(info);
     if (detail?.observedAt > at || at-detail?.observedAt>90000) detail=null;
     if (detail && Object.hasOwn(detail,'fixtureTossText')) {
       detail={...detail,tossText:detail.fixtureTossText,scorecard:{...detail.scorecard,tossText:detail.fixtureTossText}};
     }
     const keys=stageKeys(info,snapshot,detail,at,sport);
-    // Keep the last observation in the final pre-start minute separate from T5.
-    // T6 may arrive much later, so it must never stand in for the pre-match close.
-    if (keys.includes('T5')) keys.push('P0');
+    if (sport === 'toss') {
+      const received = providerTimestamp(receivedAt);
+      const sourceStart = providerStartTime(snapshot);
+      if (!keys.length || !received || tossObservation(info, received).stage !== keys[0]
+        || (sourceStart && sourceStart !== start) || (snapshot.matchId != null && String(snapshot.matchId) !== String(id))
+        || snapshot.teamNames.length !== 2 || new Set(snapshot.teamNames).size !== 2) return;
+    } else if (keys.includes('T5')) {
+      // Only cricket and tennis have a final pre-start minute at T5.
+      keys.push('P0');
+    }
     for (const stage of keys) {
       const key=[id,start,stage].join(':');
       const closing = stage==='P0';
       if (closing ? saved.get(key)>=at : saved.get(key)<=at) continue;
-      const row=marketReading(snapshot,at,info,detail);
-      if (!row.teams.some(t=>t.pnl!=null || t.volume!=null || t.bets!=null)) return;
+      const row=sport === 'toss' ? tossReading(snapshot,at,info) : marketReading(snapshot,at,info,detail);
+      if (!row.teams.some(t=>t.pnl!=null || t.volume!=null || t.bets!=null)
+        && !(sport === 'toss' && (row.teams.some(t=>t.trades?.length) || row.netSupport || row.trueMarketLoad))) return;
       if (sport === 'cricket' && at < start && (closing || /^T[1-5]$/.test(stage))) {
         // Keep the windows from the same ingest tick in the shared checkpoint.
         // Delayed messages must not overwrite a valid pre-start close.
@@ -137,9 +170,13 @@ function createResearchStore(db, sport = 'cricket') {
   }
   async function history(id, start) {
     await init();
-    const records=await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${storageId(id)}
-      AND startMs=COALESCE(${providerTimestamp(start)},(SELECT MAX(startMs) FROM CricketResearch WHERE matchId=${storageId(id)}))
-      ORDER BY observedMs,stage`;
+    const key = storageId(id);
+    const startMs = providerTimestamp(start);
+    const records = startMs
+      ? await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${key}
+          AND startMs=${startMs} ORDER BY observedMs,stage`
+      : await db.$queryRaw`SELECT payload FROM CricketResearch WHERE matchId=${key}
+          AND startMs=(SELECT MAX(startMs) FROM CricketResearch WHERE matchId=${key}) ORDER BY observedMs,stage`;
     const all=records.map(r=>JSON.parse(r.payload));
     const rows=all.filter(r=>r.stage!=='P0');
     const close=all.find(r=>r.stage==='P0');
@@ -148,4 +185,4 @@ function createResearchStore(db, sport = 'cricket') {
   }
   return {observe,history};
 }
-module.exports={createResearchStore,stageKeys,researchCadence,tennisObservation};
+module.exports={createResearchStore,stageKeys,researchCadence,tennisObservation,tossObservation};

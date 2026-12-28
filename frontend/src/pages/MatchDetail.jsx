@@ -8,7 +8,7 @@ import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMa
 import { TossSnapshotDetails } from './TossDetail'
 import MarketResearch, { useMarketHistory } from '../components/MarketResearch'
 import MarketWorkbench from '../components/MarketWorkbench'
-import { PreMatchFlowPanel } from '../components/TossFlowPanel'
+import { PreMatchFlowPanel } from '../components/PreMatchFlowPanel'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'

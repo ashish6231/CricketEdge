@@ -50,6 +50,7 @@ test('savedTossStore persists newly ended toss snapshots to endedCacheFile and r
     },
     {
       teamNames: ['India', 'New Zealand'],
+      tossFlow: { forecast: { winner: 'India' } },
       advancedMetrics: {
         team1: { back: 2400, lay: 78.81 },
         team2: { back: 1280, lay: 407.55 },
@@ -62,6 +63,8 @@ test('savedTossStore persists newly ended toss snapshots to endedCacheFile and r
   );
   assert.equal(saved, true);
   await store.flushEndedCache();
+  assert.equal(Object.hasOwn(store.getSnapshot('999001'), 'tossFlow'), false);
+  assert.equal(Object.hasOwn(JSON.parse(await fs.readFile(cacheFile, 'utf8'))['999001'].snapshot, 'tossFlow'), false);
 
   const reloaded = createSavedTossStore({
     datasetFile: path.join(dir, 'missing_dataset.json'),
