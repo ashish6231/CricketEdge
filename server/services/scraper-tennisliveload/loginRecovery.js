@@ -12,6 +12,17 @@ function getRateLimitRetryAt(retryAfter, now = Date.now(), fallbackMs = DAILY_LI
     : now + fallbackMs;
 }
 
+function getLoginRetryAfter(headers, now = Date.now()) {
+  const retryAfter = headers?.['retry-after'];
+  if (getRateLimitRetryAt(retryAfter, now, 0) > now) return retryAfter;
+  // Other providers/proxies may give a relative reset in seconds or a Unix timestamp.
+  const seconds = Number(headers?.['ratelimit-reset']);
+  if (Number.isSafeInteger(seconds) && seconds > 0) return seconds;
+  const reset = Number(headers?.['x-ratelimit-reset']);
+  const resetMs = reset < 1e12 ? reset * 1000 : reset;
+  if (Number.isFinite(resetMs) && resetMs > now) return Math.ceil((resetMs - now) / 1000);
+}
+
 function createLoginRecoveryStore(settings) {
   const readRow = () => settings.findUnique({ where: { key: KEY } });
   return {
@@ -55,4 +66,4 @@ function createLoginRecoveryStore(settings) {
   };
 }
 
-module.exports = { createLoginRecoveryStore, getRateLimitRetryAt };
+module.exports = { createLoginRecoveryStore, getRateLimitRetryAt, getLoginRetryAfter };

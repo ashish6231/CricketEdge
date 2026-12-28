@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Activity, ChevronDown, CircleHelp, History, Layers, ListChecks, Table2, Timer, TrendingUp } from 'lucide-react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { Activity, ChevronDown, Layers, ListChecks, Table2, Timer, TrendingUp } from 'lucide-react'
 import { getMarketResearch } from '../api'
-import { marketForecast } from '../utils/marketForecast'
 import { preMatchReadings, recordedPreMatch } from '../utils/marketEvidence'
 import { timestamp } from '../utils/bookiePl'
-import MarketSignals, { ForecastMethod } from './MarketSignals'
 import SignalDetails from './SignalDetails'
 import { marketReading, factorLabels, quality, stages as cricketStages, tennisStages } from '../../../server/shared/cricketResearch.mjs'
 import './CricketResearch.css'
@@ -43,48 +41,70 @@ const panels = [
   ['data', 'Signal details', Layers],
   ['movement', 'Movement', TrendingUp],
   ['coverage', 'Coverage', ListChecks],
-  ['method', 'How it works', CircleHelp],
 ]
 
-const currentPanels = panels.filter(([id]) => id === 'data' || id === 'method')
+const currentPanels = panels.filter(([id]) => id === 'data')
+const liveStageNames = { T6: 'Match start', T7: '1st over', T8: '3rd over' }
 
-export function SignalPanel({ row, history, startTime, tennis, ended, canResearch, error, pre, onPeriodChange }) {
-  const [stage, setStage] = useState('')
+function navigatePeriods(event) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const tabs = [...event.currentTarget.querySelectorAll('button:enabled')]
+  const index = tabs.indexOf(event.target)
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length
+  tabs[next].focus()
+  tabs[next].click()
+}
+
+export function SignalPanel({ row, history, startTime, tennis, ended, canResearch, error, period, onPeriodChange }) {
+  const id = useId()
+  const stages = tennis ? tennisStages : cricketStages
+  const rows = canResearch ? history?.rows || [] : []
   const start = timestamp(startTime ?? row.start)
-  const cricket = !tennis && canResearch
-  const started = cricket && (row.stage ? /^T[678]$/.test(row.stage)
-    : ended || (start && (timestamp(row.at) ?? Date.now()) >= start))
-  const showPre = started && pre
-  const saved = useMemo(() => showPre ? preMatchReadings(row, history, startTime) : [],
+  const started = ended || (start && (timestamp(row.at) ?? Date.now()) >= start)
+  const showPre = canResearch && !tennis && started && period === 'pre'
+  const checkpoint = rows.find(r => r.stage === period && stages[r.stage])
+  const active = showPre ? 'pre' : checkpoint?.stage || 'latest'
+  const savedRow = useMemo(() => showPre ? preMatchReadings(row, history, startTime)[0] : null,
     [showPre, row, history, startTime])
   const loading = showPre && !history && !error
-  const savedRow = saved.find(r => r.stage === stage) || saved[0]
-  const reading = showPre ? savedRow || (loading ? null : recordedPreMatch(row, startTime)) : row
+  const reading = showPre ? savedRow || (loading ? null : recordedPreMatch(row, startTime)) : checkpoint || row
   const estimated = showPre && !savedRow && !!reading
+  const description = checkpoint ? stages[checkpoint.stage] : showPre
+    ? savedRow && (savedRow.stage === 'P0' ? 'Pre-match close' : savedRow.stage + ' · ' + stages[savedRow.stage])
+    : history && rows.length + ' / ' + Object.keys(stages).length + ' saved'
+  const tab = (key, label, title, disabled = false) => (
+    <button key={key} type="button" role="tab" data-period={key} id={id + '-' + key} aria-controls={id}
+      aria-selected={active === key} tabIndex={active === key ? 0 : -1} disabled={disabled}
+      title={title} onClick={() => onPeriodChange(key)}>{label}</button>
+  )
   const periods = { preMatchPnl:'Pre-match P&L',inPlayPnl:'In-play P&L',preMatchTotalBets:'Pre-match bets',inPlayTotalBets:'In-play bets' }
   const periodTeams = reading?.teams.map(({name},i)=>({
     name, ...Object.fromEntries(Object.keys(periods).map(k=>[k,reading[k]?.['team'+(i+1)]])),
   }))
   return <div className="cr-panel cr-detail-panel">
-    {started && <div className="cr-comparison-period">
-      <div className="cr-score-period" role="group" aria-label="Team comparison period">
-        <button type="button" aria-pressed={!!showPre} onClick={() => onPeriodChange(true)}>Pre-match</button>
-        <button type="button" aria-pressed={!showPre} onClick={() => onPeriodChange(false)}>
-          {row.stage || (ended ? 'Final' : 'Latest')}
-        </button>
+    {canResearch && <div className="cr-comparison-period">
+      <div className="cr-period-toggle" data-sport={tennis ? 'tennis' : 'cricket'}
+        role="tablist" aria-label="Signal reading" onKeyDown={navigatePeriods}>
+        {!tennis && tab('pre', 'Pre-match', started ? 'Last pre-match reading' : 'Available after match start', !started)}
+        {Object.entries(stages).map(([key, label]) => {
+          const saved = rows.some(r => r.stage === key)
+          return tab(key, liveStageNames[key] ?? key, saved ? label : label + ' · No saved reading', !saved)
+        })}
+        {tab('latest', ended ? 'Final' : 'Latest')}
       </div>
-      {showPre && saved.length > 1 ? <select aria-label="Pre-match reading" value={savedRow.stage}
-        onChange={e => setStage(e.target.value)}>
-        {saved.map(item => <option key={item.stage} value={item.stage}>
-          {item.stage === 'P0' ? 'Close' : item.stage + ' · ' + cricketStages[item.stage]} · {clock(item.at)} IST
-        </option>)}
-      </select> : reading?.at && <time>{clock(reading.at)} IST</time>}
+      <div className="cr-reading-info">
+        {description && <span>{description}</span>}
+        {reading?.at && <time dateTime={new Date(reading.at).toISOString()}>{clock(reading.at)} IST</time>}
+      </div>
     </div>}
-    {estimated && <p className="cr-period-note">Estimated from recorded pre-match trade levels. True market load requires a saved provider reading.</p>}
-    {!reading ? <p className="cr-period-note" role="status">{loading ? 'Loading pre-match readings…'
-      : 'No pre-match reading or usable pre-start trades available for this match.'}</p>
-      : <div key={showPre ? savedRow?.stage || 'recorded' : 'current'}>
-        <SignalDetails row={reading} tennis={tennis} canResearch={canResearch && !estimated} preMatch={showPre}>
+    <div key={reading?.stage || active} role={canResearch ? 'tabpanel' : undefined}
+      id={id} aria-labelledby={canResearch ? id + '-' + active : undefined}>
+      {estimated && <p className="cr-period-note">Estimated from recorded pre-match trade levels. True market load requires a saved provider reading.</p>}
+      {!reading ? <p className="cr-period-note" role="status">{loading ? 'Loading pre-match readings…'
+        : 'No pre-match reading or usable pre-start trades available for this match.'}</p> : <>
+        <SignalDetails row={reading} tennis={tennis} preMatch={showPre}>
           <Ladder teams={reading.teams} />
         </SignalDetails>
         {!estimated && <>
@@ -98,7 +118,8 @@ export function SignalPanel({ row, history, startTime, tennis, ended, canResearc
             {canResearch && <p>Movement uses the current market P&amp;L observed at each checkpoint.</p>}
           </details>
         </>}
-      </div>}
+      </>}
+    </div>
   </div>
 }
 
@@ -133,62 +154,43 @@ export function useMarketHistory({ sport, matchId, startTime, ended, closed, ena
   }
 }
 
-export default function MarketResearch({ sport, snapshot, crex, ended, canResearch, startTime, predictedWinner, research }) {
+export default function MarketResearch({ sport, snapshot, crex, ended, canResearch, startTime, research }) {
   const tennis = sport === 'tennis'
   const stages = tennis ? tennisStages : cricketStages
-  const stageCount = Object.keys(stages).length
   const { history, error, retry } = research
-  const [selected,setSelected] = useState('')
-  const [preDetails,setPreDetails] = useState(false)
-  const [panel,setPanel] = useState(null)
+  const [period,setPeriod] = useState('latest')
+  const [panel,setPanel] = useState('data')
   const current = useMemo(() => {
     // A cached match can outlive the role that received it.
     const source = canResearch ? snapshot : { ...snapshot, marketSignals: null, trueMarketLoad: null, syntheticSupport: null }
     return marketReading(source, timestamp(source.serverTime ?? source.observedAt ?? source.updatedAt), source, tennis ? null : crex)
   }, [snapshot, crex, tennis, canResearch])
   const rows=canResearch && history?.rows || []
-  const row=rows.find(r=>r.stage===selected) || current
-  const forecast = useMemo(()=>marketForecast(row, history?.rows, startTime),[row, history, startTime])
+  const waiting = snapshot._seeded
+  const activePanel = waiting && panel === 'data' ? null : panel
   return <section className="match-v2-card cricket-research" aria-label="Market research">
-    <header className="cr-header">
-      <div className="cr-heading">
-        <h2><Activity size={19} aria-hidden="true" />Market signals</h2>
-        {row.at && <time dateTime={new Date(row.at).toISOString()}>{clock(row.at)} IST</time>}
-      </div>
-      {canResearch && <div className="cr-history">
-        {rows.length > 0 && <span>{rows.length} / {stageCount} saved</span>}
-        <label>
-          <History size={15} aria-hidden="true" />
-          <select aria-label="Market checkpoint" value={row.stage || ''} onChange={e=>{ setSelected(e.target.value); setPreDetails(false) }} disabled={!rows.length}>
-            <option value="">{ended ? 'Final reading' : 'Latest reading'}</option>
-            {rows.map(r => <option key={r.stage} value={r.stage}>{r.stage} · {stages[r.stage]}</option>)}
-          </select>
-          <ChevronDown size={14} aria-hidden="true" />
-        </label>
-      </div>}
+    <header className="cr-heading">
+      <h2><Activity size={19} aria-hidden="true" />Market signals</h2>
+      {!canResearch && current.at && <time dateTime={new Date(current.at).toISOString()}>{clock(current.at)} IST</time>}
     </header>
-    {snapshot._seeded && !row.stage
-      ? <p className="cr-unsupported" role="status">Waiting for the latest market reading…</p>
-      : <MarketSignals key={row.stage || 'current'} forecast={forecast} ended={ended && !row.stage}
-          predictedWinner={row.stage ? null : predictedWinner} tennis={tennis} canResearch={canResearch} />}
-    {error && <p className="cr-error">Snapshot history unavailable. <button type="button" onClick={retry}>Retry</button></p>}
+    {waiting && <p className="cr-status" role="status">Waiting for the latest market reading…</p>}
+    {error && <p className="cr-status">Snapshot history unavailable. <button type="button" onClick={retry}>Retry</button></p>}
     <div className="cr-actions" role="group" aria-label="Market research tools">
-      {(canResearch ? panels : currentPanels).map(([id,label,Icon])=><button key={id} type="button" aria-expanded={panel===id}
-        disabled={snapshot._seeded && !row.stage && id === 'data'}
+      {(canResearch ? panels : currentPanels).map(([id,label,Icon])=><button key={id} type="button" aria-expanded={activePanel===id}
+        disabled={waiting && id === 'data'}
         onClick={()=>setPanel(panel===id ? null : id)}>
         <Icon size={15} aria-hidden="true" />{label}<ChevronDown size={13} aria-hidden="true" />
       </button>)}
     </div>
-    {panel === 'data' && <SignalPanel key={row.stage || 'current'} row={row} history={history}
+    {activePanel === 'data' && <SignalPanel row={current} history={history}
       startTime={startTime} tennis={tennis} ended={ended} canResearch={canResearch} error={error}
-      pre={preDetails} onPeriodChange={setPreDetails} />}
-    {panel==='method' && <div className="cr-panel"><ForecastMethod tennis={tennis} canResearch={canResearch} /></div>}
+      period={period} onPeriodChange={setPeriod} />}
     {canResearch && (panel==='movement' || panel==='coverage') && <div className="cr-panel">
       {!history && !error && <p>Loading snapshots…</p>}
       {history && !rows.length && <p>{ended?'No snapshots were recorded for this match.':'Waiting for the first scheduled observation.'}</p>}
       {panel==='movement' && rows.length > 0 && <>
         {history?.movements?.length ? history.movements.map(m=><details className="cr-group" key={m.from+m.to}>
-          <summary>{m.from} → {m.to} {m.label && ' · '+m.label} · {fmt(m.minutes)} min</summary>
+          <summary>{liveStageNames[m.from] ?? m.from} → {liveStageNames[m.to] ?? m.to} {m.label && ' · '+m.label} · {fmt(m.minutes)} min</summary>
           <Comparison teams={m.teams} delta />
         </details>) : <p>Two distinct capture times are needed.</p>}
       </>}
@@ -196,7 +198,7 @@ export default function MarketResearch({ sport, snapshot, crex, ended, canResear
         <div className="cr-schedule">
           {Object.entries(stages).map(([key,label])=>{
             const sample=rows.find(r=>r.stage===key)
-            return <p key={key}><b>{key} · {label}</b><span>{sample ? clock(sample.at)+' IST' : 'Not recorded'}</span></p>
+            return <p key={key}><b>{liveStageNames[key] ?? key + ' · ' + label}</b><span>{sample ? clock(sample.at)+' IST' : 'Not recorded'}</span></p>
           })}
         </div>
         <div className="cr-scroll"><table><thead><tr><th>Factor</th><th>Valid</th><th>Non-zero</th></tr></thead>

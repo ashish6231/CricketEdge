@@ -3,11 +3,12 @@ import { getPreMatchPeriod } from '../utils/preMatchPeriod'
 import { capturePreMatchExposure } from '../../../server/utils/preMatchExposure.mjs'
 import { matchFlowPhase, readPreMatchFlow } from '../../../server/utils/preMatchFlow.mjs'
 import { bookmakerPreference, canViewMarketSignals } from '../../../server/shared/cricketResearch.mjs'
+import { matchStartWinner } from '../utils/marketEvidence'
 import { getLiveProviderTotals, getFrozenPreMatchProviderTotals, canCapturePreMatchProviderTotals } from '../utils/selectionVolume'
 import { TossSnapshotDetails } from './TossDetail'
 import MarketResearch, { useMarketHistory } from '../components/MarketResearch'
 import MarketWorkbench from '../components/MarketWorkbench'
-import { PreMatchFlowPanel, PreMatchTime } from '../components/TossFlowPanel'
+import { PreMatchFlowPanel } from '../components/TossFlowPanel'
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useOutletContext, useLocation } from 'react-router-dom'
@@ -570,21 +571,17 @@ export default function MatchDetail({ sport, matchCard }) {
 
   const matchSchedule = formatMatchSchedule(matchStartTime)
   const { t1, t2 } = splitMatchOutcomes(snapshot.teamNames)
-  // Invert only the header pick. The signals panel keeps the original reading.
   const flow = flowClosed && !research.history
     ? { phase: 'closed', message: research.error ? 'Pre-match history unavailable' : 'Loading pre-match history…' }
     : flowInput && readPreMatchFlow(flowInput, flowNow, research.history)
   const showMomentum = flow && !['unsupported', 'void'].includes(flow.phase)
   const bookmaker = sport === 'tennis' && canResearch && !snapshot._seeded
     ? bookmakerPreference(snapshot.marketSignals) : null
-  const momentumWinner = flow?.signals?.pick?.winner
-  const oppositeWinner = momentumWinner === t1 ? t2 : momentumWinner === t2 ? t1 : null
-  const secondaryWinner = showMomentum ? oppositeWinner : bookmaker
-  const momentumStatus = flow?.signals?.overall?.total ? 'No clear leader'
-    : flow?.phase === 'closed' ? flow.message || 'No pre-match data' : 'Waiting for pre-match data'
+  const secondaryWinner = sport === 'cricket' && canResearch && flow?.phase !== 'void'
+    ? matchStartWinner(research.history, snapshot.teamNames, matchStartTime) : bookmaker
   const marketSignals = (sport === 'tennis' || (sport === 'cricket' && canResearch && !snapshot._seeded)) && (
     <MarketResearch key={sport + ':' + matchId + ':' + canResearch} sport={sport} research={research}
-      startTime={matchStartTime} predictedWinner={matchPrediction?.winnerName}
+      startTime={matchStartTime}
       snapshot={snapshot} crex={matchState.crex} ended={matchEnded} canResearch={canResearch} />
   )
   const isMatchCancelled = /^(cancelled|canceled|abandoned)$/i.test(String(snapshot.status || '').trim())
@@ -721,11 +718,10 @@ export default function MatchDetail({ sport, matchCard }) {
                 )}
                 {!cricketView && matchPrediction?.condition && <span className="match-v2-condition">{matchPrediction.condition}</span>}
               </div>
-              {(showMomentum || bookmaker) && (
+              {secondaryWinner && (
                 <div className="match-v2-pick match-v2-secondary">
-                  <small>{showMomentum ? 'Opposite of momentum pick' : 'Bookmaker preference'}</small>
-                  {secondaryWinner ? <strong>{secondaryWinner}</strong> : <p>{momentumStatus}</p>}
-                  {flow?.at && <span className="match-v2-condition"><PreMatchTime reading={flow} /></span>}
+                  <small>{sport === 'cricket' ? 'Match start winner' : 'Bookmaker preference'}</small>
+                  <strong>{secondaryWinner}</strong>
                 </div>
               )}
               {cricketView?.tieHint && (

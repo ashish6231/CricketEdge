@@ -1,13 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { marketReading } from '../../../server/shared/cricketResearch.mjs'
-import { marketEvidence, preMatchReadings, recordedPreMatch } from './marketEvidence.js'
-import { marketForecast, pickThreshold } from './marketForecast.js'
+import { marketEvidence, matchStartWinner, preMatchReadings, recordedPreMatch } from './marketEvidence.js'
 
 const split = marketReading({
   teamNames: ['Walton', 'Blue Star'],
-  marketSignals: { mostBettedTeam: 'Walton', riskTeam: 'Walton', bookieFavouriteOutcome: 'Blue Star',
-    prediction: { prediction: 'Walton' }, supportConfidence: 8.08 },
   bookmakerExposure: { team1: { netExposure: 30645.41 }, team2: { netExposure: -4696.13 } },
   trueMarketLoad: { team1: { totalSupport: 60 }, team2: { totalSupport: 40 } },
   syntheticSupport: { teamA: { supportProduct: 70 }, teamB: { supportProduct: 35 } },
@@ -15,52 +12,59 @@ const split = marketReading({
   sentimentScore: { teamA: { sentimentScore: 150 }, teamB: { sentimentScore: 350 } },
 })
 
-test('separates opposing support indicators from the prediction and signed exposure', () => {
-  const { metrics, summary } = marketEvidence(split)
-  assert.equal(summary.split, true)
-  assert.match(summary.text, /True market load and synthetic support favour Walton/)
-  assert.match(summary.text, /Net support and sentiment favour Blue Star/)
+test('separates opposing support indicators from signed exposure', () => {
+  const { metrics } = marketEvidence(split)
   assert.deepEqual(metrics.map(m => m.leader), [0, 0, 1, 1, null])
   assert.deepEqual(metrics.find(m => m.key === 'exposure').values, [30645.41, -4696.13])
-  assert.equal(marketForecast(split).pick, 'Walton')
 })
 
 test('blank, tied, conflicting or incorrectly named values never get a leader', () => {
-  const row = { ...split, signals: {},
+  const row = { ...split,
     trueMarketLoad: { team1: { totalSupport: 0 }, team2: { totalSupport: 0 }, heavierSide: 'Walton' },
     syntheticSupport: { ...split.syntheticSupport, strongerTeam: 'Blue Star' },
     netSupport: { teamA: { netSupportValue: '' }, teamB: { netSupportValue: 90 } },
     sentimentScore: { teamA: { sentimentScore: 20 }, teamB: { sentimentScore: 20 } },
     bookmakerExposure: { team1: { teamName: 'Blue Star', netExposure: 15 }, team2: { netExposure: 500 } },
   }
-  const { summary, metrics } = marketEvidence(row)
-  assert.equal(summary, null)
+  const { metrics } = marketEvidence(row)
   assert.ok(metrics.every(m => m.leader === null))
   assert.ok(metrics[1].warning)
   assert.ok(metrics[4].warning)
   assert.deepEqual(metrics[4].values, [null, null])
 })
 
-test('insights handle agreement, public disagreement, sparse and multi-outcome markets', () => {
-  const aligned = { ...split, signals: {}, netSupport: null, sentimentScore: null }
-  assert.match(marketEvidence(aligned).summary.text, /Walton lead on true market load and synthetic support/)
-  assert.match(marketEvidence({ ...aligned, signals: split.signals }).summary.title, /Crowd and bookmaker disagree/)
-  assert.equal(marketEvidence({ ...aligned, hasDraw: true }).summary, null)
-  assert.equal(marketEvidence(marketReading({ teamNames: [] })).summary, null)
-})
-
-test('the nearest pick threshold only appears for a two-signal majority', () => {
-  assert.deepEqual(pickThreshold(marketForecast(split)), { label: 'support', minimum: 55, margin: 5 })
-  const teams = split.teams.map((team, i) => ({ ...team, backOdds: [1.87, 2.15][i] }))
-  assert.equal(pickThreshold(marketForecast({ ...split, teams })), null)
-  assert.equal(pickThreshold(marketForecast({ ...split, teams, signals: {} })).minimum, 52)
-  assert.equal(pickThreshold(marketForecast({ ...split, signals: {} })), null)
-  assert.equal(pickThreshold(marketForecast({ ...split, hasDraw: true })), null)
-})
-
 const start = Date.parse('2026-12-26T07:05:00Z')
 const live = { ...split, at: start + 60000 }
 const point = (stage, before) => ({ ...split, start, at: start - before, stage })
+
+test('match start winner uses the higher signed T6 net support, independent of later readings and team order', () => {
+  const names = ['Fortune', 'Seven Rings Cement']
+  const reading = (stage, a, b) => ({
+    stage, start, teams: names.map(name => ({ name })),
+    netSupport: { teamA: { netSupportValue: a }, teamB: { netSupportValue: b } },
+  })
+  const history = {
+    preMatch: reading('P0', 7000, 100),
+    rows: [reading('T5', 80, 10), reading('T6', 1550.87, 7856.74), reading('T7', 9000, 200), reading('T8', 80, 30)],
+  }
+  assert.equal(matchStartWinner(history, names, start), 'Seven Rings Cement')
+  assert.equal(matchStartWinner(history, [...names].reverse(), start), 'Seven Rings Cement')
+  assert.equal(matchStartWinner({ rows: [reading('T6', '-4', -50)] }, names, start), 'Fortune')
+  assert.equal(matchStartWinner({ rows: [reading('T6', 0, -1)] }, names, start), 'Fortune')
+  assert.equal(matchStartWinner(history, names, start + 1000), null)
+  assert.equal(matchStartWinner(history, ['Other', names[1]], start), null)
+})
+
+test('match start winner is absent for a missing T6, tied support or incomplete team values', () => {
+  const names = split.teams.map(t => t.name)
+  assert.equal(matchStartWinner(null, names, start), null)
+  assert.equal(matchStartWinner({ rows: [point('T5', 2000), point('T7', -60000)] }, names, start), null)
+  for (const teamA of [null, { netSupportValue: '' }, { netSupportValue: 3 },
+    { netSupportValue: 7, name: 'Other' }, { netSupportValue: Infinity }]) {
+    const netSupport = { teamA, teamB: { netSupportValue: 3 } }
+    assert.equal(matchStartWinner({ rows: [{ ...point('T6', -500), netSupport }] }, names, start), null)
+  }
+})
 
 test('pre-match comparison uses the newest eligible snapshot and retains earlier options', () => {
   const rows = [point('T4', 300000), point('T5', 59000), point('T3', 1250000),

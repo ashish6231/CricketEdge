@@ -9,7 +9,7 @@ const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimum
 const pct = n => n.toFixed(2) + '%'
 const volume = n => '€' + money.format(n)
 
-export function PreMatchTime({ reading }) {
+function PreMatchTime({ reading }) {
   return <time dateTime={new Date(reading.at).toISOString()}>
     {reading.replay ? 'Pre-match replay' : 'Pre-match'} · {time.format(reading.at)} IST
   </time>

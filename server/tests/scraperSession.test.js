@@ -453,6 +453,70 @@ test('a successful 204 login can set a fresh cookie after clearing an older one'
   assert.equal(rows.get(cookieKey).isPublic, false);
 });
 
+test('a temporary write failure retries the issued cookie without spending another login', async t => {
+  const expired = makeCookie('expired', Date.now() - 1000);
+  const { session, rows } = recoveryFixture(t, expired);
+  const fresh = makeCookie('issued');
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  const settings = require('../db/prisma').siteSettings;
+  const update = settings.updateMany;
+  let offline = true;
+  t.mock.method(settings, 'updateMany', async args => {
+    if (offline && args.where.key === cookieKey) throw Error('DB temporarily unavailable');
+    return update(args);
+  });
+  await session.loadSavedSession();
+  assert.equal(await session.prepareRequest(), false);
+  assert.equal(session.isConnected(), false);
+  assert.equal(rows.get(cookieKey).value.cookie, expired);
+  assert.equal(JSON.stringify(session.getStatus()).includes(fresh), false);
+  offline = false;
+  now += 10000;
+  assert.deepEqual(await Promise.all([session.prepareRequest(), session.prepareRequest()]), [true, true]);
+  assert.equal(login.mock.callCount(), 1);
+  assert.equal(rows.get(cookieKey).value.cookie, fresh);
+  assert.equal(rows.get(cookieKey).value.expiry, session.getCookieExpiryTimestamp(fresh));
+  assert.equal(JSON.parse(fs.readFileSync(process.env.TLL_COOKIES_FILE)).cookies, fresh);
+  const restarted = freshModule('../services/scraper-tennisliveload/session');
+  assert.equal(await restarted.loadSavedSession(), true);
+  assert.equal(restarted.getCookies(), fresh);
+});
+
+test('a login redirect can carry a session cookie without forwarding credentials', async t => {
+  const { session, rows } = recoveryFixture(t);
+  const fresh = makeCookie('redirect');
+  const post = t.mock.method(require('axios'), 'post', async () => ({
+    status: 303, headers: { location: '/cricket',
+      'set-cookie': 'other=a; Expires=Thu, 01 Jan 1970 00:00:00 GMT, ' + fresh + '; HttpOnly' },
+  }));
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(post.mock.calls[0].arguments[2].maxRedirects, 0);
+  assert.equal(rows.get(cookieKey).value.cookie, fresh);
+});
+
+test('a cookie deletion is never persisted as a successful login', async t => {
+  const { session, rows } = recoveryFixture(t);
+  t.mock.method(require('axios'), 'post', async () => ({
+    status: 200, headers: { 'set-cookie': ['cricket_live_load_session=deleted; Path=/; Max-Age=0'] },
+  }));
+  assert.equal(await session.prepareRequest(), false);
+  assert.equal(rows.has(cookieKey), false);
+});
+
+test('startup reconciles stale expiry metadata for the current DB cookie without signing in', async t => {
+  const fresh = makeCookie('imported');
+  const { session, rows } = recoveryFixture(t, fresh);
+  const row = rows.get(cookieKey);
+  row.value.expiry = Date.now() - 1000;
+  const login = t.mock.method(require('axios'), 'post', async () => { throw Error('unexpected'); });
+  assert.equal(await session.loadSavedSession(), true);
+  assert.equal(rows.get(cookieKey).value.expiry, session.getCookieExpiryTimestamp(fresh));
+  assert.equal(rows.get(cookieKey).value.cookie, fresh);
+  assert.equal(login.mock.callCount(), 0);
+});
+
 test('another worker can report a login timeout without revealing raw errors or retrying', async t => {
   const { session, rows } = recoveryFixture(t);
   const login = t.mock.method(require('axios'), 'post', async () => {

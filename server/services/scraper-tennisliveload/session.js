@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const prisma = require('../../db/prisma');
-const { getRedisClient, acquireLock, refreshLock, releaseLock } = require('../../shared/redis');
+const { getCacheRedisClient, acquireLock, refreshLock, releaseLock } = require('../../shared/redis');
 const { createLoginRecoveryStore, getRateLimitRetryAt } = require('./loginRecovery');
 
 const COOKIES_FILE = process.env.TLL_COOKIES_FILE || path.join(__dirname, '../../tennis_cookies.json');
@@ -25,6 +25,7 @@ let _heartbeatTimer = null;
 let _isLockHolder = false;
 let _consecutive401Count = 0;
 let _loginPromise = null;
+let _pendingLogin = null;
 let _recovery = null;
 let _dbSyncPromise = null;
 let _lastLoginError = null;
@@ -121,12 +122,13 @@ async function saveSession(newCookie, { previousCookie, expectedRow } = {}) {
   }
   if (trimmed !== getCookies()) _consecutive401Count = 0;
   _sessionCookies = trimmed;
+  _pendingLogin = null;
   _lastLoginError = null;
   _lastDbSyncAt = Date.now();
 
   // 2. Cache in Redis (if available)
   try {
-    const redis = getRedisClient();
+    const redis = getCacheRedisClient();
     await redis.set('tll:session:cookies', trimmed, 'EX', 86400 * 2);
   } catch {}
 
@@ -180,6 +182,7 @@ async function syncSessionFromDb({ excludeCookie = '', requireRead = false } = {
   if (cookie === excluded) return false;
   if (cookie !== current) {
     _sessionCookies = cookie;
+    _pendingLogin = null;
     _consecutive401Count = 0;
     _lastLoginError = null;
     cacheLocalSession(cookie);
@@ -208,7 +211,7 @@ function cacheLocalSession(cookie) {
 async function loadSavedSession() {
   const previous = getCookies();
   _lastDbSyncAt = Date.now();
-  const { ok: dbOk, cookie } = await readSessionRowFromDb({ retries: 0 });
+  const { ok: dbOk, cookie, row } = await readSessionRowFromDb({ retries: 0 });
 
   if (previous !== getCookies()) return isConnected();
   if (dbOk) {
@@ -217,6 +220,19 @@ async function loadSavedSession() {
       _consecutive401Count = 0;
     }
     cacheLocalSession(cookie);
+    // Direct imports sometimes replace just value.cookie. Keep the stored
+    // expiry in step with the token, without overwriting a concurrent save.
+    const expiry = getCookieExpiryTimestamp(cookie);
+    if (expiry && row.updatedAt && row.value.expiry !== expiry) {
+      try {
+        await prisma.siteSettings.updateMany({
+          where: { key: 'TENNIS_SESSION_COOKIES', updatedAt: row.updatedAt },
+          data: { value: { ...row.value, expiry }, isPublic: false },
+        });
+      } catch {
+        console.warn('⚠️  [TLL-Session] Could not update the stored session expiry');
+      }
+    }
   } else if (!getCookies() && !_consecutive401Count) {
     // Do not initiate a second login or overwrite MariaDB during an outage.
     try {
@@ -229,6 +245,7 @@ async function loadSavedSession() {
 }
 
 async function prepareRequest() {
+  if (_pendingLogin) return autoLogin();
   // Keep picking up replacements from other workers even during a login cooldown.
   if (isConnected()) {
     // A slow database check must not stall all four healthy feeds at once.
@@ -240,6 +257,22 @@ async function prepareRequest() {
   const cookie = getCookies();
   const reason = !cookie ? 'missing_session' : getCookieExpiryMs(cookie) === 0 ? 'expired_session' : 'rejected_session';
   return autoLogin({ reason, failedCookie: cookie });
+}
+
+// A successful provider login can revoke the old cookie. Keep the result private
+// until the original DB revision is updated or a newer session supersedes it.
+async function persistLogin(pending) {
+  if (await saveSession(pending.cookie, { expectedRow: pending.row })) return true;
+  const latest = await readSessionRowFromDb({ retries: 0 });
+  if (latest.ok && (latest.row?.updatedAt?.getTime() !== pending.row?.updatedAt?.getTime()
+      || latest.cookie !== pending.previousCookie)) {
+    _pendingLogin = null;
+    return syncSessionFromDb({ excludeCookie: pending.previousCookie });
+  }
+  if (_pendingLogin !== pending) return isConnected();
+  pending.retryAt = Date.now() + 5000;
+  _lastLoginError = 'Login succeeded. Retrying the session save to MariaDB.';
+  return false;
 }
 
 async function syncLoginRecoveryStatus() {
@@ -256,6 +289,12 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
   const current = getCookies();
   if (failed && current && current !== failed && isConnected()) return true;
   if (_loginPromise) return _loginPromise;
+  if (_pendingLogin && getCookieExpiryMs(_pendingLogin.cookie) === 0) _pendingLogin = null;
+  if (_pendingLogin) {
+    if (_pendingLogin.retryAt > Date.now()) return false;
+    _loginPromise = persistLogin(_pendingLogin).finally(() => { _loginPromise = null; });
+    return _loginPromise;
+  }
 
   const email = process.env.TENNIS_EMAIL;
   const password = process.env.TENNIS_PASSWORD;
@@ -315,16 +354,16 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
       if (res.networkError) return failedLogin(res.networkError);
       const retryAfter = res.headers?.['retry-after'];
       if (res.status === 429) return failedLogin('Upstream login rate limit (HTTP 429)', retryAfter, true);
-      if (res.status < 200 || res.status >= 300) {
+      // A sign-in redirect may itself set the cookie. Never replay the POST.
+      if ((res.status < 200 || res.status >= 300) && ![301, 302, 303, 307, 308].includes(res.status)) {
         return failedLogin(`Upstream login HTTP ${res.status}`, retryAfter);
       }
       const cookie = readSetCookie(res.headers?.['set-cookie']);
       if (!cookie || cookie === excluded || getCookieExpiryMs(cookie) === 0) {
         return failedLogin('Login response did not include a new valid session cookie', retryAfter);
       }
-      if (await saveSession(cookie, { expectedRow: before.row ?? null })) return true;
-      if (await syncSessionFromDb({ excludeCookie: excluded })) return true;
-      return failedLogin('Could not persist the new session in MariaDB');
+      _pendingLogin = { cookie, row: before.row ?? null, previousCookie: before.cookie };
+      return persistLogin(_pendingLogin);
     } catch {
       if (!_recovery?.rateLimited) _lastLoginError = 'Could not complete coordinated login recovery';
       console.warn(`❌ [TLL-Session] ${_lastLoginError}`);
@@ -349,9 +388,14 @@ function record401Failure(usedCookie = getCookies()) {
 
 function readSetCookie(header) {
   const list = Array.isArray(header) ? header : [header];
-  const last = list.map(raw => String(raw || '').split(';')[0].trim())
-    .findLast(part => /^cricket_live_load_session=/i.test(part));
-  return normalizeSessionCookie(last);
+  // Some proxies combine Set-Cookie headers. Don't split the comma in Expires.
+  const last = list.flatMap(raw => String(raw || '').split(/,\s*(?=[^=;,\s]+=)/))
+    .map(part => part.trim()).findLast(part => /^cricket_live_load_session=/i.test(part));
+  if (!last) return '';
+  const maxAge = last.match(/;\s*max-age\s*=\s*(-?\d+)/i);
+  const expires = last.match(/;\s*expires\s*=\s*([^;]+)/i);
+  if (maxAge ? Number(maxAge[1]) <= 0 : expires && Date.parse(expires[1]) <= Date.now()) return '';
+  return normalizeSessionCookie(last.split(';')[0]);
 }
 
 async function saveRefreshedCookies(header, usedCookie = getCookies()) {
@@ -425,7 +469,8 @@ function getStatus() {
   const connected = isConnected();
   const hoursLeft = msLeft > 0 ? (msLeft / 3600000).toFixed(1) : msLeft === 0 ? '0' : 'Unknown';
   const sessionState = !cookie ? 'missing' : msLeft === 0 ? 'expired' : connected ? 'active' : 'rejected';
-  const retryAt = _recovery?.retryAt > Date.now() ? _recovery.retryAt : null;
+  const nextAttempt = _pendingLogin?.retryAt ?? _recovery?.retryAt;
+  const retryAt = nextAttempt > Date.now() ? nextAttempt : null;
   const baseUrl = process.env.TENNIS_BASE_URL || 'https://tennisliveload.com';
 
   return {
@@ -441,7 +486,7 @@ function getStatus() {
     lastLoginAttemptAt: _recovery?.lastAttemptAt ? new Date(_recovery.lastAttemptAt).toISOString() : null,
     loginRetryAt: retryAt,
     loginRateLimited: Boolean(retryAt && _recovery?.rateLimited),
-    lastLoginError: retryAt && _recovery?.rateLimited ? 'Upstream login rate limit (HTTP 429)'
+    lastLoginError: _pendingLogin ? _lastLoginError : retryAt && _recovery?.rateLimited ? 'Upstream login rate limit (HTTP 429)'
       : connected ? null : _recovery?.lastError || _lastLoginError,
     // Compat for AdminSettings.jsx UI metrics:
     automatedAttemptsUsed: 0,

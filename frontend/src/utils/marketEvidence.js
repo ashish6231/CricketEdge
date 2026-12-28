@@ -2,14 +2,14 @@ import { factors } from '../../../server/shared/cricketResearch.mjs'
 import { finiteNumber, getTradeStats, isDrawOutcomeName, timestamp, tradeSide, tradeTimestamp } from './bookiePl.js'
 
 const features = [
-  ['trueLoad', 'True market load', 'totalSupport', 'true market load'],
-  ['synthetic', 'Synthetic support', 'supportProduct', 'synthetic support'],
-  ['net', 'Net support', 'netSupportValue', 'net support'],
-  ['sentiment', 'Sentiment', 'sentimentScore', 'sentiment'],
+  ['trueLoad', 'True market load', 'totalSupport'],
+  ['synthetic', 'Synthetic support', 'supportProduct'],
+  ['net', 'Net support', 'netSupportValue'],
+  ['sentiment', 'Sentiment', 'sentimentScore'],
   ['exposure', 'Net exposure', 'netExposure'],
 ]
 
-function comparison([key, label, field, term], value, teams) {
+function comparison([key, label, field], value, teams) {
   const pair = key === 'trueLoad' || key === 'exposure'
     ? [value?.team1, value?.team2] : [value?.teamA, value?.teamB]
   const mismatch = pair.some((part, i) => {
@@ -20,49 +20,34 @@ function comparison([key, label, field, term], value, teams) {
   const [a, b] = values
   const complete = a != null && b != null && (key !== 'trueLoad' || (a >= 0 && b >= 0))
   // Signed balances and price counts are context. Neither identifies a favourite.
-  const leader = term && complete && a !== b ? (a > b ? 0 : 1) : null
+  const leader = key !== 'exposure' && complete && a !== b ? (a > b ? 0 : 1) : null
   const reported = value?.strongerTeam ?? value?.heavierSide
   const conflict = leader != null && reported && reported !== teams[leader]?.name
   return {
-    key, label, term, values, value, leader: conflict ? null : leader,
+    key, label, values, value, leader: conflict ? null : leader,
     warning: mismatch ? 'Team names do not match this market.'
       : conflict ? 'The provider label disagrees with the measured values.' : null,
   }
 }
 
-const list = new Intl.ListFormat('en', { type: 'conjunction', style: 'long' })
-
-// Describe disagreements without treating related support measures as extra votes.
-function insight(teams, metrics, fields, tennis) {
-  const byTeam = teams.map((_, i) => metrics.filter(m => m.leader === i).map(m => m.term))
-  const known = name => name && teams.some(team => team.name === name)
-  if (byTeam.length === 2 && byTeam.every(group => group.length)) {
-    const text = byTeam.map((group, i) => {
-      const subject = list.format(group)
-      return subject[0].toUpperCase() + subject.slice(1) + (group.length === 1 ? ' favours ' : ' favour ') + teams[i].name + '.'
-    })
-    return { title: 'Support is split', text: text.join(' '), split: true }
-  }
-  if (known(fields.most) && known(fields.favourite) && fields.most !== fields.favourite) {
-    return {
-      title: 'Crowd and bookmaker disagree', split: true,
-      text: `Most bets are on ${fields.most}. The bookmaker prefers a win for ${fields.favourite}.`,
-    }
-  }
-  const i = byTeam.findIndex(group => group.length >= 2)
-  if (i !== -1) {
-    return { title: 'Support is aligned', text: `${teams[i].name} ${tennis ? 'leads' : 'lead'} on ${list.format(byTeam[i])}.` }
-  }
-  return null
-}
-
-export function marketEvidence(row, tennis = false) {
+export function marketEvidence(row) {
   const fields = factors(row)
   const teams = row.teams.filter(team => !isDrawOutcomeName(team.name)).slice(0, 2)
   const metrics = features.map(feature => comparison(feature, fields[feature[0]], teams))
-  const summary = row.hasDraw || row.teams.length !== 2 || row.teams[0].name === row.teams[1].name
-    ? null : insight(row.teams, metrics, fields, tennis)
-  return { fields, metrics, summary, teams }
+  return { metrics, teams }
+}
+
+// Use the same saved T6 reading as the Match start tab, regardless of the selected tab.
+export function matchStartWinner(history, teamNames, startTime) {
+  const row = history?.rows?.find(r => r.stage === 'T6')
+  const start = timestamp(startTime)
+  if (!row?.teams || (start != null && timestamp(row.start) !== start)) return null
+  const { teams, metrics } = marketEvidence(row)
+  if (teams.length !== 2 || teams[0].name === teams[1].name ||
+      !teams.every(t => t.name && teamNames?.includes(t.name))) return null
+  const [a, b] = metrics.find(m => m.key === 'net').values
+  if (a == null || b == null || a === b) return null
+  return teams[a > b ? 0 : 1].name
 }
 
 // A checkpoint is one coherent provider reading. Never fill gaps in it with

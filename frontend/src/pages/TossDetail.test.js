@@ -265,8 +265,8 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       preMatchPnl: { team1: -30, team2: 20 },
     }
     const pending = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', 'admin')
-    assert.match(pending, /Opposite of momentum pick<\/small><p>Loading pre-match history/)
-    assert.doesNotMatch(pending, /tf-pick/)
+    assert.match(pending, /Pre-match momentum signals.*?Loading pre-match history/)
+    assert.doesNotMatch(pending, /Opposite of momentum pick|Match start winner|tf-pick/)
     const { PreMatchFlowPanel } = await vite.ssrLoadModule('/src/components/TossFlowPanel.jsx')
     const { readPreMatchFlow } = await import('../../../server/utils/preMatchFlow.mjs')
     const closed = { ...flowFields, teamNames: ['Dubai Capitals', 'Gulf Giants'] }
@@ -282,15 +282,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     for (const role of ['user', undefined]) {
       const html = renderMatchDetail('match-flow-replay', flowFields, null, 'cricket', role)
       assert.match(html, /Predicted winner/)
-      assert.doesNotMatch(html, /Opposite of momentum pick|Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
+      assert.doesNotMatch(html, /Opposite of momentum pick|Match start winner|Pre-match momentum signals|Predicted match winner|Fake order %|tf-pick/)
     }
     const tied = renderMatchDetail('match-flow-tied', {
       startTime: Date.now()+600000, serverTime: Date.now(), status:'upcoming',
       advancedMetrics: { team1: { back: 20, lay: 5 }, team2: { back: 20, lay: 5 } },
       marketSignals: { bookieFavouriteOutcome: 'Dubai Capitals' },
     }, null, 'cricket', 'admin')
-    assert.match(tied, /Opposite of momentum pick<\/small><p>No clear leader<\/p>/)
-    assert.doesNotMatch(tied, /Bookmaker preference<\/small>/)
+    assert.doesNotMatch(tied, /Opposite of momentum pick|Match start winner|Bookmaker preference<\/small>/)
     for (const status of ['upcoming', 'live', 'completed']) {
       const laPazPick = renderMatchDetail(`la-paz-${status}`, {
         competitionName: 'La Paz Challenger 2026',
@@ -331,26 +330,22 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       netSupport: { teamA: {netSupportValue: 35}, teamB: {netSupportValue: 65} },
       runners: [{ name: 'Player B', back: 1.6 }, { name: 'Player A', back: 2.6 }],
     }
+    const assertNoMarketForecast = html => assert.doesNotMatch(html, /Market pick|Final market lean|Combined Score|of support since|How it works/)
     for (const status of ['live','completed']) {
       for (const role of ['admin','superadmin','user',undefined]) {
         const html = renderMatchDetail('tennis-signals', { ...tennisMarket, status }, null, 'tennis', role)
-        assert.match(html, /Predicted winner.*?<h2>Player A<\/h2>.*?Market overview.*?Period data.*?Market signals.*?Signal details/)
+        assert.match(html, /Predicted winner.*?<h2>Player A<\/h2>.*?Market overview.*?Period data.*?Market signals.*?aria-expanded="true".*?Signal details.*?Player comparison/)
         assert.ok(html.indexOf('Market signals') > html.lastIndexOf('match market graphs'))
+        assertNoMarketForecast(html)
+        assert.doesNotMatch(html, /Market checkpoint|Pre-match reading|Provider pick|Provider signals|Player at risk/)
         if (role === 'admin' || role === 'superadmin') {
           assert.match(html, /Bookmaker preference<\/small><strong>Player B/)
-          assert.match(html, /Market signals.*?All 3 agree.*?<h3>Player B<\/h3>.*?Player comparison.*?Signal details/)
-          assert.match(html, status === 'live' ? /Market pick</ : /Final market lean</)
+          assert.match(html, /Signal details.*?Movement.*?Coverage.*?Signal reading.*?>T1<.*?>Match start<.*?Player comparison/)
         } else {
-          assert.match(html, /Market signals.*?2 signals agree.*?<h3>Player B<\/h3>.*?65\.0% of market support/)
-          assert.doesNotMatch(html, /Bookmaker preference|Market checkpoint|True support|All 3 agree/)
+          assert.doesNotMatch(html, /Bookmaker preference|Signal reading|Provider pick|Market signals.*?(Movement|Coverage)/)
         }
       }
     }
-    const sparseTennis = renderMatchDetail('sparse-tennis', {
-      ...tennisMarket, status:'live', trueMarketLoad: null, netSupport: null, runners: [],
-    }, null, 'tennis', 'admin')
-    assert.match(sparseTennis, /Market signals.*?No clear pick/)
-    assert.match(sparseTennis, /Combined Score.*?Needs two/)
     const start = Date.parse('2026-12-24T13:00:00Z')
     const moves = (teamNames) => ({
       startTime: start, serverTime: start + 1000,
@@ -360,15 +355,6 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
         { price: i ? 1.2 : 6, size: 200, updatedAt: start, type: 'back' },
       ] }])),
     })
-    const scoredTennis = renderMatchDetail('combined-tennis', {
-      ...tennisMarket, ...moves(tennisMarket.teamNames), status: 'live',
-    }, null, 'tennis', 'user')
-    assert.match(scoredTennis, /Market signals.*?Combined Score.*?Pre-match.*?Latest.*?Matches predicted winner.*?39\.77.*?Strong/)
-    assert.doesNotMatch(scoredTennis, /Bookmaker preference|Market checkpoint|True support/)
-    const liveOnly = renderMatchDetail('combined-late', {
-      ...tennisMarket, ...moves(tennisMarket.teamNames), startTime: start - 2000, status: 'live',
-    }, null, 'tennis', 'user')
-    assert.match(liveOnly, /Combined Score.*?aria-pressed="true">Latest.*?Differs from predicted winner/)
     const pnl = { preMatchPnl: { team1: 10, team2: -5 }, inPlayPnl: { team1: -85, team2: 70 } }
     const cantPredict = /Predicted winner<\/small><p>[^<]+<\/p>/
     const gradeB = {
@@ -381,11 +367,6 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     assertNoOutcome(gradeBFinal)
     assert.match(gradeBFinal, /Predicted winner.*?<h2>Thailand<\/h2>/)
     assert.doesNotMatch(gradeBFinal, /Market research/)
-    const scoredCricket = renderMatchDetail('combined-cricket', {
-      ...gradeB, ...moves(gradeB.teamNames.slice().reverse()),
-    }, null, 'cricket', 'admin')
-    assert.match(scoredCricket, /Predicted winner.*?<h2>Thailand<\/h2>.*?Market signals.*?Combined Score.*?Final.*?Differs from predicted winner.*?39\.77/)
-    assert.doesNotMatch(scoredCricket.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0], /Combined Score/)
     const { SignalPanel } = await vite.ssrLoadModule('/src/components/MarketResearch.jsx')
     const { marketReading } = await vite.ssrLoadModule('/../server/shared/cricketResearch.mjs')
     const teamNames = ['Sydney Sixers', 'Brisbane Heat']
@@ -395,16 +376,34 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
     const before = { start, at: start - 59000, stage: 'T5', teams: current.teams.map(t => ({ ...t, trades: t.trades.slice(0, 2) })),
       trueMarketLoad: { team1: { totalSupport: 1940751.83 }, team2: { totalSupport: 307551.27 } },
       bookmakerExposure: { team1: { netExposure: 23591.41 }, team2: { netExposure: 23375.21 } } }
-    const readings = { rows: [before, { ...before, stage: 'T4', at: start - 300000 }] }
+    const firstLive = { ...current, stage: 'T6', at: start + 500,
+      signals: { mostBettedTeam: teamNames[0], bookieFavouriteOutcome: teamNames[1], riskTeam: teamNames[0],
+        prediction: { prediction: teamNames[0] }, supportConfidence: 1.83, trap: { level: 'none' } },
+      trueMarketLoad: { team1: { totalSupport: 444444 }, team2: { totalSupport: 555555 } } }
+    const readings = { rows: [before, { ...before, stage: 'T4', at: start - 300000 }, firstLive] }
     const panel = props => renderToStaticMarkup(createElement(SignalPanel, {
-      row: current, startTime: start, history: readings, canResearch: true, pre: true, ...props,
+      row: current, startTime: start, history: readings, canResearch: true, period: 'pre', ...props,
     }))
-    assert.match(panel(), /Team comparison period.*?Pre-match reading.*?T5.*?T4.*?Team comparison.*?19,40,751.83.*?3,07,551.27.*?Net exposure.*?\+23,591.41.*?Trade levels/)
-    assert.doesNotMatch(panel(), /8,88,888|9,99,999/)
-    assert.match(panel({ pre: false }), /Latest.*?8,88,888.*?9,99,999/)
+    const tabs = html => Array.from(html.matchAll(/role="tab"[^>]*>([^<]+)</g), m => m[1])
+    assert.deepEqual(tabs(panel()), ['Pre-match', 'T1', 'T2', 'T3', 'T4', 'T5', 'Match start', '1st over', '3rd over', 'Latest'])
+    assert.match(panel(), /aria-selected="true"[^>]*>Pre-match<.*?T5 · 1 min before.*?Team comparison.*?19,40,751.83.*?3,07,551.27.*?Net exposure.*?\+23,591.41.*?Trade levels/)
+    assert.doesNotMatch(panel(), /Market checkpoint|Pre-match reading|8,88,888|9,99,999/)
+    assert.match(panel(), /disabled=""[^>]*>T1</)
+    const liveReading = panel({ period: 'T6' })
+    assert.match(liveReading, /aria-selected="true"[^>]*>Match start<.*?First live sample.*?Team comparison.*?4,44,444.*?5,55,555/)
+    assert.doesNotMatch(liveReading, /Crowd and bookmaker disagree|Provider pick|Bookmaker preference|Most bets|Risk team|Support confidence|Market trap/)
+    for (const [stage, label] of [['T7', '1st over'], ['T8', '3rd over']]) {
+      const html = panel({ period: stage, history: { rows: [{ ...firstLive, stage }] } })
+      assert.equal(html.match(/aria-selected="true"[^>]*>([^<]+)</)[1], label)
+      assert.match(html, /4,44,444.*?5,55,555/)
+    }
+    assert.match(panel({ period: 'T4' }), /aria-selected="true"[^>]*>T4<.*?5 min before.*?19,40,751.83/)
+    assert.match(panel({ period: 'latest' }), /aria-selected="true"[^>]*>Latest<.*?3 \/ 8 saved.*?8,88,888.*?9,99,999/)
+    assert.match(panel({ period: 'T7', ended: true }), /aria-selected="true"[^>]*>Final<.*?8,88,888/)
+    assert.match(panel({ history: { ...readings, preMatch: { ...before, stage: 'P0', at: start - 100 } } }), /Pre-match close/)
     assert.match(panel({ history: { rows: [] } }), /Estimated from recorded pre-match.*?True market load.*?—.*?Synthetic support/)
-    assert.doesNotMatch(panel({ tennis: true }), /Team comparison period/)
-    assert.doesNotMatch(panel({ canResearch: false }), /Team comparison period|19,40,751.83/)
+    assert.deepEqual(tabs(panel({ tennis: true })), ['T1', 'T2', 'T3', 'T4', 'T5', 'Match start', 'Latest'])
+    assert.doesNotMatch(panel({ canResearch: false, period: 'T5' }), /Signal reading|19,40,751.83/)
     for (const [id, competitionName, teamNames, preMatchPnl, winner] of [
       ['36460818', 'Vijay Hazare Trophy', ['Mumbai', 'Hyderabad Cc'], { team1: -1168.7962, team2: 4304.7125 }, 'Mumbai'],
       ['36465935', 'D3 Trophy T20', ['Walton', 'Fortune'], { team1: -22.6792, team2: 13.9662 }, 'Fortune'],
@@ -422,10 +421,11 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
           assert.ok(html.includes('Predicted winner</small><h2>' + winner + '</h2>'))
           assert.match(html, /cr-session-retry/)
           if (role === 'admin' || role === 'superadmin') {
-            assert.match(html, /aria-label="Market research".*?Market signals/)
+            assert.match(html, /aria-label="Market research".*?Market signals.*?aria-expanded="true".*?Signal details.*?Movement.*?Coverage.*?Signal reading.*?aria-selected="true"[^>]*>(Latest|Final)<.*?Team comparison/)
+            assert.doesNotMatch(html, /Market checkpoint|Pre-match reading/)
+            assertNoMarketForecast(html)
             const card = html.match(/<section class="match-v2-prediction[^]*?<\/section>/)[0]
-            assert.doesNotMatch(card, /Bookmaker preference/)
-            assert.match(card, /Opposite of momentum pick/)
+            assert.doesNotMatch(card, /Bookmaker preference|Opposite of momentum pick|Match start winner|<time/)
           } else {
             assert.doesNotMatch(html, /Bookmaker preference|Market research|Market signals|Provider pre-match &amp; in-play readings/)
           }
@@ -437,13 +437,14 @@ test('Toss shows league rule predictions and Match Odds shows market data', asyn
       marketSignals: { bookieFavouriteOutcome: 'Gulf Giants' },
       sentimentScore: { teamA: { sentimentScore: 1 }, teamB: { sentimentScore: 2 } },
     }, null, 'cricket', 'admin')
-    assert.match(pendingAdmin, /Waiting for live play.*?Opposite of momentum pick<\/small><strong>Gulf Giants<\/strong>/)
+    assert.match(pendingAdmin, /Waiting for live play/)
+    assert.doesNotMatch(pendingAdmin, /Opposite of momentum pick|Match start winner|match-v2-secondary/)
     assert.match(pendingAdmin, /Momentum · Predicted match winner<\/div><strong>Dubai Capitals<\/strong>/)
     const otherSide = renderMatchDetail('opposite-second', {
       status: 'upcoming', startTime: Date.now() + 3600000, serverTime: Date.now(),
       advancedMetrics: { team1: { back: 5, lay: 20 }, team2: { back: 80, lay: 5 } },
     }, null, 'cricket', 'superadmin')
-    assert.match(otherSide, /Opposite of momentum pick<\/small><strong>Dubai Capitals<\/strong>/)
+    assert.doesNotMatch(otherSide, /Opposite of momentum pick|Match start winner|match-v2-secondary/)
     assert.match(otherSide, /Momentum · Predicted match winner<\/div><strong>Gulf Giants<\/strong>/)
     assert.doesNotMatch(zeroPreMatchLaPaz, /Bookmaker preference/)
     const indiaT20 = {
