@@ -16,11 +16,13 @@ function getLoginRetryAfter(headers, now = Date.now()) {
   const retryAfter = headers?.['retry-after'];
   if (getRateLimitRetryAt(retryAfter, now, 0) > now) return retryAfter;
   // Other providers/proxies may give a relative reset in seconds or a Unix timestamp.
-  const seconds = Number(headers?.['ratelimit-reset']);
-  if (Number.isSafeInteger(seconds) && seconds > 0) return seconds;
-  const reset = Number(headers?.['x-ratelimit-reset']);
-  const resetMs = reset < 1e12 ? reset * 1000 : reset;
-  if (Number.isFinite(resetMs) && resetMs > now) return Math.ceil((resetMs - now) / 1000);
+  for (const name of ['ratelimit-reset', 'x-ratelimit-reset']) {
+    const reset = Number(headers?.[name]);
+    if (!Number.isSafeInteger(reset) || reset <= 0) continue;
+    if (reset < 1e9) return reset;
+    const resetMs = reset < 1e12 ? reset * 1000 : reset;
+    if (resetMs > now) return Math.ceil((resetMs - now) / 1000);
+  }
 }
 
 function createLoginRecoveryStore(settings) {

@@ -420,7 +420,11 @@ async function pollTick() {
   const nextInterval = cadence === LIVE_REFRESH_MS
     ? Math.max(250, LIVE_REFRESH_MS - (Date.now() - startedAt))
     : Math.min(cadence, Math.max(_pollInterval, nextTennisCheck - Date.now()));
-  _timer = setTimeout(pollTick, nextInterval);
+  // Idle polls can be two minutes apart. Wake for expiry, Retry-After, or a
+  // pending DB write even when there are no HTTP or socket viewers.
+  const checkAt = session.getNextSessionCheckAt?.();
+  const delay = checkAt ? Math.min(nextInterval, Math.max(250, checkAt - Date.now())) : nextInterval;
+  _timer = setTimeout(pollTick, delay);
   _timer.unref?.();
 }
 
@@ -451,14 +455,13 @@ async function noteHttpView(sport, matchId) {
 }
 
 function wakeUp() {
-  if (_stopped || _isRunning || loadingSession) return;
+  if (_stopped || _isRunning || loadingSession || !session.isSingletonLeader()) return;
   if (_timer) clearTimeout(_timer);
   pollTick().catch(() => {});
 }
 
-async function start() {
-  console.log('🚀 [TLL-Worker] starting TennisLiveLoad ingestion service...');
-  _stopped = false;
+async function startPolling() {
+  if (_stopped) return;
   loadingSession = true;
   try {
     // A first HTTP request may arrive before the singleton has read its session.
@@ -466,10 +469,14 @@ async function start() {
     if (_stopped) return;
     if (!isLeader) {
       console.warn('⏸️  [TLL-Worker] running in standby mode (waiting for lock)...');
-    } else {
-      await session.loadSavedSession();
-      console.log(`[TLL] Session lookup finished (${Math.round(process.uptime() * 1000)} ms since start)`);
+      // A rolling deploy can outlive the initial lock wait. Standby polls
+      // cannot run the feed or recover a session until they acquire the lock.
+      _timer = setTimeout(startPolling, 10000);
+      _timer.unref?.();
+      return;
     }
+    await session.loadSavedSession();
+    console.log(`[TLL] Session lookup finished (${Math.round(process.uptime() * 1000)} ms since start)`);
   } finally {
     loadingSession = false;
   }
@@ -477,6 +484,12 @@ async function start() {
   // Start adaptive polling loop
   if (_timer) clearTimeout(_timer);
   pollTick().catch(() => {});
+}
+
+async function start() {
+  console.log('🚀 [TLL-Worker] starting TennisLiveLoad ingestion service...');
+  _stopped = false;
+  return startPolling();
 }
 
 function stop() {

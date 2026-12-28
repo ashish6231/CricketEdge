@@ -12,7 +12,7 @@ function stub(relPath, exports) {
 test('scraper-tennisliveload/session getCookieExpiryMs calculates ms left accurately', () => {
   stub('../db/prisma', { siteSettings: {} });
   stub('../shared/redis', {
-    getRedisClient: () => ({ set: async () => 'OK' }),
+    getCacheRedisClient: () => ({ set: async () => 'OK' }),
     acquireLock: async () => true,
     refreshLock: async () => true,
     releaseLock: async () => true,
@@ -54,7 +54,7 @@ test('scraper-tennisliveload/session syncs newer DB cookie before hitting auto-l
     },
   });
   stub('../shared/redis', {
-    getRedisClient: () => ({ set: async () => 'OK' }),
+    getCacheRedisClient: () => ({ set: async () => 'OK' }),
     acquireLock: async () => true,
     refreshLock: async () => true,
     releaseLock: async () => true,
@@ -118,7 +118,7 @@ test('scraper-tennisliveload/session marks status disconnected on upstream 401 u
     },
   });
   stub('../shared/redis', {
-    getRedisClient: () => ({ set: async () => 'OK' }),
+    getCacheRedisClient: () => ({ set: async () => 'OK' }),
     acquireLock: async () => true,
     refreshLock: async () => true,
     releaseLock: async () => true,
@@ -156,7 +156,7 @@ function freshModule(rel) {
 
 function recoveryFixture(t, oldCookie) {
   const rows = new Map();
-  if (oldCookie) rows.set(cookieKey, { value: { cookie: oldCookie }, updatedAt: new Date() });
+  if (oldCookie) rows.set(cookieKey, { value: { cookie: oldCookie, expiry: Number(oldCookie.split('*')[5]) }, updatedAt: new Date() });
   const settings = {
     async findUnique({ where: { key } }) { return rows.get(key) || null; },
     async upsert({ where: { key }, create, update }) {
@@ -170,12 +170,13 @@ function recoveryFixture(t, oldCookie) {
     async updateMany({ where, data }) {
       const row = rows.get(where.key);
       if (row?.updatedAt.getTime() !== where.updatedAt.getTime()) return { count: 0 };
+      if (where.value?.path === '$.cookie' && row.value.cookie !== where.value.equals) return { count: 0 };
       rows.set(where.key, { ...row, ...data });
       return { count: 1 };
     },
   };
   stub('../db/prisma', { siteSettings: settings });
-  stub('../shared/redis', { getRedisClient: () => ({ set: async () => 'OK' }) });
+  stub('../shared/redis', { getCacheRedisClient: () => ({ set: async () => 'OK' }) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tll-recovery-'));
   const env = {
     TENNIS_EMAIL: 'session-test@example.test',
@@ -240,6 +241,43 @@ test('an expired cookie is replaced once before parallel feed requests start', a
   assert.equal(rows.get(cookieKey).value.cookie, fresh);
   assert.equal(session.getStatus().sessionState, 'active');
   assert.equal(session.getStatus().providerHost, 'feed.example.test');
+});
+
+test('idle worker wakes at expiry and retries a failed save with no viewers or extra login', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
+  const old = makeCookie('original', Date.now() + 15000);
+  const fresh = makeCookie('replacement');
+  const { session, rows } = recoveryFixture(t, old);
+  t.mock.method(session, 'acquireSingletonLock', async () => true);
+  t.mock.method(session, 'isSingletonLeader', () => true);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(fresh));
+  const sent = [];
+  t.mock.method(require('axios'), 'create', () => ({
+    async get(url, { headers }) { sent.push(headers.Cookie); return { data: [] }; },
+  }));
+  const settings = require('../db/prisma').siteSettings;
+  t.mock.method(settings, 'updateMany').mock.mockImplementationOnce(async () => { throw Error('busy'); });
+  stub('../services/feedHealth', { recordResult() {}, async persist() {} });
+  stub('../services/socketService', { getConnectedClientsCount: () => 0 });
+  stub('../services/normalizer/queue', { getIngestQueue: () => ({ async add() {} }) });
+  const worker = freshModule('../services/scraper-tennisliveload');
+  t.after(worker.stop);
+  const advance = async ms => {
+    t.mock.timers.tick(ms);
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  await worker.start();
+  await advance(0);
+  await advance(14999);
+  assert.deepEqual(sent, [old, old, old, old]);
+  assert.equal(login.mock.callCount(), 0);
+  await advance(1);
+  assert.equal(login.mock.callCount(), 1);
+  assert.equal(rows.get(cookieKey).value.cookie, old);
+  await advance(5000);
+  assert.equal(login.mock.callCount(), 1);
+  assert.equal(rows.get(cookieKey).value.cookie, fresh);
+  assert.deepEqual(sent.slice(4), [fresh, fresh, fresh, fresh]);
 });
 
 test('recovery waits through a failed cookie lookup and reuses another worker’s valid session', async t => {
@@ -372,6 +410,28 @@ test('upstream Retry-After seconds and dates are honored', () => {
   assert.equal(getRateLimitRetryAt('Sun, 06 Dec 2026 10:00:00 GMT', now), now + 7200000);
 });
 
+test('a provider reset time on HTTP 429 wakes recovery without an extra day of waiting', async t => {
+  const { session } = recoveryFixture(t, makeCookie('expired', Date.now() - 1000));
+  const { getLoginRetryAfter } = require('../services/scraper-tennisliveload/loginRecovery');
+  let now = Math.floor(Date.now() / 1000) * 1000;
+  t.mock.method(Date, 'now', () => now);
+  assert.equal(getLoginRetryAfter({ 'ratelimit-reset': '240' }), 240);
+  assert.equal(getLoginRetryAfter({ 'retry-after': '300', 'ratelimit-reset': '240' }), '300');
+  const resetAt = now + 90000;
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(makeCookie('new')));
+  login.mock.mockImplementationOnce(async () => ({
+    status: 429, headers: { 'x-ratelimit-reset': String(resetAt / 1000) },
+  }));
+  await session.loadSavedSession();
+  assert.equal(await session.prepareRequest(), false);
+  assert.equal(session.getNextSessionCheckAt(), resetAt);
+  now = resetAt - 1;
+  assert.equal(await session.prepareRequest(), false);
+  now++;
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(login.mock.callCount(), 2);
+});
+
 test('without credentials an expired session waits for a replacement in MariaDB', async t => {
   const { session, rows } = recoveryFixture(t, makeCookie('expired', 1600000000000));
   delete process.env.TENNIS_PASSWORD;
@@ -398,6 +458,21 @@ test('a delayed login cannot replace a manual cookie saved by another worker', a
   assert.equal(rows.get(cookieKey).value.cookie, manual);
   assert.equal(session.getCookies(), manual);
   assert.equal(login.mock.callCount(), 1);
+});
+
+test('a direct DB paste with unchanged updatedAt wins over a delayed login', async t => {
+  const { session, rows } = recoveryFixture(t, makeCookie('expired', Date.now() - 1));
+  const manual = makeCookie('manual');
+  t.mock.method(require('axios'), 'post', async () => {
+    const row = rows.get(cookieKey);
+    rows.set(cookieKey, { ...row, value: { ...row.value, cookie: manual } });
+    return loginResponse(makeCookie('late'));
+  });
+  await session.loadSavedSession();
+  assert.equal(await session.prepareRequest(), true);
+  assert.equal(rows.get(cookieKey).value.cookie, manual);
+  assert.equal(rows.get(cookieKey).value.expiry, session.getCookieExpiryTimestamp(manual));
+  assert.equal(session.getCookies(), manual);
 });
 
 test('a replacement saved while claiming the retry window avoids the login request entirely', async t => {
@@ -482,6 +557,24 @@ test('a temporary write failure retries the issued cookie without spending anoth
   const restarted = freshModule('../services/scraper-tennisliveload/session');
   assert.equal(await restarted.loadSavedSession(), true);
   assert.equal(restarted.getCookies(), fresh);
+});
+
+test('login and feed use the same configured scraper proxy', async t => {
+  const original = process.env.SCRAPER_PROXY;
+  process.env.SCRAPER_PROXY = 'http://proxy.example.test:4321';
+  freshModule('../services/scraper-tennisliveload/transport');
+  t.after(() => {
+    if (original === undefined) delete process.env.SCRAPER_PROXY;
+    else process.env.SCRAPER_PROXY = original;
+    delete require.cache[require.resolve('../services/scraper-tennisliveload/transport')];
+  });
+  const { session, adapter } = recoveryFixture(t);
+  const login = t.mock.method(require('axios'), 'post', async () => loginResponse(makeCookie('proxy')));
+  assert.equal(await session.prepareRequest(), true);
+  const options = login.mock.calls[0].arguments[2];
+  assert.ok(options.httpsAgent);
+  assert.equal(options.httpsAgent, adapter.axiosInstance.defaults.httpsAgent);
+  assert.equal(options.proxy, false);
 });
 
 test('a login redirect can carry a session cookie without forwarding credentials', async t => {

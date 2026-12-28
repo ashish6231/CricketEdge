@@ -7,6 +7,7 @@
 const axios = require('axios');
 const SourceAdapter = require('../../shared/adapter');
 const session = require('./session');
+const transport = require('./transport');
 const { createNormalizedMatch, createNormalizedOdds } = require('../../shared/schema');
 
 const BASE_URL = (process.env.TENNIS_BASE_URL || 'https://tennisliveload.com').replace(/\/$/, '');
@@ -23,35 +24,13 @@ const ENDPOINTS = {
   LIVE_ODDS:        '/api/live-odds',
 };
 
-const _rawProxy = (process.env.SCRAPER_PROXY || '').trim();
-const PROXY_URL = _rawProxy && _rawProxy.startsWith('http') ? _rawProxy : null;
-
-let HttpsProxyAgent = null;
-if (PROXY_URL) {
-  try {
-    const proxyModule = require('https-proxy-agent');
-    HttpsProxyAgent = proxyModule.HttpsProxyAgent || proxyModule;
-  } catch (err) {
-    console.warn('[TennisLiveLoad] Warning: Failed to load https-proxy-agent, falling back to direct connection:', err.message);
-  }
-}
-
 class TennisLiveLoadAdapter extends SourceAdapter {
   constructor() {
     super('tennisliveload');
     this.session = session;
-    let agent;
-    if (PROXY_URL && HttpsProxyAgent) {
-      try {
-        agent = new HttpsProxyAgent(PROXY_URL);
-      } catch (err) {
-        console.warn('[TennisLiveLoad] Warning: Failed to initialize HttpsProxyAgent:', err.message);
-      }
-    }
     this.axiosInstance = axios.create({
+      ...transport,
       timeout: 10000,
-      httpAgent: agent,
-      httpsAgent: agent,
       headers: {
         'Accept': 'application/json, text/plain, */*',
         'Accept-Encoding': 'gzip, deflate, br',

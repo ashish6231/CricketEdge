@@ -10,10 +10,12 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const prisma = require('../../db/prisma');
+const transport = require('./transport');
 const { getCacheRedisClient, acquireLock, refreshLock, releaseLock } = require('../../shared/redis');
-const { createLoginRecoveryStore, getRateLimitRetryAt } = require('./loginRecovery');
+const { createLoginRecoveryStore, getRateLimitRetryAt, getLoginRetryAfter } = require('./loginRecovery');
 
 const COOKIES_FILE = process.env.TLL_COOKIES_FILE || path.join(__dirname, '../../tennis_cookies.json');
+const SESSION_KEY = 'TENNIS_SESSION_COOKIES';
 const LOCK_KEY = 'scraper:tll:lock';
 const recoveryStore = createLoginRecoveryStore(prisma.siteSettings);
 const LOCK_TTL_SEC = 30;
@@ -71,9 +73,32 @@ function getCookieExpiryTimestamp(cookie = _sessionCookies) {
 
 function isConnected() {
   const cookie = getCookies();
-  if (!cookie || _consecutive401Count > 0) return false;
+  if (!cookie || _pendingLogin || _consecutive401Count > 0) return false;
   const msLeft = getCookieExpiryMs(cookie);
   return msLeft === -1 || msLeft > 0;
+}
+
+function sessionRevision(row) {
+  // Direct edits in MariaDB can change just the cookie, leaving Prisma's
+  // updatedAt untouched. Match both before replacing any existing session.
+  const where = { key: SESSION_KEY, updatedAt: row.updatedAt };
+  if (typeof row.value?.cookie === 'string') {
+    where.value = { path: '$.cookie', equals: row.value.cookie };
+  }
+  return where;
+}
+
+async function reconcileExpiry(row, cookie) {
+  const expiry = getCookieExpiryTimestamp(cookie);
+  if (!row?.updatedAt || !expiry || expiry <= Date.now() || row.value.expiry === expiry) return;
+  try {
+    await prisma.siteSettings.updateMany({
+      where: sessionRevision(row),
+      data: { value: { ...row.value, expiry }, isPublic: false },
+    });
+  } catch {
+    console.warn('⚠️  [TLL-Session] Could not update the stored session expiry');
+  }
 }
 
 /**
@@ -90,7 +115,7 @@ async function saveSession(newCookie, { previousCookie, expectedRow } = {}) {
   // 1. Save to MariaDB (Single Source of Truth)
   try {
     const value = { cookie: trimmed, expiry: expiryMs, updatedAt: new Date().toISOString() };
-    const key = 'TENNIS_SESSION_COOKIES';
+    const key = SESSION_KEY;
     const create = { key, value, category: 'scraper', isPublic: false,
       description: 'Active tennisliveload.com session cookie' };
     if (previousCookie) {
@@ -105,7 +130,7 @@ async function saveSession(newCookie, { previousCookie, expectedRow } = {}) {
     } else if (expectedRow !== undefined) {
       const updatedAt = new Date(Math.max(Date.now(), expectedRow.updatedAt.getTime() + 1));
       const { count } = await prisma.siteSettings.updateMany({
-        where: { key, updatedAt: expectedRow.updatedAt },
+        where: sessionRevision(expectedRow),
         data: { value, updatedAt, isPublic: false },
       });
       if (count === 0) return false;
@@ -125,14 +150,13 @@ async function saveSession(newCookie, { previousCookie, expectedRow } = {}) {
   _pendingLogin = null;
   _lastLoginError = null;
   _lastDbSyncAt = Date.now();
+  cacheLocalSession(trimmed);
 
   // 2. Cache in Redis (if available)
   try {
     const redis = getCacheRedisClient();
     await redis.set('tll:session:cookies', trimmed, 'EX', 86400 * 2);
   } catch {}
-
-  cacheLocalSession(trimmed);
 
   const msLeft = getCookieExpiryMs(trimmed);
   const hoursLeft = msLeft > 0 ? (msLeft / (1000 * 60 * 60)).toFixed(1) : 'unknown';
@@ -144,7 +168,7 @@ async function readSessionRowFromDb({ retries = 1 } = {}) {
   if (!prisma || typeof prisma.siteSettings?.findUnique !== 'function') return { ok: false, row: null };
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const row = await prisma.siteSettings.findUnique({ where: { key: 'TENNIS_SESSION_COOKIES' } });
+      const row = await prisma.siteSettings.findUnique({ where: { key: SESSION_KEY } });
       const cookie = row?.value?.cookie ? normalizeSessionCookie(row.value.cookie) : '';
       return { ok: true, row, cookie };
     } catch {
@@ -165,7 +189,7 @@ async function readSessionRowFromDb({ retries = 1 } = {}) {
 async function syncSessionFromDb({ excludeCookie = '', requireRead = false } = {}) {
   const excluded = normalizeSessionCookie(excludeCookie);
   const previous = getCookies();
-  const { ok, cookie } = await readSessionRowFromDb({ retries: 0 });
+  const { ok, cookie, row } = await readSessionRowFromDb({ retries: 0 });
   // An unreadable row is not evidence that the shared session needs replacing.
   if (!ok && requireRead) throw new Error('Session lookup failed');
   if (!ok) return false;
@@ -186,6 +210,7 @@ async function syncSessionFromDb({ excludeCookie = '', requireRead = false } = {
     _consecutive401Count = 0;
     _lastLoginError = null;
     cacheLocalSession(cookie);
+    await reconcileExpiry(row, cookie);
     console.log('🔄 [TLL-Session] synced newer session cookie from MariaDB Database');
   }
   return isConnected();
@@ -220,19 +245,7 @@ async function loadSavedSession() {
       _consecutive401Count = 0;
     }
     cacheLocalSession(cookie);
-    // Direct imports sometimes replace just value.cookie. Keep the stored
-    // expiry in step with the token, without overwriting a concurrent save.
-    const expiry = getCookieExpiryTimestamp(cookie);
-    if (expiry && row.updatedAt && row.value.expiry !== expiry) {
-      try {
-        await prisma.siteSettings.updateMany({
-          where: { key: 'TENNIS_SESSION_COOKIES', updatedAt: row.updatedAt },
-          data: { value: { ...row.value, expiry }, isPublic: false },
-        });
-      } catch {
-        console.warn('⚠️  [TLL-Session] Could not update the stored session expiry');
-      }
-    }
+    await reconcileExpiry(row, cookie);
   } else if (!getCookies() && !_consecutive401Count) {
     // Do not initiate a second login or overwrite MariaDB during an outage.
     try {
@@ -338,6 +351,7 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
       console.log(`🔑 [TLL-Session] requesting upstream login (${reason})`);
       const baseUrl = (process.env.TENNIS_BASE_URL || 'https://tennisliveload.com').replace(/\/$/, '');
       const res = await axios.post(`${baseUrl}/api/auth/login`, { email, password }, {
+        ...transport,
         headers: {
           'User-Agent': FIXED_USER_AGENT,
           'Accept': 'application/json, text/plain, */*',
@@ -353,7 +367,9 @@ async function autoLogin({ reason = '401', failedCookie = '' } = {}) {
 
       if (res.networkError) return failedLogin(res.networkError);
       const retryAfter = res.headers?.['retry-after'];
-      if (res.status === 429) return failedLogin('Upstream login rate limit (HTTP 429)', retryAfter, true);
+      if (res.status === 429) {
+        return failedLogin('Upstream login rate limit (HTTP 429)', getLoginRetryAfter(res.headers), true);
+      }
       // A sign-in redirect may itself set the cookie. Never replay the POST.
       if ((res.status < 200 || res.status >= 300) && ![301, 302, 303, 307, 308].includes(res.status)) {
         return failedLogin(`Upstream login HTTP ${res.status}`, retryAfter);
@@ -391,7 +407,7 @@ function readSetCookie(header) {
   // Some proxies combine Set-Cookie headers. Don't split the comma in Expires.
   const last = list.flatMap(raw => String(raw || '').split(/,\s*(?=[^=;,\s]+=)/))
     .map(part => part.trim()).findLast(part => /^cricket_live_load_session=/i.test(part));
-  if (!last) return '';
+  if (!last || /[\r\n]/.test(last)) return '';
   const maxAge = last.match(/;\s*max-age\s*=\s*(-?\d+)/i);
   const expires = last.match(/;\s*expires\s*=\s*([^;]+)/i);
   if (maxAge ? Number(maxAge[1]) <= 0 : expires && Date.parse(expires[1]) <= Date.now()) return '';
@@ -462,6 +478,14 @@ function isSingletonLeader() {
   return _isLockHolder;
 }
 
+function getNextSessionCheckAt() {
+  if (_pendingLogin) return _pendingLogin.retryAt;
+  if (isConnected()) return getCookieExpiryTimestamp();
+  if (_recovery?.retryAt > Date.now()) return _recovery.retryAt;
+  // The cookie can expire during a slow poll, or the shared lookup may fail.
+  return Date.now() + 10000;
+}
+
 function getStatus() {
   const cookie = getCookies();
   const msLeft = getCookieExpiryMs(cookie);
@@ -512,5 +536,6 @@ module.exports = {
   record401Failure,
   acquireSingletonLock,
   isSingletonLeader,
+  getNextSessionCheckAt,
   getStatus,
 };
